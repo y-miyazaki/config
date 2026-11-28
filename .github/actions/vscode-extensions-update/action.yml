@@ -1,0 +1,81 @@
+#######################################
+# Description:
+#   Composite action: pin VS Code extensions
+#   Updates pinned extension versions ("publisher.name@x.y.z") in devcontainer.json and
+#   .vscode/extensions.json files to the latest stable release of the Visual Studio Marketplace or Open VSX.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/vscode-extensions-update@<commit SHA>
+#   Called by: ci-vscode-extensions-update.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Only uncommented array entries of the form "publisher.name@version" are rewritten; the files are edited in place
+#   - Pins that cannot be resolved keep their version and set the unresolved output; the step still succeeds so the caller can commit the other updates
+#   - Any other error (bad input, missing file or tool, failed registry request) fails the step
+#
+# Dependencies:
+#   - Inputs: config_files (required)
+#   - curl, jq and perl on the runner; network access to the selected registry
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: vscode-extensions-update
+description: Update pinned VS Code extension versions in devcontainer.json / extensions.json files.
+author: "GitHub Copilot"
+
+inputs:
+  config_files:
+    description: Newline-separated devcontainer.json / extensions.json paths to update (relative to the working directory)
+    required: true
+  min_age_days:
+    default: "7"
+    description: Skip versions published less than N days ago (0 disables the filter)
+    required: false
+  registry:
+    default: marketplace
+    description: "Registry to read versions from: marketplace (VS Code) or openvsx (Cursor)"
+    required: false
+  vscode_version:
+    default: ""
+    description: VS Code version X.Y.Z used to filter engines.vscode (empty disables the filter)
+    required: false
+
+outputs:
+  unresolved:
+    description: true when at least one pinned extension had no allowed stable version
+    value: ${{ steps.pin.outputs.unresolved }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pin Extensions
+      id: pin
+      shell: bash
+      env:
+        CONFIG_FILES: ${{ inputs.config_files }}
+        MIN_AGE_DAYS: ${{ inputs.min_age_days }}
+        REGISTRY: ${{ inputs.registry }}
+        VSCODE_VERSION: ${{ inputs.vscode_version }}
+      run: |
+        set -euo pipefail
+        args=(--registry "${REGISTRY}" --min-age-days "${MIN_AGE_DAYS}")
+        if [[ -n "${VSCODE_VERSION}" ]]; then
+          args+=(--vscode-version "${VSCODE_VERSION}")
+        fi
+        while IFS= read -r file; do
+          file="${file#"${file%%[![:space:]]*}"}"
+          file="${file%"${file##*[![:space:]]}"}"
+          [[ -n "${file}" ]] || continue
+          args+=("${file}")
+        done <<< "${CONFIG_FILES}"
+        status=0
+        bash "${GITHUB_ACTION_PATH}/lib/run.sh" "${args[@]}" || status=$?
+        if [[ "${status}" -eq 2 ]]; then
+          echo "unresolved=true" >> "${GITHUB_OUTPUT}"
+        elif [[ "${status}" -eq 0 ]]; then
+          echo "unresolved=false" >> "${GITHUB_OUTPUT}"
+        else
+          exit "${status}"
+        fi

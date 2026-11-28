@@ -1,0 +1,57 @@
+#######################################
+# Description:
+#   CI workflow: VS Code extension pin update on weekly schedule
+#
+# Usage:
+#   Runs on: schedule, workflow_dispatch
+#
+# Design Rules:
+#   - The VS Code example installs from the Visual Studio Marketplace and the Cursor example from Open VSX,
+#     so each is updated from its own registry in its own job (and its own pull request).
+#   - The update pull request is scanned by the on-ci-vsix-audit pull_request trigger (the App token starts it); the weekly audit schedule scans the default branch.
+#
+# Dependencies:
+#   - Secrets: MAINTENANCE_BOT_APP_CLIENT_ID, MAINTENANCE_BOT_APP_PRIVATE_KEY (GitHub App with Contents and Pull requests: Read & Write)
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: on-ci-vscode-extensions-update
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  update-cursor:
+    uses: ./.github/workflows/ci-vscode-extensions-update.yaml
+    permissions:
+      contents: read
+    secrets:
+      BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+    with:
+      config_files: |
+        env/example/.devcontainer/cursor/devcontainer.json
+      registry: "openvsx"
+
+  update-vscode:
+    uses: ./.github/workflows/ci-vscode-extensions-update.yaml
+    permissions:
+      contents: read
+    secrets:
+      BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+    with:
+      config_files: |
+        env/example/.devcontainer/vscode/devcontainer.json
+      registry: "marketplace"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
-# Tests for scripts/editor/pin_vscode_extensions.sh
+# Tests for .github/actions/vscode-extensions-update/lib/run.sh
 #
 # Use cases:
 # - pinned entries move to the highest stable Marketplace version; pre-release versions are skipped
@@ -11,15 +11,15 @@
 # - versions younger than --min-age-days (default 7; exactly 7 days is allowed) or without a publish date are skipped
 # - a pin newer than every allowed version is never downgraded
 # - one Marketplace query carries every pinned ID once across files
-# - an extension missing from the Marketplace keeps its pin and makes the script exit 1
+# - an extension missing from the Marketplace keeps its pin and makes the script exit 2 (other pins are still updated)
 # - a failed Marketplace request exits 1 without touching the file
+# - no FILE argument exits 1 (no repository default is assumed)
 # - --help succeeds; unknown options, malformed --min-age-days, and malformed --vscode-version fail
-# - --registry openvsx reads versions and publish dates from the Open VSX API, skips pre-release and undated versions, and defaults to the Cursor example
+# - --registry openvsx reads versions and publish dates from the Open VSX API and skips pre-release and undated versions
 # - --registry openvsx adopts a version published exactly 7 days ago and skips one a second younger
 # - --registry rejects an unknown value
 # - --registry openvsx with --vscode-version skips versions whose engines.vscode minimum is newer (equal is allowed); without it engines.vscode is ignored
-# - --registry openvsx keeps the pin and exits 1 when the API request fails
-# - without a FILE argument only the VS Code example (env/example/.devcontainer/vscode/devcontainer.json) is targeted
+# - --registry openvsx keeps the pin and exits 2 when the API request fails
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -28,7 +28,7 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-PIN_SCRIPT="$(bats_workspace_root)/scripts/editor/pin_vscode_extensions.sh"
+PIN_SCRIPT="$(bats_workspace_root)/.github/actions/vscode-extensions-update/lib/run.sh"
 
 setup() {
     FIXTURE_DIR="$(mktemp -d)"
@@ -143,7 +143,7 @@ EOF
 @test "--help exits successfully" {
     run bash "${PIN_SCRIPT}" --help
     [ "${status}" -eq 0 ]
-    [[ ${output} == *"pin_vscode_extensions.sh"* ]]
+    [[ ${output} == *"run.sh"* ]]
 }
 
 @test "--min-age-days 0 adopts a fresh version but still skips one without a publish date" {
@@ -196,9 +196,9 @@ EOF
     grep -q '"hashicorp.terraform@2.41.0",' "${DEVCONTAINER}"
 }
 
-@test "an extension missing from the Marketplace keeps its pin and exits 1" {
+@test "an extension missing from the Marketplace keeps its pin and exits 2" {
     run bash "${PIN_SCRIPT}" "${DEVCONTAINER}"
-    [ "${status}" -eq 1 ]
+    [ "${status}" -eq 2 ]
     [[ ${output} == *"golang.go 0.58.0 (no stable Marketplace version found; unchanged)"* ]]
     grep -q '"golang.go@0.58.0" // for Go' "${DEVCONTAINER}"
     # Other pins are still updated.
@@ -224,7 +224,7 @@ EOF
     [ "$(jq -c '.flags' "${FAKE_REQUEST}")" = "17" ]
 }
 
-@test "openvsx a failed request keeps the pin and exits 1" {
+@test "openvsx a failed request keeps the pin and exits 2" {
     use_openvsx_stub
     cat > "${DEVCONTAINER}" << 'EOF'
 { "customizations": { "vscode": { "extensions": [
@@ -232,7 +232,7 @@ EOF
 ] } } }
 EOF
     run bash "${PIN_SCRIPT}" --registry openvsx "${DEVCONTAINER}"
-    [ "${status}" -eq 1 ]
+    [ "${status}" -eq 2 ]
     [[ ${output} == *"redhat.vscode-yaml 1.0.0 (no stable Open VSX version found; unchanged)"* ]]
     grep -q '"redhat.vscode-yaml@1.0.0"' "${DEVCONTAINER}"
 }
@@ -285,14 +285,7 @@ EOF
     grep -q '"esbenp.prettier-vscode",' "${DEVCONTAINER}"
 }
 
-@test "openvsx uses the Cursor example as the default target" {
-    use_openvsx_stub
-    run bash "${PIN_SCRIPT}" --registry openvsx --dry-run
-    [[ ${output} == *"env/example/.devcontainer/cursor/devcontainer.json: "* ]]
-    [[ ${output} != *"/vscode/devcontainer.json"* ]]
-}
-
-@test "openvsx with --vscode-version keeps the pin and exits 1 when every version needs a newer VS Code" {
+@test "openvsx with --vscode-version keeps the pin and exits 2 when every version needs a newer VS Code" {
     use_openvsx_stub
     cat > "${DEVCONTAINER}" << 'EOF'
 { "customizations": { "vscode": { "extensions": [
@@ -302,7 +295,7 @@ EOF
     openvsx_fixture "a_new_versions_size_20" '{"versions":{"1.1.0":"u"}}'
     openvsx_detail "a/new" "1.1.0" "2026-10-01T00:00:00Z" false "^1.100.0"
     run bash "${PIN_SCRIPT}" --registry openvsx --vscode-version 1.99.3 "${DEVCONTAINER}"
-    [ "${status}" -eq 1 ]
+    [ "${status}" -eq 2 ]
     [[ ${output} == *"a.new 1.0.0 (no stable Open VSX version found; unchanged)"* ]]
     grep -q '"a.new@1.0.0"' "${DEVCONTAINER}"
 }
@@ -350,14 +343,14 @@ EOF
     grep -q '"redhat.vscode-yaml@1.10.0",' "${DEVCONTAINER}"
 }
 
+@test "no FILE argument exits 1 without a repository default" {
+    run bash "${PIN_SCRIPT}" --dry-run
+    [ "${status}" -eq 1 ]
+    [[ ${output} == *"At least one FILE is required"* ]]
+}
+
 @test "unknown options exit with an error" {
     run bash "${PIN_SCRIPT}" --bogus
     [ "${status}" -eq 1 ]
     [[ ${output} == *"Unknown option: --bogus"* ]]
-}
-
-@test "without a FILE argument the VS Code example is the target and the Cursor example is untouched" {
-    run bash "${PIN_SCRIPT}" --dry-run
-    [[ ${output} == *"env/example/.devcontainer/vscode/devcontainer.json: "* ]]
-    [[ ${output} != *"/cursor/"* ]]
 }
