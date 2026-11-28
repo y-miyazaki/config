@@ -450,7 +450,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@6a21278f5a8d5f028370e29a97288399ca0ac7e7 # v1.10.4
+        uses: y-miyazaki/config/.github/actions/summary@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
         with:
           artifacts: |
             (none)
@@ -620,7 +620,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@6a21278f5a8d5f028370e29a97288399ca0ac7e7 # v1.10.4
+        uses: y-miyazaki/config/.github/actions/summary@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
         with:
           artifacts: |
             pkg-audit-${{ env.COMPONENT }}
