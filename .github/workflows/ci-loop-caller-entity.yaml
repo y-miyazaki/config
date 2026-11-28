@@ -279,7 +279,7 @@ jobs:
 
       - name: Resolve GitHub Token
         id: resolve_github_token
-        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
+        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@d872213e1d00d0c444f2558a8ee68e5c4b6c7d5a # v1.10.5
         with:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -287,7 +287,7 @@ jobs:
 
       - name: Detect Loop Work
         id: detect
-        uses: y-miyazaki/config/.github/actions/loop-entity-detect@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
+        uses: y-miyazaki/config/.github/actions/loop-entity-detect@d872213e1d00d0c444f2558a8ee68e5c4b6c7d5a # v1.10.5
         with:
           agent_edit_allowlist: ${{ inputs.agent_edit_allowlist }}
           agent_edit_denylist: ${{ inputs.agent_edit_denylist }}
@@ -324,7 +324,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
-    uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
+    uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@d872213e1d00d0c444f2558a8ee68e5c4b6c7d5a # v1.10.5
     with:
       agent_branch_prefix: ${{ inputs.agent_branch_prefix }}
       agent_checker_effort: ${{ inputs.agent_checker_effort }}
@@ -398,14 +398,14 @@ jobs:
 
       - name: Resolve GitHub Token
         id: resolve_github_token
-        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
+        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@d872213e1d00d0c444f2558a8ee68e5c4b6c7d5a # v1.10.5
         with:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           github_token: ${{ secrets.GH_TOKEN }}
 
       - name: Append Skip Run Log
-        uses: y-miyazaki/config/.github/actions/loop-run-log@90486c0ee1305fd034b575ef3fcb4cc1ca6cce9f # v1.10.5
+        uses: y-miyazaki/config/.github/actions/loop-run-log@d872213e1d00d0c444f2558a8ee68e5c4b6c7d5a # v1.10.5
         with:
           github_token: ${{ steps.resolve_github_token.outputs.github_token }}
           loop_name: ${{ inputs.loop_name }}
