@@ -80,7 +80,7 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@16f3f5af8ff29f60b7a2beb6364fbcb4cd87c8e4 # v1.11.2
+        uses: y-miyazaki/config/.github/actions/git-auth@8f62223b49374f40a016a5367eb0bec5278e36da # v1.11.2
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
@@ -118,14 +118,14 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@16f3f5af8ff29f60b7a2beb6364fbcb4cd87c8e4 # v1.11.2
+        uses: y-miyazaki/config/.github/actions/git-auth@8f62223b49374f40a016a5367eb0bec5278e36da # v1.11.2
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@16f3f5af8ff29f60b7a2beb6364fbcb4cd87c8e4 # v1.11.2
+        uses: y-miyazaki/config/.github/actions/summary@8f62223b49374f40a016a5367eb0bec5278e36da # v1.11.2
         with:
           params: |
             aqua_version: ${{ inputs.aqua_version }}
