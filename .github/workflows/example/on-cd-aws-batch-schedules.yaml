@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   generate:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-batch-schedules.yaml@c484b7f58ee3fc32c2bb9d4c80c6eed0393e1d0c # v1.11.0
+    uses: y-miyazaki/config/.github/workflows/cd-aws-batch-schedules.yaml@7d1fcee86cefc5d40c051c8c399f1865b1237f3d # v1.11.1
 
     permissions:
       contents: read
