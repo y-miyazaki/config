@@ -8,6 +8,7 @@
 # - ghalint takes no path argument and always runs from the repository root, whatever directory the caller passed
 # - a workflows directory that does not exist is an error
 # - an explicit directory scopes ORD-01 to that directory, even when it spells the default path
+# - validate.sh runs from the skill directory with the scanners mocked, so the result does not depend on installed tools
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -80,7 +81,14 @@ SHIM
 }
 
 @test "validate.sh succeeds when run from skill directory" {
-    cd "${ROOT}/.apm/packages/github-actions/.apm/skills/github-actions-validation"
-    run bash "${VALIDATE}" -q
+    # the three scanners are mocked: the test covers path resolution, and CI does not install them for Bats
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    local tool
+    for tool in actionlint ghalint zizmor; do
+        printf '#!/bin/bash\nexit 0\n' > "${MOCK_BIN}/${tool}"
+        chmod +x "${MOCK_BIN}/${tool}"
+    done
+    run bash -c "cd '${ROOT}/.apm/packages/github-actions/.apm/skills/github-actions-validation' && PATH='${MOCK_BIN}':\"\${PATH}\" bash '${VALIDATE}' -q"
     [ "$status" -eq 0 ]
 }
