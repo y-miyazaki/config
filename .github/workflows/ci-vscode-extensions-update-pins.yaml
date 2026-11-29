@@ -93,7 +93,7 @@ jobs:
 
       - name: Update Pinned Extensions
         id: pin
-        uses: y-miyazaki/config/.github/actions/vscode-extensions-update-pins@416735d256f94fc2694d107c089f6b1ac9ea8d87 # v1.11.0
+        uses: y-miyazaki/config/.github/actions/vscode-extensions-update-pins@45ef6884be45bd411734c0a9381fdb6354cf5a37 # v1.11.0
         with:
           config_files: ${{ inputs.config_files }}
           min_age_days: ${{ inputs.min_age_days }}
@@ -125,7 +125,7 @@ jobs:
 
       - name: Configure git auth
         if: ${{ steps.changes.outputs.changed == 'true' }}
-        uses: y-miyazaki/config/.github/actions/git-auth@416735d256f94fc2694d107c089f6b1ac9ea8d87 # v1.11.0
+        uses: y-miyazaki/config/.github/actions/git-auth@45ef6884be45bd411734c0a9381fdb6354cf5a37 # v1.11.0
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
@@ -171,7 +171,7 @@ jobs:
 
       - name: Clear git auth
         if: ${{ always() && steps.changes.outputs.changed == 'true' }}
-        uses: y-miyazaki/config/.github/actions/git-auth@416735d256f94fc2694d107c089f6b1ac9ea8d87 # v1.11.0
+        uses: y-miyazaki/config/.github/actions/git-auth@45ef6884be45bd411734c0a9381fdb6354cf5a37 # v1.11.0
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
@@ -185,7 +185,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@416735d256f94fc2694d107c089f6b1ac9ea8d87 # v1.11.0
+        uses: y-miyazaki/config/.github/actions/summary@45ef6884be45bd411734c0a9381fdb6354cf5a37 # v1.11.0
         with:
           params: |
             changed: ${{ steps.changes.outputs.changed }}
