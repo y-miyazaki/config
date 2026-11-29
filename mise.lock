@@ -2943,6 +2943,44 @@ url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-x86
 url_api = "https://api.github.com/repos/zizmorcore/zizmor/releases/assets/779717767"
 provenance = "github-attestations"
 
+[[tools."aqua:zizmorcore/zizmor"]]
+version = "1.33.0"
+backend = "aqua:zizmorcore/zizmor"
+
+[tools."aqua:zizmorcore/zizmor".options]
+"vars.lazy" = "true"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.linux-arm64"]
+checksum = "sha256:8a0577fc0da395febe1f37194280b6169818eb8f6924318d0e941de277dbe8f5"
+url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-aarch64-unknown-linux-gnu.tar.gz"
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.linux-arm64-musl"]
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.linux-x64"]
+checksum = "sha256:d38ea7058985610f989e1798dba346962dbec479858d14306e1f2202116563ad"
+url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.linux-x64-musl"]
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.macos-arm64"]
+checksum = "sha256:c04e784f78cc9c4d5fa751603e6abc1b32eae32233ca088688f40031fd31642b"
+url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-aarch64-apple-darwin.tar.gz"
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.macos-x64"]
+checksum = "sha256:673d33ee55c9cf7ebebbd17bce91ffc8cd6b2faace2281f7a4f1585dec6dce9d"
+url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-x86_64-apple-darwin.tar.gz"
+provenance = "github-attestations"
+
+[tools."aqua:zizmorcore/zizmor"."platforms.windows-x64"]
+checksum = "sha256:21477ab13f1f0c9511e0c8ee49e8e20b7beb44c4af5f493f88c2bce8144f6485"
+url = "https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-x86_64-pc-windows-msvc.zip"
+provenance = "github-attestations"
+
 [[tools.claude]]
 version = "2.1.330"
 backend = "aqua:anthropics/claude-code"
