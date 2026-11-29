@@ -5,14 +5,20 @@ Scope: top-level arguments of ``resource``, ``data`` and ``module`` blocks.
 ``locals``, ``variable``, ``output``, ``provider``, ``terraform`` blocks and the
 contents of nested blocks / object literals are left untouched.
 
-Layout of a rewritten block:
+Layout of a rewritten block (follows the Terraform style guide, with ``create``,
+``is_enabled`` and ``region`` kept near the top because they are important values):
 
-  1. count, for_each            (module only: followed by a blank line)
-  2. source, version            (module only: followed by a blank line)
-  3. create, is_enabled, region (module only: followed by a blank line)
-  4. every other argument, alphabetical
+  1. count, for_each, provider, providers   (meta-arguments)
+  2. source, version                        (module only)
+  3. create, is_enabled, region
+  4. every other argument, alphabetical     (``tags`` is an ordinary argument)
   5. nested blocks, original relative order (provisioner order matters)
-  6. tags, depends_on
+  6. lifecycle block
+  7. depends_on
+
+Groups are separated by one blank line. In a resource or data block, groups 3 and 4 form one group.
+A block header may carry a trailing ``#`` or ``//`` comment (``resource "a" "b" { # note``);
+a ``/* */`` comment after the opening brace is not recognized.
 
 Comment lines directly above an argument travel with it. A block that contains a
 comment separated from the following argument by a blank line (a section comment)
@@ -38,11 +44,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-HEAD_KEYS = ("count", "for_each", "source", "version")
+HEAD_KEYS = ("count", "for_each", "provider", "providers")
+SOURCE_KEYS = ("source", "version")  # module blocks only
 META_KEYS = ("create", "is_enabled", "region")
-TAIL_KEYS = ("tags", "depends_on")
+TAIL_KEYS = ("depends_on",)
+LIFECYCLE = "lifecycle"
 
-BLOCK_RE = re.compile(r'^(resource|data|module)\s+"[^"]+"(\s+"[^"]+")?\s*\{\s*$')
+BLOCK_RE = re.compile(r'^(resource|data|module)\s+"[^"]+"(\s+"[^"]+")?\s*\{\s*(#.*|//.*)?$')
 ATTR_RE = re.compile(r"^\s*([A-Za-z_][\w-]*)\s*=(?!=)")
 NESTED_RE = re.compile(r'^\s*([A-Za-z_][\w-]*)(\s+("[^"]*"|[\w-]+))*\s*\{')
 HEREDOC_RE = re.compile(r"<<-?\s*([A-Za-z_]\w*)\s*$")
@@ -208,10 +216,13 @@ def reorder_body(
         return [a for key in keys for a in attrs if a.name == key]
 
     head, meta, tail = pick(HEAD_KEYS), pick(META_KEYS), pick(TAIL_KEYS)
-    placed = {id(a) for a in head + meta + tail}
+    source = pick(SOURCE_KEYS) if is_module else []
+    placed = {id(a) for a in head + source + meta + tail}
     rest = sorted((a for a in attrs if id(a) not in placed), key=lambda a: a.name)
+    lifecycle = [b for b in blocks if b.name == LIFECYCLE]
+    other_blocks = [b for b in blocks if b.name != LIFECYCLE]
 
-    desired = head + meta + rest + blocks + tail
+    desired = head + source + meta + rest + other_blocks + lifecycle + tail
     if [id(x) for x in desired] == [id(x) for x in items]:
         return None, "ok"
     if has_section_comment:
@@ -231,14 +242,15 @@ def reorder_body(
             out.extend(body)
 
     if is_module:
-        emit([a for a in head if a.name in ("count", "for_each")], False)
-        emit([a for a in head if a.name in ("source", "version")], True)
+        emit(head, False)
+        emit(source, True)
         emit(meta, True)
         emit(rest, True)
     else:
         emit(head, False)
         emit(meta + rest, True)
-    emit(blocks, True)
+    emit(other_blocks, True)
+    emit(lifecycle, True)
     emit(tail, True)
     out.extend(trailing)
     return out, "changed"

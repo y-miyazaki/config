@@ -25,12 +25,12 @@ class ResourceOrderTest(unittest.TestCase):
         out, changed, _ = run(src)
         self.assertEqual(
             out,
-            'resource "a" "b" {\n  region = "r"\n  alpha = 2\n  mid = 3\n  zeta = 1\n\n  tags = {}\n}\n',
+            'resource "a" "b" {\n  region = "r"\n  alpha = 2\n  mid = 3\n  tags = {}\n  zeta = 1\n}\n',
         )
         self.assertEqual(len(changed), 1)
 
     def test_already_sorted_is_untouched(self) -> None:
-        src = 'resource "a" "b" {\n  region = "r"\n  alpha = 2\n  zeta = 1\n\n  tags = {}\n}\n'
+        src = 'resource "a" "b" {\n  region = "r"\n  alpha = 2\n  tags = {}\n  zeta = 1\n}\n'
         out, changed, skipped = run(src)
         self.assertEqual(out, src)
         self.assertEqual((changed, skipped), ([], []))
@@ -43,19 +43,49 @@ class ResourceOrderTest(unittest.TestCase):
         out, _, _ = run(src)
         self.assertEqual(
             out,
-            'resource "a" "b" {\n  alpha = 2\n  zeta = 1\n\n  provisioner "local-exec" {\n    command = "x"\n  }\n'
+            'resource "a" "b" {\n  alpha = 2\n  zeta = 1\n\n  provisioner "local-exec" {\n    command = "x"\n  }\n\n'
             '  lifecycle {\n    ignore_changes = [a]\n  }\n}\n',
         )
 
-    def test_depends_on_and_tags_go_last(self) -> None:
-        src = 'resource "a" "b" {\n  depends_on = [x]\n  tags = {}\n  alpha = 1\n}\n'
+    def test_tags_is_an_ordinary_argument(self) -> None:
+        src = 'resource "a" "b" {\n  zeta = 1\n  tags = {}\n  alpha = 1\n}\n'
         out, _, _ = run(src)
-        self.assertTrue(out.index("alpha") < out.index("tags") < out.index("depends_on"))
+        self.assertEqual(out, 'resource "a" "b" {\n  alpha = 1\n  tags = {}\n  zeta = 1\n}\n')
+
+    def test_lifecycle_then_depends_on_go_last(self) -> None:
+        src = (
+            'resource "a" "b" {\n  depends_on = [x]\n  lifecycle {\n    prevent_destroy = true\n  }\n'
+            '  ebs {\n    size = 1\n  }\n  alpha = 1\n}\n'
+        )
+        out, _, _ = run(src)
+        self.assertEqual(
+            out,
+            'resource "a" "b" {\n  alpha = 1\n\n  ebs {\n    size = 1\n  }\n\n'
+            '  lifecycle {\n    prevent_destroy = true\n  }\n\n  depends_on = [x]\n}\n',
+        )
+
+    def test_provider_is_a_meta_argument_and_goes_first(self) -> None:
+        src = 'resource "a" "b" {\n  zeta = 1\n  provider = aws.west\n  alpha = 2\n  count = 1\n}\n'
+        out, _, _ = run(src)
+        self.assertEqual(
+            out, 'resource "a" "b" {\n  count = 1\n  provider = aws.west\n\n  alpha = 2\n  zeta = 1\n}\n'
+        )
 
     def test_leading_comment_travels_with_argument(self) -> None:
         src = 'resource "a" "b" {\n  zeta = 1\n  # about alpha\n  alpha = 2\n}\n'
         out, _, _ = run(src)
         self.assertEqual(out, 'resource "a" "b" {\n  # about alpha\n  alpha = 2\n  zeta = 1\n}\n')
+
+    def test_resource_source_and_version_are_ordinary_arguments(self) -> None:
+        src = 'resource "a" "b" {\n  version = 1\n  alpha = 2\n  source = "s"\n}\n'
+        out, _, _ = run(src)
+        self.assertEqual(out, 'resource "a" "b" {\n  alpha = 2\n  source = "s"\n  version = 1\n}\n')
+
+    def test_block_header_with_trailing_comment_is_reordered(self) -> None:
+        src = 'resource "a" "b" { # note\n  zeta = 1\n  alpha = 2\n}\n'
+        out, changed, _ = run(src)
+        self.assertEqual(out, 'resource "a" "b" { # note\n  alpha = 2\n  zeta = 1\n}\n')
+        self.assertEqual(len(changed), 1)
 
     def test_section_comment_block_is_skipped(self) -> None:
         src = 'resource "a" "b" {\n  # --- group ---\n\n  zeta = 1\n  alpha = 2\n}\n'
@@ -81,14 +111,27 @@ class ResourceOrderTest(unittest.TestCase):
 class ModuleLayoutTest(unittest.TestCase):
     def test_module_layout(self) -> None:
         src = (
-            'module "m" {\n  zeta = 1\n  region = "r"\n  version = "1"\n  source = "s"\n  is_enabled = true\n'
-            "  alpha = 2\n  for_each = x\n}\n"
+            'module "m" {\n  zeta = 1\n  region = "r"\n  version = "1"\n  providers = { aws = aws.west }\n'
+            '  source = "s"\n  is_enabled = true\n  alpha = 2\n  for_each = x\n}\n'
         )
         out, _, _ = run(src)
         self.assertEqual(
             out,
-            'module "m" {\n  for_each = x\n\n  source = "s"\n  version = "1"\n\n  is_enabled = true\n  region = "r"\n\n'
-            "  alpha = 2\n  zeta = 1\n}\n",
+            'module "m" {\n  for_each = x\n  providers = { aws = aws.west }\n\n  source = "s"\n  version = "1"\n\n'
+            '  is_enabled = true\n  region = "r"\n\n  alpha = 2\n  zeta = 1\n}\n',
+        )
+
+
+    def test_module_lifecycle_and_depends_on_go_last(self) -> None:
+        src = (
+            'module "m" {\n  depends_on = [x]\n  zeta = 1\n  lifecycle {\n    prevent_destroy = true\n  }\n'
+            '  source = "s"\n  alpha = 2\n}\n'
+        )
+        out, _, _ = run(src)
+        self.assertEqual(
+            out,
+            'module "m" {\n  source = "s"\n\n  alpha = 2\n  zeta = 1\n\n'
+            '  lifecycle {\n    prevent_destroy = true\n  }\n\n  depends_on = [x]\n}\n',
         )
 
 
