@@ -310,7 +310,7 @@ jobs:
 
       - name: Setup jsonnet
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/install-github-release@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        uses: y-miyazaki/config/.github/actions/github-release-install@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnet
@@ -366,7 +366,7 @@ jobs:
               --ext-str ENV="${ENVIRONMENT}" \
               --ext-str NAME="${MATRIX_NAME}" 2>&1); then
             # Filter out log messages to get actual diff content
-            # Pattern mirrors aws_deploy_ecs_scheduled_task.sh: remove bracketed timestamps, ISO dates, time=/level= structured log prefixes, and blank lines
+            # Pattern mirrors aws/deploy_ecs_scheduled_task.sh: remove bracketed timestamps, ISO dates, time=/level= structured log prefixes, and blank lines
             actual_td_diff=$(echo "$td_diff" | grep -vE '^(\[|[0-9]{4}-[0-9]{2}-[0-9]{2}|time=|level=|\s*$)' || true)
             if [[ -n "$actual_td_diff" ]]; then
               td_changed=true

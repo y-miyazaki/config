@@ -20,7 +20,7 @@ rules:
       - on-loop-github-issue-triage.yaml
       - on-loop-github-pr-revise.yaml
 
-  # Ignore github-env warning in install-github-release composite action
+  # Ignore github-env warning in github-release-install composite action
   # This is intentional for setting up PATH
   github-env:
     ignore:

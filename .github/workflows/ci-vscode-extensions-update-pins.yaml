@@ -1,0 +1,196 @@
+#######################################
+# Description:
+#   Reusable workflow: VS Code extension pin update
+#   Updates pinned extension versions ("publisher.name@x.y.z") in devcontainer.json and
+#   .vscode/extensions.json files to the latest stable release of the Visual Studio Marketplace
+#   or Open VSX, then opens (or refreshes) a pull request through a GitHub App.
+#
+# Usage:
+#   Call from a workflow job (typically on schedule / workflow_dispatch):
+#     uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@<commit SHA>
+#   with:
+#     config_files: newline-separated JSON file paths to update; empty uses the standard locations
+#     registry: marketplace or openvsx
+#     min_age_days: skip versions published less than N days ago
+#     vscode_version: skip versions whose engines.vscode needs a newer VS Code (X.Y.Z; empty disables)
+#   secrets: BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY via an explicit map (never secrets: inherit).
+#
+# Design Rules:
+#   - Self-contained: the update logic lives in the vscode-extensions-update-pins composite action; no script of the calling repository is used.
+#   - Only uncommented array entries of the form "publisher.name@version" are read and rewritten;
+#     "// ..." lines and unpinned entries stay unchanged.
+#   - One registry per call: Marketplace and Open VSX publish different versions, so never mix pins
+#     (call once per registry with its own config_files).
+#   - Pre-release versions, versions younger than min_age_days, and versions without a publish date are skipped.
+#   - A pin is never downgraded.
+#   - A lookup failure leaves that pin unchanged and fails the job after the other updates are applied.
+#   - Changes land on the branch chore/update-vscode-extensions-<registry> as a pull request; nothing is pushed to the default branch.
+#   - Inputs are validated once, in the vscode-extensions-update-pins action; extension IDs and file paths reach commands only as arguments.
+#
+# Dependencies:
+#   - Secrets: BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY (GitHub App with Contents and Pull requests: Read & Write)
+#   - Network access to marketplace.visualstudio.com or open-vsx.org
+#   - curl, jq, node, perl on the runner (used by the vscode-extensions-update-pins action)
+#   - permissions: contents read (writes use the App token)
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: ci-vscode-extensions-update-pins
+
+on:
+  workflow_call:
+    inputs:
+      config_files:
+        default: ""
+        description: "Newline-separated devcontainer.json / extensions.json paths to update (relative to the repository root). Empty uses the standard locations (.devcontainer/devcontainer.json, .devcontainer.json, .devcontainer/*/devcontainer.json, .vscode/extensions.json)."
+        required: false
+        type: string
+      min_age_days:
+        default: 7
+        description: "Skip versions published less than N days ago (0 disables the filter)"
+        required: false
+        type: number
+      registry:
+        default: "marketplace"
+        description: "Registry to read versions from: marketplace (VS Code) or openvsx (Cursor)"
+        required: false
+        type: string
+      vscode_version:
+        default: ""
+        description: "VS Code version X.Y.Z used to filter engines.vscode (for openvsx: the VS Code version Cursor is based on). Empty disables the filter."
+        required: false
+        type: string
+    secrets:
+      BOT_APP_CLIENT_ID:
+        description: "GitHub App client ID for pushing the branch and opening the pull request"
+        required: true
+      BOT_APP_PRIVATE_KEY:
+        description: "GitHub App private key for pushing the branch and opening the pull request"
+        required: true
+
+permissions: {}
+
+jobs:
+  update-extensions:
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    concurrency:
+      group: vscode-extensions-update-pins-${{ github.repository }}-${{ inputs.registry }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Update Pinned Extensions
+        id: pin
+        uses: y-miyazaki/config/.github/actions/vscode-extensions-update-pins@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          config_files: ${{ inputs.config_files }}
+          min_age_days: ${{ inputs.min_age_days }}
+          registry: ${{ inputs.registry }}
+          vscode_version: ${{ inputs.vscode_version }}
+
+      - name: Check Changes
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::No extension updates"
+          else
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            git diff --stat
+          fi
+
+      - name: Generate GitHub App Token
+        id: app-token
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Configure git auth
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        uses: y-miyazaki/config/.github/actions/git-auth@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: configure
+
+      - name: Open Pull Request
+        if: ${{ steps.changes.outputs.changed == 'true' }}
+        shell: bash
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REGISTRY: ${{ inputs.registry }}
+        run: |
+          set -euo pipefail
+
+          branch="chore/update-vscode-extensions-${REGISTRY}"
+          git config user.name "repo-maintenance-bot[app]"
+          bot_email="41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "${bot_email}"
+
+          # The branch is owned by this workflow, but never overwrite a commit a person added to it.
+          if git fetch --quiet origin "refs/heads/${branch}:refs/remotes/origin/${branch}" 2> /dev/null; then
+            others="$(git log --format='%ae' "origin/${BASE_BRANCH}..origin/${branch}" | grep -vxF "${bot_email}" || true)"
+            if [[ -n "${others}" ]]; then
+              echo "::warning::${branch} has commits that are not from the bot; leaving it untouched"
+              exit 0
+            fi
+          fi
+
+          git checkout -B "${branch}"
+          git add -u
+          git commit -m "chore(deps): update pinned VS Code extensions (${REGISTRY})"
+          git push --force origin "HEAD:refs/heads/${branch}"
+
+          if [[ -n "$(gh pr list --head "${branch}" --base "${BASE_BRANCH}" --state open --json number --jq '.[0].number // empty')" ]]; then
+            echo "Pull request for ${branch} already open; branch refreshed."
+            exit 0
+          fi
+          gh pr create \
+            --base "${BASE_BRANCH}" \
+            --head "${branch}" \
+            --title "chore(deps): update pinned VS Code extensions (${REGISTRY})" \
+            --body "Automated update of pinned VS Code extension versions from the ${REGISTRY} registry."
+
+      - name: Clear git auth
+        if: ${{ always() && steps.changes.outputs.changed == 'true' }}
+        uses: y-miyazaki/config/.github/actions/git-auth@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: clear
+
+      - name: Fail On Unresolved Pins
+        if: ${{ steps.pin.outputs.unresolved == 'true' }}
+        shell: bash
+        run: |
+          echo "::error::Some pinned extensions have no allowed stable version; see the Update Pinned Extensions step"
+          exit 1
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          params: |
+            changed: ${{ steps.changes.outputs.changed }}
+            min_age_days: ${{ inputs.min_age_days }}
+            registry: ${{ inputs.registry }}
+            vscode_version: ${{ inputs.vscode_version }}
+          status: "${{ job.status }}"
+          title: "VS Code Extensions Update"

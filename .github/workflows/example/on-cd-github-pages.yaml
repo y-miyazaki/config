@@ -1,0 +1,63 @@
+#######################################
+# Description:
+#   CD workflow: Deploy an uploaded artifact to GitHub Pages
+#   Builds a static site, uploads it as an artifact, then deploys it with cd-github-pages.
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the build step and with: values.
+#   Runs on: push, workflow_dispatch
+#
+# Design Rules:
+#   - The caller uploads the artifact; the reusable workflow only deploys it.
+#
+# Dependencies:
+#   - GitHub Pages enabled for the repository (source: GitHub Actions)
+#
+# References:
+#   - .github/workflows/cd-github-pages.yaml
+#######################################
+name: on-cd-github-pages
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "site/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Upload Site Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    uses: y-miyazaki/config/.github/workflows/cd-github-pages.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      artifact_name: site
+    permissions:
+      contents: read
+      id-token: write
+      pages: write

@@ -13,6 +13,8 @@ Behavioral rules for `test/bats/**`. Generic Bats rules live in the companion Ba
 | Shared helpers  | Load `support/common.bash` with the walk-up loader; use `support/` helpers (`aws_mock.bash`, `gh_mock.bash`, `git_test_mock.bash`, `shell_tool_mock.bash`, `action_yml.bash`) instead of copying mocks                        |
 | Repository root | Use `bats_workspace_root` / `bats_source_rel`; suites assume the working directory is the repository root                                                                                                                     |
 
+**When a suite does not mirror one source file:** a suite that pins one behavior across several scripts (`scripts/cli_usage_exit_codes.bats`, `validate_option_aliases.bats`, `db_schemaspy_cache_dir.bats`) sits directly under `test/bats/scripts/`, is named for the concern (not for one script), and lists every script it covers in its `# Tests for` line. A suite for one function of a file that has its own suite (`lib/aws_paginate_items.bats`) is named `<file>_<function>.bats` next to the main suite. Everything else mirrors the source path.
+
 ## Tests must not depend on the machine (MUST)
 
 CI installs only what the `Setup *` and `Install *` steps of `.github/workflows/ci-shell-script.yaml` list (at the time of writing Bats, GNU parallel, `shfmt`, `actionlint`, `ghalint`, `zizmor` and ShellSpec), on top of the runner's system tools; that workflow is the source of truth, so update this paragraph when the steps change. A developer machine also has the `mise` tools (`golangci-lint`, `terraform`, `tflint`, `trivy`, ...), so a test can pass locally and fail in CI.

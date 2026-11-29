@@ -121,11 +121,11 @@ setup() {
 }
 
 @test "render_failure_context lists one failure" {
-    local json='{"failures":[{"workflow_name":"on-ci-push-markdown","run_url":"https://example/runs/1","job_name":"lint","failure_type":"regression","reason":"MD001"}]}'
+    local json='{"failures":[{"workflow_name":"on-ci-markdown","run_url":"https://example/runs/1","job_name":"lint","failure_type":"regression","reason":"MD001"}]}'
     run render_failure_context "${json}"
     [ "$status" -eq 0 ]
     [[ $output == *"## Failure context"* ]]
-    [[ $output == *"on-ci-push-markdown"* ]]
+    [[ $output == *"on-ci-markdown"* ]]
     [[ $output == *"https://example/runs/1"* ]]
     [[ $output == *"MD001"* ]]
 }

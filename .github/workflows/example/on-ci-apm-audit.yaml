@@ -1,0 +1,67 @@
+#######################################
+# Description:
+#   CI workflow: APM install and audit on push/PR
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-apm-audit
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**"
+      - ".agents/**"
+      - ".github/**"
+      - "apm.lock.yaml"
+      - "apm.yml"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**"
+      - ".agents/**"
+      - ".github/**"
+      - "apm.lock.yaml"
+      - "apm.yml"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  apm-audit:
+    uses: y-miyazaki/config/.github/workflows/ci-apm-audit.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      # Set true only when installed trees must match APM sources exactly.
+      check_drift: false
+    permissions:
+      contents: read

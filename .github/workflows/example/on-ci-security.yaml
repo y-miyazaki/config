@@ -4,6 +4,7 @@
 #
 # Usage:
 #   Copy to .github/workflows/on-ci-security.yaml in your repository.
+#   Runs on: pull_request, push, schedule, workflow_dispatch
 #   Monorepo: add security jobs with different scan_ref / artifact_prefix, for example:
 #     with:
 #       artifact_prefix: api

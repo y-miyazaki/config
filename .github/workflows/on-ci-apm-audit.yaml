@@ -1,0 +1,72 @@
+#######################################
+# Description:
+#   CI workflow: APM install and audit on push/PR
+#
+# Usage:
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-apm-audit
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**"
+      - ".agents/**"
+      - ".claude/**"
+      - ".codex/**"
+      - ".cursor/**"
+      - ".kiro/**"
+      - "apm.lock.yaml"
+      - "apm.yml"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**"
+      - ".agents/**"
+      - ".claude/**"
+      - ".codex/**"
+      - ".cursor/**"
+      - ".kiro/**"
+      - "apm.lock.yaml"
+      - "apm.yml"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  apm-audit:
+    uses: ./.github/workflows/ci-apm-audit.yaml
+    with:
+      # Default false: this repo adds hooks/skills outside strict APM drift parity.
+      check_drift: false
+    permissions:
+      contents: read

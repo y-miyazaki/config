@@ -61,6 +61,7 @@ nav:
       - Lint Configs: tutorials/lint-configs-getting-started.md
       - Renovate: tutorials/renovate-getting-started.md
   - How-To:
+      - Migrate Renamed Names: how-to/migrate-renamed-names.md
       - Troubleshooting: how-to/troubleshooting.md
   - Reference:
       - Specification: reference/specification.md

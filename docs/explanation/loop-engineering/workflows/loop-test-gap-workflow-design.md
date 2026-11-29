@@ -314,7 +314,7 @@ The three runs after that (2026-10-19, 2026-10-26, 2026-11-02) ended `rejected` 
 
 Unverified and tracked in the spec's open questions:
 
-3. Whether the PR is created with the GitHub App token and therefore starts CI workflows such as `on-ci-push-shell-script`
+3. Whether the PR is created with the GitHub App token and therefore starts CI workflows such as `on-ci-shell-script`
 4. Whether the Checker rubric rejects meaningless tests in practice (Checker Theater, measured on real runs)
 
 Phase 1 targets shell scripts with Bats suites only. Go support needs a CI caller that runs Go tests; this repository has none today.

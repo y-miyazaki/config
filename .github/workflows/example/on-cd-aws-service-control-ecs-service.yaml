@@ -1,0 +1,65 @@
+#######################################
+# Description:
+#   Manual workflow: ECS service control (start/stop)
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: workflow_dispatch
+#
+# Design Rules:
+#   - Credentials are passed through an explicit secrets: map (never secrets: inherit).
+#
+# Dependencies:
+#   - Secrets: AWS_IAM_ROLE_ARN, AWS_REGION
+#
+# References:
+#   None
+#######################################
+name: on-cd-aws-service-control-ecs-service
+
+run-name: "${{ github.workflow }} (${{ inputs.environment }} ${{ inputs.action }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action to perform"
+        options:
+          - start
+          - stop
+        required: true
+        type: choice
+      environment:
+        description: "Target environment (dev, qa, stg, prd, etc.)"
+        required: true
+        type: string
+      services:
+        default: "[]"
+        description: "JSON array of {cluster, service, desired_count} objects"
+        type: string
+      wait_for_stable:
+        default: false
+        description: "Wait until the resources reach the target state"
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  control:
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-service.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      action: ${{ inputs.action }}
+      auto_discover: false
+      environment: ${{ inputs.environment }}
+      services: ${{ inputs.services }}
+      wait_for_stable: ${{ inputs.wait_for_stable }}
+    secrets:
+      AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+    permissions:
+      contents: read
+      id-token: write

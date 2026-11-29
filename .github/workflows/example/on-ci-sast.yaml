@@ -1,0 +1,47 @@
+#######################################
+# Description:
+#   CI workflow: CodeQL and Semgrep static analysis on push/PR and weekly schedule
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: push, pull_request, schedule, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   - Code scanning enabled for the repository (SARIF upload)
+#
+# References:
+#   None
+#######################################
+name: on-ci-sast
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+  pull_request:
+    branches:
+      - "main"
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  sast:
+    uses: y-miyazaki/config/.github/workflows/ci-sast.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      codeql_languages: '["actions"]'

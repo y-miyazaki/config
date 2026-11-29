@@ -1,0 +1,114 @@
+#######################################
+# Description:
+#   Loop workflow: Issue triage (entity loop, L1)
+#   Demonstrates ci-loop-caller-entity with the github-issue-triage loop: one run per Issue, answered as an Issue comment.
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: issues, workflow_dispatch
+#
+# Design Rules:
+#   - The reusable stays ci-loop-caller-entity; the loop is named by loop_name.
+#   - The intake gate lives in the caller: bot senders are refused so loop-authored comments never re-enter the queue.
+#   - The dogfood caller (on-loop-github-issue-triage.yaml) adds issue_comment, a schedule and a list job; this example keeps the Issue events only.
+#
+# Dependencies:
+#   - Repository secret AGENT_TOKEN (engine API key)
+#   - Repository secrets BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY (GitHub App for comment and label writes)
+#   - The github-issue-triage skill installed in your repository (detect_script path below)
+#
+# References:
+#   - .github/workflows/ci-loop-caller-entity.yaml
+#######################################
+name: on-ci-loop-caller-entity
+
+run-name: "${{ github.workflow }} ${{ github.event.issue.number && format('#{0}', github.event.issue.number) || inputs.issue_number && format('#{0}', inputs.issue_number) || github.event_name }}"
+
+on:
+  issues:
+    types: [opened, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue number to triage
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ format('loop-github-issue-triage-{0}', github.event.issue.number || inputs.issue_number || github.run_id) }}
+  queue: max
+
+jobs:
+  loop:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.sender.type != 'Bot' &&
+        contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.issue.author_association)
+      )
+    permissions:
+      actions: write
+      contents: write
+      copilot-requests: write # zizmor: ignore[excessive-permissions]
+      issues: write
+      pull-requests: write
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller-entity.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      agent_checker_effort: medium
+      agent_checker_instructions: |
+        ## Criteria for APPROVE
+
+        ALL of the following must be true:
+        1. Only allowlisted labels were applied
+        2. Low-confidence cases keep needs-triage and include clarifying questions
+        3. No repository file edits
+        4. No PR opened by the Agent
+
+        ## Criteria for REJECT
+
+        ANY of the following triggers REJECT:
+        - Non-allowlisted labels applied
+        - Repository files modified
+        - Agent attempted PR creation or repository_dispatch
+      agent_checker_max_turns: 100
+      agent_checker_model: claude-opus-5
+      agent_engine: claude
+      agent_loop_max_attempts: 3
+      agent_maker_effort: medium
+      agent_maker_instructions: |
+        Triage the Issue per the github-issue-triage skill.
+        Do NOT post comments or change labels. Write the comment markdown to message.md and the
+        label changes as {"add":[...],"remove":[...]} to message_labels.json in the loop message directory.
+      agent_maker_max_turns: 100
+      agent_maker_model: claude-sonnet-5
+      agent_maker_skill_name: github-issue-triage
+      agent_tool_allowlist: |
+        Bash(gh api -X GET:*)
+        Bash(gh issue view:*)
+        Bash(gh label list:*)
+        Bash(gh repo view:*)
+      budget_max_runs_per_day: 20
+      budget_max_tokens_per_day: 1000000
+      delivery: issue_comment
+      detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"ISSUE_NUMBER":{0}}}', toJSON(inputs.issue_number)) || '{}' }}
+      detect_script: .agents/skills/github-issue-triage/scripts/detect_issue.sh
+      finalize_label_allowlist: |
+        needs-triage
+        bug
+        feature
+        question
+        documentation
+        triage:needs-info
+        triage:ready
+        triage:failed
+      handoff_artifact_suffix: -issue-${{ github.event.issue.number || inputs.issue_number }}
+      level: L1
+      loop_name: github-issue-triage
+      state_branch: main
+    secrets:
+      AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
+      BOT_APP_CLIENT_ID: ${{ secrets.BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.BOT_APP_PRIVATE_KEY }}

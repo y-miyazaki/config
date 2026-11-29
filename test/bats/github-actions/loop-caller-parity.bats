@@ -21,6 +21,7 @@
 # - No pre-rename input or env name remains in the three reusable workflows
 # - Committed .loop state files match the on-loop callers
 # - Every dogfood on-loop caller passes only declared inputs and every required input of the local reusable it calls
+# - Every example loop caller (example/on-ci-loop-caller*.yaml) passes only declared inputs and every required input of the reusable it calls
 # - Dogfood callers declare delivery and level per the migration table, pass the level-dependent inputs only on L2+, and repeat no default
 # - github-pr-revise watches only its scoped PR head and offers delivery pr_push or pr_create on manual dispatch
 # - on-loop-state-promote passes state_branch main and only declared loop-state-promote inputs
@@ -772,6 +773,38 @@ dogfood_value() {
     done
 }
 
+@test "example loop callers pass only declared inputs and every required input of the reusable they call" {
+    local wf reusable key count=0
+    local -a declared required passed
+    for wf in "${ROOT}"/.github/workflows/example/on-ci-loop-caller*.yaml; do
+        reusable="$(awk '/^    uses: y-miyazaki\/config\/\.github\/workflows\/ci-loop-caller/ {sub(/^    uses: y-miyazaki\/config\//, ""); sub(/@.*/, ""); print; exit}' "${wf}")"
+        [[ -n ${reusable} ]]
+        mapfile -t declared < <(workflow_inputs "${ROOT}/${reusable}")
+        mapfile -t required < <(workflow_required_inputs "${ROOT}/${reusable}")
+        mapfile -t passed < <(awk '
+            /^    uses: y-miyazaki\/config\/\.github\/workflows\/ci-loop-caller/ {f=1; next}
+            f && /^    with:/ {inwith=1; next}
+            inwith && /^      [a-zA-Z0-9_]+:/ {sub(/^      /, ""); sub(/:.*/, ""); print; next}
+            inwith && /^    [a-z]/ {exit}
+        ' "${wf}")
+        [ "${#passed[@]}" -gt 3 ]
+        for key in "${passed[@]}"; do
+            if ! printf '%s\n' "${declared[@]}" | grep -qx "${key}"; then
+                echo "$(basename "${wf}"): ${reusable} has no input ${key}" >&2
+                return 1
+            fi
+        done
+        for key in "${required[@]}"; do
+            if ! printf '%s\n' "${passed[@]}" | grep -qx "${key}"; then
+                echo "$(basename "${wf}"): required ${reusable} input ${key} not passed" >&2
+                return 1
+            fi
+        done
+        count=$((count + 1))
+    done
+    [ "${count}" -eq 2 ]
+}
+
 @test "finalize-l1 has issues write and no pull-requests write" {
     local block
     block="$(job_block "${AGENT}" finalize-l1)"
@@ -1019,7 +1052,7 @@ dogfood_value() {
 @test "loop workflows do not use deprecated prompt_instructions input" {
     local f
     for f in "${ROOT}"/.github/workflows/on-loop-*.yaml \
-        "${ROOT}"/.github/workflows/example/on-loop-*.yaml \
+        "${ROOT}"/.github/workflows/example/on-ci-loop-caller*.yaml \
         "${BRANCH_CALLER}" "${ENTITY_CALLER}" \
         "${ROOT}"/.github/actions/loop-detect/action.yml \
         "${ROOT}"/.github/actions/loop-entity-detect/action.yml; do
@@ -1033,7 +1066,7 @@ dogfood_value() {
 @test "loop workflows do not use deprecated skill_name or verifier_skill_name inputs" {
     local f
     for f in "${ROOT}"/.github/workflows/on-loop-*.yaml \
-        "${ROOT}"/.github/workflows/example/on-loop-*.yaml \
+        "${ROOT}"/.github/workflows/example/on-ci-loop-caller*.yaml \
         "${BRANCH_CALLER}" "${ENTITY_CALLER}" \
         "${ROOT}"/.github/actions/loop-detect/action.yml \
         "${ROOT}"/.github/actions/loop-entity-detect/action.yml \

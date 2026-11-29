@@ -1,0 +1,67 @@
+#######################################
+# Description:
+#   CI workflow: Terraform lint on push/PR (no AWS credentials)
+#   Copy to .github/workflows/on-ci-terraform.yaml in your repository.
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-terraform
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.tf"
+      - "**/.tflint.hcl"
+      - ".github/workflows/ci-terraform.yaml"
+      - ".github/workflows/on-ci-terraform.yaml"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.tf"
+      - "**/.tflint.hcl"
+      - ".github/workflows/ci-terraform.yaml"
+      - ".github/workflows/on-ci-terraform.yaml"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-ci:
+    uses: y-miyazaki/config/.github/workflows/ci-terraform.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      modules_path: modules
+      recursive: true
+      terraform_path: .
+    permissions:
+      contents: read

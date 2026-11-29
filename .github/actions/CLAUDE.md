@@ -32,6 +32,8 @@ Rules:
 
 ## Script and function naming (MUST)
 
+Action directory names follow the domain-first rule in [.github/workflows/CLAUDE.md](../workflows/CLAUDE.md#names-carry-the-domain-first-must).
+
 Applies to scripts under `.github/actions/**/lib/` and `.github/actions/lib/loop/`. The file stem tells the role, and the function prefix tells the file, so `grep` finds every judgement of one kind.
 
 | File stem                          | Role                                                                         | Rule                                                                              |

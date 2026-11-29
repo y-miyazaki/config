@@ -1,0 +1,65 @@
+#######################################
+# Description:
+#   CI workflow: Shell script lint on push/PR
+#
+# Usage:
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-shell-script
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.sh"
+      - "**/*.bats"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.sh"
+      - "**/*.bats"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  checks: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  shell-script-ci:
+    uses: ./.github/workflows/ci-shell-script.yaml
+    with:
+      script_path: "**/*.sh,**/*.bats"
+      shell_test_exclude_globs: ".agents,.claude,.codex,.cursor,.kiro"
+      shell_test_exclude_top_level_paths: ".apm"
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write

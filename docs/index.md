@@ -15,6 +15,7 @@ _Learning-oriented walkthroughs._
 
 _Task-oriented guides for specific goals._
 
+- [Migrate Renamed Names](how-to/migrate-renamed-names.md)
 - [Troubleshooting](how-to/troubleshooting.md)
 
 ## Reference

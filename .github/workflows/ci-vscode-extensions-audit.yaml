@@ -1,0 +1,93 @@
+#######################################
+# Description:
+#   Reusable workflow: VS Code extension security audit
+#   Reads extension IDs from devcontainer.json (customizations.vscode.extensions) and
+#   .vscode/extensions.json (recommendations), downloads each pinned version, and scans it
+#   with trailofbits/vsix-audit threat-intel modules (blocklist and IOC). Commented-out entries are ignored.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@<commit SHA>
+#   with:
+#     config_files: newline-separated paths; empty uses the standard locations
+#     registry: marketplace or openvsx
+#     severity: minimum severity to report and fail on (low, medium, high, critical)
+#     vsix_audit_digest: vsix-audit container image digest (sha256:<64 hex>)
+#   No secrets are required.
+#
+# Design Rules:
+#   - The audit logic lives in the vscode-extensions-audit composite action; this workflow only checks out and reports.
+#   - Only the intel and ioc modules gate the job, at severity critical by default (see the action for the rationale).
+#   - registry openvsx downloads through the Open VSX API instead of vsix-audit (universal build, else linux-x64).
+#
+# Dependencies:
+#   - Network access to the extension registry (open-vsx.org for registry openvsx) and ghcr.io
+#   - permissions: contents read
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: ci-vscode-extensions-audit
+
+on:
+  workflow_call:
+    inputs:
+      config_files:
+        default: ""
+        description: "Newline-separated devcontainer.json / extensions.json paths. Empty uses the standard locations (.devcontainer/devcontainer.json, .devcontainer.json, .devcontainer/*/devcontainer.json, .vscode/extensions.json)."
+        required: false
+        type: string
+      registry:
+        default: "marketplace"
+        description: "Registry to download from: marketplace or openvsx"
+        required: false
+        type: string
+      severity:
+        default: "critical"
+        description: "Minimum severity to report and fail on: low, medium, high, critical"
+        required: false
+        type: string
+      vsix_audit_digest:
+        default: "sha256:0dbc0a07c6e164f9c2ecf3f8baa79c64a2b86d445a6b1de763f7dfeae2789e78"
+        description: "vsix-audit container image digest (ghcr.io/trailofbits/vsix-audit@<digest>), format sha256:<64 hex>"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit Extensions
+        id: audit
+        uses: y-miyazaki/config/.github/actions/vscode-extensions-audit@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          config_files: ${{ inputs.config_files }}
+          registry: ${{ inputs.registry }}
+          severity: ${{ inputs.severity }}
+          vsix_audit_digest: ${{ inputs.vsix_audit_digest }}
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        with:
+          artifacts: |
+            (none)
+          params: |
+            extensions: ${{ steps.audit.outputs.count }}
+            registry: ${{ inputs.registry }}
+            severity: ${{ inputs.severity }}
+            vsix_audit_digest: ${{ inputs.vsix_audit_digest }}
+          status: "${{ job.status }}"
+          title: "VS Code Extensions Audit"

@@ -1,0 +1,53 @@
+#######################################
+# Description:
+#   CI workflow: ECS jsonnet format check and ecspresso verify on push/PR
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   - Secrets: AWS_IAM_ROLE_ARN, AWS_REGION (an IAM role trusted for GitHub OIDC)
+#
+# References:
+#   None
+#######################################
+name: on-ci-aws-ecs
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "ecs/**"
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - "ecs/**"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  ci:
+    uses: y-miyazaki/config/.github/workflows/ci-aws-ecs.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+      id-token: write
+    secrets:
+      AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+    with:
+      ecs_service_base_dir: "ecs/ecs-service"
+      environment: "dev"

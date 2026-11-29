@@ -182,7 +182,7 @@ jobs:
 
       - name: Setup actionlint
         if: steps.discover.outputs.has_bats == 'true'
-        uses: y-miyazaki/config/.github/actions/install-github-release@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        uses: y-miyazaki/config/.github/actions/github-release-install@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
         with:
           binary: actionlint
           checksum: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 # pragma: allowlist secret
@@ -191,7 +191,7 @@ jobs:
 
       - name: Setup ghalint
         if: steps.discover.outputs.has_bats == 'true'
-        uses: y-miyazaki/config/.github/actions/install-github-release@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        uses: y-miyazaki/config/.github/actions/github-release-install@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
         with:
           binary: ghalint
           checksum: eda1af79c1a4a31c2de5831cd1333ad582fa6fa72015f8e9c1c4525d550c1d35 # pragma: allowlist secret
@@ -200,7 +200,7 @@ jobs:
 
       - name: Setup zizmor
         if: steps.discover.outputs.has_bats == 'true'
-        uses: y-miyazaki/config/.github/actions/install-github-release@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        uses: y-miyazaki/config/.github/actions/github-release-install@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
         with:
           asset_pattern: zizmor-x86_64-unknown-linux-gnu.tar.gz
           binary: zizmor
@@ -323,7 +323,7 @@ jobs:
 
       - name: Install shfmt
         if: steps.file-list.outputs.no_files == 'false'
-        uses: y-miyazaki/config/.github/actions/install-github-release@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+        uses: y-miyazaki/config/.github/actions/github-release-install@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
         with:
           asset_pattern: "shfmt_v{version}_linux_amd64"
           binary: shfmt

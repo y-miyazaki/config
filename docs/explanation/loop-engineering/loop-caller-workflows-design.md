@@ -113,7 +113,7 @@ on:
   workflow_run: # zizmor: ignore[dangerous-triggers] after ops checklist
     types: [completed]
     workflows:
-      - on-ci-push-markdown
+      - on-ci-markdown
       # ... repair targets only (not on-loop-* / ci-loop-*)
 ```
 

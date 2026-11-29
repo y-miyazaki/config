@@ -1,6 +1,6 @@
 # Loop Caller Reusable Workflow Design
 
-Extract shared `detect` → `execute` → `record-skip` job graph from `on-loop-*.yaml` into a single reusable workflow (`ci-loop-caller.yaml`). Thin callers pass loop-specific configuration via `with:` — the same pattern as `on-ci-push-*.yaml` and `on-cd-*.yaml`.
+Extract shared `detect` → `execute` → `record-skip` job graph from `on-loop-*.yaml` into a single reusable workflow (`ci-loop-caller.yaml`). Thin callers pass loop-specific configuration via `with:` — the same pattern as `on-ci-*.yaml` and `on-cd-*.yaml`.
 
 **Status:** Implemented  
 **Scope:** GitHub Actions workflow structure for loop callers. Domain detect logic and platform target model are unchanged.  
@@ -19,7 +19,7 @@ Each `on-loop-<name>.yaml` previously duplicated ~150 lines of identical job wir
 
 Loop-specific values (budget, allowlist, checker rubric, detect script path) differ per file. Because `workflow_call` does not accept a shared job graph without duplication, configuration was placed in workflow-level `env:` and mapped into action `with:` inside each caller.
 
-That `env:` pattern was a **workaround for copied jobs**, not a platform requirement. Other callers in this repository (`on-ci-push-markdown.yaml`, `on-ci-push-shell-script.yaml`, `on-cd-mkdocs.yaml`) already use **thin `on-*` + `with:` on a reusable workflow** with no `env:` block.
+That `env:` pattern was a **workaround for copied jobs**, not a platform requirement. Other callers in this repository (`on-ci-markdown.yaml`, `on-ci-shell-script.yaml`, `on-cd-mkdocs.yaml`) already use **thin `on-*` + `with:` on a reusable workflow** with no `env:` block.
 
 ## Goal
 
@@ -70,7 +70,7 @@ These constraints come from [Loop Caller Workflows Design](loop-caller-workflows
 
 ## Thin Caller Pattern
 
-Follow `on-ci-push-shell-script.yaml`:
+Follow `on-ci-shell-script.yaml`:
 
 ```yaml
 name: on-loop-changelog
@@ -226,8 +226,8 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 
 #### Domain detect environment (`detect_env_json`)
 
-| Input             | Required | Default | Maps to                                                  |
-| ----------------- | -------- | ------- | -------------------------------------------------------- |
+| Input             | Required | Default | Maps to                                                                                                                                                                                                                                              |
+| ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `detect_env_json` | no       | `{}`    | `detect_env_json` input of `loop-detect` / `loop-entity-detect`: a JSON object of scalar `KEY: value` entries, validated by `lib/loop/detect_env.sh`, handed to the detect script child process only (never exported, never written to `GITHUB_ENV`) |
 
 **Decision:** `detect_env_json` only — no per-domain top-level inputs (e.g. `changelog_file`). Per-loop JSON keys: [Domain detect environment index](workflows/loop-caller-inputs-reference.md#domain-detect-environment-detect_env_json) → each workflow design doc.
@@ -421,13 +421,13 @@ New domain env keys go into `detect_env_json` without editing reusable job steps
 
 ## Risk Register
 
-| Risk                                                   | Mitigation                                                                                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Long `with:` blocks in callers                         | Acceptable trade-off vs triple job duplication; per-loop design doc lists all keys                                               |
-| `detect_env_json` typos                                | Document keys per loop; detect script fails fast on missing required env; `detect_env_build_args` rejects reserved names (runner, loader, shell, git, gh, `*_PROXY`, `*_CA_BUNDLE`, `SSL_*`, `NODE_*`, `PYTHON*`, `PERL*`, `RUBY*`, action inputs), names already set, non-scalar values and newlines                           |
-| Input drift between `loop-detect` and `ci-loop-caller` | Maintain mapping table in inputs reference; reusable maps `detect_branch_match` and `state_branch` through under the same names. |
-| Reusable change affects all loops                      | CI workflow lint on every PR; thin callers keep blast radius visible in review                                                   |
-| Multiline `agent_checker_instructions` in `with:`      | Supported by `workflow_call` string inputs; keep rubric in caller for readability                                                |
+| Risk                                                   | Mitigation                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Long `with:` blocks in callers                         | Acceptable trade-off vs triple job duplication; per-loop design doc lists all keys                                                                                                                                                                                                                    |
+| `detect_env_json` typos                                | Document keys per loop; detect script fails fast on missing required env; `detect_env_build_args` rejects reserved names (runner, loader, shell, git, gh, `*_PROXY`, `*_CA_BUNDLE`, `SSL_*`, `NODE_*`, `PYTHON*`, `PERL*`, `RUBY*`, action inputs), names already set, non-scalar values and newlines |
+| Input drift between `loop-detect` and `ci-loop-caller` | Maintain mapping table in inputs reference; reusable maps `detect_branch_match` and `state_branch` through under the same names.                                                                                                                                                                      |
+| Reusable change affects all loops                      | CI workflow lint on every PR; thin callers keep blast radius visible in review                                                                                                                                                                                                                        |
+| Multiline `agent_checker_instructions` in `with:`      | Supported by `workflow_call` string inputs; keep rubric in caller for readability                                                                                                                                                                                                                     |
 
 ## References
 

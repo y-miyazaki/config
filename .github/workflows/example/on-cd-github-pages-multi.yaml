@@ -1,0 +1,85 @@
+#######################################
+# Description:
+#   CD workflow: Merge several artifacts and deploy them to one GitHub Pages site
+#   Each artifact gets its own subdirectory and a link on a generated index page.
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the artifacts input.
+#   Runs on: workflow_dispatch
+#
+# Design Rules:
+#   - The artifacts must already exist in the same run (upload them in earlier jobs and list them in needs:).
+#
+# Dependencies:
+#   - GitHub Pages enabled for the repository (source: GitHub Actions)
+#
+# References:
+#   - .github/workflows/cd-github-pages-multi.yaml
+#   - .github/workflows/example/on-cd-aws-schemaspy.yaml
+#######################################
+name: on-cd-github-pages-multi
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+
+jobs:
+  build-a:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Upload Artifact A
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-a
+          path: docs-a
+          retention-days: 1
+
+  build-b:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Upload Artifact B
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-b
+          path: docs-b
+          retention-days: 1
+
+  deploy:
+    needs:
+      - build-a
+      - build-b
+    uses: y-miyazaki/config/.github/workflows/cd-github-pages-multi.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      artifacts: |
+        [
+          {"name":"docs-a","display_name":"Docs A","path":"docs-a"},
+          {"name":"docs-b","display_name":"Docs B","path":"docs-b"}
+        ]
+      index_description: Select an item to view documentation
+      index_title: Documentation
+    permissions:
+      contents: read
+      id-token: write
+      pages: write

@@ -1,0 +1,72 @@
+#######################################
+# Description:
+#   CI workflow: VS Code extension security audit on push/PR and weekly schedule
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: push, pull_request, schedule, workflow_dispatch
+#   Add one job per registry: files for VS Code use marketplace, files for Cursor use openvsx.
+#
+# Design Rules:
+#   - The weekly schedule re-scans pinned versions so newly reported malicious extensions are caught.
+#   - Marketplace and Open VSX publish different versions, so each registry is scanned in its own job.
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-vscode-extensions-audit
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - ".devcontainer/**/devcontainer.json"
+      - ".devcontainer.json"
+      - ".vscode/extensions.json"
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - ".devcontainer/**/devcontainer.json"
+      - ".devcontainer.json"
+      - ".vscode/extensions.json"
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  audit-vscode:
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+    with:
+      config_files: |
+        .devcontainer/devcontainer.json
+        .vscode/extensions.json
+      registry: "marketplace"
+
+  # Cursor installs extensions from Open VSX, so it needs its own registry and job.
+  # Uncomment and adjust the path.
+  # audit-cursor:
+  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+  #
+  #   permissions:
+  #     contents: read
+  #   with:
+  #     config_files: |
+  #       .devcontainer/cursor/devcontainer.json
+  #     registry: "openvsx"

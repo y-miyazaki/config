@@ -49,7 +49,7 @@ Full documentation is hosted at **<https://y-miyazaki.github.io/config/>**.
 | Category    | Link                                                                                                                                                                                                                                                              |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tutorials   | [APM](https://y-miyazaki.github.io/config/tutorials/apm-getting-started/) · [GitHub Actions](https://y-miyazaki.github.io/config/tutorials/github-actions-getting-started/) · [Renovate](https://y-miyazaki.github.io/config/tutorials/renovate-getting-started/) |
-| How-To      | [Troubleshooting](https://y-miyazaki.github.io/config/how-to/troubleshooting/)                                                                                                                                                                                    |
+| How-To      | [Migrate Renamed Names](docs/how-to/migrate-renamed-names.md), [Troubleshooting](https://y-miyazaki.github.io/config/how-to/troubleshooting/)                                                                                                                     |
 | Reference   | [Specification](https://y-miyazaki.github.io/config/reference/specification/)                                                                                                                                                                                     |
 | Explanation | [Architecture](https://y-miyazaki.github.io/config/explanation/architecture/)                                                                                                                                                                                     |
 
@@ -157,26 +157,26 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 
 ### CI workflows (`ci-*`)
 
-| Workflow                      | Description                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| `ci-markdown`                 | Markdown lint with markdownlint-cli2 and markdown-link-check                          |
-| `ci-shell-script`             | shellcheck, shfmt, bash syntax and shebang checks, Bats/ShellSpec discovery           |
-| `ci-go`                       | Go tests, golangci-lint, and govulncheck                                              |
-| `ci-nodejs`                   | Node.js install, test, and audit for every `package.json` found in each workspace     |
-| `ci-terraform`                | `terraform fmt`, `validate`, and tflint without AWS credentials                       |
-| `ci-aws-terraform`            | Terraform fmt, validate, tflint, and plan with AWS credentials                        |
-| `ci-aws-ecs`                  | ECS jsonnet format check and ecspresso verify per service                             |
-| `ci-github-actions-workflow`  | Workflow lint and security checks with actionlint, ghalint, and zizmor                |
-| `ci-sast`                     | Static application security testing with CodeQL and Semgrep                           |
-| `ci-security`                 | Trivy filesystem scan, CycloneDX SBOM generation, and PR dependency review            |
-| `ci-apm-audit`                | `apm install` with the pinned APM CLI, then `apm audit`                               |
-| `ci-vsix-audit`               | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json` |
-| `ci-vscode-extensions-update` | Update pinned VS Code extensions in the listed JSON files and open a pull request     |
-| `ci-mise-update-lock`         | Update `mise.lock` and auto-commit through a GitHub App                               |
-| `ci-aqua-update-checksum`     | Update `aqua-checksums.json` and auto-commit through a GitHub App                     |
-| `ci-loop-agent`               | Run a loop agent (L1, L2, L3) and finalize its result                                 |
-| `ci-loop-caller`              | Shared detect → execute → record-skip job graph for branch/PR loop callers            |
-| `ci-loop-caller-entity`       | Same job graph for entity (Issue) loop callers                                        |
+| Workflow                           | Description                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ci-markdown`                      | Markdown lint with markdownlint-cli2 and markdown-link-check                                    |
+| `ci-shell-script`                  | shellcheck, shfmt, bash syntax and shebang checks, Bats/ShellSpec discovery                     |
+| `ci-go`                            | Go tests, golangci-lint, and govulncheck                                                        |
+| `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace               |
+| `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                 |
+| `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                  |
+| `ci-aws-ecs`                       | ECS jsonnet format check and ecspresso verify per service                                       |
+| `ci-github-actions-workflow`       | Workflow lint and security checks with actionlint, ghalint, and zizmor                          |
+| `ci-sast`                          | Static application security testing with CodeQL and Semgrep                                     |
+| `ci-security`                      | Trivy filesystem scan, CycloneDX SBOM generation, and PR dependency review                      |
+| `ci-apm-audit`                     | `apm install` with the pinned APM CLI, then `apm audit`                                         |
+| `ci-vscode-extensions-audit`       | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json`           |
+| `ci-vscode-extensions-update-pins` | Update pinned VS Code extensions in the listed (or standard) JSON files and open a pull request |
+| `ci-mise-update-lock`              | Update `mise.lock` and auto-commit through a GitHub App                                         |
+| `ci-aqua-update-checksum`          | Update `aqua-checksums.json` and auto-commit through a GitHub App                               |
+| `ci-loop-agent`                    | Run a loop agent (L1, L2, L3) and finalize its result                                           |
+| `ci-loop-caller`                   | Shared detect → execute → record-skip job graph for branch/PR loop callers                      |
+| `ci-loop-caller-entity`            | Same job graph for entity (Issue) loop callers                                                  |
 
 ### CD workflows (`cd-*`)
 

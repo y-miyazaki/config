@@ -1,0 +1,55 @@
+#######################################
+# Description:
+#   Manual workflow: Terraform plan and apply for one component and environment
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   - Secrets: AWS_IAM_ROLE_ARN, AWS_REGION (an IAM role trusted for GitHub OIDC)
+#
+# References:
+#   None
+#######################################
+name: on-cd-aws-terraform
+
+run-name: "${{ github.workflow }} (${{ inputs.environment }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment (dev, qa, stg, prd)"
+        required: true
+        type: string
+      plan:
+        default: true
+        description: "Execute terraform plan"
+        required: false
+        type: boolean
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ inputs.environment }}
+
+permissions: {}
+
+jobs:
+  deploy:
+    uses: y-miyazaki/config/.github/workflows/cd-aws-terraform.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+      id-token: write
+    secrets:
+      AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+    with:
+      component: "base"
+      environment: ${{ inputs.environment }}
+      plan: ${{ inputs.plan }}
+      terraform_path: "terraform/base"

@@ -1,0 +1,50 @@
+#######################################
+# Description:
+#   CI workflow: Terraform lint and plan with a PR comment on pull request
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: pull_request
+#   workflow_dispatch is not included: the reusable workflow posts the plan to the pull request (PR number and head SHA).
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   - Secrets: AWS_IAM_ROLE_ARN, AWS_REGION (an IAM role trusted for GitHub OIDC)
+#
+# References:
+#   None
+#######################################
+name: on-ci-aws-terraform
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - "terraform/**"
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  ci:
+    uses: y-miyazaki/config/.github/workflows/ci-aws-terraform.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    secrets:
+      AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+    with:
+      component: "base"
+      environment: "dev"
+      terraform_path: "terraform/base"

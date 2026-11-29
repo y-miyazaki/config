@@ -1,0 +1,65 @@
+#######################################
+# Description:
+#   CI workflow: Markdown lint on push/PR
+#
+# Usage:
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-markdown
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.md"
+      - "docs/**/*.md"
+      - ".markdown-link-check.json"
+      - ".markdownlint-cli2.yaml"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.md"
+      - "docs/**/*.md"
+      - ".markdown-link-check.json"
+      - ".markdownlint-cli2.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  markdown-ci:
+    uses: ./.github/workflows/ci-markdown.yaml
+    with:
+      markdownlint_flags: "README.md docs/**/*.md"
+    permissions:
+      contents: read
+      pull-requests: write

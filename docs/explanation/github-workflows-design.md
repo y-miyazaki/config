@@ -101,7 +101,7 @@ Rules:
 
 Most caller workflows define configuration in `env:` when jobs are inlined in the caller. Not placed in `workflow_dispatch` inputs (cron-triggered runs have no inputs context).
 
-**Loop callers:** `on-loop-*.yaml` pass configuration via `with:` on `ci-loop-caller.yaml` (no caller `env:`), matching `on-ci-push-*.yaml`. See [Loop Caller Reusable Workflow Design](loop-engineering/loop-caller-reusable-design.md) and [Loop Caller Inputs Reference](loop-engineering/workflows/loop-caller-inputs-reference.md).
+**Loop callers:** `on-loop-*.yaml` pass configuration via `with:` on `ci-loop-caller.yaml` (no caller `env:`), matching `on-ci-*.yaml`. See [Loop Caller Reusable Workflow Design](loop-engineering/loop-caller-reusable-design.md) and [Loop Caller Inputs Reference](loop-engineering/workflows/loop-caller-inputs-reference.md).
 
 ```yaml
 env:
@@ -141,11 +141,11 @@ git config http.https://github.com/.extraheader \
 
 When loop composite steps record failure metadata for run logs or action outputs, use the shared libraries under `.github/actions/lib/loop/` — see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#failure-diagnostics) (Failure diagnostics):
 
-| Library                  | Role                                                                      |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `redact.sh`              | Redact secrets/tokens before persistence                                  |
+| Library                  | Role                                                                       |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `redact.sh`              | Redact secrets/tokens before persistence                                   |
 | `failure_record.sh`      | Record latest `failure_stage` / `failure_message` (`failure_record_write`) |
-| `export_failure_diag.sh` | Export recorded diagnostics to `GITHUB_OUTPUT`                            |
+| `export_failure_diag.sh` | Export recorded diagnostics to `GITHUB_OUTPUT`                             |
 
 `loop-execute` diagnostics go into `loop-finalize`, and `loop-finalize` outputs go into the `loop-run-log` JSONL entries. Do not duplicate redaction patterns or per-action export helpers. Do not write raw `git push`, `gh`, or CLI stderr into committed logs without redaction.
 

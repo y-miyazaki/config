@@ -1,0 +1,68 @@
+#######################################
+# Description:
+#   CI workflow: VS Code extension pin update on weekly schedule
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: schedule, workflow_dispatch
+#   This workflow requires a GitHub App that pushes a branch and opens a pull request.
+#   1. Create a GitHub App with "Contents: Read & Write" and "Pull requests: Read & Write" repository permissions.
+#   2. Install the App on the target repository (or organization).
+#   3. Pass BOT_APP_* via secrets: (remap MAINTENANCE_BOT_* as needed).
+#   4. Add one job per registry: files for VS Code use marketplace, files for Cursor use openvsx.
+#      Several files of the same registry go in one config_files list.
+#
+# Design Rules:
+#   - Marketplace and Open VSX publish different versions, so each registry has its own job and pull request.
+#
+# Dependencies:
+#   - Secrets: MAINTENANCE_BOT_APP_CLIENT_ID, MAINTENANCE_BOT_APP_PRIVATE_KEY
+#
+# References:
+#   None
+#######################################
+name: on-ci-vscode-extensions-update-pins
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  update-vscode:
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+
+    permissions:
+      contents: read
+    secrets:
+      BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+    with:
+      config_files: |
+        .devcontainer/devcontainer.json
+        .vscode/extensions.json
+      registry: "marketplace"
+
+  # Cursor installs extensions from Open VSX, so it needs its own registry and job.
+  # Uncomment and adjust the path. Set vscode_version to the VS Code version Cursor is based on.
+  # update-cursor:
+  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+  #
+  #   permissions:
+  #     contents: read
+  #   secrets:
+  #     BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+  #     BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+  #   with:
+  #     config_files: |
+  #       .devcontainer/cursor/devcontainer.json
+  #     registry: "openvsx"
+  #     vscode_version: "1.99.3"

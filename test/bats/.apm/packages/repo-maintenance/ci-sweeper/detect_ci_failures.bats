@@ -318,7 +318,7 @@ EOF
     PATH="${MOCK_BIN}:${PATH}"
 
     export CI_SWEEPER_WORKFLOW_RUN_ID="29554290605"
-    export CI_SWEEPER_WORKFLOW_NAME="on-ci-push-markdown"
+    export CI_SWEEPER_WORKFLOW_NAME="on-ci-markdown"
     export CI_SWEEPER_HEAD_SHA="56b6732"
     export CI_SWEEPER_HEAD_BRANCH="renovate/example"
     export CI_SWEEPER_EVENT_HEAD_BRANCH="main"
@@ -347,7 +347,7 @@ EOF
     PATH="${MOCK_BIN}:${PATH}"
 
     export CI_SWEEPER_WORKFLOW_RUN_ID="29554290605"
-    export CI_SWEEPER_WORKFLOW_NAME="on-ci-push-markdown"
+    export CI_SWEEPER_WORKFLOW_NAME="on-ci-markdown"
     export CI_SWEEPER_HEAD_SHA="56b6732"
     export CI_SWEEPER_HEAD_BRANCH="main"
     unset CI_SWEEPER_EVENT_HEAD_BRANCH
@@ -386,7 +386,7 @@ EOF
     PATH="${MOCK_BIN}:${PATH}"
 
     export CI_SWEEPER_WORKFLOW_RUN_ID="29554290605"
-    export CI_SWEEPER_WORKFLOW_NAME="on-ci-push-markdown"
+    export CI_SWEEPER_WORKFLOW_NAME="on-ci-markdown"
     export CI_SWEEPER_HEAD_SHA="56b6732"
     export CI_SWEEPER_HEAD_BRANCH="main"
     export CI_SWEEPER_EVENT_HEAD_BRANCH="main"
@@ -417,7 +417,7 @@ EOF
     PATH="${MOCK_BIN}:${PATH}"
 
     export CI_SWEEPER_WORKFLOW_RUN_ID="29554290605"
-    export CI_SWEEPER_WORKFLOW_NAME="on-ci-push-markdown"
+    export CI_SWEEPER_WORKFLOW_NAME="on-ci-markdown"
     export CI_SWEEPER_HEAD_SHA="56b6732"
     export CI_SWEEPER_HEAD_BRANCH="renovate/example"
     export CI_SWEEPER_EVENT_HEAD_BRANCH="main"
@@ -446,7 +446,7 @@ EOF
     PATH="${MOCK_BIN}:${PATH}"
 
     export CI_SWEEPER_WORKFLOW_RUN_ID="29554290605"
-    export CI_SWEEPER_WORKFLOW_NAME="on-ci-push-markdown"
+    export CI_SWEEPER_WORKFLOW_NAME="on-ci-markdown"
     export CI_SWEEPER_HEAD_SHA="56b6732"
     export CI_SWEEPER_HEAD_BRANCH="renovate/example"
     export CI_SWEEPER_EVENT_HEAD_BRANCH="main"

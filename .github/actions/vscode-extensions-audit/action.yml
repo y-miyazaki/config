@@ -1,0 +1,104 @@
+#######################################
+# Description:
+#   Composite action: VS Code extension security audit
+#   Reads extension entries from devcontainer.json (customizations.vscode.extensions) and
+#   .vscode/extensions.json (recommendations), downloads each pinned version, and scans it
+#   with trailofbits/vsix-audit threat-intel modules (blocklist and IOC). Commented-out entries are ignored.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/vscode-extensions-audit@<commit SHA>
+#   Called by: ci-vscode-extensions-audit.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Entry reading and the registry rule come from the shared lib/vscode-extensions (one definition, also used by vscode-extensions-update-pins)
+#   - Only the intel and ioc modules gate the step: heuristic modules (YARA, AST, obfuscation)
+#     flag mainstream extensions such as hashicorp.terraform and anthropic.claude-code.
+#   - --strict is not used: it fails on any bundled native binary, which intel and ioc do not analyze.
+#   - severity defaults to critical: known-indicator matches (blocklist, malware hash, C2 domain/IP,
+#     known wallet) are critical, while generic wallet-like strings and duplicate ZIP paths are high
+#     and flag mainstream extensions such as github.vscode-github-actions.
+#   - The image is pinned by digest: upstream publishes only the main tag to ghcr.io.
+#   - Entries without a version are scanned at the registry latest; pin versions as publisher.name@version.
+#   - Extensions are only downloaded and read, never installed or executed.
+#
+# Dependencies:
+#   - Network access to the extension registry (open-vsx.org for registry openvsx) and ghcr.io
+#   - docker, node, curl and jq on the runner
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: vscode-extensions-audit
+description: Audit pinned VS Code extensions with the vsix-audit blocklist and IOC modules.
+
+inputs:
+  config_files:
+    default: ""
+    description: "Newline-separated devcontainer.json / extensions.json paths. Empty uses the standard locations (.devcontainer/devcontainer.json, .devcontainer.json, .devcontainer/*/devcontainer.json, .vscode/extensions.json)."
+    required: false
+  registry:
+    default: marketplace
+    description: "Registry to download from: marketplace or openvsx"
+    required: false
+  severity:
+    default: critical
+    description: "Minimum severity to report and fail on: low, medium, high, critical"
+    required: false
+  vsix_audit_digest:
+    default: "sha256:0dbc0a07c6e164f9c2ecf3f8baa79c64a2b86d445a6b1de763f7dfeae2789e78"
+    description: "vsix-audit container image digest (ghcr.io/trailofbits/vsix-audit@<digest>), format sha256:<64 hex>"
+    required: false
+
+outputs:
+  count:
+    description: Number of extension entries found
+    value: ${{ steps.extract.outputs.count }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate Inputs
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        SEVERITY: ${{ inputs.severity }}
+        VSIX_AUDIT_DIGEST: ${{ inputs.vsix_audit_digest }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/check_inputs.sh"
+
+    - name: Extract Extension IDs
+      id: extract
+      shell: bash
+      env:
+        CONFIG_FILES: ${{ inputs.config_files }}
+      run: |
+        set -euo pipefail
+        ids_file="${RUNNER_TEMP}/vsix-ids.txt"
+        node "${GITHUB_ACTION_PATH}/../lib/vscode-extensions/list_entries.js" > "${ids_file}"
+        count="$(wc -l < "${ids_file}" | tr -d ' ')"
+        echo "count=${count}" >> "${GITHUB_OUTPUT}"
+        if [[ "${count}" -eq 0 ]]; then
+          echo "::notice::No extensions found; nothing to audit"
+        fi
+        cat "${ids_file}"
+
+    - name: Download Extensions
+      if: ${{ steps.extract.outputs.count != '0' }}
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        VSIX_AUDIT_DIGEST: ${{ inputs.vsix_audit_digest }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/download.sh"
+
+    - name: Scan Extensions
+      if: ${{ steps.extract.outputs.count != '0' }}
+      shell: bash
+      env:
+        SEVERITY: ${{ inputs.severity }}
+        VSIX_AUDIT_DIGEST: ${{ inputs.vsix_audit_digest }}
+      run: |
+        set -euo pipefail
+        docker run --rm --network none \
+          --mount "type=bind,src=${RUNNER_TEMP}/vsix,dst=/work,readonly" \
+          "ghcr.io/trailofbits/vsix-audit@${VSIX_AUDIT_DIGEST}" \
+          scan -r /work -m intel,ioc --severity "${SEVERITY}"

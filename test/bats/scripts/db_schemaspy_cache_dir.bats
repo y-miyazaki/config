@@ -1,13 +1,13 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2154
 
-# Tests for scripts/db/aws_schemaspy.sh and scripts/db/install_schemaspy.sh (shared cache directory)
+# Tests for scripts/db/run_schemaspy.sh and scripts/db/install_schemaspy.sh (shared cache directory)
 #
 # Use cases:
 # - the default cache directory is under the user cache, not the repository tree
 # - SCHEMASPY_CACHE_DIR overrides the default
 # - XDG_CACHE_HOME is honored when SCHEMASPY_CACHE_DIR is unset
-# - install_schemaspy.sh and aws_schemaspy.sh agree on the default location
+# - install_schemaspy.sh and run_schemaspy.sh agree on the default location
 # - download_file removes the partial file and fails when the download fails
 # - download_postgresql_jdbc recreates the compatibility symlinks on a --force reinstall
 # - run_schemaspy reports the exit code and log path when SchemaSpy fails
@@ -19,7 +19,7 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-AWS_SCHEMASPY="$(bats_workspace_root)/scripts/db/aws_schemaspy.sh"
+RUN_SCHEMASPY="$(bats_workspace_root)/scripts/db/run_schemaspy.sh"
 INSTALL_SCHEMASPY="$(bats_workspace_root)/scripts/db/install_schemaspy.sh"
 
 @test "download_file removes the partial file and fails when the download fails" {
@@ -35,34 +35,34 @@ echo partial > "$out"
 exit 22
 EOF
     chmod +x "${BATS_TEST_TMPDIR}/bin/curl"
-    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH; source '${AWS_SCHEMASPY}'; download_file http://example.invalid/x.jar '${BATS_TEST_TMPDIR}/x.jar'"
+    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH; source '${RUN_SCHEMASPY}'; download_file http://example.invalid/x.jar '${BATS_TEST_TMPDIR}/x.jar'"
     [ "$status" -ne 0 ]
     [ ! -e "${BATS_TEST_TMPDIR}/x.jar" ]
     [ ! -e "${BATS_TEST_TMPDIR}/x.jar.part" ]
 }
 
-@test "install_schemaspy.sh and aws_schemaspy.sh agree on the default location" {
-    run bash -c "unset SCHEMASPY_CACHE_DIR XDG_CACHE_HOME; export HOME='${BATS_TEST_TMPDIR}/home'; source '${INSTALL_SCHEMASPY}'; echo \"\${INSTALL_DIR}\"; source '${AWS_SCHEMASPY}'; schemaspy_cache_dir"
+@test "install_schemaspy.sh and run_schemaspy.sh agree on the default location" {
+    run bash -c "unset SCHEMASPY_CACHE_DIR XDG_CACHE_HOME; export HOME='${BATS_TEST_TMPDIR}/home'; source '${INSTALL_SCHEMASPY}'; echo \"\${INSTALL_DIR}\"; source '${RUN_SCHEMASPY}'; schemaspy_cache_dir"
     [ "$status" -eq 0 ]
     [ "${lines[0]}" = "${BATS_TEST_TMPDIR}/home/.cache/schemaspy" ]
     [ "${lines[1]}" = "${lines[0]}" ]
 }
 
 @test "SCHEMASPY_CACHE_DIR overrides the default" {
-    run bash -c "export SCHEMASPY_CACHE_DIR='${BATS_TEST_TMPDIR}/custom'; source '${AWS_SCHEMASPY}'; schemaspy_cache_dir"
+    run bash -c "export SCHEMASPY_CACHE_DIR='${BATS_TEST_TMPDIR}/custom'; source '${RUN_SCHEMASPY}'; schemaspy_cache_dir"
     [ "$status" -eq 0 ]
     [ "$output" = "${BATS_TEST_TMPDIR}/custom" ]
 }
 
 @test "the default cache directory is under the user cache, not the repository tree" {
-    run bash -c "unset SCHEMASPY_CACHE_DIR XDG_CACHE_HOME; export HOME='${BATS_TEST_TMPDIR}/home'; source '${AWS_SCHEMASPY}'; schemaspy_cache_dir"
+    run bash -c "unset SCHEMASPY_CACHE_DIR XDG_CACHE_HOME; export HOME='${BATS_TEST_TMPDIR}/home'; source '${RUN_SCHEMASPY}'; schemaspy_cache_dir"
     [ "$status" -eq 0 ]
     [ "$output" = "${BATS_TEST_TMPDIR}/home/.cache/schemaspy" ]
     [[ $output != *"$(bats_workspace_root)"* ]]
 }
 
 @test "XDG_CACHE_HOME is honored when SCHEMASPY_CACHE_DIR is unset" {
-    run bash -c "unset SCHEMASPY_CACHE_DIR; export XDG_CACHE_HOME='${BATS_TEST_TMPDIR}/xdg'; source '${AWS_SCHEMASPY}'; schemaspy_cache_dir"
+    run bash -c "unset SCHEMASPY_CACHE_DIR; export XDG_CACHE_HOME='${BATS_TEST_TMPDIR}/xdg'; source '${RUN_SCHEMASPY}'; schemaspy_cache_dir"
     [ "$status" -eq 0 ]
     [ "$output" = "${BATS_TEST_TMPDIR}/xdg/schemaspy" ]
 }
@@ -93,7 +93,7 @@ echo "boom" >&2
 exit 3
 EOF
     chmod +x "${BATS_TEST_TMPDIR}/bin/java"
-    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH TMPDIR='${BATS_TEST_TMPDIR}'; source '${AWS_SCHEMASPY}'; set -eo pipefail; OUTPUT_DIR='${BATS_TEST_TMPDIR}/out'; DB_TYPE=mysql; DB_USER=u; DB_PASSWORD=p; DB_NAME=d; DB_THREADS=1; LOCAL_PORT=3306; SSL_MODE=disable; SCHEMA_NAME=''; SCHEMASPY_JAR=x.jar; JDBC_DRIVER=y.jar; DRY_RUN=false; run_schemaspy"
+    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH TMPDIR='${BATS_TEST_TMPDIR}'; source '${RUN_SCHEMASPY}'; set -eo pipefail; OUTPUT_DIR='${BATS_TEST_TMPDIR}/out'; DB_TYPE=mysql; DB_USER=u; DB_PASSWORD=p; DB_NAME=d; DB_THREADS=1; LOCAL_PORT=3306; SSL_MODE=disable; SCHEMA_NAME=''; SCHEMASPY_JAR=x.jar; JDBC_DRIVER=y.jar; DRY_RUN=false; run_schemaspy"
     [ "$status" -ne 0 ]
     [[ $output == *"SchemaSpy execution failed with exit code 3"* ]]
     [[ $output == *"Check log: ${BATS_TEST_TMPDIR}/out/schemaspy.log"* ]]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2154
 
-# Tests for scripts/terraform/aws_*.sh, scripts/go/build.sh, scripts/go/deploy.sh, scripts/go/clean_binaries.sh
+# Tests for scripts/terraform/aws/*.sh, scripts/go/build.sh, scripts/go/deploy.sh, scripts/go/clean_binaries.sh
 #
 # Use cases:
 # - --help exits 0 for scripts whose show_usage is also used on error paths
@@ -33,7 +33,7 @@ SCRIPTS_DIR="$(bats_workspace_root)/scripts"
 
 @test "deploy-style scripts exit 0 for --help" {
     local script
-    for script in terraform/aws_deploy_sam.sh terraform/aws_deploy_ecs_service.sh terraform/aws_deploy_ecs_scheduled_task.sh terraform/aws_upload_ecr.sh terraform/aws_get_vpc_info.sh go/build.sh go/deploy.sh; do
+    for script in terraform/aws/deploy_sam.sh terraform/aws/deploy_ecs_service.sh terraform/aws/deploy_ecs_scheduled_task.sh terraform/aws/upload_ecr.sh terraform/aws/get_vpc_info.sh go/build.sh go/deploy.sh; do
         run bash "${SCRIPTS_DIR}/${script}" --help
         [ "$status" -eq 0 ]
     done
@@ -41,14 +41,14 @@ SCRIPTS_DIR="$(bats_workspace_root)/scripts"
 
 @test "deploy-style scripts exit non-zero when required arguments are missing" {
     local script
-    for script in terraform/aws_deploy_sam.sh terraform/aws_deploy_ecs_service.sh terraform/aws_deploy_ecs_scheduled_task.sh terraform/aws_upload_ecr.sh terraform/aws_get_vpc_info.sh go/build.sh go/deploy.sh; do
+    for script in terraform/aws/deploy_sam.sh terraform/aws/deploy_ecs_service.sh terraform/aws/deploy_ecs_scheduled_task.sh terraform/aws/upload_ecr.sh terraform/aws/get_vpc_info.sh go/build.sh go/deploy.sh; do
         run bash "${SCRIPTS_DIR}/${script}"
         [ "$status" -ne 0 ]
     done
 }
 
 @test "value options without a value fail with a clear message" {
-    run bash "${SCRIPTS_DIR}/terraform/aws_deploy_sam.sh" --path
+    run bash "${SCRIPTS_DIR}/terraform/aws/deploy_sam.sh" --path
     [ "$status" -ne 0 ]
     [[ $output == *"requires a value"* ]]
 }

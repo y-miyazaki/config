@@ -1,0 +1,52 @@
+#######################################
+# Description:
+#   CD workflow: Generate database documentation with SchemaSpy (AWS)
+#   Reads the connection from Secrets Manager, optionally through an EC2 bastion, and uploads the result as an artifact.
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: and secrets: values.
+#   Runs on: schedule, workflow_dispatch
+#
+# Design Rules:
+#   - The artifact name is returned as the artifact_name output; pass it to cd-github-pages to publish (see example/on-cd-github-pages.yaml).
+#
+# Dependencies:
+#   - Repository secrets AWS_IAM_ROLE_ARN and AWS_REGION
+#   - A Secrets Manager secret holding the connection JSON (see the json_key_* inputs)
+#
+# References:
+#   - .github/workflows/cd-aws-schemaspy.yaml
+#######################################
+name: on-cd-aws-schemaspy
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+      timezone: Etc/UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}
+
+jobs:
+  schemaspy:
+    uses: y-miyazaki/config/.github/workflows/cd-aws-schemaspy.yaml@f3871b97ec3d395c6373b589a3a69c3bbb625ff8 # v1.10.5
+    with:
+      db_type: pgsql11
+      environment: dev
+      secrets_manager_secret_id: dev/db/credentials # pragma: allowlist secret
+      use_bastion: true
+      use_secrets_manager: true
+    permissions:
+      contents: read
+      id-token: write
+    secrets:
+      AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
