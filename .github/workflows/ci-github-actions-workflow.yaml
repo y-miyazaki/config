@@ -79,7 +79,7 @@ jobs:
 
       # GitHub Actions workflow linter
       - name: Setup actionlint
-        uses: y-miyazaki/config/.github/actions/github-release-install@7d1fcee86cefc5d40c051c8c399f1865b1237f3d # v1.11.1
+        uses: y-miyazaki/config/.github/actions/github-release-install@0893683f60d888452eceeb341a70e499e4192909 # v1.11.1
         with:
           binary: actionlint
           checksum: ${{ env.ACTIONLINT_CHECKSUM }}
@@ -88,7 +88,7 @@ jobs:
 
       # Security and settings validation (persist-credentials, timeout-minutes, etc.)
       - name: Setup ghalint
-        uses: y-miyazaki/config/.github/actions/github-release-install@7d1fcee86cefc5d40c051c8c399f1865b1237f3d # v1.11.1
+        uses: y-miyazaki/config/.github/actions/github-release-install@0893683f60d888452eceeb341a70e499e4192909 # v1.11.1
         with:
           binary: ghalint
           checksum: ${{ env.GHALINT_CHECKSUM }}
@@ -119,7 +119,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@7d1fcee86cefc5d40c051c8c399f1865b1237f3d # v1.11.1
+        uses: y-miyazaki/config/.github/actions/summary@0893683f60d888452eceeb341a70e499e4192909 # v1.11.1
         with:
           artifacts: |
             (none)
