@@ -13,7 +13,7 @@
 #     extensions published only as platform builds (for example anthropic.claude-code) return 404:
 #     the universal build is used, else linux-x64.
 #   - A download URL outside https://open-vsx.org/ is rejected.
-#   - Downloaded files are made world-readable: the scan container mounts the directory read-only and may run as another uid.
+#   - Files this script downloads are made world-readable (the scan container mounts the directory read-only and may run as another uid); files written by the marketplace container are owned by it and not touched.
 #
 # Output:
 #   VSIX files under ${RUNNER_TEMP}/vsix; progress lines on stdout
@@ -64,6 +64,8 @@ function download_openvsx {
     fi
     echo "Downloading: openvsx:${entry} (${url##*/})"
     curl -fsSL --max-time 300 -o "${work_dir}/${name}${version:+-${version}}.vsix" "${url}"
+    # umask 027 leaves the file unreadable for the scan container, which may run as another uid
+    chmod a+r "${work_dir}/${name}${version:+-${version}}.vsix"
 }
 
 #######################################
@@ -99,8 +101,6 @@ function main {
         docker run --rm --mount "type=bind,src=${work_dir},dst=/work" \
             "${image}" download "${entry}" -o /work
     done < "${RUNNER_TEMP}/vsix-ids.txt"
-    # umask 027 leaves curl downloads unreadable for the scan container, which may run as another uid
-    chmod -R a+rX "${work_dir}"
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

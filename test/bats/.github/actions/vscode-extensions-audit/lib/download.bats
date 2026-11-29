@@ -7,6 +7,7 @@
 # - the openvsx download queries the latest version when no version is pinned
 # - the openvsx download fails when no usable build exists or the download URL is not on open-vsx.org
 # - the marketplace download goes through vsix-audit download and never calls curl
+# - the marketplace download does not change the mode of files the container wrote (owned by another uid on a runner)
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -54,6 +55,25 @@ run_download() {
     grep -q "download a.b@1.0.0 -o /work" "${FIXTURE_DIR}/calls.log"
     run grep -q "^curl" "${FIXTURE_DIR}/calls.log"
     [ "${status}" -eq 1 ]
+}
+
+@test "marketplace leaves files written by the container untouched" {
+    cat > "${FIXTURE_DIR}/bin/docker" << 'STUB'
+#!/bin/bash
+echo "docker $*" >> "${CALLS_LOG}"
+if [[ $* == *" download "* ]]; then echo vsix > "${RUNNER_TEMP}/vsix/a.b-1.0.0.vsix"; fi
+STUB
+    cat > "${FIXTURE_DIR}/bin/chmod" << 'STUB'
+#!/bin/bash
+for arg in "$@"; do
+    # a file owned by another uid cannot be changed by the runner user, so neither a direct nor a recursive change may reach it
+    [[ ${arg} == *.vsix || ${arg} == -R ]] && exit 1
+done
+exec /bin/chmod "$@"
+STUB
+    chmod +x "${FIXTURE_DIR}/bin/docker" "${FIXTURE_DIR}/bin/chmod"
+    run_download marketplace "a.b@1.0.0" '{}'
+    [ "${status}" -eq 0 ]
 }
 
 @test "openvsx downloads are readable by other users" {
