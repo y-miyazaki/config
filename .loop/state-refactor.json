@@ -1,7 +1,7 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-11-22T10:08:49Z",
+      "last_run": "2026-11-29T10:09:34Z",
       "outcome": "error",
       "consecutive_failures": 0,
       "open_rejections": [],
