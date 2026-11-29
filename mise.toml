@@ -49,7 +49,7 @@ python = "3.14.6" # pinned: onnxruntime (pipx:headroom-ai dependency) has no cp3
 claude = { version = "2.1.330", lazy = true, lazy_bins = ["claude"] }                                              # Claude Code CLI
 "github:DeusData/codebase-memory-mcp" = { version = "v0.12.1", lazy = true, lazy_bins = ["codebase-memory-mcp"] } # codebase memory MCP server
 "aqua:github/copilot-cli" = { version = "1.0.114", lazy = true, lazy_bins = ["copilot"] }                           # GitHub Copilot CLI
-"pipx:headroom-ai" = { version = "0.44.0", extras = "proxy,mcp,bedrock", depends = ["python"], lazy = true, lazy_bins = ["headroom", "headroom-cache-ttl"] }
+"pipx:headroom-ai" = { version = "0.45.0", extras = "proxy,mcp,bedrock", depends = ["python"], lazy = true, lazy_bins = ["headroom", "headroom-cache-ttl"] }
 "github:microsoft/waza" = { version = "v0.41.0", lazy = true, lazy_bins = ["waza"] }                              # agent skill evaluator
 
 # AWS related tools
