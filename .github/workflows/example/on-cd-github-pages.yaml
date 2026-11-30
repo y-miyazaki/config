@@ -54,7 +54,7 @@ jobs:
 
   deploy:
     needs: build
-    uses: y-miyazaki/config/.github/workflows/cd-github-pages.yaml@480f01134b530fefb9e2b35652a0f466e7bee454 # v1.11.3
+    uses: y-miyazaki/config/.github/workflows/cd-github-pages.yaml@c6b787853b681efc12a01a3d6a1ea8025251245d # v1.11.3
     with:
       artifact_name: site
     permissions:
