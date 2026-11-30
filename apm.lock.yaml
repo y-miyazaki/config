@@ -1,6 +1,5 @@
 lockfile_version: '4'
-generated_at: '2026-11-29T07:36:09.868724+00:00'
-apm_version: 0.39.1
+apm_version: 0.38.0
 manifest_targets:
 - claude
 - cursor
@@ -382,8 +381,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/common-hooks-claude
   content_hash: sha256:c51a9db62614b58e9eab19d99351b48aee166b01704e620ec655fad0fe0741d9
-  package_targets:
-  - claude
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-cursor
   name: common-hooks-cursor
@@ -412,8 +409,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/common-hooks-cursor
   content_hash: sha256:2bc1de8e69b394a26533f4c2c73333d9bef2e6c450047e5937308f6a8956f522
-  package_targets:
-  - cursor
   declared_license: Apache-2.0
 - repo_url: _local/github
   name: config-github
@@ -1364,8 +1359,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/go-hooks-claude
   content_hash: sha256:7d118b7ae97154caceb425a48b1a72f5d72f6b5837e3eb886b1e5485296264f6
-  package_targets:
-  - claude
   declared_license: Apache-2.0
 - repo_url: _local/go-hooks-cursor
   name: go-hooks-cursor
@@ -1380,8 +1373,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/go-hooks-cursor
   content_hash: sha256:494f3d23e6ff148a824b70e93812a917bc33f89a0a611105dbcbad27a02f52a5
-  package_targets:
-  - cursor
   declared_license: Apache-2.0
 - repo_url: _local/loop
   name: config-loop
@@ -2600,8 +2591,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/shell-script-hooks-claude
   content_hash: sha256:c18a685a28a5bf42cc55d8bc48b8a432b7a49d6e26056726a611c2f9ce2d9ac4
-  package_targets:
-  - claude
   declared_license: Apache-2.0
 - repo_url: _local/shell-script-hooks-cursor
   name: shell-script-hooks-cursor
@@ -2616,8 +2605,6 @@ dependencies:
   source: local
   local_path: ./.apm/packages/shell-script-hooks-cursor
   content_hash: sha256:79bae7db36175aad0581407f984d5e9bf9266fe4c6089818f09eb6d7d24d323f
-  package_targets:
-  - cursor
   declared_license: Apache-2.0
 deployments:
 - kind: project-relative
@@ -13942,78 +13929,6 @@ deployments:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
   content_hash: sha256:5a3d9d3a3e0f52b4f68267e3c5ae78afc439f264a80563444c1879dc17bb2855
-- kind: uri
-  target: mcp
-  value: codebase-memory-mcp
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
-- kind: uri
-  target: mcp
-  value: context7
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:e5b25d33ccc62f972aa8fee903280ff7fcdae5b455cda5595ae3bcf92a5b47c0
-- kind: uri
-  target: mcp
-  value: fetch
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:b966d272cf4cebcac17388c4c67310f7bee807c59eb5675af927447b9209e4c0
-- kind: uri
-  target: mcp
-  value: github
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:cf18a99d8c70d9eb23a6a65bda93db68db952018320dadd2b577fb1d96c176a7
-- kind: uri
-  target: mcp
-  value: codebase-memory-mcp
-  runtime: cursor
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
-- kind: uri
-  target: mcp
-  value: context7
-  runtime: cursor
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:e5b25d33ccc62f972aa8fee903280ff7fcdae5b455cda5595ae3bcf92a5b47c0
-- kind: uri
-  target: mcp
-  value: fetch
-  runtime: cursor
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:b966d272cf4cebcac17388c4c67310f7bee807c59eb5675af927447b9209e4c0
-- kind: uri
-  target: mcp
-  value: github
-  runtime: cursor
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:80d5090188cf63cab8d4b4e165168e4c9e19fa4a5e0e0e134a5b241d2893aa7b
 mcp_servers:
 - codebase-memory-mcp
 - context7
@@ -14054,17 +13969,7 @@ mcp_configs:
       -H "Authorization=Bearer ${TOKEN}" -H "X-MCP-Readonly=true" --auth explicit-headers
     registry: false
     command: bash
-mcp_target_servers:
-  claude:
-  - codebase-memory-mcp
-  - context7
-  - fetch
-  - github
-  cursor:
-  - codebase-memory-mcp
-  - context7
-  - fetch
-  - github
+mcp_target_servers: {}
 mcp_config_provenance:
   codebase-memory-mcp: config-common
   context7: config-common
