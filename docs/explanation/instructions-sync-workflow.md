@@ -110,7 +110,7 @@ Current defaults (domain-only):
 | `shell-script-review`   | Add or update matching Bats suites under `test/bats/` when shell scripts change; follow companion Bats rules (stem `bats`)  |
 | `go-review`             | Add or update `*_test.go` files when behavior changes                                                                       |
 | `instructions-review`   | Precise `applyTo`, stem-based cross-links; no always-run lint recipes or hook-skip explanations                             |
-| `terraform-review`      | Keep resource/module/data/local argument keys alphabetically ordered (ORD-01)                                               |
+| `terraform-review`      | Order resource/module/data/output/variable argument keys per the Terraform style guide (ORD-01)                             |
 
 Corresponding review criteria belong in `category-testing.md` as `TEST-00 (MUST)` (or equivalent) so Guidelines and checklist stay aligned.
 

@@ -10,6 +10,8 @@
 # - parse_arguments collects positional args as TARGET_DIRS
 # - parse_arguments fails on unknown option
 # - parse_arguments sets GENERATE_DOCS on -g
+# - parse_arguments sets the order options with --check-order and rejects them without it
+# - run_attribute_order_check passes --alphabetical and --meta-keys to check_attr_order.py only when requested
 # - --changed-only exits 0 without scanning when no Terraform file changed
 # - --changed-only fails for a target directory that does not exist
 # - --changed-only scans only directories with changed Terraform files
@@ -31,6 +33,9 @@ setup() {
     export VERBOSE=false
     export GENERATE_DOCS=false
     export AUTO_FIX=false
+    export CHECK_ORDER=false
+    export ORDER_ALPHABETICAL=false
+    export ORDER_META_KEYS=false
     TARGET_DIRS=()
 
     bats_source_rel "scripts/lib/all.sh"
@@ -69,6 +74,34 @@ setup() {
 @test "parse_arguments sets GENERATE_DOCS on -g" {
     parse_arguments -g
     [ "$GENERATE_DOCS" = "true" ]
+}
+
+@test "parse_arguments rejects order options without --check-order" {
+    run parse_arguments --order-alphabetical
+    [ "$status" -ne 0 ]
+    [[ $output == *"require --check-order"* ]]
+    run parse_arguments --order-meta-keys
+    [ "$status" -ne 0 ]
+}
+
+@test "parse_arguments sets the order options with --check-order" {
+    parse_arguments -o --order-alphabetical --order-meta-keys
+    [ "$CHECK_ORDER" = "true" ]
+    [ "$ORDER_ALPHABETICAL" = "true" ]
+    [ "$ORDER_META_KEYS" = "true" ]
+}
+
+@test "run_attribute_order_check passes the order options only when requested" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    printf '#!/bin/bash\necho "ARGS: $*"\n' > "${BATS_TEST_TMPDIR}/bin/python3"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/python3"
+    run bash -c "source '$(bats_workspace_root)/scripts/terraform/validate.sh' && PATH='${BATS_TEST_TMPDIR}/bin':\$PATH && run_attribute_order_check"
+    [ "$status" -eq 0 ]
+    [[ $output == *"check_attr_order.py ."* ]]
+    [[ $output != *"--alphabetical"* ]]
+    run bash -c "source '$(bats_workspace_root)/scripts/terraform/validate.sh' && PATH='${BATS_TEST_TMPDIR}/bin':\$PATH && ORDER_ALPHABETICAL=true ORDER_META_KEYS=true && run_attribute_order_check"
+    [ "$status" -eq 0 ]
+    [[ $output == *"--alphabetical --meta-keys"* ]]
 }
 
 @test "run_recursive_validation warns and skips a non-existent target directory" {

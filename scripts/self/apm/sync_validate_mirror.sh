@@ -45,7 +45,7 @@ declare -A SKILL_SCRIPTS_DIR=(
 declare -A DOMAIN_MIRROR_FILES=(
     ["shell-script"]="validate.sh fix_function_doc_order.sh"
     [go]="validate.sh"
-    [terraform]="validate.sh"
+    [terraform]="validate.sh check_attr_order.py"
 )
 
 declare -a TEMP_FILES=()
@@ -58,7 +58,7 @@ function show_usage {
 Usage: sync_validate_mirror.sh [--check] [--from-skill] [--domain <name>]
 
 Description:
-    Keep scripts/<domain>/validate.sh (and shell-script fix_function_doc_order.sh) aligned with skill copies.
+    Keep scripts/<domain>/validate.sh (and the paired helpers fix_function_doc_order.sh, check_attr_order.py) aligned with skill copies.
 
 Options:
     --check       Dry-run: report drift without copying (for CI)

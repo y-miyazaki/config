@@ -9,6 +9,7 @@
 # - --check / sync / --from-skill work against fixture trees (no live repo mutation)
 # - path transforms rewrite shellcheck source and WORKSPACE_ROOT for shell-script validate.sh
 # - terraform domain check and sync are covered
+# - check_attr_order.py mirrors follow the same sync/check path
 # - fix_function_doc_order.sh mirrors follow the same sync/check path
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -119,6 +120,11 @@ setup_fixture_tree() {
     skill_fix_doc_body > "${SKILL_FIX_DOC}"
     repo_go_validate_body > "${GO_REPO_VALIDATE}"
     skill_go_validate_body > "${GO_SKILL_VALIDATE}"
+    TF_REPO_ATTR="${FIXTURE_ROOT}/scripts/terraform/check_attr_order.py"
+    TF_SKILL_ATTR="${FIXTURE_ROOT}/.apm/packages/terraform/.apm/skills/terraform-validation/scripts/check_attr_order.py"
+    printf '#!/usr/bin/env python3\nprint("attr order")\n' > "${TF_REPO_ATTR}"
+    cp "${TF_REPO_ATTR}" "${TF_SKILL_ATTR}"
+
     repo_tf_validate_body > "${TF_REPO_VALIDATE}"
     skill_tf_validate_body > "${TF_SKILL_VALIDATE}"
 
@@ -169,6 +175,34 @@ setup() {
     run bash "${SYNC_SCRIPT}" --check --domain terraform
     [ "$status" -eq 1 ]
     [[ $output == *"DRIFT: terraform/validate.sh"* ]]
+}
+
+@test "sync_validate_mirror --check reports drift when check_attr_order.py differs" {
+    echo "# drift-marker" >> "${TF_SKILL_ATTR}"
+
+    run bash "${SYNC_SCRIPT}" --check --domain terraform
+    [ "$status" -eq 1 ]
+    [[ $output == *"DRIFT: terraform/check_attr_order.py"* ]]
+}
+
+@test "sync_validate_mirror --check reports drift when check_attr_order.py is missing from the skill" {
+    rm "${TF_SKILL_ATTR}"
+
+    run bash "${SYNC_SCRIPT}" --check --domain terraform
+    [ "$status" -eq 1 ]
+    [[ $output == *"missing skill file"* ]]
+}
+
+@test "sync_validate_mirror sync copies check_attr_order.py to the skill and keeps it executable" {
+    chmod +x "${TF_REPO_ATTR}"
+    echo "# changed" >> "${TF_REPO_ATTR}"
+
+    bash "${SYNC_SCRIPT}" --domain terraform
+
+    run bash "${SYNC_SCRIPT}" --check --domain terraform
+    [ "$status" -eq 0 ]
+    [ -x "${TF_SKILL_ATTR}" ]
+    grep -q "# changed" "${TF_SKILL_ATTR}"
 }
 
 @test "sync_validate_mirror --domain rejects invalid domain names" {

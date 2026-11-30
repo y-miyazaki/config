@@ -113,10 +113,11 @@ Review skills (`agent-skills-review`, `instructions-review`) **MUST** encode gen
 
 Edit repo `scripts/<domain>/` only — do not hand-edit skill copies. Transforms: `sync_validate_mirror.sh`.
 
-| Domain            | Mirrored files                             |
-| ----------------- | ------------------------------------------ |
-| `shell-script`    | `validate.sh`, `fix_function_doc_order.sh` |
-| `go`, `terraform` | `validate.sh`                              |
+| Domain         | Mirrored files                             |
+| -------------- | ------------------------------------------ |
+| `shell-script` | `validate.sh`, `fix_function_doc_order.sh` |
+| `terraform`    | `validate.sh`, `check_attr_order.py`       |
+| `go`           | `validate.sh`                              |
 
 Path layout differs only in library import lines and `WORKSPACE_ROOT` depth for `shell-script` `validate.sh` — see `sync_validate_mirror.sh` and [CLAUDE.md § Edit routing](../CLAUDE.md#edit-routing-must).
 
