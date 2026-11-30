@@ -216,7 +216,7 @@ jobs:
 
       - name: Setup Parameters
         id: setup-parameters
-        uses: y-miyazaki/config/.github/actions/schemaspy-setup-parameters@cd2a534d59d67334e13957adf9f5e1b79322acce # v1.11.4
+        uses: y-miyazaki/config/.github/actions/schemaspy-setup-parameters@3a4d63d8b51df39669b4c7e0a7c72ef83ed6746f # v1.11.4
         with:
           db_host_input: ${{ secrets.DB_HOST }}
           db_name_input: ${{ inputs.db_name }}
@@ -238,7 +238,7 @@ jobs:
       - name: Setup Bastion Connection
         if: ${{ env.USE_BASTION == 'true' }}
         id: bastion-connect
-        uses: y-miyazaki/config/.github/actions/schemaspy-bastion-connect@cd2a534d59d67334e13957adf9f5e1b79322acce # v1.11.4
+        uses: y-miyazaki/config/.github/actions/schemaspy-bastion-connect@3a4d63d8b51df39669b4c7e0a7c72ef83ed6746f # v1.11.4
         with:
           bastion_instance_id: ${{ inputs.bastion_instance_id }}
           bastion_tag_name: ${{ inputs.bastion_tag_name }}
@@ -246,7 +246,7 @@ jobs:
       - name: Setup SSM Port Forwarding
         if: ${{ env.USE_BASTION == 'true' }}
         id: start-port-forward
-        uses: y-miyazaki/config/.github/actions/schemaspy-ssm-port-forward@cd2a534d59d67334e13957adf9f5e1b79322acce # v1.11.4
+        uses: y-miyazaki/config/.github/actions/schemaspy-ssm-port-forward@3a4d63d8b51df39669b4c7e0a7c72ef83ed6746f # v1.11.4
         with:
           bastion_id: ${{ steps.bastion-connect.outputs.bastion_id }}
           bastion_local_port: ${{ inputs.bastion_local_port }}
@@ -398,7 +398,7 @@ jobs:
 
       - name: Cleanup SSM Port Forwarding
         if: ${{ always() && env.USE_BASTION == 'true' }}
-        uses: y-miyazaki/config/.github/actions/schemaspy-ssm-cleanup@cd2a534d59d67334e13957adf9f5e1b79322acce # v1.11.4
+        uses: y-miyazaki/config/.github/actions/schemaspy-ssm-cleanup@3a4d63d8b51df39669b4c7e0a7c72ef83ed6746f # v1.11.4
         with:
           ssm_pid: ${{ steps.start-port-forward.outputs.ssm_pid }}
 
@@ -448,7 +448,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@cd2a534d59d67334e13957adf9f5e1b79322acce # v1.11.4
+        uses: y-miyazaki/config/.github/actions/summary@3a4d63d8b51df39669b4c7e0a7c72ef83ed6746f # v1.11.4
         with:
           artifacts: |
             ${{ steps.setup-parameters.outputs.artifact_name }}
