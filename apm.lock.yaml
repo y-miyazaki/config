@@ -13941,6 +13941,42 @@ deployments:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
   content_hash: sha256:5a3d9d3a3e0f52b4f68267e3c5ae78afc439f264a80563444c1879dc17bb2855
+- kind: uri
+  target: mcp
+  value: codebase-memory-mcp
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
+- kind: uri
+  target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:e5b25d33ccc62f972aa8fee903280ff7fcdae5b455cda5595ae3bcf92a5b47c0
+- kind: uri
+  target: mcp
+  value: fetch
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:b966d272cf4cebcac17388c4c67310f7bee807c59eb5675af927447b9209e4c0
+- kind: uri
+  target: mcp
+  value: github
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:cf18a99d8c70d9eb23a6a65bda93db68db952018320dadd2b577fb1d96c176a7
 mcp_servers:
 - codebase-memory-mcp
 - context7
@@ -13981,7 +14017,12 @@ mcp_configs:
       -H "Authorization=Bearer ${TOKEN}" -H "X-MCP-Readonly=true" --auth explicit-headers
     registry: false
     command: bash
-mcp_target_servers: {}
+mcp_target_servers:
+  claude:
+  - codebase-memory-mcp
+  - context7
+  - fetch
+  - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common
   context7: config-common

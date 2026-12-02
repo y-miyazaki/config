@@ -173,6 +173,7 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 | `ci-vscode-extensions-audit`       | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json`           |
 | `ci-vscode-extensions-update-pins` | Update pinned VS Code extensions in the listed (or standard) JSON files and open a pull request |
 | `ci-mise-update-lock`              | Update `mise.lock` and auto-commit through a GitHub App                                         |
+| `ci-apm-update-lock`               | Update `apm.lock.yaml` with `apm install --no-frozen` and auto-commit through a GitHub App      |
 | `ci-aqua-update-checksum`          | Update `aqua-checksums.json` and auto-commit through a GitHub App                               |
 | `ci-loop-agent`                    | Run a loop agent (L1, L2, L3) and finalize its result                                           |
 | `ci-loop-caller`                   | Shared detect → execute → record-skip job graph for branch/PR loop callers                      |

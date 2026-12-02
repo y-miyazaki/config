@@ -1,0 +1,144 @@
+#######################################
+# Description:
+#   Reusable workflow: APM lockfile update
+#   Runs apm install --no-frozen with the pinned APM CLI and auto-commits the resulting
+#   lockfile and synced agent files via GitHub App.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-apm-update-lock.yaml@<commit SHA>
+#   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
+#
+# Design Rules:
+#   - The lockfile and synced files are produced before the App token is generated, so the install step never holds the token
+#   - Everything apm install changes is committed (git add -A); consumers choose what runs it through the caller trigger paths
+#
+# Dependencies:
+#   - Requires: BOT_APP_PRIVATE_KEY and BOT_APP_CLIENT_ID secrets.
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#######################################
+name: ci-apm-update-lock
+
+on:
+  workflow_call:
+    inputs:
+      apm_version:
+        default: "v0.38.1"
+        description: "APM CLI version to use"
+        required: false
+        type: string
+      environment:
+        description: "Target environment"
+        required: true
+        type: string
+    secrets:
+      BOT_APP_CLIENT_ID:
+        description: "GitHub App Client for auto commit"
+        required: true
+      BOT_APP_PRIVATE_KEY:
+        description: "GitHub App private key for auto commit"
+        required: true
+
+permissions: {}
+
+env:
+  APM_VERSION: ${{ inputs.apm_version }}
+
+jobs:
+  update-lock:
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+
+    permissions:
+      contents: read
+
+    concurrency:
+      group: apm-update-lock-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      # prettier-ignore
+      - name: Install APM CLI
+        shell: bash
+        run: | # nosemgrep: yaml.github-actions.security.gha-curl-pipe-shell.gha-curl-pipe-shell
+          set -euo pipefail
+          # Official APM installer from Microsoft; trusted endpoint in CI only.
+          curl -fsSL https://aka.ms/apm-unix | sh -s -- "@${APM_VERSION}"
+
+      - name: Update APM lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          apm install --no-frozen
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          permission-contents: write
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Configure git auth
+        uses: y-miyazaki/config/.github/actions/git-auth@5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0 # v1.11.4
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: configure
+
+      - name: Commit changes
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "repo-maintenance-bot[app]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No APM lockfile changes to commit."
+            exit 0
+          fi
+
+          git add -A
+          git commit -m "chore(ci): update apm lockfile"
+
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${BRANCH}"; then
+              echo "APM lockfile pushed to ${BRANCH} on attempt ${attempt}."
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; retrying after rebase onto ${BRANCH}."
+            git fetch origin "${BRANCH}"
+            git rebase "origin/${BRANCH}"
+          done
+
+          echo "::error::Failed to push APM lockfile to ${BRANCH} after 3 attempts."
+          exit 1
+
+      - name: Clear git auth
+        if: always()
+        uses: y-miyazaki/config/.github/actions/git-auth@5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0 # v1.11.4
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: clear
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0 # v1.11.4
+        with:
+          params: |
+            apm_version: ${{ env.APM_VERSION }}
+            environment: ${{ inputs.environment }}
+          status: "${{ job.status }}"
+          title: "APM Update Lock"

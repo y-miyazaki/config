@@ -5,7 +5,7 @@
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/git-auth@<commit SHA>
-#   Called by: ci-go.yaml, ci-shell-script.yaml, ci-mise-update-lock.yaml, ci-aqua-update-checksum.yaml, ci-vscode-extensions-update-pins.yaml, cd-go-releaser.yaml
+#   Called by: ci-go.yaml, ci-shell-script.yaml, ci-mise-update-lock.yaml, ci-apm-update-lock.yaml, ci-aqua-update-checksum.yaml, ci-vscode-extensions-update-pins.yaml, cd-go-releaser.yaml
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
