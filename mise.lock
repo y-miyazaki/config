@@ -463,43 +463,67 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.42.3.pkg"
 [[tools."aqua:aws/aws-sam-cli"]]
 version = "1.174.1"
 backend = "aqua:aws/aws-sam-cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:aws/aws-sam-cli"."platforms.linux-arm64"]
 checksum = "sha256:c62d803d59146b0d4087ca7fd42501d78e0c93570296ef64363e7487d29f5d0f"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-arm64.zip"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789794367"
 
 [tools."aqua:aws/aws-sam-cli"."platforms.linux-arm64-musl"]
 checksum = "sha256:c62d803d59146b0d4087ca7fd42501d78e0c93570296ef64363e7487d29f5d0f"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-arm64.zip"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789794367"
 
 [tools."aqua:aws/aws-sam-cli"."platforms.linux-x64"]
 checksum = "sha256:34e0117b933482f4df54667af67e47fc82b087b64392304b1481442ca6da1005"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-x86_64.zip"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789794132"
 
 [tools."aqua:aws/aws-sam-cli"."platforms.linux-x64-musl"]
 checksum = "sha256:34e0117b933482f4df54667af67e47fc82b087b64392304b1481442ca6da1005"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-x86_64.zip"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789794132"
 
 [tools."aqua:aws/aws-sam-cli"."platforms.macos-arm64"]
 checksum = "sha256:26e5d701c71f09a891868f93b8f2e202a1ee344814d4eef34bdbe8d05438128b"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-macos-arm64.pkg"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789793733"
 
 [tools."aqua:aws/aws-sam-cli"."platforms.macos-x64"]
 checksum = "sha256:704994cbeb517a296e0c76a67a93d2b7ab5616414bc488b6a6c66f47bafa6828"
-checksum_source = "mise-versions"
 url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-macos-x86_64.pkg"
 url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/789793590"
+
+[[tools."aqua:aws/aws-sam-cli"]]
+version = "1.174.1"
+backend = "aqua:aws/aws-sam-cli"
+
+[tools."aqua:aws/aws-sam-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.linux-arm64"]
+checksum = "sha256:c62d803d59146b0d4087ca7fd42501d78e0c93570296ef64363e7487d29f5d0f"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-arm64.zip"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.linux-arm64-musl"]
+checksum = "sha256:c62d803d59146b0d4087ca7fd42501d78e0c93570296ef64363e7487d29f5d0f"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-arm64.zip"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.linux-x64"]
+checksum = "sha256:34e0117b933482f4df54667af67e47fc82b087b64392304b1481442ca6da1005"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-x86_64.zip"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:34e0117b933482f4df54667af67e47fc82b087b64392304b1481442ca6da1005"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-linux-x86_64.zip"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.macos-arm64"]
+checksum = "sha256:26e5d701c71f09a891868f93b8f2e202a1ee344814d4eef34bdbe8d05438128b"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-macos-arm64.pkg"
+
+[tools."aqua:aws/aws-sam-cli"."platforms.macos-x64"]
+checksum = "sha256:704994cbeb517a296e0c76a67a93d2b7ab5616414bc488b6a6c66f47bafa6828"
+url = "https://github.com/aws/aws-sam-cli/releases/download/v1.174.1/aws-sam-cli-macos-x86_64.pkg"
 
 [[tools."aqua:bats-core/bats-core"]]
 version = "1.14.0"
