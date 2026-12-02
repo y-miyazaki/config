@@ -2831,78 +2831,50 @@ url = "https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tfl
 provenance = "github-attestations"
 
 [[tools."aqua:vektra/mockery"]]
-version = "3.9.1"
+version = "3.9.2"
 backend = "aqua:vektra/mockery"
 
 [tools."aqua:vektra/mockery"."platforms.linux-arm64"]
-checksum = "sha256:0b7a9f1fe2c223b89d1ee3975a64e81c1ef3fc34dbc1fbd28f672f77c3681125"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292192"
+checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108737"
 
 [tools."aqua:vektra/mockery"."platforms.linux-arm64-musl"]
-checksum = "sha256:0b7a9f1fe2c223b89d1ee3975a64e81c1ef3fc34dbc1fbd28f672f77c3681125"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292192"
+checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108737"
 
 [tools."aqua:vektra/mockery"."platforms.linux-x64"]
-checksum = "sha256:498b459515c463080df83735792b620c335f027c8b4c0e666d4de98156f0ea68"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292189"
+checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108742"
 
 [tools."aqua:vektra/mockery"."platforms.linux-x64-musl"]
-checksum = "sha256:498b459515c463080df83735792b620c335f027c8b4c0e666d4de98156f0ea68"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292189"
+checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108742"
 
 [tools."aqua:vektra/mockery"."platforms.macos-arm64"]
-checksum = "sha256:db565bb673f7fe539710da270db04523a80c63d2273dc64dbb5d29227e467c5b"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292270"
+checksum = "sha256:9891afe0b5917a07a8acf5970996a05e4968e51cefdfb36ae4eb464846bdac0b"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108740"
 
 [tools."aqua:vektra/mockery"."platforms.macos-x64"]
-checksum = "sha256:df0cc34a1a2130c6bf8679fbb3880e94958f066bcdec5cb1c52d2e3c94869630"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292277"
+checksum = "sha256:ba381c2f5fe5bdee45a446902d9a9a70b08182fdce93bb1bfbbb2af62ed6b4ac"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108741"
 
 [tools."aqua:vektra/mockery"."platforms.windows-x64"]
-checksum = "sha256:6184316ca712ebc9f9657f6e33d0ac78b7a10f73ee0062414de6a883f01aed6e"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Windows_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/728292190"
-
-[[tools."aqua:vektra/mockery"]]
-version = "3.9.1"
-backend = "aqua:vektra/mockery"
-
-[tools."aqua:vektra/mockery".options]
-"vars.lazy" = "true"
-
-[tools."aqua:vektra/mockery"."platforms.linux-arm64"]
-checksum = "sha256:0b7a9f1fe2c223b89d1ee3975a64e81c1ef3fc34dbc1fbd28f672f77c3681125"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_arm64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.linux-arm64-musl"]
-checksum = "sha256:0b7a9f1fe2c223b89d1ee3975a64e81c1ef3fc34dbc1fbd28f672f77c3681125"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_arm64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.linux-x64"]
-checksum = "sha256:498b459515c463080df83735792b620c335f027c8b4c0e666d4de98156f0ea68"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_x86_64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.linux-x64-musl"]
-checksum = "sha256:498b459515c463080df83735792b620c335f027c8b4c0e666d4de98156f0ea68"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Linux_x86_64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.macos-arm64"]
-checksum = "sha256:db565bb673f7fe539710da270db04523a80c63d2273dc64dbb5d29227e467c5b"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Darwin_arm64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.macos-x64"]
-checksum = "sha256:df0cc34a1a2130c6bf8679fbb3880e94958f066bcdec5cb1c52d2e3c94869630"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Darwin_x86_64.tar.gz"
-
-[tools."aqua:vektra/mockery"."platforms.windows-x64"]
-checksum = "sha256:6184316ca712ebc9f9657f6e33d0ac78b7a10f73ee0062414de6a883f01aed6e"
-url = "https://github.com/vektra/mockery/releases/download/v3.9.1/mockery_3.9.1_Windows_x86_64.tar.gz"
+checksum = "sha256:901a1cab85b9d435f51c054bfb86328b45115b8b8cd2dfd8a5b26fbcd2b4a355"
+checksum_source = "mise-versions"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Windows_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108792"
 
 [[tools."aqua:zizmorcore/zizmor"]]
 version = "1.33.1"
