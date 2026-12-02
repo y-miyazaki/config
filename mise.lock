@@ -868,45 +868,73 @@ backend = "aqua:github/copilot-cli"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
 checksum = "sha256:889b423ce7e0dd41a298b95716d3d8fe80dc30f1fd9cf5419a95b6fb8d4e1bc8"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227439"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
 checksum = "sha256:889b423ce7e0dd41a298b95716d3d8fe80dc30f1fd9cf5419a95b6fb8d4e1bc8"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227439"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64"]
 checksum = "sha256:e01975bf3a73791b0c0adfdf0d7093b8616186db61b78b33604b124806808816"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227791"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
 checksum = "sha256:e01975bf3a73791b0c0adfdf0d7093b8616186db61b78b33604b124806808816"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227791"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
 checksum = "sha256:f0858bbff5e35c4fe92d97a0061cb4a2a12b06defacf5512b77ca294175a12cf"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227442"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-x64"]
 checksum = "sha256:e6fb406eea63683563bb9420d4c1c6c09c53156ccd819b9c45560ddf014a7ee9"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-darwin-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227438"
 
 [tools."aqua:github/copilot-cli"."platforms.windows-x64"]
 checksum = "sha256:256de3c3b8c00cbe5f738c9830f30b1d790d6693563689baade984295606af2c"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-win32-x64.zip"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/787227441"
+
+[[tools."aqua:github/copilot-cli"]]
+version = "1.0.115"
+backend = "aqua:github/copilot-cli"
+
+[tools."aqua:github/copilot-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
+checksum = "sha256:889b423ce7e0dd41a298b95716d3d8fe80dc30f1fd9cf5419a95b6fb8d4e1bc8"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
+checksum = "sha256:889b423ce7e0dd41a298b95716d3d8fe80dc30f1fd9cf5419a95b6fb8d4e1bc8"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64"]
+checksum = "sha256:e01975bf3a73791b0c0adfdf0d7093b8616186db61b78b33604b124806808816"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:e01975bf3a73791b0c0adfdf0d7093b8616186db61b78b33604b124806808816"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
+checksum = "sha256:f0858bbff5e35c4fe92d97a0061cb4a2a12b06defacf5512b77ca294175a12cf"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-darwin-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-x64"]
+checksum = "sha256:e6fb406eea63683563bb9420d4c1c6c09c53156ccd819b9c45560ddf014a7ee9"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-darwin-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.windows-x64"]
+checksum = "sha256:256de3c3b8c00cbe5f738c9830f30b1d790d6693563689baade984295606af2c"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.115/copilot-win32-x64.zip"
 
 [[tools."aqua:gitleaks/gitleaks"]]
 version = "8.30.1"
@@ -1390,45 +1418,73 @@ backend = "aqua:jdx/usage"
 
 [tools."aqua:jdx/usage"."platforms.linux-arm64"]
 checksum = "sha256:c2a8631b5c0601580a3d0908ac1dfddcee5e45f27f35981bf9f09c653c7608cd"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-aarch64-unknown-linux-gnu.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784695665"
 
 [tools."aqua:jdx/usage"."platforms.linux-arm64-musl"]
 checksum = "sha256:9683435e8c77ed19413e10556e2ad4e97a2e780c59ef7408992eba4b631c3403"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-aarch64-unknown-linux-musl.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784696375"
 
 [tools."aqua:jdx/usage"."platforms.linux-x64"]
 checksum = "sha256:4d21ce353b671d4aa4bbf4bb2719ae15c9a82d6d2268516d24f7eb5dd061533d"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-unknown-linux-gnu.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784693934"
 
 [tools."aqua:jdx/usage"."platforms.linux-x64-musl"]
 checksum = "sha256:5b2ff85406de4a7e13ccac16f26a40df86b9e85ab6d96b098a4b725eeef889d7"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-unknown-linux-musl.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784696194"
 
 [tools."aqua:jdx/usage"."platforms.macos-arm64"]
 checksum = "sha256:c10054cc2649a25c9a88522f8c891166f3a3151fe2cd1b20ebde3194a938ae91"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-universal-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784701238"
 
 [tools."aqua:jdx/usage"."platforms.macos-x64"]
 checksum = "sha256:c10054cc2649a25c9a88522f8c891166f3a3151fe2cd1b20ebde3194a938ae91"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-universal-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784701238"
 
 [tools."aqua:jdx/usage"."platforms.windows-x64"]
 checksum = "sha256:ee863aa1a1173fa84dbaa9707f52c14fcc3115e283eb6b842979cc5a38ba6fc8"
-checksum_source = "mise-versions"
 url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/jdx/usage/releases/assets/784704155"
+
+[[tools."aqua:jdx/usage"]]
+version = "7.4.1"
+backend = "aqua:jdx/usage"
+
+[tools."aqua:jdx/usage".options]
+"vars.lazy" = "true"
+
+[tools."aqua:jdx/usage"."platforms.linux-arm64"]
+checksum = "sha256:9683435e8c77ed19413e10556e2ad4e97a2e780c59ef7408992eba4b631c3403"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-aarch64-unknown-linux-musl.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.linux-arm64-musl"]
+checksum = "sha256:9683435e8c77ed19413e10556e2ad4e97a2e780c59ef7408992eba4b631c3403"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-aarch64-unknown-linux-musl.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.linux-x64"]
+checksum = "sha256:5b2ff85406de4a7e13ccac16f26a40df86b9e85ab6d96b098a4b725eeef889d7"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-unknown-linux-musl.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.linux-x64-musl"]
+checksum = "sha256:5b2ff85406de4a7e13ccac16f26a40df86b9e85ab6d96b098a4b725eeef889d7"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-unknown-linux-musl.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.macos-arm64"]
+checksum = "sha256:c10054cc2649a25c9a88522f8c891166f3a3151fe2cd1b20ebde3194a938ae91"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-universal-apple-darwin.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.macos-x64"]
+checksum = "sha256:c10054cc2649a25c9a88522f8c891166f3a3151fe2cd1b20ebde3194a938ae91"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-universal-apple-darwin.tar.gz"
+
+[tools."aqua:jdx/usage"."platforms.windows-x64"]
+checksum = "sha256:ee863aa1a1173fa84dbaa9707f52c14fcc3115e283eb6b842979cc5a38ba6fc8"
+url = "https://github.com/jdx/usage/releases/download/v7.4.1/usage-x86_64-pc-windows-msvc.zip"
 
 [[tools."aqua:kayac/ecspresso"]]
 version = "3.0.0"
@@ -2780,45 +2836,73 @@ backend = "aqua:vektra/mockery"
 
 [tools."aqua:vektra/mockery"."platforms.linux-arm64"]
 checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108737"
 
 [tools."aqua:vektra/mockery"."platforms.linux-arm64-musl"]
 checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108737"
 
 [tools."aqua:vektra/mockery"."platforms.linux-x64"]
 checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108742"
 
 [tools."aqua:vektra/mockery"."platforms.linux-x64-musl"]
 checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108742"
 
 [tools."aqua:vektra/mockery"."platforms.macos-arm64"]
 checksum = "sha256:9891afe0b5917a07a8acf5970996a05e4968e51cefdfb36ae4eb464846bdac0b"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_arm64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108740"
 
 [tools."aqua:vektra/mockery"."platforms.macos-x64"]
 checksum = "sha256:ba381c2f5fe5bdee45a446902d9a9a70b08182fdce93bb1bfbbb2af62ed6b4ac"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_x86_64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108741"
 
 [tools."aqua:vektra/mockery"."platforms.windows-x64"]
 checksum = "sha256:901a1cab85b9d435f51c054bfb86328b45115b8b8cd2dfd8a5b26fbcd2b4a355"
-checksum_source = "mise-versions"
 url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Windows_x86_64.tar.gz"
 url_api = "https://api.github.com/repos/vektra/mockery/releases/assets/784108792"
+
+[[tools."aqua:vektra/mockery"]]
+version = "3.9.2"
+backend = "aqua:vektra/mockery"
+
+[tools."aqua:vektra/mockery".options]
+"vars.lazy" = "true"
+
+[tools."aqua:vektra/mockery"."platforms.linux-arm64"]
+checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.linux-arm64-musl"]
+checksum = "sha256:1f92dc5b0c9adef1c423298a3ead843faa92f507fc4244f4a95464a62e8fed1f"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_arm64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.linux-x64"]
+checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.linux-x64-musl"]
+checksum = "sha256:cdb339d5cc71edd1683f0c60a98d987b3cced062b5b8ea460951d978e68785ec"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Linux_x86_64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.macos-arm64"]
+checksum = "sha256:9891afe0b5917a07a8acf5970996a05e4968e51cefdfb36ae4eb464846bdac0b"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_arm64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.macos-x64"]
+checksum = "sha256:ba381c2f5fe5bdee45a446902d9a9a70b08182fdce93bb1bfbbb2af62ed6b4ac"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Darwin_x86_64.tar.gz"
+
+[tools."aqua:vektra/mockery"."platforms.windows-x64"]
+checksum = "sha256:901a1cab85b9d435f51c054bfb86328b45115b8b8cd2dfd8a5b26fbcd2b4a355"
+url = "https://github.com/vektra/mockery/releases/download/v3.9.2/mockery_3.9.2_Windows_x86_64.tar.gz"
 
 [[tools."aqua:zizmorcore/zizmor"]]
 version = "1.33.1"
@@ -2910,45 +2994,63 @@ backend = "aqua:anthropics/claude-code"
 
 [tools.claude."platforms.linux-arm64"]
 checksum = "sha256:5b0eda499ef17ad35cf43061dfcbf5067cd6f210aa76c48d61fecae2b70d41f8"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084271"
 
 [tools.claude."platforms.linux-arm64-musl"]
 checksum = "sha256:a29f1cf13b4c5162573d404789e3845c4136a2b6adcc6c37292d8ef9ecff710f"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-linux-arm64-musl.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084260"
 
 [tools.claude."platforms.linux-x64"]
 checksum = "sha256:9f5a726b25eb1d3b7d04082eb12f308c834edbfad66ad6292fffb88856b53f1f"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084543"
 
 [tools.claude."platforms.linux-x64-musl"]
 checksum = "sha256:f84502ff6c987489e78dc9307c059807c056e77d128d3f6470d1dd95517413c3"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-linux-x64-musl.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084264"
 
 [tools.claude."platforms.macos-arm64"]
 checksum = "sha256:bed0f99361aaa41932d6d893eef35b02133b7a652e4c1dd845907bdb67908f82"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084261"
 
 [tools.claude."platforms.macos-x64"]
 checksum = "sha256:64efccebe2161c489b5b970902ffe7d6952aac810a9d65dc89f78c29906e88c0"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-darwin-x64.tar.gz"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084268"
 
 [tools.claude."platforms.windows-x64"]
 checksum = "sha256:1de4e9dc9fea507cce988d27b1efae3baf9ef51120bc33fe8106e43109a2b8d9"
-checksum_source = "mise-versions"
 url = "https://github.com/anthropics/claude-code/releases/download/v2.1.331/claude-win32-x64.zip"
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/784084591"
+
+[[tools.claude]]
+version = "2.1.331"
+backend = "aqua:anthropics/claude-code"
+
+[tools.claude.options]
+"vars.lazy" = "true"
+
+[tools.claude."platforms.linux-arm64"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/linux-arm64/claude"
+
+[tools.claude."platforms.linux-arm64-musl"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/linux-arm64-musl/claude"
+
+[tools.claude."platforms.linux-x64"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/linux-x64/claude"
+
+[tools.claude."platforms.linux-x64-musl"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/linux-x64-musl/claude"
+
+[tools.claude."platforms.macos-arm64"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/darwin-arm64/claude"
+
+[tools.claude."platforms.macos-x64"]
+url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.331/darwin-x64/claude"
 
 [[tools."github:DeusData/codebase-memory-mcp"]]
 version = "0.12.1"
