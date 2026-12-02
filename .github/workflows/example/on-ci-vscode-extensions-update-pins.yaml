@@ -38,7 +38,7 @@ permissions: {}
 
 jobs:
   update-vscode:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0 # v1.11.4
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@9cfb53a502c644a7558ad08009b4afd67b114d91 # v1.11.5
 
     permissions:
       contents: read
@@ -54,7 +54,7 @@ jobs:
   # Cursor installs extensions from Open VSX, so it needs its own registry and job.
   # Uncomment and adjust the path. Set vscode_version to the VS Code version Cursor is based on.
   # update-cursor:
-  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0 # v1.11.4
+  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@9cfb53a502c644a7558ad08009b4afd67b114d91 # v1.11.5
   #
   #   permissions:
   #     contents: read
