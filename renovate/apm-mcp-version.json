@@ -2,49 +2,73 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "customManagers": [
     {
-      "description": "CustomManager: Update @upstash/context7-mcp in apm.yml",
+      "description": "CustomManager: Update @upstash/context7-mcp in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": ["@upstash/context7-mcp@(?<currentValue>[\\d.]+)"],
       "depNameTemplate": "@upstash/context7-mcp",
       "datasourceTemplate": "npm"
     },
     {
-      "description": "CustomManager: Update terraform-mcp-server in apm.yml",
+      "description": "CustomManager: Update terraform-mcp-server in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": ["terraform-mcp-server@(?<currentValue>[\\d.]+)"],
       "depNameTemplate": "terraform-mcp-server",
       "datasourceTemplate": "npm"
     },
     {
-      "description": "CustomManager: Update mcp-server-fetch in apm.yml",
+      "description": "CustomManager: Update mcp-server-fetch in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": ["mcp-server-fetch==(?<currentValue>[\\d.]+)"],
       "depNameTemplate": "mcp-server-fetch",
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update mcp-compressor in apm.yml",
+      "description": "CustomManager: Update mcp-compressor in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": ["mcp-compressor==(?<currentValue>[\\d.]+)"],
       "depNameTemplate": "mcp-compressor",
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update mcp-proxy in apm.yml",
+      "description": "CustomManager: Update mcp-proxy in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": ["mcp-proxy==(?<currentValue>[\\d.]+)"],
       "depNameTemplate": "mcp-proxy",
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update awslabs.aws-documentation-mcp-server in apm.yml",
+      "description": "CustomManager: Update awslabs.aws-documentation-mcp-server in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": [
         "awslabs\\.aws-documentation-mcp-server==(?<currentValue>[\\d.]+)"
       ],
@@ -52,9 +76,13 @@
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update awslabs.aws-pricing-mcp-server in apm.yml",
+      "description": "CustomManager: Update awslabs.aws-pricing-mcp-server in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": [
         "awslabs\\.aws-pricing-mcp-server==(?<currentValue>[\\d.]+)"
       ],
@@ -62,9 +90,13 @@
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update awslabs.terraform-mcp-server in apm.yml",
+      "description": "CustomManager: Update awslabs.terraform-mcp-server in apm.yml and native MCP configs",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.apm/packages/.*/apm\\.yml$/"],
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
       "matchStrings": [
         "awslabs\\.terraform-mcp-server==(?<currentValue>[\\d.]+)"
       ],
@@ -81,14 +113,22 @@
     {
       "description": "Rules: Update MCP package versions in apm.yml",
       "matchManagers": ["custom.regex"],
-      "matchFileNames": [".apm/packages/**/apm.yml"],
+      "matchFileNames": [
+        ".apm/packages/**/apm.yml",
+        ".mcp.json",
+        ".cursor/mcp.json"
+      ],
       "commitMessagePrefix": "renovate(apm-mcp):",
       "addLabels": ["apm-mcp"]
     },
     {
       "description": "Rules: Automerge patch updates for apm.yml MCP packages",
       "matchManagers": ["custom.regex"],
-      "matchFileNames": [".apm/packages/**/apm.yml"],
+      "matchFileNames": [
+        ".apm/packages/**/apm.yml",
+        ".mcp.json",
+        ".cursor/mcp.json"
+      ],
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
       "automerge": true,

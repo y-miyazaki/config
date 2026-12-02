@@ -3,7 +3,7 @@
 This directory contains Renovate configuration files for dependency update automation and review policy.
 
 - `default.json`: main Renovate policy for this repository
-- `apm-mcp-version.json`: custom regex managers for MCP package versions in `.apm/packages/**/apm.yml`
+- `apm-mcp-version.json`: custom regex managers for MCP package versions in `.apm/packages/**/apm.yml` and the native MCP configs `.mcp.json` and `.cursor/mcp.json`
 - `github-actions-tool-version.json`: custom regex managers for tool-version inputs in GitHub Actions workflows
 - `pre-commit-config-tool-version.json`: custom regex managers for hook rev versions in `.pre-commit-config.yaml`
 
@@ -234,6 +234,7 @@ Disabled managers (checksum-coupled updates) include:
 
 - Uses `custom.regex` managers
 - Detects pinned MCP package versions in `npx` (`package@X.Y.Z`) and `uvx` (`package==X.Y.Z`) args
+- Also updates the same pins in the native MCP configs `.mcp.json` and `.cursor/mcp.json`, so an update PR changes both together (APM keeps a native entry that differs from `apm.yml` and fails `apm install`; an identical entry passes)
 
 ### Labels and Automerge
 
