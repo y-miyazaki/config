@@ -29,6 +29,7 @@ on:
     workflows:
       - on-cd-mkdocs
       - on-ci-apm-audit
+      - on-ci-apm-update-lock
       - on-ci-github-actions-workflow
       - on-ci-go
       - on-ci-markdown
@@ -111,6 +112,7 @@ jobs:
         | on-ci-go                       | go-validation                                   |
         | on-ci-shell-script             | shell-script-validation                         |
         | on-ci-markdown, on-cd-mkdocs    | markdown-validation                             |
+        | on-ci-apm-update-lock          | (minimal lockfile edit; run affected CI checks) |
         | on-ci-mise-update-lock         | (minimal lockfile edit; run affected CI checks) |
         | on-ci-security                      | (security/SAST; classify Watch unless clear fix)|
 
