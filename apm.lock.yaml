@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.38.1
+apm_version: 0.39.0
 manifest_targets:
 - claude
 - cursor
@@ -352,7 +352,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:3205b9575dcbb829dc84864b87632624b12c44d07e688e237bee3f72d0dee3db
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:4e9eb6a4098b74791ce5f6d6dbe281cc6e810e7f29ce50b1eee71970c4b2353e
+  content_hash: sha256:6f1a50d61a92d73a23ccc68dd09ec7a1e684826ae99b5a3dc0794afd104c7bb9
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -13989,7 +13989,7 @@ mcp_configs:
     transport: stdio
     args:
     - -y
-    - '@upstash/context7-mcp@4.8.0'
+    - '@upstash/context7-mcp@4.9.0'
     registry: false
     command: npx
   fetch:
