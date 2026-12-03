@@ -263,7 +263,6 @@ provenance = "github-attestations"
 [[tools."aqua:aws/aws-cli"]]
 version = "2.42.4"
 backend = "aqua:aws/aws-cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:aws/aws-cli"."platforms.linux-arm64"]
 checksum = "sha256:d0203a83caa162118c128ad16bc6c11835e998bd23763a3b195aeb323c78d010"
@@ -292,7 +291,6 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.42.4.pkg"
 [[tools."aqua:aws/aws-sam-cli"]]
 version = "1.174.1"
 backend = "aqua:aws/aws-sam-cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:aws/aws-sam-cli"."platforms.linux-arm64"]
 checksum = "sha256:c62d803d59146b0d4087ca7fd42501d78e0c93570296ef64363e7487d29f5d0f"
@@ -327,7 +325,6 @@ url_api = "https://api.github.com/repos/aws/aws-sam-cli/releases/assets/78979359
 [[tools."aqua:bats-core/bats-core"]]
 version = "1.14.0"
 backend = "aqua:bats-core/bats-core"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:bats-core/bats-core"."platforms.linux-arm64"]
 checksum = "sha256:bb537b70b15b732f6d8827dd6578e3d8ce166636ce1f18ea9a074184fcce9177"
@@ -1365,7 +1362,6 @@ provenance = "github-attestations"
 [[tools."aqua:swaggo/swag"]]
 version = "1.16.6"
 backend = "aqua:swaggo/swag"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:swaggo/swag"."platforms.linux-arm64"]
 checksum = "sha256:0a2890b2ab31f37da92a45d27b4cc78501bb74720b1df0932d59377527c366e9"
@@ -1692,43 +1688,49 @@ url_api = "https://api.github.com/repos/DeusData/codebase-memory-mcp/releases/as
 provenance = "github-attestations"
 
 [[tools."github:microsoft/apm"]]
-version = "0.39.0"
+version = "0.39.1"
 backend = "github:microsoft/apm"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64"]
-checksum = "sha256:01ba7e98b71469225298557dd06fb4ea9e8de61c739182d09b3e26c788c1d975"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560968"
+checksum = "sha256:06e142d76368aa4d8b1e933979b8260b16eaa41abbccbb6173d34be51754f429"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796104"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64-musl"]
-checksum = "sha256:01ba7e98b71469225298557dd06fb4ea9e8de61c739182d09b3e26c788c1d975"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560968"
+checksum = "sha256:06e142d76368aa4d8b1e933979b8260b16eaa41abbccbb6173d34be51754f429"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796104"
 
 [tools."github:microsoft/apm"."platforms.linux-x64"]
-checksum = "sha256:3a84e9c14ab594c22e97f6ccc9be41bed14199fe4f4aa24a206d23b65919592d"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560959"
+checksum = "sha256:e6ee846e6625d2ed6e29a73273550e65b8482e6598d2ab3c24a9a68dc6678c17"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796111"
 
 [tools."github:microsoft/apm"."platforms.linux-x64-musl"]
-checksum = "sha256:3a84e9c14ab594c22e97f6ccc9be41bed14199fe4f4aa24a206d23b65919592d"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560959"
+checksum = "sha256:e6ee846e6625d2ed6e29a73273550e65b8482e6598d2ab3c24a9a68dc6678c17"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796111"
 
 [tools."github:microsoft/apm"."platforms.macos-arm64"]
-checksum = "sha256:8e91449c7a179292afdccfc1cbd00893297377191ec56693d65d91b563a9e9d6"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560961"
+checksum = "sha256:d220db9fc7331cd7ac7fdcc2fced12a8f2482640b3863e343e332d7fbb4bd7c2"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796106"
 
 [tools."github:microsoft/apm"."platforms.macos-x64"]
-checksum = "sha256:b712c538543fc33b5d66120270116042ea82ad34ab220e7a7424b1bfe22c1012"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-darwin-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560966"
+checksum = "sha256:f69163c25c848504e661b1656b6e50218b45a9922932a376d6eaeb2ffc0615ee"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-darwin-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796108"
 
 [tools."github:microsoft/apm"."platforms.windows-x64"]
-checksum = "sha256:0f9e806247c6407f69033375e0a215f061dced44bdde5f80dadcf54490ee3f8d"
-url = "https://github.com/microsoft/apm/releases/download/v0.39.0/apm-windows-x86_64.zip"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/791560965"
+checksum = "sha256:b1376a71f1e31499feaf2ce850fb0b511d7fcea20842204588d742b9020c460f"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.39.1/apm-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/796796103"
 
 [[tools."github:microsoft/waza"]]
 version = "0.42.0"
@@ -1874,7 +1876,6 @@ backend = "pipx:yamllint"
 [[tools.pnpm]]
 version = "11.29.0"
 backend = "aqua:pnpm/pnpm"
-unsupported_platforms = ["macos-x64"]
 
 [tools.pnpm."platforms.linux-arm64"]
 checksum = "sha256:2412eb5738ebde48330a2bd063822052cf75d039619c330e64561156aa72fe2e"
