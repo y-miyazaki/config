@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   loop:
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@1e236bd61359d4d7f84b3e4ae96e8ebf6245040c # v1.11.5
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@f383023a5b8a34879ab4bc80a91886927479349b # v1.11.6
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
