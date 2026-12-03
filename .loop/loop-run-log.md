@@ -6,9 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-02T08:13:18Z","loop_name":"tech-debt","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41411399745"}
-{"run_id":"2026-11-02T09:04:40Z","loop_name":"docs-updater","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41417685759"}
-{"run_id":"2026-11-02T10:10:27Z","loop_name":"test-gap","duration_s":43,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"41426512715","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
 {"run_id":"2026-11-05T00:47:55Z","loop_name":"ci-sweeper","duration_s":21,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41943925866"}
 {"run_id":"2026-11-05T00:57:28Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41945089734"}
 {"run_id":"2026-11-05T01:17:57Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"41947505256"}
@@ -192,3 +189,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-02T12:19:16Z","loop_name":"github-issue-autofix","duration_s":27,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"46879800476","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-12-02T12:59:29Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"46886643200","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-02T23:59:12Z","loop_name":"ci-sweeper","duration_s":22,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"46999373140","skip_detail":"integration:main: consecutive_failures 3"}
+{"run_id":"2026-12-03T04:09:11Z","loop_name":"ci-sweeper","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"47032983626","skip_detail":"integration:main: consecutive_failures 3"}
