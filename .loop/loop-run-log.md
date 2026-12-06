@@ -6,11 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-05T00:47:55Z","loop_name":"ci-sweeper","duration_s":21,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41943925866"}
-{"run_id":"2026-11-05T00:57:28Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41945089734"}
-{"run_id":"2026-11-05T01:17:57Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"41947505256"}
-{"run_id":"2026-11-05T03:02:44Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"41959026590"}
-{"run_id":"2026-11-05T23:56:00Z","loop_name":"ci-sweeper","duration_s":54,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42132958366","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
 {"run_id":"2026-11-06T03:19:42Z","loop_name":"github-pr-review","duration_s":45,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42155774387","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
 {"run_id":"2026-11-06T03:20:54Z","loop_name":"ci-sweeper","duration_s":51,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42155887276","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
 {"run_id":"2026-11-06T03:53:54Z","loop_name":"ci-sweeper","duration_s":55,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42159169615","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
@@ -202,3 +197,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-04T13:18:18Z","loop_name":"ci-sweeper","duration_s":16,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"47342221007","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-04T16:58:49Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"47381868037","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-05T12:12:40Z","loop_name":"github-issue-autofix","duration_s":24,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"47518376646","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
+{"run_id":"2026-12-06T10:08:37Z","loop_name":"refactor","duration_s":20,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"47636798846","skip_detail":"integration:main: detect skip=true"}
