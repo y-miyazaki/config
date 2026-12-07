@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   build:
-    uses: y-miyazaki/config/.github/workflows/cd-mkdocs.yaml@26d268064b886fda1109c50955b12a1ff2364eb8 # v1.11.8
+    uses: y-miyazaki/config/.github/workflows/cd-mkdocs.yaml@05aa25871de133ccac0222550ccad318b6a95834 # v1.11.8
     with:
       artifact_name: mkdocs-site
       config_file: mkdocs.yml
@@ -45,7 +45,7 @@ jobs:
 
   deploy:
     needs: build
-    uses: y-miyazaki/config/.github/workflows/cd-github-pages.yaml@26d268064b886fda1109c50955b12a1ff2364eb8 # v1.11.8
+    uses: y-miyazaki/config/.github/workflows/cd-github-pages.yaml@05aa25871de133ccac0222550ccad318b6a95834 # v1.11.8
     with:
       artifact_name: mkdocs-site
     permissions:
