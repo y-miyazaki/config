@@ -434,7 +434,7 @@ jobs:
 
       - name: Setup tfcmt
         if: ${{ github.event_name == 'pull_request' }}
-        uses: y-miyazaki/config/.github/actions/github-release-install@1ff45d2a820ce6efd1399bdb99f74d9a1d185b45 # v1.11.9
+        uses: y-miyazaki/config/.github/actions/github-release-install@60d1c7a61a6285f4bb684687fdf7a99efcb83a04 # v1.11.9
         with:
           asset_pattern: "{binary}_linux_amd64.tar.gz"
           binary: tfcmt
@@ -473,7 +473,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@1ff45d2a820ce6efd1399bdb99f74d9a1d185b45 # v1.11.9
+        uses: y-miyazaki/config/.github/actions/summary@60d1c7a61a6285f4bb684687fdf7a99efcb83a04 # v1.11.9
         with:
           artifacts: |
             (none)

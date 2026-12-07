@@ -50,7 +50,7 @@ permissions: {}
 
 jobs:
   control:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-redshift.yaml@1ff45d2a820ce6efd1399bdb99f74d9a1d185b45 # v1.11.9
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-redshift.yaml@60d1c7a61a6285f4bb684687fdf7a99efcb83a04 # v1.11.9
     with:
       action: ${{ inputs.action }}
       auto_discover: false
