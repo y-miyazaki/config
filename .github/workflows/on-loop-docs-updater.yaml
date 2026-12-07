@@ -65,7 +65,7 @@ jobs:
         - Duplicate content that restates existing documentation
         - Unnecessary restructuring of document headings or sections
       agent_checker_max_turns: 100
-      agent_checker_model: claude-opus-5
+      agent_checker_model: claude-sonnet-5-5
       agent_checker_path_pattern: '[[:alnum:]_.-]+/[^[:space:],)]+\.(md|yml|yaml)'
       agent_edit_allowlist: "docs/**/*.md,README.md,mkdocs.yml"
       agent_edit_target: fix
@@ -77,7 +77,7 @@ jobs:
         Edit files directly to address the documented findings.
         Prioritize factual consistency with the codebase and preserve existing documentation structure unless findings require restructuring.
       agent_maker_max_turns: 100
-      agent_maker_model: claude-sonnet-5
+      agent_maker_model: claude-sonnet-5-5
       agent_maker_skill_name: docs-updater
       agent_report_check: paths
       agent_tool_allowlist: |

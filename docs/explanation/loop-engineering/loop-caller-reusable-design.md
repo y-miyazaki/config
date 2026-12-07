@@ -103,7 +103,7 @@ jobs:
         ## Criteria for APPROVE
         ...
       agent_checker_max_turns: 100
-      agent_checker_model: claude-opus-5
+      agent_checker_model: claude-sonnet-5-5
       agent_checker_effort: medium
       agent_edit_allowlist: CHANGELOG.md
       detect_branch_match: main

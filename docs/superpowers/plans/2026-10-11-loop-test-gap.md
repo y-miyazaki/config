@@ -1731,7 +1731,7 @@ jobs:
         - The PR body claims the tests were executed or passed
         - No test file was written
       agent_checker_max_turns: 100
-      agent_checker_model: claude-opus-5
+      agent_checker_model: claude-sonnet-5-5
       agent_checker_skill_name: loop-verifier
       agent_loop_max_attempts: 3
       agent_maker_effort: medium
