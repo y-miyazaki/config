@@ -40,7 +40,7 @@ permissions: {}
 
 jobs:
   deploy:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-terraform.yaml@fd9f30f780c82f3314b8cdd41b11108458d812cc # v1.11.8
+    uses: y-miyazaki/config/.github/workflows/cd-aws-terraform.yaml@26d268064b886fda1109c50955b12a1ff2364eb8 # v1.11.8
 
     permissions:
       contents: read
