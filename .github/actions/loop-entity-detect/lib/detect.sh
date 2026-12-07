@@ -35,8 +35,8 @@ export LC_ALL=C.UTF-8
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Load initialization library
-# shellcheck source=./_init.sh disable=SC1091
-source "${SCRIPT_DIR}/_init.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -152,7 +152,7 @@ function write_entity_skip_outputs {
     local skip_reason="$1"
     local skip_detail="${2:-}"
 
-    write_entity_detect_outputs "false" "${skip_reason}" "[]" "${skip_detail}"
+    outputs_write_detect_outputs "false" "${skip_reason}" "[]" "${skip_detail}"
     exit 0
 }
 
@@ -185,10 +185,6 @@ function main {
         exit 1
     fi
 
-    local loop_action_lib
-    loop_action_lib="$(cd "${SCRIPT_DIR}/../../lib/loop" && pwd)"
-    # shellcheck source=../../lib/loop/check_loop_write_contract.sh disable=SC1091
-    source "${loop_action_lib}/check_loop_write_contract.sh"
     # A configuration error fails the job (no outputs written).
     if ! check_loop_write_contract_all "${LEVEL}" "${DELIVERY}" "${AGENT_EDIT_TARGET}" \
         "${AGENT_EDIT_ALLOWLIST}" "${AGENT_EDIT_DENYLIST}" "${AGENT_UNCHANGED_VERDICT}" \
@@ -236,7 +232,7 @@ function main {
     fi
 
     # Validate the entity kind and target before writing outputs.
-    if ! full_matrix="$(build_entity_target_matrix \
+    if ! full_matrix="$(entity_target_build_matrix \
         "${DETECT_OUT}" \
         "${LOOP_NAME}" \
         "${AGENT_MAKER_SKILL_NAME}" \
@@ -253,8 +249,8 @@ function main {
     fi
 
     if [[ $(jq 'length' <<< "${full_matrix}") -eq 0 ]]; then
-        write_entity_skip_outputs "$(resolve_entity_skip_reason "${DETECT_OUT}")" \
-            "$(resolve_entity_skip_detail "${DETECT_OUT}")"
+        write_entity_skip_outputs "$(outputs_resolve_skip_reason "${DETECT_OUT}")" \
+            "$(outputs_resolve_skip_detail "${DETECT_OUT}")"
     fi
 
     handoff_key="$(jq -r '.[0].target_json.key' <<< "${full_matrix}")"
@@ -272,8 +268,8 @@ function main {
         exit 1
     fi
 
-    target_matrix="$(shrink_entity_matrix_for_output "${full_matrix}")"
-    write_entity_detect_outputs "true" "" "${target_matrix}"
+    target_matrix="$(outputs_shrink_matrix_for_output "${full_matrix}")"
+    outputs_write_detect_outputs "true" "" "${target_matrix}"
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

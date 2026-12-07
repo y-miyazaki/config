@@ -5,7 +5,7 @@
 #   aggregation and the state target prune.
 #
 # Usage:
-#   source "${LIB_DIR}/../../lib/loop/retention.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   cutoff="$(retention_cutoff_date)"
 #
 # Output:

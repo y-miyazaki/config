@@ -4,7 +4,7 @@
 #   Format a one-line Created By footer for loop PR bodies and comments.
 #
 # Usage:
-#   source created_by.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   created_by_render_line ENGINE USAGE_JSON
 #
 # Output:
@@ -157,7 +157,7 @@ function created_by_usage_model_label {
         return 0
     fi
 
-    # A maker/checker run reports two models, so build_usage_json omits the
+    # A maker/checker run reports two models, so usage_build_json omits the
     # single-valued .model and emits .models plus per-session roles instead.
     # Reading only .model therefore dropped the model from the footer on
     # every mixed run. Prefer role labels, then the models array.

@@ -5,8 +5,7 @@
 #   the single-line message_json value that carries a delivery between jobs.
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/loop_message.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   loop_message_to_json "<dir>"
 #   loop_message_from_json "<message_json>" "<dir>"
 #

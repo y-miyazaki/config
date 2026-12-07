@@ -193,7 +193,7 @@ When the workflow event carries `github.event.comment.id` (comment webhooks):
 3. **Marker comment** remains the run-level summary (`<!-- loop-notify-pr:v1:{loop_name} -->`).
 4. Auto-resolve of review threads stays out of scope.
 
-Shared helpers: `.github/actions/lib/loop/trigger_thread.sh`.
+Helpers: `.github/actions/loop-notify-pr/lib/internal/trigger_thread.sh`.
 
 ## References
 

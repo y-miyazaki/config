@@ -39,10 +39,8 @@ umask 027
 export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck disable=SC1091 # sibling file; resolved at run time from SCRIPT_DIR
-source "${SCRIPT_DIR}/pin_versions.sh"
-# shellcheck disable=SC1091 # shared library; resolved at run time from SCRIPT_DIR
-source "${SCRIPT_DIR}/../../lib/vscode-extensions/check_registry.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -52,7 +50,7 @@ FILES=()
 # Overridable for tests; the public Marketplace endpoint needs no credentials
 MARKETPLACE_URL="${MARKETPLACE_URL:-https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery}"
 # Number of newest Open VSX versions inspected per extension (the detail request per version is the cost)
-# shellcheck disable=SC2034 # read by openvsx_latest_version in pin_versions.sh
+# shellcheck disable=SC2034 # read by pin_versions_openvsx_latest_version in pin_versions.sh
 OPENVSX_CANDIDATES=20
 # Overridable for tests; the public Open VSX API needs no credentials
 OPENVSX_URL="${OPENVSX_URL:-https://open-vsx.org/api}"
@@ -167,7 +165,7 @@ function parse_arguments {
                     echo "--vscode-version needs X.Y.Z" >&2
                     exit 1
                 fi
-                # shellcheck disable=SC2034 # read by engine_allows in pin_versions.sh
+                # shellcheck disable=SC2034 # read by pin_versions_engine_allows in pin_versions.sh
                 VSCODE_VERSION="$2"
                 shift 2
                 ;;
@@ -233,13 +231,13 @@ function main {
             echo "File not found: ${file}" >&2
             exit 1
         fi
-        extract_pins "${file}" > /dev/null || exit 1
+        pin_versions_extract "${file}" > /dev/null || exit 1
         while IFS= read -r pin; do
             id="${pin%@*}"
             [[ -n ${seen[${id,,}]:-} ]] && continue
             seen[${id,,}]=1
             ids+=("${id}")
-        done < <(extract_pins "${file}")
+        done < <(pin_versions_extract "${file}")
     done
 
     if [[ ${#ids[@]} -eq 0 ]]; then
@@ -249,20 +247,20 @@ function main {
 
     if [[ ${REGISTRY} == "openvsx" ]]; then
         for id in "${ids[@]}"; do
-            latest[${id,,}]="$(openvsx_latest_version "${id}" || true)"
+            latest[${id,,}]="$(pin_versions_openvsx_latest_version "${id}" || true)"
         done
     else
         response="$(mktemp)"
         # shellcheck disable=SC2064 # expand now: response is local to main
         trap "rm -f '${response}'" EXIT
-        if ! query_marketplace "${response}" "${ids[@]}"; then
+        if ! pin_versions_query_marketplace "${response}" "${ids[@]}"; then
             echo "Marketplace query failed: ${MARKETPLACE_URL}" >&2
             exit 1
         fi
 
         for id in "${ids[@]}"; do
             key="${id,,}"
-            latest[${key}]="$(latest_version "${response}" "${id}" || true)"
+            latest[${key}]="$(pin_versions_latest_version "${response}" "${id}" || true)"
         done
     fi
 
@@ -281,14 +279,14 @@ function main {
             else
                 echo "${file}: ${id} ${old} -> ${new}"
                 if [[ ${DRY_RUN} != true ]]; then
-                    rewrite_pin "${file}" "${id}" "${old}" "${new}"
+                    pin_versions_rewrite "${file}" "${id}" "${old}" "${new}"
                     if ! grep -qF "\"${id}@${new}\"" "${file}"; then
                         echo "${file}: ${id} ${old} (could not rewrite to ${new}; the entry must start its line; unchanged)" >&2
                         failed=1
                     fi
                 fi
             fi
-        done < <(extract_pins "${file}")
+        done < <(pin_versions_extract "${file}")
     done
 
     [[ ${failed} -eq 0 ]] || return 2

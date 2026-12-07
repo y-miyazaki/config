@@ -4,8 +4,7 @@
 #   Validate loop caller inputs keyed on level (delivery and agent edit contract).
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/check_loop_write_contract.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   check_loop_write_contract_all "<level>" "<delivery>" "<agent_edit_target>" \
 #       "<agent_edit_allowlist>" "<agent_edit_denylist>" "<agent_unchanged_verdict>" \
 #       "<finalize_script>" "<finalize_label_allowlist>"
@@ -35,63 +34,6 @@
 _LOOP_WRITE_CONTRACT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./delivery.sh disable=SC1091
 source "${_LOOP_WRITE_CONTRACT_LIB_DIR}/delivery.sh"
-
-#######################################
-# check_loop_write_contract_finalize_label_allowlist: Validate finalize_label_allowlist against the delivery
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - delivery (issue_comment | none | pr_create | pr_push | pr_review)
-#   $2 - finalize_label_allowlist (newline-separated labels | empty)
-#
-# Outputs:
-#   STDERR: ::error:: annotation when a non-empty allowlist is set for another delivery
-#
-# Returns:
-#   0 when empty or delivery is issue_comment, issue_create or pr_review; 1 otherwise
-#
-#######################################
-function check_loop_write_contract_finalize_label_allowlist {
-    local delivery="${1:-}"
-    local finalize_label_allowlist="${2:-}"
-
-    if [[ -n ${finalize_label_allowlist} && ${delivery} != "issue_comment" && ${delivery} != "issue_create" && ${delivery} != "pr_review" ]]; then
-        echo "::error::finalize_label_allowlist requires delivery issue_comment, issue_create or pr_review (got: ${delivery:-empty})" >&2
-        return 1
-    fi
-    return 0
-}
-
-#######################################
-# check_loop_write_contract_finalize_issue_limit: Validate finalize_issue_limit for delivery issue_create
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - delivery
-#   $2 - finalize_issue_limit (positive integer | empty for the default)
-#
-# Outputs:
-#   STDERR: ::error:: annotation for an invalid value
-#
-# Returns:
-#   0 when delivery is not issue_create, or the value is empty or a positive integer; 1 otherwise
-#
-#######################################
-function check_loop_write_contract_finalize_issue_limit {
-    local delivery="${1:-}"
-    local finalize_issue_limit="${2:-}"
-
-    [[ ${delivery} != "issue_create" || -z ${finalize_issue_limit} ]] && return 0
-    if ! [[ ${finalize_issue_limit} =~ ^[1-9][0-9]*$ ]]; then
-        echo "::error::finalize_issue_limit must be a positive integer (got: ${finalize_issue_limit})" >&2
-        return 1
-    fi
-    return 0
-}
 
 #######################################
 # check_loop_write_contract_agent_tool_denylist: Validate agent_tool_denylist against the level and engine
@@ -246,5 +188,62 @@ function check_loop_write_contract_all {
         return 1
     fi
 
+    return 0
+}
+
+#######################################
+# check_loop_write_contract_finalize_issue_limit: Validate finalize_issue_limit for delivery issue_create
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - delivery
+#   $2 - finalize_issue_limit (positive integer | empty for the default)
+#
+# Outputs:
+#   STDERR: ::error:: annotation for an invalid value
+#
+# Returns:
+#   0 when delivery is not issue_create, or the value is empty or a positive integer; 1 otherwise
+#
+#######################################
+function check_loop_write_contract_finalize_issue_limit {
+    local delivery="${1:-}"
+    local finalize_issue_limit="${2:-}"
+
+    [[ ${delivery} != "issue_create" || -z ${finalize_issue_limit} ]] && return 0
+    if ! [[ ${finalize_issue_limit} =~ ^[1-9][0-9]*$ ]]; then
+        echo "::error::finalize_issue_limit must be a positive integer (got: ${finalize_issue_limit})" >&2
+        return 1
+    fi
+    return 0
+}
+
+#######################################
+# check_loop_write_contract_finalize_label_allowlist: Validate finalize_label_allowlist against the delivery
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - delivery (issue_comment | none | pr_create | pr_push | pr_review)
+#   $2 - finalize_label_allowlist (newline-separated labels | empty)
+#
+# Outputs:
+#   STDERR: ::error:: annotation when a non-empty allowlist is set for another delivery
+#
+# Returns:
+#   0 when empty or delivery is issue_comment, issue_create or pr_review; 1 otherwise
+#
+#######################################
+function check_loop_write_contract_finalize_label_allowlist {
+    local delivery="${1:-}"
+    local finalize_label_allowlist="${2:-}"
+
+    if [[ -n ${finalize_label_allowlist} && ${delivery} != "issue_comment" && ${delivery} != "issue_create" && ${delivery} != "pr_review" ]]; then
+        echo "::error::finalize_label_allowlist requires delivery issue_comment, issue_create or pr_review (got: ${delivery:-empty})" >&2
+        return 1
+    fi
     return 0
 }

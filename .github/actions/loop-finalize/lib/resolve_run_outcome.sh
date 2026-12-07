@@ -33,9 +33,8 @@ umask 027
 export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-# shellcheck source=../../lib/loop/failure_record.sh disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/failure_record.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables

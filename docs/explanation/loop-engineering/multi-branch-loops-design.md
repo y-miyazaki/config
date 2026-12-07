@@ -241,7 +241,7 @@ So “state should be pushed, not PR’d” is right for **delivery mechanism**.
 
 On first Phase 1+ read, if legacy flat `last_sha` exists and `targets` is absent:
 
-1. `loop-detect` (`lib/state.sh` `migrate_state_targets`) copies `last_sha` (and related fields) into `targets["integration:<default_branch>"]`
+1. `loop-detect` (`lib/internal/state.sh` `state_migrate_targets`) copies `last_sha` (and related fields) into `targets["integration:<default_branch>"]`
 2. Subsequent writes **omit** flat `last_sha` — `targets` only
 
 ### Circuit breaker (per `target.key`)

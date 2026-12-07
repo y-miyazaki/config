@@ -201,8 +201,8 @@ runs:
         STATE_FILE_INPUT: ${{ inputs.state_file }}
       run: |
         set -euo pipefail
-        # shellcheck disable=SC1091
-        source "${{ github.action_path }}/../lib/loop/resolve_state_file.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
         resolve_state_file_emit
 
     - name: Detect Targets

@@ -23,8 +23,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    bats_source_rel ".github/actions/lib/loop/created_by.sh"
-    bats_source_rel ".github/actions/lib/loop/loop_meta.sh"
+    bats_source_rel ".github/actions/lib/loop/_all.sh"
     loop_meta_reset
 }
 

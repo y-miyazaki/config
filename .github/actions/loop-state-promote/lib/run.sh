@@ -44,21 +44,8 @@ PROMOTE_MAX_RETRIES="${PROMOTE_MAX_RETRIES:-3}"
 PUSH_RACE_RETRY_STATUS=75
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/loop/check_names.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/check_names.sh"
-# shellcheck source=../../lib/loop/git_auth.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/git_auth.sh"
-# shellcheck source=../../lib/loop/outcome.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/outcome.sh"
-# shellcheck source=../../lib/loop/push_race.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/push_race.sh"
-# shellcheck source=../../lib/loop/state_pr.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/state_pr.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # apply_pending_update: Apply promote or clear_pending jq transform for one target
@@ -139,6 +126,29 @@ function apply_pending_update {
 }
 
 #######################################
+# check_state_push_branch: Validate resolved state push branch name
+#
+# Globals:
+#   STATE_BRANCH - Branch name set before call
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when valid; 1 on invalid branch name
+#
+#######################################
+function check_state_push_branch {
+    if ! check_names_branch "${STATE_BRANCH}"; then
+        echo "::error::Invalid state push branch: ${STATE_BRANCH}"
+        return 1
+    fi
+}
+
+#######################################
 # commit_changed_state_files: Commit and push modified state files
 #
 # Globals:
@@ -193,36 +203,6 @@ function commit_changed_state_files {
 }
 
 #######################################
-# open_state_pr_fallback: Open auto-merge state PR when direct push is blocked
-#
-# Globals:
-#   PR_NUMBER - Closed pull request number
-#   WRITE_MODE - promote|clear_pending
-#   GITHUB_TOKEN - GitHub token (used implicitly by gh)
-#   GITHUB_REPOSITORY - owner/repo for gh pr create --repo
-#   GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT - Uniquely name the state promote branch
-#
-# Arguments:
-#   $1 - Base branch for the state PR
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 when state branch push fails
-#
-#######################################
-function open_state_pr_fallback {
-    local push_branch="$1"
-
-    echo "Direct push blocked; opening state promote PR."
-    state_pr_open "${push_branch}" "loop/state-promote" \
-        "chore(loop): ${WRITE_MODE} state for PR #${PR_NUMBER} [skip ci]" \
-        "Automated loop state ${WRITE_MODE} after PR #${PR_NUMBER} closed." \
-        "State promote PR"
-}
-
-#######################################
 # list_state_files: List loop state JSON paths on a branch
 #
 # Globals:
@@ -250,26 +230,33 @@ function list_state_files {
 }
 
 #######################################
-# check_state_push_branch: Validate resolved state push branch name
+# open_state_pr_fallback: Open auto-merge state PR when direct push is blocked
 #
 # Globals:
-#   STATE_BRANCH - Branch name set before call
+#   PR_NUMBER - Closed pull request number
+#   WRITE_MODE - promote|clear_pending
+#   GITHUB_TOKEN - GitHub token (used implicitly by gh)
+#   GITHUB_REPOSITORY - owner/repo for gh pr create --repo
+#   GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT - Uniquely name the state promote branch
 #
 # Arguments:
-#   None
+#   $1 - Base branch for the state PR
 #
 # Outputs:
 #   None
 #
 # Returns:
-#   0 when valid; 1 on invalid branch name
+#   Exits 1 when state branch push fails
 #
 #######################################
-function check_state_push_branch {
-    if ! check_names_branch "${STATE_BRANCH}"; then
-        echo "::error::Invalid state push branch: ${STATE_BRANCH}"
-        return 1
-    fi
+function open_state_pr_fallback {
+    local push_branch="$1"
+
+    echo "Direct push blocked; opening state promote PR."
+    state_pr_open "${push_branch}" "loop/state-promote" \
+        "chore(loop): ${WRITE_MODE} state for PR #${PR_NUMBER} [skip ci]" \
+        "Automated loop state ${WRITE_MODE} after PR #${PR_NUMBER} closed." \
+        "State promote PR"
 }
 
 #######################################

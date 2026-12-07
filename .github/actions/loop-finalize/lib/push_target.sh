@@ -43,18 +43,8 @@ TO_BRANCH="${TO_BRANCH:-}"
 PUSH_TREE_DIR=""
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/loop/check_names.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/check_names.sh"
-# shellcheck source=../../lib/loop/failure_record.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/failure_record.sh"
-# shellcheck source=../../lib/loop/target_tree.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/target_tree.sh"
-# shellcheck source=../../lib/loop/git_auth.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/git_auth.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # push_target_cleanup: Remove the landing worktree (the one EXIT cleanup of this script)

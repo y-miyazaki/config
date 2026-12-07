@@ -33,6 +33,26 @@ PKG=""
 RESOLVED=""
 
 #######################################
+# check_engine: Ensure AGENT_ENGINE is provided
+#
+# Globals:
+#   AGENT_ENGINE - Required engine slug
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Exits 1 when AGENT_ENGINE is empty
+#
+#######################################
+function check_engine {
+    : "${AGENT_ENGINE:?}"
+}
+
+#######################################
 # install_cursor_cli: Download and register Cursor CLI bindir
 #
 # Globals:
@@ -163,26 +183,6 @@ function resolve_package_version {
         return 0
     fi
     RESOLVED="${AGENT_CLI_VERSION}"
-}
-
-#######################################
-# check_engine: Ensure AGENT_ENGINE is provided
-#
-# Globals:
-#   AGENT_ENGINE - Required engine slug
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 when AGENT_ENGINE is empty
-#
-#######################################
-function check_engine {
-    : "${AGENT_ENGINE:?}"
 }
 
 #######################################

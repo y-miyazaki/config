@@ -7,8 +7,7 @@
 #   wherever a loop speaks.
 #
 # Usage:
-#   source created_by.sh
-#   source loop_meta.sh   (sources outcome.sh itself)
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   loop_meta_reset
 #   loop_meta_row "Level" "L2"
 #   loop_meta_build_block OUTCOME VERDICT REASON ENGINE USAGE_JSON RUN_URL

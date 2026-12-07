@@ -27,8 +27,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    bats_source_rel ".github/actions/lib/loop/check_names.sh"
-    bats_source_rel ".github/actions/lib/loop/state_snapshot.sh"
+    bats_source_rel ".github/actions/lib/loop/_all.sh"
     SNAP_BARE="${BATS_TEST_TMPDIR}/origin.git"
     SNAP_WORK="${BATS_TEST_TMPDIR}/work"
     git init -q --bare -b main "${SNAP_BARE}"

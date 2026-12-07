@@ -9,18 +9,17 @@
 #   Agent stdout; usage_json and message_json on GITHUB_OUTPUT when set
 #
 # Design Rules:
-#   - Delegates CLI execution to loop-execute/lib/agent.sh
-#   - Reuses loop-execute usage capture (Cursor stream-json)
+#   - Delegates CLI execution to lib/loop/agent.sh
+#   - Reuses the shared usage capture (lib/loop/usage.sh, Cursor stream-json)
 #   - Avoid pipe subshells so USAGE_* globals persist
 #   - The action passes AGENT_MAKER_MODEL / AGENT_MAKER_EFFORT /
 #     AGENT_MAKER_MAX_TURNS; run_loop_agent_once assigns them to the shared
-#     role variables MODEL / EFFORT / MAX_TURNS before run_agent (same as the
+#     role variables MODEL / EFFORT / MAX_TURNS before agent_run (same as the
 #     maker in loop-execute/lib/loop.sh)
 #
 # Dependencies:
 #   - bash, jq, openssl, npx
-#   - lib/loop/loop_message.sh (loop_message_to_json)
-#   - loop-execute lib (agent.sh, usage.sh) via _init.sh
+#   - lib/loop (loop_message.sh, agent.sh, usage.sh) via internal/_init.sh
 #
 # Optional environment:
 #   AGENT_ENGINE, AGENT_MAKER_EFFORT, AGENT_MAKER_MAX_TURNS, AGENT_MAKER_MODEL,
@@ -41,10 +40,8 @@ export LC_ALL=C.UTF-8
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Load initialization library
-# shellcheck source=./_init.sh disable=SC1091
-source "${SCRIPT_DIR}/_init.sh"
-# shellcheck source=../../lib/loop/loop_message.sh disable=SC1091
-source "${LIB_DIR}/../../lib/loop/loop_message.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -116,7 +113,7 @@ function emit_usage_json_output {
     local usage_json delim
 
     [[ -n ${GITHUB_OUTPUT:-} ]] || return 0
-    usage_json="$(build_usage_json)"
+    usage_json="$(usage_build_json)"
     if [[ -n ${usage_json} ]]; then
         delim="USAGE_JSON_$(openssl rand -hex 8)"
         {
@@ -157,7 +154,7 @@ function prepare_loop_message_dir {
 # run_loop_agent_once: Run one engine CLI session and emit usage_json and message_json
 #
 # Description:
-#   Maps the caller's maker settings onto the role variables run_agent reads
+#   Maps the caller's maker settings onto the role variables agent_run reads
 #   (EFFORT, MAX_TURNS, MODEL). Without this assignment an L1 session would
 #   silently fall back to the engine CLI defaults.
 #
@@ -187,11 +184,11 @@ function run_loop_agent_once {
     export EFFORT MAX_TURNS MODEL
 
     prepare_loop_message_dir
-    reset_usage_totals
+    usage_reset_totals
     if [[ -n ${OUTPUT_FILE} ]]; then
-        run_agent_capture "${OUTPUT_FILE}" "true" || rc=$?
+        agent_run_capture "${OUTPUT_FILE}" "true" || rc=$?
     else
-        run_agent "true" || rc=$?
+        agent_run "true" || rc=$?
     fi
     emit_usage_json_output
     emit_message_json_output

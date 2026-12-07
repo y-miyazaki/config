@@ -4,7 +4,7 @@
 #   Copy state-branch files (state file, run log) to stable paths before any target checkout.
 #
 # Usage:
-#   source "${LIB_DIR}/../../lib/loop/state_snapshot.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   state_snapshot_from_branch "${STATE_BRANCH}" "${STATE_FILE}" "${state_copy}" "${RUN_LOG_FILE}" "${run_log_copy}"
 #
 # Output:

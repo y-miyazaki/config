@@ -4,7 +4,7 @@
 #   Redact common secret patterns from loop failure and notify text.
 #
 # Usage:
-#   source redact.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   redact_sensitive_text TEXT
 #
 # Output:

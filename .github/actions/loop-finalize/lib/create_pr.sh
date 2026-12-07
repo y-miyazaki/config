@@ -12,14 +12,14 @@
 #
 # Design Rules:
 #   - Caller supplies paths only via mktemp; no fixed payload filenames
-#   - JSON file paths are passed to create_pr_body.sh as CLI arguments
+#   - JSON file paths are passed to internal/create_pr_body.sh as CLI arguments
 #   - Writes url/number to GITHUB_OUTPUT when set
 #
 # Output:
 #   Prints PR URL on stdout; optional GITHUB_OUTPUT keys url, number
 #
 # Dependencies:
-#   - bash, gh, jq, handoff.sh, create_pr_body.sh
+#   - bash, gh, jq, lib/loop/_all.sh, internal/create_pr_body.sh
 #######################################
 
 # Error handling: exit on error, unset variable, or failed pipeline
@@ -28,6 +28,10 @@ set -euo pipefail
 # Secure defaults
 umask 027
 export LC_ALL=C.UTF-8
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -83,7 +87,7 @@ USAGE_JSON="${USAGE_JSON:-}"
 #
 #######################################
 function main {
-    local script_dir loop_action_lib work_dir
+    local script_dir work_dir
     local detect_json_path notify_json_path body_path
     local -a body_args gh_args
     local composed url number pr_err pr_err_path pr_failed
@@ -96,13 +100,6 @@ function main {
     : "${PR_TITLE:?PR_TITLE is required}"
 
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    loop_action_lib="$(cd "${script_dir}/../../lib/loop" && pwd)"
-    # shellcheck source=../../lib/loop/handoff.sh
-    # shellcheck disable=SC1091
-    source "${loop_action_lib}/handoff.sh"
-    # shellcheck source=../../lib/loop/ensure_labels.sh
-    # shellcheck disable=SC1091
-    source "${loop_action_lib}/ensure_labels.sh"
 
     work_dir="$(mktemp -d)"
     # Capture path at trap-set time; local work_dir is out of scope on EXIT.
@@ -122,7 +119,7 @@ function main {
     )
 
     export AGENT_BRANCH AGENT_ENGINE PR_BODY LEVEL OUTCOME SKIP_REASON TARGET_JSON USAGE_JSON
-    composed="$(bash "${script_dir}/create_pr_body.sh" "${body_args[@]}")"
+    composed="$(bash "${script_dir}/internal/create_pr_body.sh" "${body_args[@]}")"
 
     gh_args=(
         --repo "${GITHUB_REPOSITORY}"
@@ -154,9 +151,6 @@ function main {
     fi
     if [[ ${pr_failed} == "true" ]]; then
         if [[ -n ${LOOP_FAILURE_FILE:-} ]]; then
-            # shellcheck source=../../lib/loop/failure_record.sh
-            # shellcheck disable=SC1091
-            source "${loop_action_lib}/failure_record.sh"
             failure_record_write "finalize_pr" "${pr_err}" "${LOOP_FAILURE_FILE}"
         fi
         printf '%s\n' "${pr_err}" >&2

@@ -4,7 +4,7 @@
 #   Configure the commit identity and HTTPS push credentials for loop actions.
 #
 # Usage:
-#   source git_auth.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   GITHUB_TOKEN=... git_auth_configure
 #
 # Output:

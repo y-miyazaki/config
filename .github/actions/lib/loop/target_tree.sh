@@ -6,7 +6,7 @@
 #   target branch or pull request head goes through these functions.
 #
 # Usage:
-#   source "${LIB_DIR}/../../lib/loop/target_tree.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   commit="$(target_tree_resolve "${branch}" "${ref}")"
 #   target_tree_checkout "${tree_dir}" "${commit}"
 #   target_tree_checkout_branch "${agent_tree_dir}" "${agent_branch}" "${commit}"

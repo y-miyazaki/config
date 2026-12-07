@@ -22,8 +22,8 @@ umask 027
 export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck disable=SC1091 # shared library; resolved at run time from SCRIPT_DIR
-source "${SCRIPT_DIR}/../../lib/vscode-extensions/check_registry.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # check_digest: Check a container image digest

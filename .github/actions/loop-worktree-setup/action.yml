@@ -76,12 +76,10 @@ runs:
       run: |
         set -euo pipefail
 
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/git_auth.sh"
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/check_names.sh"
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/target_tree.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
+        # shellcheck source=lib/target_slug.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/lib/target_slug.sh"
         git_auth_configure
 
         WORKTREE_PATH="${RUNNER_TEMP}/worktree-${AGENT_MAKER_SKILL_NAME}"
@@ -119,8 +117,6 @@ runs:
           BRANCH="${AGENT_BRANCH_PREFIX}/${AGENT_MAKER_SKILL_NAME}/${DATE}"
           # Only per-item keys (containing '#') get a slug suffix; other keys keep the plain name.
           if [[ ${TARGET_KEY:-} == *"#"* ]]; then
-            # shellcheck disable=SC1091
-            source "${GITHUB_ACTION_PATH}/../lib/loop/target_slug.sh"
             BRANCH="${BRANCH}-$(target_slug_from_key "${TARGET_KEY}")"
           fi
 

@@ -9,8 +9,8 @@ bats_require_minimum_version 1.5.0
 # - action.yml declares the renamed inputs and no removed inputs (may_edit, write_target, dispatch_hook_*, the post-detect hook input)
 # - action.yml has no default for delivery or level, maps inputs to env, and exposes pr_auto_merge
 # - resolve_detect_script_path pins relative and absolute detect scripts
-# - shrink_entity_matrix_for_output trims verifier_context and adds no handoff_key
-# - write_entity_detect_outputs writes delivery and pr_auto_merge derived from level and delivery
+# - outputs_shrink_matrix_for_output trims verifier_context and adds no handoff_key
+# - outputs_write_detect_outputs writes delivery and pr_auto_merge derived from level and delivery
 # - main fails without outputs on empty level/delivery or another write-contract error
 # - main fails when skip is false and result.entity.kind is missing or invalid
 # - main fails when the entity target kind is not allowed by delivery
@@ -35,7 +35,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 ENTITY_DETECT_LIB="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/detect.sh"
-ENTITY_DETECT_INIT="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/_init.sh"
+ENTITY_DETECT_INIT="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/internal/_init.sh"
 ACTION_YML="$(bats_workspace_root)/.github/actions/loop-entity-detect/action.yml"
 
 # action_input_block prints the lines of one top-level input block in action.yml.
@@ -217,7 +217,7 @@ state_file"
         : > "${GITHUB_OUTPUT}"
         run_main
         [ "$status" -eq 1 ]
-        [ "$stderr" = "build_entity_target_matrix: result.entity.kind must be issue or pr when skip=false (got: ${got})" ]
+        [ "$stderr" = "entity_target_build_matrix: result.entity.kind must be issue or pr when skip=false (got: ${got})" ]
         [ ! -s "${GITHUB_OUTPUT}" ]
         checked=$((checked + 1))
     done
@@ -493,14 +493,14 @@ state_file"
     [ "$output" = "$(realpath "${BATS_TEST_TMPDIR}/detect.sh")" ]
 }
 
-@test "shrink_entity_matrix_for_output clears verifier_context without adding handoff_key" {
+@test "outputs_shrink_matrix_for_output clears verifier_context without adding handoff_key" {
     local full='[{"prompt":"p","target_json":{"key":"entity:issue:1","to":{"branch":"main"}},"verifier_context":"secret","result":{"x":1}}]'
-    run shrink_entity_matrix_for_output "${full}"
+    run outputs_shrink_matrix_for_output "${full}"
     [ "$status" -eq 0 ]
     [ "$output" = '[{"prompt":"p","target_json":{"key":"entity:issue:1","to":{"branch":"main"}},"verifier_context":""}]' ]
 }
 
-@test "write_entity_detect_outputs writes delivery and pr_auto_merge" {
+@test "outputs_write_detect_outputs writes delivery and pr_auto_merge" {
     local -a cases=(
         'L3|pr_create|true'
         'L2|pr_create|false'
@@ -512,7 +512,7 @@ state_file"
     for entry in "${cases[@]}"; do
         IFS='|' read -r LEVEL DELIVERY expected_auto <<< "${entry}"
         : > "${GITHUB_OUTPUT}"
-        write_entity_detect_outputs "true" "" '[{"target_json":{"key":"entity:issue:2"}}]'
+        outputs_write_detect_outputs "true" "" '[{"target_json":{"key":"entity:issue:2"}}]'
         run grep -Fx "delivery=${DELIVERY}" "${GITHUB_OUTPUT}"
         [ "$status" -eq 0 ]
         run grep -Fx "pr_auto_merge=${expected_auto}" "${GITHUB_OUTPUT}"

@@ -3,8 +3,7 @@
 # Description: Artifact-oriented job handoff for loop detect → execute
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/handoff.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #
 # Output:
 # - None (library file; writes bundle files under a handoff directory)
@@ -20,7 +19,7 @@
 #######################################
 LOOP_HANDOFF_VERSION=1
 # The maker prompt carries this marker instead of the detect JSON; loop-execute replaces it with a runner-local file path
-# (materialize_matrix_handoff_context). The one definition for every producer and for the consumer.
+# (common_materialize_matrix_handoff_context). The one definition for every producer and for the consumer.
 LOOP_DETECT_RESULT_MARKER='__LOOP_DETECT_RESULT_JSON__'
 
 #######################################

@@ -2,7 +2,7 @@
 #######################################
 # Description: Edit path guards shared by loop-execute and loop-finalize
 #
-# Usage: source "${SCRIPT_DIR}/edit_paths.sh"
+# Usage: loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #
 # Output:
 # - None (library file, sourced by other scripts)

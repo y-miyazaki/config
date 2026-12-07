@@ -357,11 +357,11 @@ Domain-specific detect script variables use `detect_env_json` keys (not `loop-de
 
 Thin `on-loop-*.yaml` callers configure prompts with **two multiline strings** on `ci-loop-caller.yaml`:
 
-| Input                        | Role                                            | Assembled by                                                                                    |
-| ---------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `agent_maker_instructions`   | Domain maker task                               | `loop-detect` → `build_prompt_text` → `matrix.target.prompt` → `ci-loop-agent` `prompt_text`    |
-| `agent_checker_instructions` | Domain APPROVE/REJECT rubric                    | Passed through to `loop-execute` `## Task` section                                              |
-| `agent_checker_skill_name`   | Generic checker skill (default `loop-verifier`) | `loop-execute` slash-loads skill; INITIAL/REGRESSION scaffolding is **not** caller-configurable |
+| Input                        | Role                                            | Assembled by                                                                                        |
+| ---------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `agent_maker_instructions`   | Domain maker task                               | `loop-detect` → `matrix_build_prompt_text` → `matrix.target.prompt` → `ci-loop-agent` `prompt_text` |
+| `agent_checker_instructions` | Domain APPROVE/REJECT rubric                    | Passed through to `loop-execute` `## Task` section                                                  |
+| `agent_checker_skill_name`   | Generic checker skill (default `loop-verifier`) | `loop-execute` slash-loads skill; INITIAL/REGRESSION scaffolding is **not** caller-configurable     |
 
 Do **not** configure `prompt_verifier_*`, `prompt_implementer_feedback`, or `prompt_file` on callers — those are `loop-execute` internals (not exposed on `ci-loop-agent`).
 
@@ -377,7 +377,7 @@ Passed through `ci-loop-caller` to `ci-loop-agent.yaml` when non-empty. Per-loop
 
 ## Built-in range detect
 
-An empty `detect_script` on `ci-loop-caller.yaml` (or `loop-detect`) makes `loop-detect` run `lib/range_detect.sh` instead of a domain script. The entity caller still requires `detect_script`.
+An empty `detect_script` on `ci-loop-caller.yaml` (or `loop-detect`) makes `loop-detect` run `lib/internal/range_detect.sh` instead of a domain script. The entity caller still requires `detect_script`.
 
 | Step            | Behavior                                                                                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

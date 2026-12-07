@@ -374,7 +374,7 @@ TAP
 @test "analyze_functions succeeds in verbose mode for loop-detect _init.sh" {
     VERBOSE=true
     local script
-    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/_init.sh"
+    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     [[ -f ${script} ]]
 
     run analyze_functions "${script}"
@@ -385,7 +385,7 @@ TAP
 @test "check_complexity succeeds in verbose mode for loop-detect _init.sh" {
     VERBOSE=true
     local script
-    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/_init.sh"
+    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     [[ -f ${script} ]]
 
     run check_complexity "${script}"
@@ -397,7 +397,7 @@ TAP
     VERBOSE=true
     CHECK_FUNCTION_DOCS=false
     local script validation_passed=true shellcheck_passed=true
-    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/_init.sh"
+    script="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     [[ -f ${script} ]]
 
     run_script_validation_steps "${script}" validation_passed shellcheck_passed

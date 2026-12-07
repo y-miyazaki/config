@@ -4,8 +4,7 @@
 #   Derive and validate loop decisions from the single declared delivery value.
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/delivery.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   delivery_derive_pr_auto_merge "<level>" "<delivery>"
 #   delivery_validate_value "<delivery>"
 #

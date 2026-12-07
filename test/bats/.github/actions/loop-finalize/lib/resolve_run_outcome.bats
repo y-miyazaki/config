@@ -84,7 +84,7 @@ output_value() {
 SCRIPT="$(bats_workspace_root)/.github/actions/loop-finalize/lib/resolve_run_outcome.sh"
 
 setup() {
-    bats_source_rel ".github/actions/lib/loop/failure_record.sh"
+    bats_source_rel ".github/actions/lib/loop/_all.sh"
     LOOP_FAILURE_FILE="${BATS_TEST_TMPDIR}/failure.json"
     GITHUB_OUTPUT="${BATS_TEST_TMPDIR}/github_output"
     export GITHUB_OUTPUT LOOP_FAILURE_FILE

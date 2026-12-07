@@ -52,10 +52,11 @@ Applies to scripts under `.github/actions/**/lib/` and `.github/actions/lib/loop
 
 Rules:
 
-- A function in a shared `lib/loop/<stem>.sh` file starts with `<stem>_`. `main` is the only exception. A new or renamed function that does not follow this is rejected in review.
+- A function in a shared `lib/loop/<stem>.sh` file or an action's `lib/internal/<stem>.sh` file starts with `<stem>_`. `main` is the only exception. A new or renamed function that does not follow this is rejected in review. Entry scripts directly under `<action>/lib/` are programs, not libraries, and keep free names.
 - A run or skip decision outside `admission.sh` is a defect (see Loop judgements go through the gate). A function named `admission_*` is the only kind of function that returns an admit or skip decision.
 - Facts are named for what they read (`detect_*`, `read_*`), decisions for what they refuse (`admission_*`), effects for what they write (`write_*`, `deliver_*`).
-- `test/bats/.github/actions/lib/loop/naming.bats` fails on a shared `lib/loop/<stem>.sh` function that does not follow this, so a rename is part of the change that adds or edits the function.
+- A file that only sources others (`_all.sh`, `_init.sh`) starts with `_` and has no functions, so the stem and prefix rules do not apply to it. How shared libraries are loaded and where an action's helper files live: [Loading shared libraries](../workflows/CLAUDE.md#loading-shared-libraries-must).
+- `test/bats/.github/actions/lib/loop/naming.bats` fails on a `lib/loop/<stem>.sh` or `<action>/lib/internal/<stem>.sh` function that does not follow this, so a rename is part of the change that adds or edits the function.
 
 Gate map (`.github/actions/lib/loop/admission.sh`):
 

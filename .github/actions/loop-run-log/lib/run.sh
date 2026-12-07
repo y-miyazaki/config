@@ -8,7 +8,7 @@
 #   LOOP_NAME=... OUTCOME=... GITHUB_TOKEN=... bash lib/run.sh
 #
 # Design Rules:
-#   - Sources append.sh for JSONL build, prune, and push helpers
+#   - Sources internal/append.sh for JSONL build, prune, and push helpers
 #   - tokens_total is measured usage sum or 0; optional diagnostics fields when set
 #
 # Output:
@@ -16,7 +16,7 @@
 #
 # Dependencies:
 #   - bash, git, jq, openssl
-#   - append.sh in the same directory
+#   - internal/append.sh
 #######################################
 
 # Error handling: exit on error, unset variable, or failed pipeline
@@ -27,9 +27,8 @@ umask 027
 export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./append.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/append.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -75,7 +74,7 @@ function append_run_log_entry {
     local duration_s="$1"
     local entry_json
 
-    entry_json="$(loop_run_log_build_entry \
+    entry_json="$(append_build_entry \
         "${ATTEMPTS}" \
         "${duration_s}" \
         "${HAS_CHANGES}" \
@@ -90,33 +89,8 @@ function append_run_log_entry {
         "${FAILURE_MESSAGE}" \
         "${TARGET_KEY}" \
         "${SKIP_DETAIL}")"
-    loop_run_log_append_entry "${RUN_LOG_FILE}" "${entry_json}"
+    append_entry "${RUN_LOG_FILE}" "${entry_json}"
     printf '%s' "${entry_json}"
-}
-
-#######################################
-# resolve_duration_s: Resolve run duration from explicit input or start time
-#
-# Globals:
-#   DURATION_S_INPUT - Optional explicit duration
-#   RUN_STARTED_AT - Optional ISO start timestamp
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Duration seconds on stdout
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function resolve_duration_s {
-    if [[ -n ${DURATION_S_INPUT} ]]; then
-        printf '%s' "${DURATION_S_INPUT}"
-        return 0
-    fi
-    loop_run_log_compute_duration "${RUN_STARTED_AT}"
 }
 
 #######################################
@@ -143,6 +117,31 @@ function check_required_inputs {
     : "${OUTCOME:?}"
     : "${STATE_BRANCH:?}"
     : "${GITHUB_TOKEN:?}"
+}
+
+#######################################
+# resolve_duration_s: Resolve run duration from explicit input or start time
+#
+# Globals:
+#   DURATION_S_INPUT - Optional explicit duration
+#   RUN_STARTED_AT - Optional ISO start timestamp
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Duration seconds on stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function resolve_duration_s {
+    if [[ -n ${DURATION_S_INPUT} ]]; then
+        printf '%s' "${DURATION_S_INPUT}"
+        return 0
+    fi
+    append_compute_duration "${RUN_STARTED_AT}"
 }
 
 #######################################
@@ -199,12 +198,12 @@ function main {
     local duration_s entry_json
 
     check_required_inputs
-    if ! loop_run_log_checkout_state_branch "${STATE_BRANCH}" "${GITHUB_TOKEN}"; then
+    if ! append_checkout_state_branch "${STATE_BRANCH}" "${GITHUB_TOKEN}"; then
         return 0
     fi
     duration_s="$(resolve_duration_s)"
     entry_json="$(append_run_log_entry "${duration_s}")"
-    loop_run_log_commit_and_push "${STATE_BRANCH}" "${RUN_LOG_FILE}" "${GITHUB_TOKEN}" "${entry_json}"
+    append_commit_and_push "${STATE_BRANCH}" "${RUN_LOG_FILE}" "${GITHUB_TOKEN}" "${entry_json}"
     write_entry_json_output "${entry_json}"
 }
 

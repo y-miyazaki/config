@@ -2,7 +2,7 @@
 #######################################
 # Description: Admission helpers shared by loop-detect and loop-entity-detect (budget, circuit breaker, actor and entity gate)
 #
-# Usage: source "${loop_action_lib}/admission.sh"
+# Usage: loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #
 # Output:
 # - None (library file)
@@ -22,6 +22,69 @@ if ! declare -f text_split_csv > /dev/null 2>&1; then
     # shellcheck source=./text.sh disable=SC1091
     source "${_ADMISSION_LIB_DIR}/text.sh"
 fi
+
+#######################################
+# admission_actor_is_bot: Return 0 when the actor is a bot
+#
+# Description:
+#   The one bot definition. A detect script maps its source (event user.type, gh author.is_bot,
+#   REST user.type, login) to the actor type and login and asks here.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Actor type (User | Bot; empty when unknown)
+#   $2 - Actor login (optional)
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the type is Bot or the login is a bot login (login bot, suffix -bot or [bot], prefix app/); 1 otherwise
+#
+#######################################
+function admission_actor_is_bot {
+    local type="${1:-}"
+    local login="${2:-}"
+    local lowered_type lowered_login
+
+    lowered_type="$(tr '[:upper:]' '[:lower:]' <<< "${type}")"
+    lowered_login="$(tr '[:upper:]' '[:lower:]' <<< "${login}")"
+    [[ ${lowered_type} == "bot" ]] && return 0
+    [[ ${lowered_login} == "bot" || ${lowered_login} == *"-bot" || ${lowered_login} == *"[bot]" || ${lowered_login} == app/* ]] && return 0
+    return 1
+}
+
+#######################################
+# admission_actor_trusted: Return 0 when the actor is trusted
+#
+# Description:
+#   The one trusted-actor definition: a trusted author association, or the repository owner (an issues
+#   payload carries no association for the sender, so a detect script reports the owner as a fact).
+#   Repository visibility is never a trust signal: the same rule applies to every repository.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - author_association (empty when unknown)
+#   $2 - "true" when the actor is the repository owner (optional)
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 for MEMBER, OWNER or COLLABORATOR, or for the repository owner; 1 otherwise, including empty
+#
+#######################################
+function admission_actor_trusted {
+    [[ ${2:-} == "true" ]] && return 0
+    case "${1:-}" in
+        MEMBER | OWNER | COLLABORATOR) return 0 ;;
+        *) return 1 ;;
+    esac
+}
 
 #######################################
 # admission_budget_exceeded: Return 0 when daily budget is exceeded
@@ -120,67 +183,6 @@ function admission_budget_exceeded {
 }
 
 #######################################
-# admission_read_budget_limits: Echo max_runs and max_tokens for loop name
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Loop name
-#   $2 - Budget file path
-#   $3 - Default max runs
-#   $4 - Default max tokens
-#
-# Outputs:
-#   "max_runs max_tokens" on stdout
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function admission_read_budget_limits {
-    local loop_name="$1"
-    local budget_file="$2"
-    local default_runs="$3"
-    local default_tokens="$4"
-    local max_runs="" max_tokens=""
-
-    if [[ -f ${budget_file} ]]; then
-        max_runs=$(jq -r --arg loop "${loop_name}" '.loops[$loop].max_runs_per_day // empty' "${budget_file}" 2> /dev/null || true)
-        max_tokens=$(jq -r --arg loop "${loop_name}" '.loops[$loop].max_tokens_per_day // empty' "${budget_file}" 2> /dev/null || true)
-    fi
-    max_runs="${max_runs:-${default_runs}}"
-    max_tokens="${max_tokens:-${default_tokens}}"
-    printf '%s %s' "${max_runs}" "${max_tokens}"
-}
-
-#######################################
-# admission_read_budget_cost_limit: Echo the configured daily cost cap for a loop
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Loop name
-#   $2 - Budget file path
-#
-# Outputs:
-#   max_cost_usd_per_day on stdout, or an empty string when unset
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function admission_read_budget_cost_limit {
-    local loop_name="$1"
-    local budget_file="$2"
-
-    [[ -f ${budget_file} ]] || return 0
-    jq -r --arg loop "${loop_name}" \
-        '.loops[$loop].max_cost_usd_per_day // empty' "${budget_file}" 2> /dev/null || true
-}
-
-#######################################
 # admission_circuit_breaker_open: Return 0 while the circuit breaker blocks the target
 #
 # Description:
@@ -217,66 +219,37 @@ function admission_circuit_breaker_open {
 }
 
 #######################################
-# admission_actor_is_bot: Return 0 when the actor is a bot
+# admission_circuit_breaker_verdict: Print the refusal when the target's circuit breaker is open
 #
 # Description:
-#   The one bot definition. A detect script maps its source (event user.type, gh author.is_bot,
-#   REST user.type, login) to the actor type and login and asks here.
+#   The one place that reads consecutive_failures and last_run from a target state and applies
+#   admission_circuit_breaker_open. admission_evaluate and admission_evaluate_target both use it.
 #
 # Globals:
 #   None
 #
 # Arguments:
-#   $1 - Actor type (User | Bot; empty when unknown)
-#   $2 - Actor login (optional)
+#   $1 - target state JSON ({} when the target has no state)
 #
 # Outputs:
-#   None
+#   STDOUT: the refusal result object when the breaker is open; nothing otherwise
 #
 # Returns:
-#   0 when the type is Bot or the login is a bot login (login bot, suffix -bot or [bot], prefix app/); 1 otherwise
+#   0 when the breaker is open (refusal printed); 1 otherwise
 #
 #######################################
-function admission_actor_is_bot {
-    local type="${1:-}"
-    local login="${2:-}"
-    local lowered_type lowered_login
+function admission_circuit_breaker_verdict {
+    local target_state="${1:-}"
+    local consecutive last_run
 
-    lowered_type="$(tr '[:upper:]' '[:lower:]' <<< "${type}")"
-    lowered_login="$(tr '[:upper:]' '[:lower:]' <<< "${login}")"
-    [[ ${lowered_type} == "bot" ]] && return 0
-    [[ ${lowered_login} == "bot" || ${lowered_login} == *"-bot" || ${lowered_login} == *"[bot]" || ${lowered_login} == app/* ]] && return 0
+    [[ -n ${target_state} ]] || target_state='{}'
+    consecutive="$(jq -r '.consecutive_failures // 0' <<< "${target_state}")"
+    last_run="$(jq -r '.last_run // ""' <<< "${target_state}")"
+    if [[ ${consecutive} =~ ^[0-9]+$ ]] && admission_circuit_breaker_open "${consecutive}" "${last_run}"; then
+        admission_result false "circuit_breaker" "consecutive_failures ${consecutive}"
+        return 0
+    fi
     return 1
-}
-
-#######################################
-# admission_actor_trusted: Return 0 when the actor is trusted
-#
-# Description:
-#   The one trusted-actor definition: a trusted author association, or the repository owner (an issues
-#   payload carries no association for the sender, so a detect script reports the owner as a fact).
-#   Repository visibility is never a trust signal: the same rule applies to every repository.
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - author_association (empty when unknown)
-#   $2 - "true" when the actor is the repository owner (optional)
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 for MEMBER, OWNER or COLLABORATOR, or for the repository owner; 1 otherwise, including empty
-#
-#######################################
-function admission_actor_trusted {
-    [[ ${2:-} == "true" ]] && return 0
-    case "${1:-}" in
-        MEMBER | OWNER | COLLABORATOR) return 0 ;;
-        *) return 1 ;;
-    esac
 }
 
 #######################################
@@ -409,40 +382,6 @@ function admission_evaluate {
     fi
 
     admission_result true "" ""
-}
-
-#######################################
-# admission_circuit_breaker_verdict: Print the refusal when the target's circuit breaker is open
-#
-# Description:
-#   The one place that reads consecutive_failures and last_run from a target state and applies
-#   admission_circuit_breaker_open. admission_evaluate and admission_evaluate_target both use it.
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - target state JSON ({} when the target has no state)
-#
-# Outputs:
-#   STDOUT: the refusal result object when the breaker is open; nothing otherwise
-#
-# Returns:
-#   0 when the breaker is open (refusal printed); 1 otherwise
-#
-#######################################
-function admission_circuit_breaker_verdict {
-    local target_state="${1:-}"
-    local consecutive last_run
-
-    [[ -n ${target_state} ]] || target_state='{}'
-    consecutive="$(jq -r '.consecutive_failures // 0' <<< "${target_state}")"
-    last_run="$(jq -r '.last_run // ""' <<< "${target_state}")"
-    if [[ ${consecutive} =~ ^[0-9]+$ ]] && admission_circuit_breaker_open "${consecutive}" "${last_run}"; then
-        admission_result false "circuit_breaker" "consecutive_failures ${consecutive}"
-        return 0
-    fi
-    return 1
 }
 
 #######################################
@@ -641,6 +580,67 @@ function admission_evaluate_target {
         esac
     fi
     admission_result true "" ""
+}
+
+#######################################
+# admission_read_budget_cost_limit: Echo the configured daily cost cap for a loop
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Loop name
+#   $2 - Budget file path
+#
+# Outputs:
+#   max_cost_usd_per_day on stdout, or an empty string when unset
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function admission_read_budget_cost_limit {
+    local loop_name="$1"
+    local budget_file="$2"
+
+    [[ -f ${budget_file} ]] || return 0
+    jq -r --arg loop "${loop_name}" \
+        '.loops[$loop].max_cost_usd_per_day // empty' "${budget_file}" 2> /dev/null || true
+}
+
+#######################################
+# admission_read_budget_limits: Echo max_runs and max_tokens for loop name
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Loop name
+#   $2 - Budget file path
+#   $3 - Default max runs
+#   $4 - Default max tokens
+#
+# Outputs:
+#   "max_runs max_tokens" on stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function admission_read_budget_limits {
+    local loop_name="$1"
+    local budget_file="$2"
+    local default_runs="$3"
+    local default_tokens="$4"
+    local max_runs="" max_tokens=""
+
+    if [[ -f ${budget_file} ]]; then
+        max_runs=$(jq -r --arg loop "${loop_name}" '.loops[$loop].max_runs_per_day // empty' "${budget_file}" 2> /dev/null || true)
+        max_tokens=$(jq -r --arg loop "${loop_name}" '.loops[$loop].max_tokens_per_day // empty' "${budget_file}" 2> /dev/null || true)
+    fi
+    max_runs="${max_runs:-${default_runs}}"
+    max_tokens="${max_tokens:-${default_tokens}}"
+    printf '%s %s' "${max_runs}" "${max_tokens}"
 }
 
 #######################################

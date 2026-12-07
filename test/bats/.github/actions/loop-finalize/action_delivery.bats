@@ -79,7 +79,7 @@ step_run() {
     ' "${ACTION_YML}")"
     [ -n "${cmd}" ]
     # shellcheck disable=SC1091
-    source "$(bats_workspace_root)/.github/actions/lib/loop/failure_record.sh"
+    source "$(bats_workspace_root)/.github/actions/lib/loop/_all.sh"
     failure_record_write push "agent branch push failed" "${BATS_TEST_TMPDIR}/failure.json"
     run env GITHUB_ACTION_PATH="$(bats_workspace_root)/.github/actions/loop-finalize" \
         ACTION_STATUS=failure DELIVERED_OUTCOME=error AGENT_RESULT=success \

@@ -1173,9 +1173,19 @@ dogfood_value() {
 }
 
 @test "no loop-finalize step or lib/loop script edits a posted comment or review" {
-    run grep -nE -e '-X PATCH' -e '--method PATCH' -e 'edit-last' -e 'pulls/[^ ]*/reviews/[0-9]' "${ROOT}/.github/actions/loop-finalize/action.yml" "${ROOT}"/.github/actions/lib/loop/*.sh
-    [ "${status}" -eq 1 ]
-    [ -z "${output}" ]
+    local -a files=(
+        "${ROOT}/.github/actions/loop-finalize/action.yml"
+        "${ROOT}"/.github/actions/loop-finalize/lib/*.sh
+        "${ROOT}"/.github/actions/loop-finalize/lib/internal/*.sh
+        "${ROOT}"/.github/actions/loop-notify-pr/lib/*.sh
+        "${ROOT}"/.github/actions/loop-notify-pr/lib/internal/*.sh
+        "${ROOT}"/.github/actions/lib/loop/*.sh
+    )
+    run grep -nE -e '-X PATCH' -e '--method PATCH' -e 'edit-last' -e 'pulls/[^ ]*/reviews/[0-9]' "${files[@]}"
+    # 1 = no match; 2 = a missing file or a read error, which must fail rather than pass vacuously.
+    [ "${status}" -le 1 ]
+    # Agent permission rules ('Bash(gh api *-X PATCH*)' in agent.sh) deny these calls; they are not edits.
+    [ -z "$(grep -vE ":[[:space:]]*'Bash\(" <<< "${output}" || true)" ]
 }
 
 # triage_block FILE KEY: print the block scalar lines of KEY in the caller FILE (blank lines kept only inside the block)

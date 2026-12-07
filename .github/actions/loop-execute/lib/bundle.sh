@@ -36,10 +36,9 @@ set -euo pipefail
 umask 027
 export LC_ALL=C.UTF-8
 
-_LOOP_BUNDLE_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-# shellcheck source=../../lib/loop/check_names.sh
-# shellcheck disable=SC1091
-source "${_LOOP_BUNDLE_LIB_DIR}/check_names.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # main: Bundle branch when loop produced changes
@@ -83,9 +82,6 @@ function main {
     mkdir -p "$(dirname "${BUNDLE_FILE}")"
     if ! bundle_err="$(git -C "${WORKTREE_PATH}" bundle create "${BUNDLE_FILE}" "^origin/${BASE_BRANCH}" "refs/heads/${BRANCH}" 2>&1)"; then
         if [[ -n ${STATUS_DIR:-} ]]; then
-            # shellcheck source=../../lib/loop/failure_record.sh
-            # shellcheck disable=SC1091
-            source "${_LOOP_BUNDLE_LIB_DIR}/failure_record.sh"
             failure_record_write "bundle" "${bundle_err}" "${STATUS_DIR}/failure.json"
         fi
         printf '%s\n' "${bundle_err}" >&2

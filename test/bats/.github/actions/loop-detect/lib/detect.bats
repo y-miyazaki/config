@@ -44,10 +44,10 @@ bats_require_minimum_version 1.5.0
 # - append_detect_candidate drops a candidate whose detect result carries a closed gate
 # - items mode drops an item whose gate refuses it and reports the gate reason when none remains
 # - record_skip_detail keeps the first detail on one redacted line
-# - write_detect_outputs publishes skip_detail only for a skip
+# - matrix_write_detect_outputs publishes skip_detail only for a skip
 # - checkout_context checks a target out in a separate worktree and never switches the trusted checkout
 # - invoke_detect_script runs the pinned trusted script inside the target tree, never the copy a PR head ships
-# - append_detect_candidate passes a pull request target to admission_evaluate as already scoped (list_open_prs decided it) and an integration target as not
+# - append_detect_candidate passes a pull request target to admission_evaluate as already scoped (prs_list_open decided it) and an integration target as not
 # - materialize_target_state replaces the state paths in the target tree with the state branch copies and removes the rest
 # - append_detect_candidate counts a state branch read failure as a checkout failure instead of a silent no_changes
 # - resolve_target_state_paths collects relative state paths, skips an absolute path and refuses an unsafe one so a forged copy is never left in place
@@ -434,7 +434,7 @@ EOF
     github_output="$(mktemp)"
     GITHUB_OUTPUT="${github_output}"
     target_matrix_json="$(printf '%s\n' "${CANDIDATES_JSON[@]}" | jq -sc '.')"
-    write_detect_outputs "true" "${skip_reason}" "${target_matrix_json}"
+    matrix_write_detect_outputs "true" "${skip_reason}" "${target_matrix_json}"
 
     run grep -Fx 'should_run=true' "${github_output}"
     [ "$status" -eq 0 ]
@@ -559,18 +559,18 @@ EOF
     [ "${SKIP_DETAIL}" = "first line second token=[REDACTED]" ]
 }
 
-@test "write_detect_outputs publishes skip_detail only for a skip" {
+@test "matrix_write_detect_outputs publishes skip_detail only for a skip" {
     local github_output
     github_output="$(mktemp)"
     GITHUB_OUTPUT="${github_output}"
     SKIP_DETAIL="detect said no"
 
-    write_detect_outputs "false" "no_changes" "[]"
+    matrix_write_detect_outputs "false" "no_changes" "[]"
     run grep -Fx 'skip_detail=detect said no' "${github_output}"
     [ "$status" -eq 0 ]
 
     : > "${github_output}"
-    write_detect_outputs "true" "none" '[{"target_json":{}}]'
+    matrix_write_detect_outputs "true" "none" '[{"target_json":{}}]'
     run grep -Fx 'skip_detail=' "${github_output}"
     [ "$status" -eq 0 ]
 }
@@ -885,8 +885,8 @@ prompt="
 
         # The record-skip job passes skip_reason to loop-run-log unchanged.
         entry="$(bash -c "
-            source '$(bats_workspace_root)/.github/actions/loop-run-log/lib/append.sh'
-            loop_run_log_build_entry '' 1 '' github-pr-revise skipped pr_number_missing '' 123
+            source '$(bats_workspace_root)/.github/actions/loop-run-log/lib/internal/_init.sh'
+            append_build_entry '' 1 '' github-pr-revise skipped pr_number_missing '' 123
         ")"
         run jq -c '{outcome, skip_reason}' <<< "${entry}"
         [ "$output" = '{"outcome":"skipped","skip_reason":"pr_number_missing"}' ]
@@ -1225,12 +1225,12 @@ output_matrix_keys() {
     [ ! -s "${DETECT_TMP}/detect_calls" ]
 }
 
-@test "items mode fails the job when order_items_by_last_run fails" {
+@test "items mode fails the job when items_order_by_last_run fails" {
     make_items_repo "$(items_detect_json 1 2)"
     run --separate-stderr bash -c "
         source '$(bats_workspace_root)/.github/actions/loop-detect/lib/detect.sh'
         checkout_context() { cd '${ITEMS_REPO}' || return 1; TARGET_TREE_DIR='${ITEMS_REPO}'; TARGET_COMMIT=\"\$(git -C '${ITEMS_REPO}' rev-parse HEAD)\"; }
-        order_items_by_last_run() { echo 'ordering broke' >&2; return 1; }
+        items_order_by_last_run() { echo 'ordering broke' >&2; return 1; }
         main
     "
     [ "$status" -ne 0 ]

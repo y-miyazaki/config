@@ -55,25 +55,9 @@ GITHUB_EVENT_NAME="${GITHUB_EVENT_NAME:-}"
 #######################################
 # Shared loop meta block and footer (lib/loop/loop_meta.sh; usage labels from created_by.sh)
 #######################################
-_LOOP_CREATED_BY_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-# shellcheck source=../../lib/loop/created_by.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/created_by.sh"
-# shellcheck source=../../lib/loop/loop_meta.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/loop_meta.sh"
-# shellcheck source=../../lib/loop/outcome.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/outcome.sh"
-# shellcheck source=../../lib/loop/redact.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/redact.sh"
-# shellcheck source=../../lib/loop/text.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/text.sh"
-# shellcheck source=../../lib/loop/trigger_thread.sh
-# shellcheck disable=SC1091
-source "${_LOOP_CREATED_BY_LIB}/trigger_thread.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # build_comment_body: Render marker comment markdown
@@ -312,6 +296,36 @@ EOF
 }
 
 #######################################
+# check_required_inputs: Validate required loop-notify-pr environment
+#
+# Globals:
+#   GITHUB_OUTPUT - GitHub Actions output file path
+#   LOOP_NAME - Loop name for marker scoping
+#   OUTCOME - Finalize outcome enum
+#   PR_NUMBER - Target pull request number
+#   REPOSITORY - Repository owner/name
+#   GITHUB_TOKEN - GitHub token with pull-requests: write
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Exits 1 when required input is missing
+#
+#######################################
+function check_required_inputs {
+    : "${GITHUB_OUTPUT:?}"
+    : "${LOOP_NAME:?}"
+    : "${OUTCOME:?}"
+    : "${PR_NUMBER:?}"
+    : "${REPOSITORY:?}"
+    : "${GITHUB_TOKEN:?}"
+}
+
+#######################################
 # find_existing_comment: Find comment id by loop marker
 #
 # Globals:
@@ -394,6 +408,34 @@ function post_trigger_done_reply {
     body="$(trigger_thread_build_done_reply_body "${OUTCOME}" "${VERDICT}" "$(redact_sensitive_text "${REJECT_REASON}")" "${COMMIT_SHA}" "${commit_url}" "${loop_run_url}" "${summary}" "$(redact_sensitive_text "${changed_files}")" "$(redact_sensitive_text "${diff_stat}")" "${AGENT_ENGINE}" "${USAGE_JSON}")"
 
     trigger_thread_reply_comment "${body}"
+}
+
+#######################################
+# resolve_actor: Resolve bot login for comment Actor field
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Actor login to stdout (fallback: github-actions)
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function resolve_actor {
+    local login
+    # Do not use `|| echo` inside the same command substitution: on API failure
+    # gh may write error JSON to stdout, and the fallback would concatenate.
+    if login="$(gh api user --jq '.login' 2> /dev/null)" \
+        && [[ -n ${login} && ${login} != "null" ]]; then
+        printf '%s' "${login}"
+        return 0
+    fi
+    printf '%s' "github-actions"
 }
 
 #######################################
@@ -508,64 +550,6 @@ function upsert_comment {
     echo "comment_id=${comment_id}" >> "${GITHUB_OUTPUT}"
     echo "comment_url=${comment_url}" >> "${GITHUB_OUTPUT}"
     return 0
-}
-
-#######################################
-# check_required_inputs: Validate required loop-notify-pr environment
-#
-# Globals:
-#   GITHUB_OUTPUT - GitHub Actions output file path
-#   LOOP_NAME - Loop name for marker scoping
-#   OUTCOME - Finalize outcome enum
-#   PR_NUMBER - Target pull request number
-#   REPOSITORY - Repository owner/name
-#   GITHUB_TOKEN - GitHub token with pull-requests: write
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 when required input is missing
-#
-#######################################
-function check_required_inputs {
-    : "${GITHUB_OUTPUT:?}"
-    : "${LOOP_NAME:?}"
-    : "${OUTCOME:?}"
-    : "${PR_NUMBER:?}"
-    : "${REPOSITORY:?}"
-    : "${GITHUB_TOKEN:?}"
-}
-
-#######################################
-# resolve_actor: Resolve bot login for comment Actor field
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Actor login to stdout (fallback: github-actions)
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function resolve_actor {
-    local login
-    # Do not use `|| echo` inside the same command substitution: on API failure
-    # gh may write error JSON to stdout, and the fallback would concatenate.
-    if login="$(gh api user --jq '.login' 2> /dev/null)" \
-        && [[ -n ${login} && ${login} != "null" ]]; then
-        printf '%s' "${login}"
-        return 0
-    fi
-    printf '%s' "github-actions"
 }
 
 #######################################

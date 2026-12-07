@@ -4,8 +4,7 @@
 #   Emit the ## Constraints block for loop maker prompts.
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/build_constraints.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   build_constraints_emit "<level>" "<agent_edit_target>" "<agent_edit_allowlist>" "<agent_report_file>"
 #
 # Design Rules:

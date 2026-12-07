@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2317
+# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2317,SC2329
 
 # Tests for .github/actions/loop-execute/lib/loop.sh helpers
 #
@@ -107,7 +107,7 @@ _commit_branch_ahead_of_main() {
     STATUS_DIR="${BATS_TEST_TMPDIR}/status-init"
     AGENT_UNCHANGED_VERDICT=""
     NO_CHANGES_VERDICT="REJECT"
-    function materialize_matrix_handoff_context { echo "materialize-called"; }
+    function common_materialize_matrix_handoff_context { echo "materialize-called"; }
     run initialize_loop_state
     [ "${status}" -eq 1 ]
     [ "${output}" = "::error::agent_unchanged_verdict is required (APPROVE or REJECT); got: ''" ]
@@ -153,17 +153,17 @@ _commit_branch_ahead_of_main() {
     AGENT_UNCHANGED_VERDICT="APPROVE"
     NO_CHANGES_VERDICT="REJECT"
     # shellcheck disable=SC2329
-    function sync_reject_feedback { :; }
+    function rejections_sync_feedback { :; }
     # shellcheck disable=SC2329
-    function agent_report_requires_check { return 1; }
+    function check_agent_report_requires_check { return 1; }
     # shellcheck disable=SC2329
-    function build_agent_prompt { printf 'prompt'; }
+    function maker_build_agent_prompt { printf 'prompt'; }
     # shellcheck disable=SC2329
-    function run_agent_capture { : > "$1"; }
+    function agent_run_capture { : > "$1"; }
     # shellcheck disable=SC2329
-    function harvest_workspace_into_worktree { return 0; }
+    function maker_harvest_workspace_into_worktree { return 0; }
     # shellcheck disable=SC2329
-    function commit_worktree_if_needed {
+    function maker_commit_worktree_if_needed {
         printf '%s\n' "$1" >> "${commit_log}"
         return 1
     }
@@ -175,7 +175,7 @@ _commit_branch_ahead_of_main() {
 }
 
 # Prepare a no-change run: no commits, AGENT_UNCHANGED_VERDICT=REJECT, a stubbed maker.
-# $1 - max attempts; stubs run_agent_capture/commit_worktree_if_needed per test.
+# $1 - max attempts; stubs agent_run_capture/maker_commit_worktree_if_needed per test.
 prepare_no_change_loop() {
     STATUS_DIR="${BATS_TEST_TMPDIR}/status-loop"
     WORKTREE_PATH="${BATS_TEST_TMPDIR}/wt-loop"
@@ -190,16 +190,16 @@ prepare_no_change_loop() {
     AGENT_COMMIT_MESSAGE="chore: new name"
     AGENT_UNCHANGED_VERDICT="REJECT"
     FINALIZE_OUTCOME_OVERRIDE=""
-    function sync_reject_feedback { :; }
-    function agent_report_requires_check { return 1; }
-    function build_agent_prompt { printf 'prompt'; }
-    function harvest_workspace_into_worktree { return 0; }
-    function commit_worktree_if_needed { return 1; }
+    function rejections_sync_feedback { :; }
+    function check_agent_report_requires_check { return 1; }
+    function maker_build_agent_prompt { printf 'prompt'; }
+    function maker_harvest_workspace_into_worktree { return 0; }
+    function maker_commit_worktree_if_needed { return 1; }
 }
 
 @test "run_bounded_loop keeps the override empty when the maker exits zero with no diff" {
     prepare_no_change_loop 1
-    function run_agent_capture { : > "$1"; }
+    function agent_run_capture { : > "$1"; }
 
     run_bounded_loop > /dev/null
     [ "${VERDICT}" = "REJECT" ]
@@ -208,12 +208,12 @@ prepare_no_change_loop() {
 
 @test "run_bounded_loop keeps the override empty when the maker exits non-zero but produces a diff" {
     prepare_no_change_loop 1
-    function run_agent_capture {
+    function agent_run_capture {
         : > "$1"
         return 1
     }
-    function commit_worktree_if_needed { return 0; }
-    function run_verify {
+    function maker_commit_worktree_if_needed { return 0; }
+    function verifier_run {
         printf 'APPROVE\n' > "$1/verdict"
         printf 'ok\n' > "$1/reason"
     }
@@ -227,7 +227,7 @@ prepare_no_change_loop() {
 @test "run_bounded_loop sets the error override when the maker exits non-zero with no diff" {
     prepare_no_change_loop 1
     AGENT_ENGINE="claude"
-    function run_agent_capture {
+    function agent_run_capture {
         : > "$1"
         return 1
     }
@@ -242,7 +242,7 @@ prepare_no_change_loop() {
     prepare_no_change_loop 1
     AGENT_ENGINE="claude"
     USAGE_OUTPUT_TOTAL=0
-    function run_agent_capture {
+    function agent_run_capture {
         : > "$1"
         USAGE_OUTPUT_TOTAL=$((USAGE_OUTPUT_TOTAL + 500))
         return 1
@@ -257,7 +257,7 @@ prepare_no_change_loop() {
 @test "run_bounded_loop keeps the override empty for an engine whose usage is not measured" {
     prepare_no_change_loop 1
     AGENT_ENGINE="codex"
-    function run_agent_capture {
+    function agent_run_capture {
         : > "$1"
         return 1
     }
@@ -268,7 +268,7 @@ prepare_no_change_loop() {
 
 @test "run_bounded_loop keeps the watch override when the maker exits non-zero with a watch outcome" {
     prepare_no_change_loop 1
-    function run_agent_capture {
+    function agent_run_capture {
         printf '**Outcome:** watch\n' > "$1"
         return 1
     }
@@ -293,12 +293,12 @@ prepare_no_change_loop() {
     COMMIT_MESSAGE="chore: legacy name"
     AGENT_UNCHANGED_VERDICT="APPROVE"
     NO_CHANGES_VERDICT="REJECT"
-    function sync_reject_feedback { :; }
-    function agent_report_requires_check { return 1; }
-    function build_agent_prompt { printf 'prompt'; }
-    function run_agent_capture { printf '::warning::Agent permission_denials: [{"tool_name":"Edit"}]\n' > "$1"; }
-    function harvest_workspace_into_worktree { return 0; }
-    function commit_worktree_if_needed {
+    function rejections_sync_feedback { :; }
+    function check_agent_report_requires_check { return 1; }
+    function maker_build_agent_prompt { printf 'prompt'; }
+    function agent_run_capture { printf '::warning::Agent permission_denials: [{"tool_name":"Edit"}]\n' > "$1"; }
+    function maker_harvest_workspace_into_worktree { return 0; }
+    function maker_commit_worktree_if_needed {
         printf '%s\n' "$1" >> "${commit_log}"
         return 1
     }
@@ -366,7 +366,7 @@ prepare_no_change_loop() {
     WORKTREE_PATH="${BATS_TEST_TMPDIR}/wt-a1"
     _commit_branch_ahead_of_main "${WORKTREE_PATH}"
     BASE_BRANCH="main"
-    [ "$(list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")" = "docs/foo.md" ]
+    [ "$(paths_list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")" = "docs/foo.md" ]
     local pre
     pre="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
     promote_has_changes_after_attempt 1 "${pre}" "false"
@@ -378,7 +378,7 @@ prepare_no_change_loop() {
     WORKTREE_PATH="${BATS_TEST_TMPDIR}/wt-a2"
     _commit_branch_ahead_of_main "${WORKTREE_PATH}"
     BASE_BRANCH="main"
-    [ "$(list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")" = "docs/foo.md" ]
+    [ "$(paths_list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")" = "docs/foo.md" ]
     local pre
     pre="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
     promote_has_changes_after_attempt 2 "${pre}" "false"
@@ -392,7 +392,7 @@ prepare_no_change_loop() {
     printf 'x\n' > "${WORKTREE_PATH}/x.txt"
     bats_git_commit "${WORKTREE_PATH}" "init"
     BASE_BRANCH="main"
-    function list_non_loop_branch_files { printf ''; }
+    function paths_list_non_loop_branch_files { printf ''; }
     local pre
     pre="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
     printf 'y\n' > "${WORKTREE_PATH}/x.txt"

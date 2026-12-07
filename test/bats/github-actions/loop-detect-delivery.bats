@@ -11,7 +11,7 @@ bats_require_minimum_version 1.5.0
 # - action.yml has no default for delivery or level and exposes the pr_auto_merge output
 # - check_detect_inputs fails on write-contract, delivery value, and detect-config errors
 # - check_candidate_targets rejects target kinds the delivery does not allow
-# - write_detect_outputs writes delivery and pr_auto_merge derived from level and delivery
+# - matrix_write_detect_outputs writes delivery and pr_auto_merge derived from level and delivery
 # - target_json builders emit no finalize key
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -219,7 +219,7 @@ state_file"
     [ "$stderr" = "::error::delivery pr_push requires detect_pr_enabled true" ]
 }
 
-@test "write_detect_outputs writes delivery and pr_auto_merge" {
+@test "matrix_write_detect_outputs writes delivery and pr_auto_merge" {
     local -a cases=(
         'L3|pr_create|true'
         'L2|pr_create|false'
@@ -231,7 +231,7 @@ state_file"
     for entry in "${cases[@]}"; do
         IFS='|' read -r LEVEL DELIVERY expected_auto <<< "${entry}"
         : > "${GITHUB_OUTPUT}"
-        write_detect_outputs "false" "no_changes" "[]"
+        matrix_write_detect_outputs "false" "no_changes" "[]"
         run grep -Fx "delivery=${DELIVERY}" "${GITHUB_OUTPUT}"
         [ "$status" -eq 0 ]
         run grep -Fx "pr_auto_merge=${expected_auto}" "${GITHUB_OUTPUT}"

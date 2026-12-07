@@ -4,7 +4,7 @@
 #   Record and export loop step failure diagnostics for run-log metadata.
 #
 # Usage:
-#   source failure_record.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   failure_record_write STAGE MESSAGE FILE
 #   failure_record_exists FILE
 #   failure_record_export_outputs FILE
@@ -24,6 +24,34 @@
 _LOOP_FAILURE_RECORD_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./redact.sh disable=SC1091
 source "${_LOOP_FAILURE_RECORD_LIB_DIR}/redact.sh"
+
+#######################################
+# failure_record_exists: Test whether a failure record with a stage exists
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Failure JSON file path
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the file exists and failure_stage is non-empty
+#   1 otherwise (missing file, malformed JSON, or empty failure_stage)
+#
+#######################################
+function failure_record_exists {
+    local failure_file="${1:?failure_file required}"
+    local stage
+
+    if [[ ! -f ${failure_file} ]]; then
+        return 1
+    fi
+    stage="$(jq -r '.failure_stage // empty' "${failure_file}" 2> /dev/null || true)"
+    [[ -n ${stage} ]]
+}
 
 #######################################
 # failure_record_export_outputs: Export recorded failure to GITHUB_OUTPUT
@@ -95,32 +123,4 @@ function failure_record_write {
         --arg failure_message "${truncated}" \
         '{failure_stage: $failure_stage, failure_message: $failure_message}' \
         > "${failure_file}"
-}
-
-#######################################
-# failure_record_exists: Test whether a failure record with a stage exists
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Failure JSON file path
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when the file exists and failure_stage is non-empty
-#   1 otherwise (missing file, malformed JSON, or empty failure_stage)
-#
-#######################################
-function failure_record_exists {
-    local failure_file="${1:?failure_file required}"
-    local stage
-
-    if [[ ! -f ${failure_file} ]]; then
-        return 1
-    fi
-    stage="$(jq -r '.failure_stage // empty' "${failure_file}" 2> /dev/null || true)"
-    [[ -n ${stage} ]]
 }

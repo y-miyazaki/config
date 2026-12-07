@@ -151,9 +151,9 @@ Skills that write comments or reviews instead of a PR body (`github-issue-triage
 | `references/category-automation-envelope.md`, `references/common-output-format*.md` | per skill                                                       | **No**                                                                         |
 | `references/category-pr-body-links.md`                                              | per skill                                                       | **No** — shared file-path rules may overlap; ci-sweeper adds workflow/job rows |
 | `scripts/self/apm/check_loop_pr_body_contract.sh`                                   | `scripts/self/apm/`                                             | one script                                                                     |
-| `.github/actions/loop-finalize/lib/render_pr_body.sh`                               | `.github/actions/`                                              | one composer                                                                   |
+| `.github/actions/loop-finalize/lib/internal/render_pr_body.sh`                      | `.github/actions/`                                              | one composer                                                                   |
 
-`loop-finalize` also links what the agent left as a code span: a changed file path or a commit SHA found in the detect result becomes a markdown link in Overview, Summary, and Verification (`linkify_agent_text` in `render_pr_body.sh`). Unknown paths, example paths, existing links, and fenced code stay as written. Agents should still follow the link rules; this is a safety net, not a substitute.
+`loop-finalize` also links what the agent left as a code span: a changed file path or a commit SHA found in the detect result becomes a markdown link in Overview, Summary, and Verification (`render_pr_body_linkify_agent_text` in `render_pr_body.sh`). Unknown paths, example paths, existing links, and fenced code stay as written. Agents should still follow the link rules; this is a safety net, not a substitute.
 
 Edit link rules in the affected skill's `references/category-pr-body-links.md` directly. Templates mark linkable items with angle-bracket placeholders (`<linked path>`) only — not `https://github.com/org/repo/...` example links (markdown-link-check 404).
 
@@ -190,7 +190,7 @@ Loop automation skills listed in `check_agent_report.sh` (`changelog`, `ci-sweep
 
 Checks include: required `## Overview` / `## Summary` / `## Verification`; `### Changes` when diff is non-empty; forbidden legacy sections (`Fixes Applied`, `Outcome`, top-level `## Changes`); **Deferred vs git diff** consistency (catches [PR #454](https://github.com/y-miyazaki/config/pull/454)-class bugs).
 
-LLM rubric: `.github/actions/loop-execute/lib/agent_output_format_criteria.md` (auto-appended for these skills). Interactive/chat runs skip this gate.
+LLM rubric: `.github/actions/loop-execute/lib/internal/agent_output_format_criteria.md` (auto-appended for these skills). Interactive/chat runs skip this gate.
 
 ## Quality bar
 

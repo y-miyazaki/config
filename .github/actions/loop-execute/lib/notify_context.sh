@@ -31,6 +31,10 @@ set -euo pipefail
 umask 027
 export LC_ALL=C.UTF-8
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
+
 #######################################
 # Global variables
 #######################################
@@ -72,31 +76,27 @@ function build_fix_summary {
 }
 
 #######################################
-# extract_agent_section: Extract a ## heading section from agent output
+# check_required_inputs: Validate required notify_context environment
 #
 # Globals:
-#   None
+#   BASE_BRANCH - Base branch for merge-base diff
+#   GITHUB_OUTPUT - GitHub Actions output file path
+#   WORKTREE_PATH - Absolute path to the worktree
 #
 # Arguments:
-#   $1 - Agent output file path
-#   $2 - Section title (e.g. Overview, Summary)
+#   None
 #
 # Outputs:
-#   Section body to stdout (may be empty)
+#   None
 #
 # Returns:
-#   0 on success
+#   Exits 1 when required input is missing
 #
 #######################################
-function extract_agent_section {
-    local output_file="$1"
-    local section_title="$2"
-    [[ -f ${output_file} ]] || return 0
-    awk -v title="${section_title}" '
-      $0 ~ "^## " title "[[:space:]]*$" {grab=1; next}
-      /^## / {if (grab) exit}
-      grab {print}
-    ' "${output_file}" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+function check_required_inputs {
+    : "${GITHUB_OUTPUT:?}"
+    : "${WORKTREE_PATH:?}"
+    : "${BASE_BRANCH:?}"
 }
 
 #######################################
@@ -160,6 +160,34 @@ function extract_agent_report_verification {
 }
 
 #######################################
+# extract_agent_section: Extract a ## heading section from agent output
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Agent output file path
+#   $2 - Section title (e.g. Overview, Summary)
+#
+# Outputs:
+#   Section body to stdout (may be empty)
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function extract_agent_section {
+    local output_file="$1"
+    local section_title="$2"
+    [[ -f ${output_file} ]] || return 0
+    awk -v title="${section_title}" '
+      $0 ~ "^## " title "[[:space:]]*$" {grab=1; next}
+      /^## / {if (grab) exit}
+      grab {print}
+    ' "${output_file}" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+}
+
+#######################################
 # parse_agent_summary: Extract optional agent summary block
 #
 # Globals:
@@ -188,40 +216,6 @@ function parse_agent_summary {
             | sed '/^```/,$d')
     fi
     printf '%s' "${summary}"
-}
-
-#######################################
-# redact_sensitive_text: Provided by ../../lib/loop/redact.sh
-#######################################
-_LOOP_NOTIFY_REDACT_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-# shellcheck source=../../lib/loop/redact.sh disable=SC1091
-source "${_LOOP_NOTIFY_REDACT_LIB}/redact.sh"
-# shellcheck source=../../lib/loop/text.sh
-# shellcheck disable=SC1091
-source "${_LOOP_NOTIFY_REDACT_LIB}/text.sh"
-
-#######################################
-# check_required_inputs: Validate required notify_context environment
-#
-# Globals:
-#   BASE_BRANCH - Base branch for merge-base diff
-#   GITHUB_OUTPUT - GitHub Actions output file path
-#   WORKTREE_PATH - Absolute path to the worktree
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 when required input is missing
-#
-#######################################
-function check_required_inputs {
-    : "${GITHUB_OUTPUT:?}"
-    : "${WORKTREE_PATH:?}"
-    : "${BASE_BRANCH:?}"
 }
 
 #######################################
@@ -275,7 +269,6 @@ function write_notify_context_output {
 function main {
     local detect_json
     local inline="${DETECT_RESULT_JSON:-"{}"}"
-    local loop_action_lib
     local has_changes="${HAS_CHANGES}"
     local baseline_ref changed_files_json diff_stat fix_summary agent_summary=""
     local agent_report_overview=""
@@ -284,16 +277,8 @@ function main {
     local -a files=()
     local file count=0 extra=0 last_output notify_json
 
-    loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-    # shellcheck source=../../lib/loop/handoff.sh
-    # shellcheck disable=SC1091
-    source "${loop_action_lib}/handoff.sh"
-
     if [[ -n ${inline} && ${inline} != "{}" ]] && ! jq -e . <<< "${inline}" > /dev/null 2>&1; then
         if [[ -n ${STATUS_DIR:-} ]]; then
-            # shellcheck source=../../lib/loop/failure_record.sh
-            # shellcheck disable=SC1091
-            source "${loop_action_lib}/failure_record.sh"
             failure_record_write "notify_context" "detect result JSON is invalid (inline)" "${STATUS_DIR}/failure.json"
         fi
         echo "::error::loop-execute: detect result JSON is invalid" >&2
@@ -307,9 +292,6 @@ function main {
     if [[ -n ${detect_json} && ${detect_json} != "{}" ]] \
         && ! jq -e . <<< "${detect_json}" > /dev/null 2>&1; then
         if [[ -n ${STATUS_DIR:-} ]]; then
-            # shellcheck source=../../lib/loop/failure_record.sh
-            # shellcheck disable=SC1091
-            source "${loop_action_lib}/failure_record.sh"
             failure_record_write "notify_context" "detect result JSON is invalid (handoff)" "${STATUS_DIR}/failure.json"
         fi
         echo "::error::loop-execute: detect result JSON is invalid" >&2

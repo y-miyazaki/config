@@ -30,27 +30,8 @@ umask 027
 export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=prune_targets.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/prune_targets.sh"
-# shellcheck source=../../lib/loop/outcome.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/outcome.sh"
-# shellcheck source=../../lib/loop/push_race.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/push_race.sh"
-# shellcheck source=../../lib/loop/check_names.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/check_names.sh"
-# shellcheck source=../../lib/loop/git_auth.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/git_auth.sh"
-# shellcheck source=../../lib/loop/state_pr.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/state_pr.sh"
-# shellcheck source=../../lib/loop/state_snapshot.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/loop/state_snapshot.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -76,6 +57,286 @@ PUSH_BRANCH=""
 STATE_TMP=""
 # Extra repo-relative paths committed with the state file (from FINALIZE_COMMIT_PATHS)
 STATE_EXTRA_PATHS=()
+
+#######################################
+# apply_state_patch: Apply a fixed-mode target update and atomically rewrite STATE_TMP
+#
+# Globals:
+#   STATE_TMP - State JSON temp file
+#   TARGET_KEY - Target key
+#   OUTCOME - Run outcome
+#   REJECT_REASON - Optional rejection reason
+#   OPEN_REJECTIONS - JSON array
+#   SHA - Cursor SHA (advance/pending)
+#   PENDING_PR_NUMBER - Pending PR number (clear_pending/pending/promote)
+#   PENDING_PR_URL - Pending PR URL (pending)
+#   LOOP_NAME - Loop name (pending)
+#
+# Arguments:
+#   $1 - ISO timestamp
+#   $2 - consecutive_failures value
+#   $3 - Mode: advance|clear_pending|metadata|pending|promote
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Exits 1 on invalid mode
+#
+#######################################
+function apply_state_patch {
+    local now="$1"
+    local consecutive="$2"
+    local mode="$3"
+
+    case "${mode}" in
+        advance | clear_pending | metadata | pending | promote) ;;
+        *)
+            echo "::error::Invalid apply_state_patch mode: ${mode}"
+            exit 1
+            ;;
+    esac
+
+    # shellcheck disable=SC2016  # jq filter; $vars are bound via --arg/--argjson below
+    jq \
+        --arg mode "${mode}" \
+        --arg key "${TARGET_KEY}" \
+        --arg last_run "${now}" \
+        --arg outcome "${OUTCOME}" \
+        --arg last_reject_reason "${REJECT_REASON}" \
+        --arg sha "${SHA:-}" \
+        --arg pending_pr "${PENDING_PR_NUMBER:-0}" \
+        --arg pending_pr_url "${PENDING_PR_URL:-}" \
+        --arg loop_name "${LOOP_NAME:-}" \
+        --arg created_at "${now}" \
+        --argjson pr "${PENDING_PR_NUMBER:--1}" \
+        --argjson consecutive_failures "${consecutive}" \
+        --argjson open_rejections "${OPEN_REJECTIONS}" \
+        '
+        .targets = (.targets // {}) |
+        .targets[$key] = (
+          (.targets[$key] // {})
+          | if $mode == "advance" then
+              .last_sha = $sha | del(.pending)
+            elif $mode == "clear_pending" then
+              if (.pending.pr // -1) != $pr then . else del(.pending) end
+            elif $mode == "pending" then
+              .pending = {
+                sha: $sha,
+                pr: ($pending_pr | tonumber),
+                pr_url: (if $pending_pr_url != "" then $pending_pr_url else null end),
+                loop_name: (if $loop_name != "" then $loop_name else null end),
+                created_at: $created_at
+              }
+            elif $mode == "promote" then
+              if (.pending.pr // -1) != $pr then . else .last_sha = .pending.sha | del(.pending) end
+            else
+              .
+            end
+          | .last_run = $last_run
+          | .outcome = $outcome
+          | .consecutive_failures = $consecutive_failures
+          | .open_rejections = $open_rejections
+          | if $last_reject_reason != "" then .last_reject_reason = $last_reject_reason else . end
+        )
+        ' "${STATE_TMP}" > "${STATE_TMP}.next"
+    mv "${STATE_TMP}.next" "${STATE_TMP}"
+}
+
+#######################################
+# carry_extra_paths_begin: Save the extra paths of the local state commit before a retry reset
+#
+# Description:
+#   An extra path that is unchanged on the remote since the local commit's parent is carried as is.
+#   One that a rival changed is carried only as a merge: both versions must be JSON objects, and
+#   objects merge key by key (a ledger keyed by run ID or path). A key that both sides set to
+#   different values, or a non-object file, is a conflict, because overwriting either side would
+#   lose a ledger entry.
+#
+# Globals:
+#   STATE_EXTRA_PATHS - Extra repo-relative paths committed with the state file
+#   PUSH_BRANCH - Remote branch the retry resets to
+#
+# Arguments:
+#   $1 - Directory that receives one saved copy per extra path
+#
+# Outputs:
+#   Notice or warning on stdout
+#
+# Returns:
+#   0 when every extra path is saved (as is, or merged with the remote version);
+#   1 when a rival-changed path cannot be merged
+#
+#######################################
+function carry_extra_paths_begin {
+    local save_dir="$1"
+    local path base_blob remote_blob index=0 remote_file merged
+
+    for path in "${STATE_EXTRA_PATHS[@]}"; do
+        base_blob="$(git rev-parse --verify --quiet "HEAD~1:${path}" 2> /dev/null || true)"
+        remote_blob="$(git rev-parse --verify --quiet "origin/${PUSH_BRANCH}:${path}" 2> /dev/null || true)"
+        if git cat-file -e "HEAD:${path}" 2> /dev/null; then
+            git show "HEAD:${path}" > "${save_dir}/${index}"
+        fi
+        if [[ ${base_blob} != "${remote_blob}" ]]; then
+            if [[ -z ${remote_blob} || ! -f "${save_dir}/${index}" ]]; then
+                echo "::warning::${path} changed on ${PUSH_BRANCH} during the push race; not overwriting it."
+                return 1
+            fi
+            remote_file="${save_dir}/${index}.remote"
+            git show "origin/${PUSH_BRANCH}:${path}" > "${remote_file}"
+            # shellcheck disable=SC2016  # jq program, not shell
+            if ! merged="$(jq -s '
+                def merge($a; $b):
+                  if ($a | type) == "object" and ($b | type) == "object" then
+                    reduce ($b | keys_unsorted[]) as $k ($a;
+                      .[$k] = (if has($k) then merge(.[$k]; $b[$k]) else $b[$k] end))
+                  elif $a == $b then $a
+                  else error("conflict")
+                  end;
+                merge(.[0]; .[1])' "${remote_file}" "${save_dir}/${index}" 2> /dev/null)"; then
+                echo "::warning::${path} changed on ${PUSH_BRANCH} during the push race and cannot be merged; not overwriting it."
+                return 1
+            fi
+            printf '%s\n' "${merged}" > "${save_dir}/${index}"
+            echo "Merged ${path} with the version pushed during the race."
+        fi
+        index=$((index + 1))
+    done
+}
+
+#######################################
+# carry_extra_paths_end: Restore saved extra paths and stage them after the retry reset
+#
+# Globals:
+#   STATE_EXTRA_PATHS - Extra repo-relative paths committed with the state file
+#
+# Arguments:
+#   $1 - Directory written by carry_extra_paths_begin
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always
+#
+#######################################
+function carry_extra_paths_end {
+    local save_dir="$1"
+    local path index=0
+
+    for path in "${STATE_EXTRA_PATHS[@]}"; do
+        if [[ -f "${save_dir}/${index}" ]]; then
+            mkdir -p "$(dirname "${path}")"
+            cp "${save_dir}/${index}" "${path}"
+            git add "${path}"
+        fi
+        index=$((index + 1))
+    done
+}
+
+#######################################
+# check_branches: Validate read and push branch names
+#
+# Globals:
+#   READ_BRANCH - Set before call in main
+#   PUSH_BRANCH - Set before call in main
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when valid; 1 on invalid branch name
+#
+#######################################
+function check_branches {
+    if ! check_names_branch "${READ_BRANCH}"; then
+        echo "::error::Invalid state read branch: ${READ_BRANCH}"
+        return 1
+    fi
+    if ! check_names_branch "${PUSH_BRANCH}"; then
+        echo "::error::Invalid state push branch: ${PUSH_BRANCH}"
+        return 1
+    fi
+}
+
+#######################################
+# check_required_inputs: Validate required env for target state writes
+#
+# Globals:
+#   TARGET_KEY - Required target key
+#   WRITE_TARGET_STATE - When true, outcome and mode-specific fields are required
+#   OUTCOME - Run outcome
+#   SHA - Cursor SHA
+#   STATE_WRITE_MODE - advance|pending|metadata|promote|clear_pending
+#   PENDING_PR_NUMBER - Required for pending/promote/clear_pending
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when valid; 1 when required input is missing
+#
+#######################################
+function check_required_inputs {
+    if [[ -z ${TARGET_KEY} ]]; then
+        echo "::error::target_key is required for loop-finalize state write"
+        return 1
+    fi
+
+    if [[ ${WRITE_TARGET_STATE} != "true" ]]; then
+        return 0
+    fi
+
+    if [[ -z ${OUTCOME} ]]; then
+        echo "::error::outcome is required when write_target_state=true"
+        return 1
+    fi
+    if [[ ${STATE_WRITE_MODE} != "promote" && ${STATE_WRITE_MODE} != "clear_pending" && -z ${SHA} ]]; then
+        echo "::error::sha is required when state_write_mode=${STATE_WRITE_MODE}"
+        return 1
+    fi
+    if [[ ${STATE_WRITE_MODE} == "pending" && -z ${PENDING_PR_NUMBER} ]]; then
+        echo "::error::pending_pr_number is required when state_write_mode=pending"
+        return 1
+    fi
+    if [[ ${STATE_WRITE_MODE} == "promote" || ${STATE_WRITE_MODE} == "clear_pending" ]]; then
+        if [[ -z ${PENDING_PR_NUMBER} ]]; then
+            echo "::error::pending_pr_number is required when state_write_mode=${STATE_WRITE_MODE}"
+            return 1
+        fi
+    fi
+}
+
+#######################################
+# check_state_file_path: Reject unsafe state file paths
+#
+# Globals:
+#   STATE_FILE - State file path to validate
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Error annotation on stderr when invalid
+#
+# Returns:
+#   0 when valid, 1 otherwise
+#
+#######################################
+function check_state_file_path {
+    if ! check_names_state_file "${STATE_FILE}"; then
+        echo "::error::state_file must match .loop/state-<name>.json (no '..')" >&2
+        return 1
+    fi
+    return 0
+}
 
 #######################################
 # commit_and_push_state: Commit state paths and push or open fallback PR
@@ -166,33 +427,6 @@ function commit_and_push_state {
 }
 
 #######################################
-# open_state_pr_fallback: Open auto-merge state PR when direct push is blocked
-#
-# Globals:
-#   READ_BRANCH - PR base branch
-#   SHA - Cursor SHA for PR body
-#   OUTCOME - Outcome for PR body
-#   GITHUB_TOKEN - GitHub token
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 when state branch push fails
-#
-#######################################
-function open_state_pr_fallback {
-    echo "Direct push blocked; opening state PR."
-    state_pr_open "${READ_BRANCH}" "loop/state" \
-        "chore(loop): update state [skip ci]" \
-        "Automated loop state update (mode: ${STATE_WRITE_MODE}, outcome: ${OUTCOME}, sha: ${SHA})." \
-        "State PR"
-}
-
-#######################################
 # load_state_tmp: Fetch branches and load state JSON into STATE_TMP
 #
 # Globals:
@@ -230,6 +464,33 @@ function load_state_tmp {
     else
         git checkout -B "${PUSH_BRANCH}" "origin/${READ_BRANCH}" 2> /dev/null || git checkout -B "${PUSH_BRANCH}"
     fi
+}
+
+#######################################
+# open_state_pr_fallback: Open auto-merge state PR when direct push is blocked
+#
+# Globals:
+#   READ_BRANCH - PR base branch
+#   SHA - Cursor SHA for PR body
+#   OUTCOME - Outcome for PR body
+#   GITHUB_TOKEN - GitHub token
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Exits 1 when state branch push fails
+#
+#######################################
+function open_state_pr_fallback {
+    echo "Direct push blocked; opening state PR."
+    state_pr_open "${READ_BRANCH}" "loop/state" \
+        "chore(loop): update state [skip ci]" \
+        "Automated loop state update (mode: ${STATE_WRITE_MODE}, outcome: ${OUTCOME}, sha: ${SHA})." \
+        "State PR"
 }
 
 #######################################
@@ -337,98 +598,6 @@ function resolve_consecutive_with_probe {
 }
 
 #######################################
-# carry_extra_paths_begin: Save the extra paths of the local state commit before a retry reset
-#
-# Description:
-#   An extra path that is unchanged on the remote since the local commit's parent is carried as is.
-#   One that a rival changed is carried only as a merge: both versions must be JSON objects, and
-#   objects merge key by key (a ledger keyed by run ID or path). A key that both sides set to
-#   different values, or a non-object file, is a conflict, because overwriting either side would
-#   lose a ledger entry.
-#
-# Globals:
-#   STATE_EXTRA_PATHS - Extra repo-relative paths committed with the state file
-#   PUSH_BRANCH - Remote branch the retry resets to
-#
-# Arguments:
-#   $1 - Directory that receives one saved copy per extra path
-#
-# Outputs:
-#   Notice or warning on stdout
-#
-# Returns:
-#   0 when every extra path is saved (as is, or merged with the remote version);
-#   1 when a rival-changed path cannot be merged
-#
-#######################################
-function carry_extra_paths_begin {
-    local save_dir="$1"
-    local path base_blob remote_blob index=0 remote_file merged
-
-    for path in "${STATE_EXTRA_PATHS[@]}"; do
-        base_blob="$(git rev-parse --verify --quiet "HEAD~1:${path}" 2> /dev/null || true)"
-        remote_blob="$(git rev-parse --verify --quiet "origin/${PUSH_BRANCH}:${path}" 2> /dev/null || true)"
-        if git cat-file -e "HEAD:${path}" 2> /dev/null; then
-            git show "HEAD:${path}" > "${save_dir}/${index}"
-        fi
-        if [[ ${base_blob} != "${remote_blob}" ]]; then
-            if [[ -z ${remote_blob} || ! -f "${save_dir}/${index}" ]]; then
-                echo "::warning::${path} changed on ${PUSH_BRANCH} during the push race; not overwriting it."
-                return 1
-            fi
-            remote_file="${save_dir}/${index}.remote"
-            git show "origin/${PUSH_BRANCH}:${path}" > "${remote_file}"
-            # shellcheck disable=SC2016  # jq program, not shell
-            if ! merged="$(jq -s '
-                def merge($a; $b):
-                  if ($a | type) == "object" and ($b | type) == "object" then
-                    reduce ($b | keys_unsorted[]) as $k ($a;
-                      .[$k] = (if has($k) then merge(.[$k]; $b[$k]) else $b[$k] end))
-                  elif $a == $b then $a
-                  else error("conflict")
-                  end;
-                merge(.[0]; .[1])' "${remote_file}" "${save_dir}/${index}" 2> /dev/null)"; then
-                echo "::warning::${path} changed on ${PUSH_BRANCH} during the push race and cannot be merged; not overwriting it."
-                return 1
-            fi
-            printf '%s\n' "${merged}" > "${save_dir}/${index}"
-            echo "Merged ${path} with the version pushed during the race."
-        fi
-        index=$((index + 1))
-    done
-}
-
-#######################################
-# carry_extra_paths_end: Restore saved extra paths and stage them after the retry reset
-#
-# Globals:
-#   STATE_EXTRA_PATHS - Extra repo-relative paths committed with the state file
-#
-# Arguments:
-#   $1 - Directory written by carry_extra_paths_begin
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 always
-#
-#######################################
-function carry_extra_paths_end {
-    local save_dir="$1"
-    local path index=0
-
-    for path in "${STATE_EXTRA_PATHS[@]}"; do
-        if [[ -f "${save_dir}/${index}" ]]; then
-            mkdir -p "$(dirname "${path}")"
-            cp "${save_dir}/${index}" "${path}"
-            git add "${path}"
-        fi
-        index=$((index + 1))
-    done
-}
-
-#######################################
 # retry_state_write: Rebuild the state write on the latest remote and push again
 #
 # Globals:
@@ -503,170 +672,6 @@ function retry_state_write {
     done
     [[ -z ${carry_dir} ]] || rm -rf "${carry_dir}"
     return 1
-}
-
-#######################################
-# check_branches: Validate read and push branch names
-#
-# Globals:
-#   READ_BRANCH - Set before call in main
-#   PUSH_BRANCH - Set before call in main
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when valid; 1 on invalid branch name
-#
-#######################################
-function check_branches {
-    if ! check_names_branch "${READ_BRANCH}"; then
-        echo "::error::Invalid state read branch: ${READ_BRANCH}"
-        return 1
-    fi
-    if ! check_names_branch "${PUSH_BRANCH}"; then
-        echo "::error::Invalid state push branch: ${PUSH_BRANCH}"
-        return 1
-    fi
-}
-
-#######################################
-# check_required_inputs: Validate required env for target state writes
-#
-# Globals:
-#   TARGET_KEY - Required target key
-#   WRITE_TARGET_STATE - When true, outcome and mode-specific fields are required
-#   OUTCOME - Run outcome
-#   SHA - Cursor SHA
-#   STATE_WRITE_MODE - advance|pending|metadata|promote|clear_pending
-#   PENDING_PR_NUMBER - Required for pending/promote/clear_pending
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when valid; 1 when required input is missing
-#
-#######################################
-function check_required_inputs {
-    if [[ -z ${TARGET_KEY} ]]; then
-        echo "::error::target_key is required for loop-finalize state write"
-        return 1
-    fi
-
-    if [[ ${WRITE_TARGET_STATE} != "true" ]]; then
-        return 0
-    fi
-
-    if [[ -z ${OUTCOME} ]]; then
-        echo "::error::outcome is required when write_target_state=true"
-        return 1
-    fi
-    if [[ ${STATE_WRITE_MODE} != "promote" && ${STATE_WRITE_MODE} != "clear_pending" && -z ${SHA} ]]; then
-        echo "::error::sha is required when state_write_mode=${STATE_WRITE_MODE}"
-        return 1
-    fi
-    if [[ ${STATE_WRITE_MODE} == "pending" && -z ${PENDING_PR_NUMBER} ]]; then
-        echo "::error::pending_pr_number is required when state_write_mode=pending"
-        return 1
-    fi
-    if [[ ${STATE_WRITE_MODE} == "promote" || ${STATE_WRITE_MODE} == "clear_pending" ]]; then
-        if [[ -z ${PENDING_PR_NUMBER} ]]; then
-            echo "::error::pending_pr_number is required when state_write_mode=${STATE_WRITE_MODE}"
-            return 1
-        fi
-    fi
-}
-
-#######################################
-# apply_state_patch: Apply a fixed-mode target update and atomically rewrite STATE_TMP
-#
-# Globals:
-#   STATE_TMP - State JSON temp file
-#   TARGET_KEY - Target key
-#   OUTCOME - Run outcome
-#   REJECT_REASON - Optional rejection reason
-#   OPEN_REJECTIONS - JSON array
-#   SHA - Cursor SHA (advance/pending)
-#   PENDING_PR_NUMBER - Pending PR number (clear_pending/pending/promote)
-#   PENDING_PR_URL - Pending PR URL (pending)
-#   LOOP_NAME - Loop name (pending)
-#
-# Arguments:
-#   $1 - ISO timestamp
-#   $2 - consecutive_failures value
-#   $3 - Mode: advance|clear_pending|metadata|pending|promote
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   Exits 1 on invalid mode
-#
-#######################################
-function apply_state_patch {
-    local now="$1"
-    local consecutive="$2"
-    local mode="$3"
-
-    case "${mode}" in
-        advance | clear_pending | metadata | pending | promote) ;;
-        *)
-            echo "::error::Invalid apply_state_patch mode: ${mode}"
-            exit 1
-            ;;
-    esac
-
-    # shellcheck disable=SC2016  # jq filter; $vars are bound via --arg/--argjson below
-    jq \
-        --arg mode "${mode}" \
-        --arg key "${TARGET_KEY}" \
-        --arg last_run "${now}" \
-        --arg outcome "${OUTCOME}" \
-        --arg last_reject_reason "${REJECT_REASON}" \
-        --arg sha "${SHA:-}" \
-        --arg pending_pr "${PENDING_PR_NUMBER:-0}" \
-        --arg pending_pr_url "${PENDING_PR_URL:-}" \
-        --arg loop_name "${LOOP_NAME:-}" \
-        --arg created_at "${now}" \
-        --argjson pr "${PENDING_PR_NUMBER:--1}" \
-        --argjson consecutive_failures "${consecutive}" \
-        --argjson open_rejections "${OPEN_REJECTIONS}" \
-        '
-        .targets = (.targets // {}) |
-        .targets[$key] = (
-          (.targets[$key] // {})
-          | if $mode == "advance" then
-              .last_sha = $sha | del(.pending)
-            elif $mode == "clear_pending" then
-              if (.pending.pr // -1) != $pr then . else del(.pending) end
-            elif $mode == "pending" then
-              .pending = {
-                sha: $sha,
-                pr: ($pending_pr | tonumber),
-                pr_url: (if $pending_pr_url != "" then $pending_pr_url else null end),
-                loop_name: (if $loop_name != "" then $loop_name else null end),
-                created_at: $created_at
-              }
-            elif $mode == "promote" then
-              if (.pending.pr // -1) != $pr then . else .last_sha = .pending.sha | del(.pending) end
-            else
-              .
-            end
-          | .last_run = $last_run
-          | .outcome = $outcome
-          | .consecutive_failures = $consecutive_failures
-          | .open_rejections = $open_rejections
-          | if $last_reject_reason != "" then .last_reject_reason = $last_reject_reason else . end
-        )
-        ' "${STATE_TMP}" > "${STATE_TMP}.next"
-    mv "${STATE_TMP}.next" "${STATE_TMP}"
 }
 
 #######################################
@@ -850,30 +855,6 @@ function write_target_state {
             exit 1
             ;;
     esac
-}
-
-#######################################
-# check_state_file_path: Reject unsafe state file paths
-#
-# Globals:
-#   STATE_FILE - State file path to validate
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Error annotation on stderr when invalid
-#
-# Returns:
-#   0 when valid, 1 otherwise
-#
-#######################################
-function check_state_file_path {
-    if ! check_names_state_file "${STATE_FILE}"; then
-        echo "::error::state_file must match .loop/state-<name>.json (no '..')" >&2
-        return 1
-    fi
-    return 0
 }
 
 #######################################

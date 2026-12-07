@@ -2,8 +2,8 @@
 #######################################
 # Description: Build and publish the loop-handoff artifact name
 #
-# Usage: bash handoff_name.sh   (env: GITHUB_RUN_ID, HANDOFF_ARTIFACT_SUFFIX, GITHUB_OUTPUT)
-#        source handoff_name.sh
+# Usage: bash "${GITHUB_ACTION_PATH}/lib/handoff_name.sh"   (env: GITHUB_RUN_ID, HANDOFF_ARTIFACT_SUFFIX, GITHUB_OUTPUT)
+#        Entry-guarded, so a Bats suite may source it to call build_handoff_artifact_name
 #
 # This library provides:
 # - build_handoff_artifact_name — run id + suffix → loop-handoff-<run_id><suffix>

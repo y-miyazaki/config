@@ -5,7 +5,7 @@
 #   branch names, the loop name and the state file path. Every action sources this file; none keeps its own regex.
 #
 # Usage:
-#   source "${GITHUB_ACTION_PATH}/../lib/loop/check_names.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   check_names_branch "${BRANCH}" || exit 1
 #   check_names_state_file "${STATE_FILE}" || exit 1
 #

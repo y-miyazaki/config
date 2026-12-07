@@ -4,7 +4,7 @@
 #   Open a loop state pull request when a direct push to the state branch is blocked.
 #
 # Usage:
-#   source state_pr.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   state_pr_open BASE_BRANCH BRANCH_PREFIX TITLE BODY LABEL
 #
 # Output:

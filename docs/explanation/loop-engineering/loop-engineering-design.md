@@ -79,7 +79,7 @@ Distributable entry skills stay **repository-neutral**. Named domain skills (e.g
 | Caller `agent_maker_instructions`   | **Stack routing (A')** — named skills for this repo | `on-loop-ci-sweeper.yaml`: workflow → skill map                                          |
 | Caller `agent_checker_instructions` | Failure kind defer (B) appendix                     | REJECT coverage/deps fixes until domain skill exists                                     |
 
-Platform prompt shape (`loop-detect` → `build_prompt_text`):
+Platform prompt shape (`loop-detect` → `matrix_build_prompt_text`):
 
 ```text
 Run the {agent_maker_skill_name} skill.
@@ -329,12 +329,12 @@ State and observability files under `.loop/` (multi-loop coordination principle)
   .gitkeep
 ```
 
-- State read is performed inline by `loop-detect` (`lib/state.sh`); writes are performed inline by `loop-finalize` (`lib/write_state.sh`)
+- State read is performed inline by `loop-detect` (`lib/internal/state.sh`); writes are performed inline by `loop-finalize` (`lib/write_state.sh`)
 - `loop-run-log` is invoked as a sibling step in `ci-loop-agent` after `loop-finalize` (or `record-skip` in callers) to append outcome, attempts, verdict, and token usage
 - `loop-detect` aggregates today's entries from `loop-run-log.md` against `loop-budget.json` (or `budget_max_*` inputs) and may set `skip_reason=budget`
 - With `detect_items`, state targets are keyed `integration:<branch>#<key>`, one per item. Both autofix jobs use `integration:main#issue:<N>`: the scheduled job (L2) for each Issue it picks up, and the Webhook job for the Issue a human named. They share the pending state and the circuit breaker of an Issue. `loop-finalize` removes a `#` key when it has no `pending` and `last_run` is older than 30 days, whatever the outcome. `write_state` retries the state push up to 3 times on `fetch first` / `non-fast-forward`, only when `finalize_commit_paths` is empty; a `[remote rejected]` ruleset rejection is not retried
 - `.gitattributes` is configured with `merge=ours` to prevent merge conflicts
-- On first run, `loop-detect` resolves `last_sha` with a default (`HEAD~10`) when the state file or target entry is absent (`lib/state.sh`)
+- On first run, `loop-detect` resolves `last_sha` with a default (`HEAD~10`) when the state file or target entry is absent (`lib/internal/state.sh`)
 
 ## L2 Promotion Requirements
 

@@ -26,7 +26,7 @@
 # - Detect-script boundary: coupled only on the success-path interface (exit 0, valid JSON,
 #   skip flag, fields consumed for matrix/prompt). On non-zero exit, echo stdout verbatim and
 #   fail — do not interpret skill error JSON (status, message, schema). Multi-target scans
-#   fail fast: a later-target detect failure exits before write_detect_outputs.
+#   fail fast: a later-target detect failure exits before matrix_write_detect_outputs.
 #
 # Dependencies:
 # - bash, git, jq, openssl
@@ -58,9 +58,8 @@ export LC_ALL=C.UTF-8
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Load initialization library
-# shellcheck source=./_init.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/_init.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -73,199 +72,238 @@ STATE_FILE="${STATE_FILE-}"
 STATE_READ_FILE="${STATE_READ_FILE-}"
 
 #######################################
-# record_admission_refusal: Record an admission verdict that refuses a target
-#
-# Description:
-#   Effect only: the decision is the verdict from admission.sh (admission_evaluate_target or
-#   admission_evaluate). A refusal is counted by reason class and its detail is kept for the skip
-#   output. When no candidate remains, write_empty_candidates_outputs picks the skip_reason in the
-#   order circuit_breaker, pending_pr, then the first other reason.
+# append_detect_candidate: Shared detect/checkout/circuit/pending candidate pipeline
+# Order: checkout -> target state gate -> detect script -> assemble_detect_candidate.
 #
 # Globals:
-#   CIRCUIT_BREAKER_BLOCKED, PENDING_PR_BLOCKED, GATE_BLOCKED - Incremented by reason class
-#   GATE_BLOCK_REASON - Set to the first reason that is neither circuit_breaker nor pending_pr
+#   CANDIDATES_JSON - Candidate JSON strings appended on success
+#   CIRCUIT_BREAKER_BLOCKED - Incremented when circuit breaker is open
+#   PENDING_PR_BLOCKED - Incremented when pending PR blocks detect
+#   STATE_FILE - Loop state JSON path
+#   STATE_BRANCH - State branch; exported to the detect script as STATE_BRANCH
+#   DETECT_SCRIPT - Detect script path
+#   AGENT_MAKER_SKILL_NAME, LEVEL, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_TARGET, AGENT_MAKER_INSTRUCTIONS - Prompt inputs
 #
 # Arguments:
-#   $1 - Target key (for the log line)
-#   $2 - Verdict JSON {"admit":bool,"skip_reason":string,"detail":string}
+#   $1 - Target key
+#   $2 - Head branch name
+#   $3 - Optional checkout ref (empty string to omit)
+#   $4 - Optional accept-log extra text
+#   $5 - Target JSON builder function name
+#   $6+ - Extra args forwarded to the builder after common args
 #
 # Outputs:
-#   ::warning:: line on a refusal
+#   Warning/notice annotations via helper loggers
 #
 # Returns:
-#   0 when the verdict refuses (recorded), 1 when it admits
+#   None (returns early on checkout/circuit/pending/skip failures; exits detect phase on detect-script failure)
 #
 #######################################
-function record_admission_refusal {
+function append_detect_candidate {
     local target_key="$1"
-    local verdict="$2"
-    local reason detail
+    local head_branch="$2"
+    local checkout_ref="${3:-}"
+    local accept_log_extra="${4:-}"
+    local target_json_builder="$5"
+    shift 5
+    local builder_args=("$@")
+    local target_state last_sha detect_result verifier_context consecutive
+    local verify_reachable="" pr_scope_decided="false"
 
-    if [[ $(jq -r '.admit' <<< "${verdict}") == "true" ]]; then
-        return 1
-    fi
-    reason="$(jq -r '.skip_reason' <<< "${verdict}")"
-    detail="$(jq -r '.detail' <<< "${verdict}")"
-    echo "::warning::admission refused ${target_key}: ${reason} (${detail})"
-    case "${reason}" in
-        circuit_breaker) CIRCUIT_BREAKER_BLOCKED=$((CIRCUIT_BREAKER_BLOCKED + 1)) ;;
-        pending_pr) PENDING_PR_BLOCKED=$((PENDING_PR_BLOCKED + 1)) ;;
-        *)
-            GATE_BLOCKED=$((GATE_BLOCKED + 1))
-            if [[ -z ${GATE_BLOCK_REASON} ]]; then
-                GATE_BLOCK_REASON="${reason}"
-            fi
-            ;;
-    esac
-    record_skip_detail "${target_key}: ${detail}"
-    return 0
-}
-
-#######################################
-# record_skip_detail: Keep the first skip detail of the run for the run log
-#
-# Globals:
-#   SKIP_DETAIL - Set when empty
-#
-# Arguments:
-#   $1 - Detail text (one line is built from it)
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 always
-#
-#######################################
-function record_skip_detail {
-    if [[ -z ${SKIP_DETAIL:-} ]]; then
-        SKIP_DETAIL="$(admission_skip_detail "${1:-}")"
-    fi
-}
-
-#######################################
-# resolve_detect_script_path: Pin DETECT_SCRIPT to an absolute path
-#
-# Must run before any target checkout. Relative detect scripts otherwise resolve
-# against the watched branch worktree (stale PR heads can ship older detect logic).
-#
-# Globals:
-#   DETECT_SCRIPT - Updated in place to an absolute path; empty is left empty (built-in range detect)
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 on success; non-zero when the script cannot be resolved
-#
-#######################################
-function resolve_detect_script_path {
-    local resolved
-
-    if [[ -z ${DETECT_SCRIPT} ]]; then
-        log_detect_notice "detect-script" "builtin" "range detect (detect_script omitted)"
-        return 0
-    fi
-
-    if [[ ${DETECT_SCRIPT} == /* ]]; then
-        resolved="${DETECT_SCRIPT}"
+    if [[ -n $checkout_ref ]]; then
+        checkout_context "${head_branch}" "${checkout_ref}" || return 0
     else
-        resolved="$(pwd)/${DETECT_SCRIPT}"
+        checkout_context "${head_branch}" || return 0
+    fi
+    if ! materialize_target_state; then
+        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
+        return 0
     fi
 
-    if [[ ! -f ${resolved} ]]; then
-        log_detect_error "DETECT_SCRIPT not found: ${resolved}"
-        return 1
+    load_target_state "${target_key}"
+    target_state="${TARGET_STATE_JSON}"
+    consecutive="$(state_target_consecutive_failures "${target_state}")"
+    if record_admission_refusal "${target_key}" "$(admission_evaluate_target "${target_state}" "${TARGET_PENDING_PR_STATE}")"; then
+        return 0
     fi
 
-    # Prefer realpath when available so checkout symlinks do not re-bind the script.
-    if command -v realpath > /dev/null 2>&1; then
-        resolved="$(realpath "${resolved}")"
-    else
-        resolved="$(cd "$(dirname "${resolved}")" && pwd)/$(basename "${resolved}")"
+    # Only the built-in range detect needs a reachable last_sha; custom detect scripts keep theirs.
+    [[ -z ${DETECT_SCRIPT} ]] && verify_reachable="true"
+    last_sha="$(state_target_last_sha "${target_state}" "${TARGET_COMMIT}" "${verify_reachable}")"
+    export CI_SWEEPER_HEAD_BRANCH="${head_branch}"
+    export STATE_BRANCH
+    detect_result="$(invoke_detect_script "${last_sha}" "${target_key}")"
+
+    if detect_result_skip "${detect_result}"; then
+        record_skip_detail "${target_key}: $(jq -r '.message // "detect skip=true"' <<< "${detect_result}")"
+        log_detect_notice "skip" "${target_key}" \
+            "detect skip=true failures=$(jq -r '.failures|length // 0' <<< "${detect_result}") ignored=$(jq -r '.ignored|length // 0' <<< "${detect_result}") ignored_reasons=$(jq -r '[.ignored[]?.reason // empty] | join("; ")' <<< "${detect_result}")"
+        return 0
     fi
 
-    if [[ ! -f ${resolved} ]]; then
-        log_detect_error "DETECT_SCRIPT not found after resolve: ${resolved}"
-        return 1
+    # A pull request target's scope was decided while listing PRs (prs.sh), so the gate does not scope it again.
+    [[ ${target_key} == pull_request:* ]] && pr_scope_decided="true"
+    if record_admission_refusal "${target_key}" "$(admission_evaluate "$(jq -c '.result.gate // null' <<< "${detect_result}")" "${target_state}" "" "${pr_scope_decided}")"; then
+        return 0
     fi
 
-    DETECT_SCRIPT="${resolved}"
-    log_detect_notice "detect-script" "pinned" "path=${DETECT_SCRIPT}"
+    verifier_context="$(verifier_context_build_from_result "${detect_result}")"
+    assemble_detect_candidate \
+        "${target_key}" "${head_branch}" "${TARGET_COMMIT}" "${last_sha}" "${target_state}" "${consecutive}" \
+        "${detect_result}" "${verifier_context}" "${accept_log_extra}" "${target_json_builder}" "${builder_args[@]}"
 }
 
 #######################################
-# resolve_scoped_head_branch: Head branch that scopes watch enumeration
-#
-# workflow_run dogfood sets CI_SWEEPER_WORKFLOW_RUN_ID + CI_SWEEPER_EVENT_HEAD_BRANCH.
-# Callers may also set LOOP_SCOPED_HEAD_BRANCH explicitly (wins).
-# Empty result = scan all resolved integration branches / open PRs (schedule).
+# append_integration_candidate: Scan one integration branch
 #
 # Globals:
-#   LOOP_SCOPED_HEAD_BRANCH, CI_SWEEPER_WORKFLOW_RUN_ID, CI_SWEEPER_EVENT_HEAD_BRANCH
-#
-# Arguments:
 #   None
 #
-# Outputs:
-#   Scoped branch name on stdout (may be empty)
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function resolve_scoped_head_branch {
-    local scoped="${LOOP_SCOPED_HEAD_BRANCH:-}"
-
-    if [[ -n ${scoped} ]]; then
-        printf '%s' "${scoped}"
-        return 0
-    fi
-
-    if [[ -n ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
-        # Prefer EVENT_HEAD_BRANCH (stable); never CI_SWEEPER_HEAD_BRANCH (rewritten per scan).
-        printf '%s' "${CI_SWEEPER_EVENT_HEAD_BRANCH:-}"
-        return 0
-    fi
-
-    printf ''
-}
-
-#######################################
-# require_scoped_head_for_workflow_run: Fail closed when workflow_run lacks a head
-#
-# A workflow_run id without a scoped head would otherwise fall through to a full
-# watch-list scan (integration + all open PRs). Refuse that fan-out.
-#
-# Globals:
-#   CI_SWEEPER_WORKFLOW_RUN_ID - when set, scoped head is required
-#
 # Arguments:
-#   $1 - Scoped head branch from resolve_scoped_head_branch
+#   $1 - Branch name
 #
 # Outputs:
 #   None
 #
 # Returns:
-#   0 when safe to continue; 1 when detect should abort with config_error
+#   None
 #
 #######################################
-function require_scoped_head_for_workflow_run {
-    local scoped_head="$1"
+function append_integration_candidate {
+    local branch="$1"
+    append_detect_candidate \
+        "integration:${branch}" \
+        "${branch}" \
+        "" \
+        "" \
+        build_integration_target_json \
+        "${branch}"
+}
 
-    if [[ -z ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
+#######################################
+# append_items_candidates: Scan one integration branch in items mode (one candidate per result.items element)
+# Order: checkout -> detect script -> items_extract -> per-item state gate -> order by last_run
+# -> assemble_detect_candidate per item. The branch key integration:<branch> is never read.
+#
+# Globals:
+#   CANDIDATES_JSON - Candidate JSON strings appended per unblocked item
+#   CIRCUIT_BREAKER_BLOCKED, PENDING_PR_BLOCKED - Incremented per blocked item
+#   STATE_FILE, STATE_BRANCH, DETECT_SCRIPT - Read
+#
+# Arguments:
+#   $1 - Integration branch name
+#
+# Outputs:
+#   Warning/notice annotations; ::error:: on stderr when the detect result is not a valid items result
+#
+# Returns:
+#   0 on success or skip (including checkout failure); 1 when result.items is missing, invalid, or has
+#   duplicate keys; the detect script exit status when it fails (main then fails the job)
+#
+#######################################
+function append_items_candidates {
+    local branch="$1"
+    local detect_result items_json item_json key item_key item_state consecutive last_sha
+    local item_result verifier_context entity_json
+    local unblocked_json='[]'
+
+    checkout_context "${branch}" || return 0
+    if ! materialize_target_state; then
+        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
         return 0
     fi
-    if [[ -n ${scoped_head} ]]; then
+
+    # The branch key is not used in items mode: the detect script gets the HEAD~10 fallback range.
+    last_sha="$(state_target_last_sha '{}' "${TARGET_COMMIT}" "")"
+    export CI_SWEEPER_HEAD_BRANCH="${branch}"
+    export STATE_BRANCH
+    detect_result="$(invoke_detect_script "${last_sha}" "integration:${branch}")" || return
+
+    if detect_result_skip "${detect_result}"; then
+        record_skip_detail "integration:${branch}: $(jq -r '.message // "detect skip=true"' <<< "${detect_result}")"
+        log_detect_notice "skip" "integration:${branch}" "detect skip=true (items mode)"
         return 0
     fi
 
-    log_detect_error \
-        "workflow_run scope incomplete: CI_SWEEPER_WORKFLOW_RUN_ID is set but scoped head is empty (set CI_SWEEPER_EVENT_HEAD_BRANCH or LOOP_SCOPED_HEAD_BRANCH)"
-    return 1
+    items_json="$(items_extract "$(jq -c '.result // {}' <<< "${detect_result}")")" || return 1
+    if [[ -z ${items_json} ]]; then
+        log_detect_error "detect_items is true but the detect result has no result.items (branch=${branch})"
+        return 1
+    fi
+    if [[ "$(jq 'length' <<< "${items_json}")" -eq 0 ]]; then
+        log_detect_notice "skip" "integration:${branch}" "result.items is empty (items mode)"
+        return 0
+    fi
+
+    local -A item_states=()
+    while IFS= read -r item_json; do
+        key="$(jq -r '.key' <<< "${item_json}")"
+        item_key="$(items_target_key "${branch}" "${key}")"
+        load_target_state "${item_key}"
+        item_state="${TARGET_STATE_JSON}"
+        item_states["${item_key}"]="${item_state}"
+        if record_admission_refusal "${item_key}" "$(admission_evaluate_target "${item_state}" "${TARGET_PENDING_PR_STATE}")"; then
+            continue
+        fi
+        if record_admission_refusal "${item_key}" "$(admission_evaluate "$(jq -c '.gate // null' <<< "${item_json}")" "${item_state}")"; then
+            continue
+        fi
+        unblocked_json="$(jq -c --argjson item "${item_json}" '. + [$item]' <<< "${unblocked_json}")"
+    done < <(jq -c '.[]' <<< "${items_json}")
+
+    unblocked_json="$(items_order_by_last_run "$(state_read_path)" "${branch}" "${unblocked_json}")" || return 1
+
+    while IFS= read -r item_json; do
+        key="$(jq -r '.key' <<< "${item_json}")"
+        item_key="$(items_target_key "${branch}" "${key}")"
+        item_state="${item_states[${item_key}]}"
+        consecutive="$(state_target_consecutive_failures "${item_state}")"
+        last_sha="$(state_target_last_sha "${item_state}" "${TARGET_COMMIT}" "")"
+        item_result="$(items_result_json "${item_json}")" || return 1
+        verifier_context="$(jq -r '.verifier_context // "" | strings' <<< "${item_json}")"
+        if [[ -z ${verifier_context} ]]; then
+            verifier_context="$(verifier_context_build_from_result "$(jq -c '.context // {}' <<< "${item_json}")")"
+        fi
+        entity_json="$(jq -c '.entity | if type == "object" then {kind, number} | with_entries(select(.value != null)) else null end' <<< "${item_json}")"
+        assemble_detect_candidate \
+            "${item_key}" "${branch}" "${TARGET_COMMIT}" "${last_sha}" "${item_state}" "${consecutive}" \
+            "${item_result}" "${verifier_context}" "" build_item_target_json "${entity_json}"
+    done < <(jq -c '.[]' <<< "${unblocked_json}")
+}
+
+#######################################
+# append_pull_request_candidate: Scan one open pull request head
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - PR JSON object (already in scope: prs_list_open applied admission_evaluate_pr_scope, head origin included)
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   None
+#
+#######################################
+function append_pull_request_candidate {
+    local pr_json="$1"
+    local pr_number head_branch head_ref base_branch
+
+    pr_number=$(jq -r '.number' <<< "${pr_json}")
+    head_branch=$(jq -r '.headRefName' <<< "${pr_json}")
+    head_ref=$(jq -r '.headRefOid' <<< "${pr_json}")
+    base_branch=$(jq -r '.baseRefName' <<< "${pr_json}")
+
+    append_detect_candidate \
+        "pull_request:${pr_number}" \
+        "${head_branch}" \
+        "${head_ref}" \
+        "head=${head_branch}" \
+        build_pull_request_target_json \
+        "${pr_number}" \
+        "${base_branch}"
 }
 
 #######################################
@@ -370,351 +408,6 @@ function apply_scoped_pr_number_filter {
 }
 
 #######################################
-# build_integration_target_json: Build target JSON for integration mode
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - target_key
-#   $2 - branch name
-#   $3 - current SHA
-#
-# Outputs:
-#   Target JSON to stdout
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function build_integration_target_json {
-    local target_key="$1"
-    local branch="$2"
-    local current_sha="$3"
-
-    jq -nc \
-        --arg mode "integration" \
-        --arg key "${target_key}" \
-        --arg from_branch "${branch}" \
-        --arg from_ref "${current_sha}" \
-        --arg to_branch "${branch}" \
-        '{
-            mode: $mode,
-            key: $key,
-            from: {branch: $from_branch, ref: $from_ref},
-            to: {branch: $to_branch}
-        }'
-}
-
-#######################################
-# build_item_target_json: Build integration target JSON for one result.items element
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Item target key (integration:<branch>#<key>)
-#   $2 - branch name
-#   $3 - current SHA
-#   $4 - Entity JSON ({kind, number}; "null" or empty to omit)
-#
-# Outputs:
-#   Target JSON to stdout
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function build_item_target_json {
-    local target_key="$1"
-    local branch="$2"
-    local current_sha="$3"
-    local entity_json="${4:-null}"
-
-    build_integration_target_json "${target_key}" "${branch}" "${current_sha}" \
-        | jq -c --argjson entity "${entity_json:-null}" 'if $entity == null then . else .entity = $entity end'
-}
-
-#######################################
-# build_pull_request_target_json: Build target JSON for pull_request mode
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - target_key
-#   $2 - head branch
-#   $3 - current SHA
-#   $4 - PR number
-#   $5 - base branch
-#
-# Outputs:
-#   Target JSON to stdout
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function build_pull_request_target_json {
-    local target_key="$1"
-    local head_branch="$2"
-    local current_sha="$3"
-    local pr_number="$4"
-    local base_branch="$5"
-
-    jq -nc \
-        --arg mode "pull_request" \
-        --arg key "${target_key}" \
-        --arg from_branch "${head_branch}" \
-        --arg from_ref "${current_sha}" \
-        --arg to_branch "${head_branch}" \
-        --argjson pr_number "${pr_number}" \
-        --arg base_branch "${base_branch}" \
-        '{
-            mode: $mode,
-            key: $key,
-            from: {branch: $from_branch, ref: $from_ref},
-            to: {branch: $to_branch, pr_number: $pr_number},
-            base: {branch: $base_branch}
-        }'
-}
-
-#######################################
-# append_detect_candidate: Shared detect/checkout/circuit/pending candidate pipeline
-# Order: checkout -> target state gate -> detect script -> assemble_detect_candidate.
-#
-# Globals:
-#   CANDIDATES_JSON - Candidate JSON strings appended on success
-#   CIRCUIT_BREAKER_BLOCKED - Incremented when circuit breaker is open
-#   PENDING_PR_BLOCKED - Incremented when pending PR blocks detect
-#   STATE_FILE - Loop state JSON path
-#   STATE_BRANCH - State branch; exported to the detect script as STATE_BRANCH
-#   DETECT_SCRIPT - Detect script path
-#   AGENT_MAKER_SKILL_NAME, LEVEL, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_TARGET, AGENT_MAKER_INSTRUCTIONS - Prompt inputs
-#
-# Arguments:
-#   $1 - Target key
-#   $2 - Head branch name
-#   $3 - Optional checkout ref (empty string to omit)
-#   $4 - Optional accept-log extra text
-#   $5 - Target JSON builder function name
-#   $6+ - Extra args forwarded to the builder after common args
-#
-# Outputs:
-#   Warning/notice annotations via helper loggers
-#
-# Returns:
-#   None (returns early on checkout/circuit/pending/skip failures; exits detect phase on detect-script failure)
-#
-#######################################
-function append_detect_candidate {
-    local target_key="$1"
-    local head_branch="$2"
-    local checkout_ref="${3:-}"
-    local accept_log_extra="${4:-}"
-    local target_json_builder="$5"
-    shift 5
-    local builder_args=("$@")
-    local target_state last_sha detect_result verifier_context consecutive
-    local verify_reachable="" pr_scope_decided="false"
-
-    if [[ -n $checkout_ref ]]; then
-        checkout_context "${head_branch}" "${checkout_ref}" || return 0
-    else
-        checkout_context "${head_branch}" || return 0
-    fi
-    if ! materialize_target_state; then
-        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
-        return 0
-    fi
-
-    load_target_state "${target_key}"
-    target_state="${TARGET_STATE_JSON}"
-    consecutive="$(target_consecutive_failures "${target_state}")"
-    if record_admission_refusal "${target_key}" "$(admission_evaluate_target "${target_state}" "${TARGET_PENDING_PR_STATE}")"; then
-        return 0
-    fi
-
-    # Only the built-in range detect needs a reachable last_sha; custom detect scripts keep theirs.
-    [[ -z ${DETECT_SCRIPT} ]] && verify_reachable="true"
-    last_sha="$(target_last_sha "${target_state}" "${TARGET_COMMIT}" "${verify_reachable}")"
-    export CI_SWEEPER_HEAD_BRANCH="${head_branch}"
-    export STATE_BRANCH
-    detect_result="$(invoke_detect_script "${last_sha}" "${target_key}")"
-
-    if detect_result_skip "${detect_result}"; then
-        record_skip_detail "${target_key}: $(jq -r '.message // "detect skip=true"' <<< "${detect_result}")"
-        log_detect_notice "skip" "${target_key}" \
-            "detect skip=true failures=$(jq -r '.failures|length // 0' <<< "${detect_result}") ignored=$(jq -r '.ignored|length // 0' <<< "${detect_result}") ignored_reasons=$(jq -r '[.ignored[]?.reason // empty] | join("; ")' <<< "${detect_result}")"
-        return 0
-    fi
-
-    # A pull request target's scope was decided while listing PRs (prs.sh), so the gate does not scope it again.
-    [[ ${target_key} == pull_request:* ]] && pr_scope_decided="true"
-    if record_admission_refusal "${target_key}" "$(admission_evaluate "$(jq -c '.result.gate // null' <<< "${detect_result}")" "${target_state}" "" "${pr_scope_decided}")"; then
-        return 0
-    fi
-
-    verifier_context="$(verifier_context_build_from_result "${detect_result}")"
-    assemble_detect_candidate \
-        "${target_key}" "${head_branch}" "${TARGET_COMMIT}" "${last_sha}" "${target_state}" "${consecutive}" \
-        "${detect_result}" "${verifier_context}" "${accept_log_extra}" "${target_json_builder}" "${builder_args[@]}"
-}
-
-#######################################
-# append_integration_candidate: Scan one integration branch
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Branch name
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   None
-#
-#######################################
-function append_integration_candidate {
-    local branch="$1"
-    append_detect_candidate \
-        "integration:${branch}" \
-        "${branch}" \
-        "" \
-        "" \
-        build_integration_target_json \
-        "${branch}"
-}
-
-#######################################
-# append_items_candidates: Scan one integration branch in items mode (one candidate per result.items element)
-# Order: checkout -> detect script -> extract_items -> per-item state gate -> order by last_run
-# -> assemble_detect_candidate per item. The branch key integration:<branch> is never read.
-#
-# Globals:
-#   CANDIDATES_JSON - Candidate JSON strings appended per unblocked item
-#   CIRCUIT_BREAKER_BLOCKED, PENDING_PR_BLOCKED - Incremented per blocked item
-#   STATE_FILE, STATE_BRANCH, DETECT_SCRIPT - Read
-#
-# Arguments:
-#   $1 - Integration branch name
-#
-# Outputs:
-#   Warning/notice annotations; ::error:: on stderr when the detect result is not a valid items result
-#
-# Returns:
-#   0 on success or skip (including checkout failure); 1 when result.items is missing, invalid, or has
-#   duplicate keys; the detect script exit status when it fails (main then fails the job)
-#
-#######################################
-function append_items_candidates {
-    local branch="$1"
-    local detect_result items_json item_json key item_key item_state consecutive last_sha
-    local item_result verifier_context entity_json
-    local unblocked_json='[]'
-
-    checkout_context "${branch}" || return 0
-    if ! materialize_target_state; then
-        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
-        return 0
-    fi
-
-    # The branch key is not used in items mode: the detect script gets the HEAD~10 fallback range.
-    last_sha="$(target_last_sha '{}' "${TARGET_COMMIT}" "")"
-    export CI_SWEEPER_HEAD_BRANCH="${branch}"
-    export STATE_BRANCH
-    detect_result="$(invoke_detect_script "${last_sha}" "integration:${branch}")" || return
-
-    if detect_result_skip "${detect_result}"; then
-        record_skip_detail "integration:${branch}: $(jq -r '.message // "detect skip=true"' <<< "${detect_result}")"
-        log_detect_notice "skip" "integration:${branch}" "detect skip=true (items mode)"
-        return 0
-    fi
-
-    items_json="$(extract_items "$(jq -c '.result // {}' <<< "${detect_result}")")" || return 1
-    if [[ -z ${items_json} ]]; then
-        log_detect_error "detect_items is true but the detect result has no result.items (branch=${branch})"
-        return 1
-    fi
-    if [[ "$(jq 'length' <<< "${items_json}")" -eq 0 ]]; then
-        log_detect_notice "skip" "integration:${branch}" "result.items is empty (items mode)"
-        return 0
-    fi
-
-    local -A item_states=()
-    while IFS= read -r item_json; do
-        key="$(jq -r '.key' <<< "${item_json}")"
-        item_key="$(item_target_key "${branch}" "${key}")"
-        load_target_state "${item_key}"
-        item_state="${TARGET_STATE_JSON}"
-        item_states["${item_key}"]="${item_state}"
-        if record_admission_refusal "${item_key}" "$(admission_evaluate_target "${item_state}" "${TARGET_PENDING_PR_STATE}")"; then
-            continue
-        fi
-        if record_admission_refusal "${item_key}" "$(admission_evaluate "$(jq -c '.gate // null' <<< "${item_json}")" "${item_state}")"; then
-            continue
-        fi
-        unblocked_json="$(jq -c --argjson item "${item_json}" '. + [$item]' <<< "${unblocked_json}")"
-    done < <(jq -c '.[]' <<< "${items_json}")
-
-    unblocked_json="$(order_items_by_last_run "$(state_read_path)" "${branch}" "${unblocked_json}")" || return 1
-
-    while IFS= read -r item_json; do
-        key="$(jq -r '.key' <<< "${item_json}")"
-        item_key="$(item_target_key "${branch}" "${key}")"
-        item_state="${item_states[${item_key}]}"
-        consecutive="$(target_consecutive_failures "${item_state}")"
-        last_sha="$(target_last_sha "${item_state}" "${TARGET_COMMIT}" "")"
-        item_result="$(item_result_json "${item_json}")" || return 1
-        verifier_context="$(jq -r '.verifier_context // "" | strings' <<< "${item_json}")"
-        if [[ -z ${verifier_context} ]]; then
-            verifier_context="$(verifier_context_build_from_result "$(jq -c '.context // {}' <<< "${item_json}")")"
-        fi
-        entity_json="$(jq -c '.entity | if type == "object" then {kind, number} | with_entries(select(.value != null)) else null end' <<< "${item_json}")"
-        assemble_detect_candidate \
-            "${item_key}" "${branch}" "${TARGET_COMMIT}" "${last_sha}" "${item_state}" "${consecutive}" \
-            "${item_result}" "${verifier_context}" "" build_item_target_json "${entity_json}"
-    done < <(jq -c '.[]' <<< "${unblocked_json}")
-}
-
-#######################################
-# append_pull_request_candidate: Scan one open pull request head
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - PR JSON object (already in scope: list_open_prs applied admission_evaluate_pr_scope, head origin included)
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   None
-#
-#######################################
-function append_pull_request_candidate {
-    local pr_json="$1"
-    local pr_number head_branch head_ref base_branch
-
-    pr_number=$(jq -r '.number' <<< "${pr_json}")
-    head_branch=$(jq -r '.headRefName' <<< "${pr_json}")
-    head_ref=$(jq -r '.headRefOid' <<< "${pr_json}")
-    base_branch=$(jq -r '.baseRefName' <<< "${pr_json}")
-
-    append_detect_candidate \
-        "pull_request:${pr_number}" \
-        "${head_branch}" \
-        "${head_ref}" \
-        "head=${head_branch}" \
-        build_pull_request_target_json \
-        "${pr_number}" \
-        "${base_branch}"
-}
-
-#######################################
 # apply_target_cap: Cap candidates at DETECT_MAX_TARGETS
 #
 # Globals:
@@ -787,13 +480,13 @@ function assemble_detect_candidate {
     local builder_args=("$@")
     local prompt_text open_prompt target_json candidate
 
-    open_prompt="$(target_open_rejections_prompt "${target_state}")"
+    open_prompt="$(state_target_open_rejections_prompt "${target_state}")"
 
     target_json="$("${target_json_builder}" "${target_key}" "${head_branch}" "${current_sha}" "${builder_args[@]}")"
     target_json="$(jq -c --arg since "${last_sha}" 'if .mode == "integration" then .from.since = $since else . end' <<< "${target_json}")"
     target_json="$(enrich_target_json_with_ci_context "${target_json}" "${detect_result}")"
 
-    prompt_text="$(build_prompt_text \
+    prompt_text="$(matrix_build_prompt_text \
         "${AGENT_MAKER_SKILL_NAME}" "${LEVEL}" "${AGENT_EDIT_ALLOWLIST:-}" "${AGENT_MAKER_INSTRUCTIONS:-}" \
         "${last_sha}" "${current_sha}" "${detect_result}" "${open_prompt}" "${consecutive}" \
         "${AGENT_EDIT_TARGET:-}" "")"
@@ -810,6 +503,72 @@ function assemble_detect_candidate {
             "failures=$(jq -r '.failures|length // 0' <<< "${detect_result}") failure_types=$(jq -r '[.failures[]?.failure_type // empty] | unique | join(",")' <<< "${detect_result}")"
     fi
     CANDIDATES_JSON+=("${candidate}")
+}
+
+#######################################
+# build_integration_target_json: Build target JSON for integration mode
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - target_key
+#   $2 - branch name
+#   $3 - current SHA
+#
+# Outputs:
+#   Target JSON to stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function build_integration_target_json {
+    local target_key="$1"
+    local branch="$2"
+    local current_sha="$3"
+
+    jq -nc \
+        --arg mode "integration" \
+        --arg key "${target_key}" \
+        --arg from_branch "${branch}" \
+        --arg from_ref "${current_sha}" \
+        --arg to_branch "${branch}" \
+        '{
+            mode: $mode,
+            key: $key,
+            from: {branch: $from_branch, ref: $from_ref},
+            to: {branch: $to_branch}
+        }'
+}
+
+#######################################
+# build_item_target_json: Build integration target JSON for one result.items element
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Item target key (integration:<branch>#<key>)
+#   $2 - branch name
+#   $3 - current SHA
+#   $4 - Entity JSON ({kind, number}; "null" or empty to omit)
+#
+# Outputs:
+#   Target JSON to stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function build_item_target_json {
+    local target_key="$1"
+    local branch="$2"
+    local current_sha="$3"
+    local entity_json="${4:-null}"
+
+    build_integration_target_json "${target_key}" "${branch}" "${current_sha}" \
+        | jq -c --argjson entity "${entity_json:-null}" 'if $entity == null then . else .entity = $entity end'
 }
 
 #######################################
@@ -885,6 +644,188 @@ function build_loop_candidate_json {
     fi
 
     printf '%s' "${candidate}"
+}
+
+#######################################
+# build_pull_request_target_json: Build target JSON for pull_request mode
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - target_key
+#   $2 - head branch
+#   $3 - current SHA
+#   $4 - PR number
+#   $5 - base branch
+#
+# Outputs:
+#   Target JSON to stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function build_pull_request_target_json {
+    local target_key="$1"
+    local head_branch="$2"
+    local current_sha="$3"
+    local pr_number="$4"
+    local base_branch="$5"
+
+    jq -nc \
+        --arg mode "pull_request" \
+        --arg key "${target_key}" \
+        --arg from_branch "${head_branch}" \
+        --arg from_ref "${current_sha}" \
+        --arg to_branch "${head_branch}" \
+        --argjson pr_number "${pr_number}" \
+        --arg base_branch "${base_branch}" \
+        '{
+            mode: $mode,
+            key: $key,
+            from: {branch: $from_branch, ref: $from_ref},
+            to: {branch: $to_branch, pr_number: $pr_number},
+            base: {branch: $base_branch}
+        }'
+}
+
+#######################################
+# check_branch_match: Return 0 when DETECT_BRANCH_MATCH_MODE is valid
+#
+# Globals:
+#   DETECT_BRANCH_MATCH_MODE - Match mode under validation
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when valid, 1 otherwise
+#
+#######################################
+function check_branch_match {
+    case "${DETECT_BRANCH_MATCH_MODE}" in
+        list | glob | regex) return 0 ;;
+        *)
+            echo "::error::Invalid DETECT_BRANCH_MATCH_MODE: ${DETECT_BRANCH_MATCH_MODE}"
+            return 1
+            ;;
+    esac
+}
+
+#######################################
+# check_candidate_targets: Fail when a candidate target kind is not allowed by delivery
+#
+# Globals:
+#   CANDIDATES_JSON - Candidate JSON strings (read)
+#   DELIVERY - Declared delivery (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Error annotation on stderr for the first rejected target
+#
+# Returns:
+#   0 when every target is allowed; 1 otherwise
+#
+#######################################
+function check_candidate_targets {
+    local candidate target_json
+
+    for candidate in "${CANDIDATES_JSON[@]+"${CANDIDATES_JSON[@]}"}"; do
+        target_json="$(jq -c '.target_json' <<< "${candidate}")"
+        delivery_validate_target "${DELIVERY}" "${target_json}" || return 1
+    done
+    return 0
+}
+
+#######################################
+# check_detect_inputs: Validate level-keyed inputs and delivery against the detect settings
+#
+# Globals:
+#   LEVEL, DELIVERY - Decision inputs (read; no defaults)
+#   AGENT_EDIT_TARGET, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_DENYLIST, AGENT_UNCHANGED_VERDICT - Read
+#   AGENT_ENGINE, AGENT_TOOL_DENYLIST - Read (optional; denylist needs L2/L3 and claude)
+#   FINALIZE_SCRIPT, FINALIZE_LABEL_ALLOWLIST, FINALIZE_ISSUE_LIMIT - Read (optional)
+#   DETECT_PR_ENABLED, DETECT_BRANCH_MATCH, DETECT_BRANCH_MATCH_MODE, DETECT_ITEMS - Read
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Error annotation on stderr for the first invalid input
+#
+# Returns:
+#   0 when valid; 1 when invalid
+#
+#######################################
+function check_detect_inputs {
+    check_loop_write_contract_all \
+        "${LEVEL:-}" "${DELIVERY:-}" "${AGENT_EDIT_TARGET:-}" \
+        "${AGENT_EDIT_ALLOWLIST:-}" "${AGENT_EDIT_DENYLIST:-}" "${AGENT_UNCHANGED_VERDICT:-}" \
+        "${FINALIZE_SCRIPT:-}" "${FINALIZE_LABEL_ALLOWLIST:-}" || return 1
+    check_loop_write_contract_finalize_issue_limit "${DELIVERY:-}" "${FINALIZE_ISSUE_LIMIT:-}" || return 1
+    check_loop_write_contract_agent_tool_denylist "${LEVEL:-}" "${AGENT_ENGINE:-}" "${AGENT_TOOL_DENYLIST:-}" || return 1
+    delivery_validate_value "${DELIVERY:-}" || return 1
+    delivery_validate_detect_config "${DELIVERY:-}" "${DETECT_PR_ENABLED:-}" "${DETECT_BRANCH_MATCH:-}" || return 1
+    check_detect_items_config || return 1
+    return 0
+}
+
+#######################################
+# check_detect_items_config: Validate the detect_items preconditions
+# Items mode needs exactly one literal integration branch (list or glob mode, no comma,
+# newline, or pattern characters) and no PR head scan, so the detect script runs once.
+#
+# Globals:
+#   DETECT_ITEMS, DETECT_BRANCH_MATCH, DETECT_BRANCH_MATCH_MODE, DETECT_PR_ENABLED, DETECT_SCRIPT - Read
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Error annotation on stderr when invalid
+#
+# Returns:
+#   0 when valid or items mode is off; 1 when invalid
+#
+#######################################
+function check_detect_items_config {
+    local branch_match="${DETECT_BRANCH_MATCH:-}"
+    local trimmed
+
+    case "${DETECT_ITEMS:-}" in
+        "" | false) return 0 ;;
+        true) ;;
+        *)
+            echo "::error::detect_items must be true or false (got: ${DETECT_ITEMS})" >&2
+            return 1
+            ;;
+    esac
+
+    if [[ -z ${DETECT_SCRIPT:-} ]]; then
+        echo "::error::detect_items true requires detect_script (the built-in range detect never emits result.items)" >&2
+        return 1
+    fi
+    if [[ ${DETECT_PR_ENABLED:-} == "true" ]]; then
+        echo "::error::detect_items true requires detect_pr_enabled false" >&2
+        return 1
+    fi
+    if [[ ${DETECT_BRANCH_MATCH_MODE:-} != "list" && ${DETECT_BRANCH_MATCH_MODE:-} != "glob" ]]; then
+        echo "::error::detect_items true requires detect_branch_match_mode list or glob (got: ${DETECT_BRANCH_MATCH_MODE:-})" >&2
+        return 1
+    fi
+    trimmed="${branch_match#"${branch_match%%[![:space:]]*}"}"
+    trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
+    if ! check_names_branch "${trimmed}"; then
+        echo "::error::detect_items true requires detect_branch_match to name exactly one branch (got: ${branch_match})" >&2
+        return 1
+    fi
+    return 0
 }
 
 #######################################
@@ -1045,7 +986,7 @@ function enrich_target_json_with_ci_context {
 # invoke_detect_script: Run DETECT_SCRIPT; fatal failures exit the detect phase
 #
 # Globals:
-#   DETECT_SCRIPT - Detect script path; empty runs the built-in range_detect
+#   DETECT_SCRIPT - Detect script path; empty runs the built-in range_detect_run
 #   STATE_FILE, RUN_LOG_FILE - Excluded from the built-in range detect
 #
 # Arguments:
@@ -1066,7 +1007,7 @@ function invoke_detect_script {
     local detect_result
 
     if [[ -z ${DETECT_SCRIPT} ]]; then
-        detect_result="$(range_detect "${last_sha}" "${TARGET_COMMIT}" "${STATE_FILE}" "${RUN_LOG_FILE:-}")" || detect_status=$?
+        detect_result="$(range_detect_run "${last_sha}" "${TARGET_COMMIT}" "${STATE_FILE}" "${RUN_LOG_FILE:-}")" || detect_status=$?
     else
         # The pinned script (trusted checkout) runs with the target tree as its working directory.
         detect_result="$(cd "${TARGET_TREE_DIR}" && env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}" --scope range --since "${last_sha}")" || detect_status=$?
@@ -1115,9 +1056,9 @@ function load_target_state {
     local target_key="$1"
     local stored
 
-    stored="$(read_target_state "$(state_read_path)" "${target_key}" "${STATE_BRANCH}")"
-    TARGET_PENDING_PR_STATE="$(target_pending_pr_state "${stored}")"
-    TARGET_STATE_JSON="$(target_state_apply_merged_pending "${stored}" "${TARGET_PENDING_PR_STATE}")"
+    stored="$(state_read_target "$(state_read_path)" "${target_key}" "${STATE_BRANCH}")"
+    TARGET_PENDING_PR_STATE="$(state_target_pending_pr_state "${stored}")"
+    TARGET_STATE_JSON="$(state_target_apply_merged_pending "${stored}" "${TARGET_PENDING_PR_STATE}")"
 }
 
 #######################################
@@ -1197,6 +1138,264 @@ function log_detect_notice {
 }
 
 #######################################
+# materialize_target_state: Write the state paths into the target tree from the state branch
+#
+# Description:
+#   A detect script reads state (a ledger) from its working directory, the target tree. The copy a
+#   target branch or PR head carries is stale or forged, so the state branch copy replaces it and a
+#   path the state branch does not have is removed (state_snapshot_materialize).
+#
+# Globals:
+#   STATE_BRANCH - Read
+#   TARGET_STATE_PATHS - Read; repo-relative state paths
+#   TARGET_TREE_DIR - Read
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Annotations from state_snapshot_materialize
+#
+# Returns:
+#   0 on success; 1 when the state branch cannot be read (the caller drops the target)
+#
+#######################################
+function materialize_target_state {
+    ((${#TARGET_STATE_PATHS[@]} > 0)) || return 0
+    state_snapshot_materialize "${STATE_BRANCH}" "${TARGET_TREE_DIR}" "${TARGET_STATE_PATHS[@]}"
+}
+
+#######################################
+# record_admission_refusal: Record an admission verdict that refuses a target
+#
+# Description:
+#   Effect only: the decision is the verdict from admission.sh (admission_evaluate_target or
+#   admission_evaluate). A refusal is counted by reason class and its detail is kept for the skip
+#   output. When no candidate remains, write_empty_candidates_outputs picks the skip_reason in the
+#   order circuit_breaker, pending_pr, then the first other reason.
+#
+# Globals:
+#   CIRCUIT_BREAKER_BLOCKED, PENDING_PR_BLOCKED, GATE_BLOCKED - Incremented by reason class
+#   GATE_BLOCK_REASON - Set to the first reason that is neither circuit_breaker nor pending_pr
+#
+# Arguments:
+#   $1 - Target key (for the log line)
+#   $2 - Verdict JSON {"admit":bool,"skip_reason":string,"detail":string}
+#
+# Outputs:
+#   ::warning:: line on a refusal
+#
+# Returns:
+#   0 when the verdict refuses (recorded), 1 when it admits
+#
+#######################################
+function record_admission_refusal {
+    local target_key="$1"
+    local verdict="$2"
+    local reason detail
+
+    if [[ $(jq -r '.admit' <<< "${verdict}") == "true" ]]; then
+        return 1
+    fi
+    reason="$(jq -r '.skip_reason' <<< "${verdict}")"
+    detail="$(jq -r '.detail' <<< "${verdict}")"
+    echo "::warning::admission refused ${target_key}: ${reason} (${detail})"
+    case "${reason}" in
+        circuit_breaker) CIRCUIT_BREAKER_BLOCKED=$((CIRCUIT_BREAKER_BLOCKED + 1)) ;;
+        pending_pr) PENDING_PR_BLOCKED=$((PENDING_PR_BLOCKED + 1)) ;;
+        *)
+            GATE_BLOCKED=$((GATE_BLOCKED + 1))
+            if [[ -z ${GATE_BLOCK_REASON} ]]; then
+                GATE_BLOCK_REASON="${reason}"
+            fi
+            ;;
+    esac
+    record_skip_detail "${target_key}: ${detail}"
+    return 0
+}
+
+#######################################
+# record_skip_detail: Keep the first skip detail of the run for the run log
+#
+# Globals:
+#   SKIP_DETAIL - Set when empty
+#
+# Arguments:
+#   $1 - Detail text (one line is built from it)
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always
+#
+#######################################
+function record_skip_detail {
+    if [[ -z ${SKIP_DETAIL:-} ]]; then
+        SKIP_DETAIL="$(admission_skip_detail "${1:-}")"
+    fi
+}
+
+#######################################
+# require_scoped_head_for_workflow_run: Fail closed when workflow_run lacks a head
+#
+# A workflow_run id without a scoped head would otherwise fall through to a full
+# watch-list scan (integration + all open PRs). Refuse that fan-out.
+#
+# Globals:
+#   CI_SWEEPER_WORKFLOW_RUN_ID - when set, scoped head is required
+#
+# Arguments:
+#   $1 - Scoped head branch from resolve_scoped_head_branch
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when safe to continue; 1 when detect should abort with config_error
+#
+#######################################
+function require_scoped_head_for_workflow_run {
+    local scoped_head="$1"
+
+    if [[ -z ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
+        return 0
+    fi
+    if [[ -n ${scoped_head} ]]; then
+        return 0
+    fi
+
+    log_detect_error \
+        "workflow_run scope incomplete: CI_SWEEPER_WORKFLOW_RUN_ID is set but scoped head is empty (set CI_SWEEPER_EVENT_HEAD_BRANCH or LOOP_SCOPED_HEAD_BRANCH)"
+    return 1
+}
+
+#######################################
+# resolve_detect_script_path: Pin DETECT_SCRIPT to an absolute path
+#
+# Must run before any target checkout. Relative detect scripts otherwise resolve
+# against the watched branch worktree (stale PR heads can ship older detect logic).
+#
+# Globals:
+#   DETECT_SCRIPT - Updated in place to an absolute path; empty is left empty (built-in range detect)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 on success; non-zero when the script cannot be resolved
+#
+#######################################
+function resolve_detect_script_path {
+    local resolved
+
+    if [[ -z ${DETECT_SCRIPT} ]]; then
+        log_detect_notice "detect-script" "builtin" "range detect (detect_script omitted)"
+        return 0
+    fi
+
+    if [[ ${DETECT_SCRIPT} == /* ]]; then
+        resolved="${DETECT_SCRIPT}"
+    else
+        resolved="$(pwd)/${DETECT_SCRIPT}"
+    fi
+
+    if [[ ! -f ${resolved} ]]; then
+        log_detect_error "DETECT_SCRIPT not found: ${resolved}"
+        return 1
+    fi
+
+    # Prefer realpath when available so checkout symlinks do not re-bind the script.
+    if command -v realpath > /dev/null 2>&1; then
+        resolved="$(realpath "${resolved}")"
+    else
+        resolved="$(cd "$(dirname "${resolved}")" && pwd)/$(basename "${resolved}")"
+    fi
+
+    if [[ ! -f ${resolved} ]]; then
+        log_detect_error "DETECT_SCRIPT not found after resolve: ${resolved}"
+        return 1
+    fi
+
+    DETECT_SCRIPT="${resolved}"
+    log_detect_notice "detect-script" "pinned" "path=${DETECT_SCRIPT}"
+}
+
+#######################################
+# resolve_scoped_head_branch: Head branch that scopes watch enumeration
+#
+# workflow_run dogfood sets CI_SWEEPER_WORKFLOW_RUN_ID + CI_SWEEPER_EVENT_HEAD_BRANCH.
+# Callers may also set LOOP_SCOPED_HEAD_BRANCH explicitly (wins).
+# Empty result = scan all resolved integration branches / open PRs (schedule).
+#
+# Globals:
+#   LOOP_SCOPED_HEAD_BRANCH, CI_SWEEPER_WORKFLOW_RUN_ID, CI_SWEEPER_EVENT_HEAD_BRANCH
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Scoped branch name on stdout (may be empty)
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function resolve_scoped_head_branch {
+    local scoped="${LOOP_SCOPED_HEAD_BRANCH:-}"
+
+    if [[ -n ${scoped} ]]; then
+        printf '%s' "${scoped}"
+        return 0
+    fi
+
+    if [[ -n ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
+        # Prefer EVENT_HEAD_BRANCH (stable); never CI_SWEEPER_HEAD_BRANCH (rewritten per scan).
+        printf '%s' "${CI_SWEEPER_EVENT_HEAD_BRANCH:-}"
+        return 0
+    fi
+
+    printf ''
+}
+
+#######################################
+# resolve_target_state_paths: Collect the repo-relative state paths a target tree must take from the state branch
+#
+# Globals:
+#   STATE_FILE, RUN_LOG_FILE, FINALIZE_COMMIT_PATHS - Read
+#   TARGET_STATE_PATHS - Set
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   STDERR: error annotation from state_snapshot_paths for an unsafe state path
+#
+# Returns:
+#   0 on success (absolute paths are skipped: a local-only run has nothing to take from the branch);
+#   1 when state_file, run_log_file or finalize_commit_paths holds an unsafe path, so a forged copy on a target
+#   is never left in place
+#
+#######################################
+function resolve_target_state_paths {
+    local path paths csv=""
+
+    for path in "${STATE_FILE}" "${RUN_LOG_FILE:-.loop/loop-run-log.md}"; do
+        [[ ${path} == /* ]] || csv+="${path},"
+    done
+    csv+="${FINALIZE_COMMIT_PATHS}"
+    TARGET_STATE_PATHS=()
+    paths="$(state_snapshot_paths "${csv}")" || return 1
+    while IFS= read -r path; do
+        [[ -n ${path} ]] && TARGET_STATE_PATHS+=("${path}")
+    done <<< "${paths}"
+    return 0
+}
+
+#######################################
 # state_read_path: Path the per-target state is read from
 #
 # Globals:
@@ -1218,144 +1417,6 @@ function state_read_path {
 }
 
 #######################################
-# check_branch_match: Return 0 when DETECT_BRANCH_MATCH_MODE is valid
-#
-# Globals:
-#   DETECT_BRANCH_MATCH_MODE - Match mode under validation
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when valid, 1 otherwise
-#
-#######################################
-function check_branch_match {
-    case "${DETECT_BRANCH_MATCH_MODE}" in
-        list | glob | regex) return 0 ;;
-        *)
-            echo "::error::Invalid DETECT_BRANCH_MATCH_MODE: ${DETECT_BRANCH_MATCH_MODE}"
-            return 1
-            ;;
-    esac
-}
-
-#######################################
-# check_candidate_targets: Fail when a candidate target kind is not allowed by delivery
-#
-# Globals:
-#   CANDIDATES_JSON - Candidate JSON strings (read)
-#   DELIVERY - Declared delivery (read)
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Error annotation on stderr for the first rejected target
-#
-# Returns:
-#   0 when every target is allowed; 1 otherwise
-#
-#######################################
-function check_candidate_targets {
-    local candidate target_json
-
-    for candidate in "${CANDIDATES_JSON[@]+"${CANDIDATES_JSON[@]}"}"; do
-        target_json="$(jq -c '.target_json' <<< "${candidate}")"
-        delivery_validate_target "${DELIVERY}" "${target_json}" || return 1
-    done
-    return 0
-}
-
-#######################################
-# check_detect_inputs: Validate level-keyed inputs and delivery against the detect settings
-#
-# Globals:
-#   LEVEL, DELIVERY - Decision inputs (read; no defaults)
-#   AGENT_EDIT_TARGET, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_DENYLIST, AGENT_UNCHANGED_VERDICT - Read
-#   AGENT_ENGINE, AGENT_TOOL_DENYLIST - Read (optional; denylist needs L2/L3 and claude)
-#   FINALIZE_SCRIPT, FINALIZE_LABEL_ALLOWLIST, FINALIZE_ISSUE_LIMIT - Read (optional)
-#   DETECT_PR_ENABLED, DETECT_BRANCH_MATCH, DETECT_BRANCH_MATCH_MODE, DETECT_ITEMS - Read
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Error annotation on stderr for the first invalid input
-#
-# Returns:
-#   0 when valid; 1 when invalid
-#
-#######################################
-function check_detect_inputs {
-    check_loop_write_contract_all \
-        "${LEVEL:-}" "${DELIVERY:-}" "${AGENT_EDIT_TARGET:-}" \
-        "${AGENT_EDIT_ALLOWLIST:-}" "${AGENT_EDIT_DENYLIST:-}" "${AGENT_UNCHANGED_VERDICT:-}" \
-        "${FINALIZE_SCRIPT:-}" "${FINALIZE_LABEL_ALLOWLIST:-}" || return 1
-    check_loop_write_contract_finalize_issue_limit "${DELIVERY:-}" "${FINALIZE_ISSUE_LIMIT:-}" || return 1
-    check_loop_write_contract_agent_tool_denylist "${LEVEL:-}" "${AGENT_ENGINE:-}" "${AGENT_TOOL_DENYLIST:-}" || return 1
-    delivery_validate_value "${DELIVERY:-}" || return 1
-    delivery_validate_detect_config "${DELIVERY:-}" "${DETECT_PR_ENABLED:-}" "${DETECT_BRANCH_MATCH:-}" || return 1
-    check_detect_items_config || return 1
-    return 0
-}
-
-#######################################
-# check_detect_items_config: Validate the detect_items preconditions
-# Items mode needs exactly one literal integration branch (list or glob mode, no comma,
-# newline, or pattern characters) and no PR head scan, so the detect script runs once.
-#
-# Globals:
-#   DETECT_ITEMS, DETECT_BRANCH_MATCH, DETECT_BRANCH_MATCH_MODE, DETECT_PR_ENABLED, DETECT_SCRIPT - Read
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Error annotation on stderr when invalid
-#
-# Returns:
-#   0 when valid or items mode is off; 1 when invalid
-#
-#######################################
-function check_detect_items_config {
-    local branch_match="${DETECT_BRANCH_MATCH:-}"
-    local trimmed
-
-    case "${DETECT_ITEMS:-}" in
-        "" | false) return 0 ;;
-        true) ;;
-        *)
-            echo "::error::detect_items must be true or false (got: ${DETECT_ITEMS})" >&2
-            return 1
-            ;;
-    esac
-
-    if [[ -z ${DETECT_SCRIPT:-} ]]; then
-        echo "::error::detect_items true requires detect_script (the built-in range detect never emits result.items)" >&2
-        return 1
-    fi
-    if [[ ${DETECT_PR_ENABLED:-} == "true" ]]; then
-        echo "::error::detect_items true requires detect_pr_enabled false" >&2
-        return 1
-    fi
-    if [[ ${DETECT_BRANCH_MATCH_MODE:-} != "list" && ${DETECT_BRANCH_MATCH_MODE:-} != "glob" ]]; then
-        echo "::error::detect_items true requires detect_branch_match_mode list or glob (got: ${DETECT_BRANCH_MATCH_MODE:-})" >&2
-        return 1
-    fi
-    trimmed="${branch_match#"${branch_match%%[![:space:]]*}"}"
-    trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
-    if ! check_names_branch "${trimmed}"; then
-        echo "::error::detect_items true requires detect_branch_match to name exactly one branch (got: ${branch_match})" >&2
-        return 1
-    fi
-    return 0
-}
-
-#######################################
 # write_empty_candidates_outputs: Emit skip outputs when no candidates remain
 #
 # Globals:
@@ -1364,7 +1425,7 @@ function check_detect_items_config {
 #   PENDING_PR_BLOCKED - Pending PR block count
 #   GATE_BLOCKED, GATE_BLOCK_REASON - Admission gate refusal count and first reason
 #   SKIP_DETAIL - First skip detail (published with a skip)
-#   GITHUB_OUTPUT - Written via write_detect_outputs / write_legacy_outputs
+#   GITHUB_OUTPUT - Written via matrix_write_detect_outputs / write_legacy_outputs
 #
 # Arguments:
 #   None
@@ -1378,15 +1439,15 @@ function check_detect_items_config {
 #######################################
 function write_empty_candidates_outputs {
     if [[ ${CIRCUIT_BREAKER_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "circuit_breaker" "[]"
+        matrix_write_detect_outputs "false" "circuit_breaker" "[]"
     elif [[ ${PENDING_PR_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "pending_pr" "[]"
+        matrix_write_detect_outputs "false" "pending_pr" "[]"
     elif [[ ${GATE_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "${GATE_BLOCK_REASON}" "[]"
+        matrix_write_detect_outputs "false" "${GATE_BLOCK_REASON}" "[]"
     elif [[ ${CHECKOUT_FAILED} -gt 0 ]]; then
-        write_detect_outputs "false" "checkout_failed" "[]"
+        matrix_write_detect_outputs "false" "checkout_failed" "[]"
     else
-        write_detect_outputs "false" "no_changes" "[]"
+        matrix_write_detect_outputs "false" "no_changes" "[]"
     fi
     write_legacy_outputs "[]"
 }
@@ -1425,8 +1486,8 @@ function write_legacy_outputs {
     last_sha=$(jq -r '.result.since // .result.commit_range // empty' <<< "${first}")
     current_sha=$(jq -r '.target_json.from.ref' <<< "${first}")
     target_key=$(jq -r '.target_json.key' <<< "${first}")
-    target_state="$(read_target_state "$(state_read_path)" "${target_key}" "${STATE_BRANCH}")"
-    consecutive="$(target_consecutive_failures "${target_state}")"
+    target_state="$(state_read_target "$(state_read_path)" "${target_key}" "${STATE_BRANCH}")"
+    consecutive="$(state_target_consecutive_failures "${target_state}")"
 
     {
         echo "last_sha=${last_sha}"
@@ -1438,68 +1499,6 @@ function write_legacy_outputs {
         jq -r '.prompt' <<< "${first}"
         echo "${delim}"
     } >> "${GITHUB_OUTPUT}"
-}
-
-#######################################
-# resolve_target_state_paths: Collect the repo-relative state paths a target tree must take from the state branch
-#
-# Globals:
-#   STATE_FILE, RUN_LOG_FILE, FINALIZE_COMMIT_PATHS - Read
-#   TARGET_STATE_PATHS - Set
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   STDERR: error annotation from state_snapshot_paths for an unsafe state path
-#
-# Returns:
-#   0 on success (absolute paths are skipped: a local-only run has nothing to take from the branch);
-#   1 when state_file, run_log_file or finalize_commit_paths holds an unsafe path, so a forged copy on a target
-#   is never left in place
-#
-#######################################
-function resolve_target_state_paths {
-    local path paths csv=""
-
-    for path in "${STATE_FILE}" "${RUN_LOG_FILE:-.loop/loop-run-log.md}"; do
-        [[ ${path} == /* ]] || csv+="${path},"
-    done
-    csv+="${FINALIZE_COMMIT_PATHS}"
-    TARGET_STATE_PATHS=()
-    paths="$(state_snapshot_paths "${csv}")" || return 1
-    while IFS= read -r path; do
-        [[ -n ${path} ]] && TARGET_STATE_PATHS+=("${path}")
-    done <<< "${paths}"
-    return 0
-}
-
-#######################################
-# materialize_target_state: Write the state paths into the target tree from the state branch
-#
-# Description:
-#   A detect script reads state (a ledger) from its working directory, the target tree. The copy a
-#   target branch or PR head carries is stale or forged, so the state branch copy replaces it and a
-#   path the state branch does not have is removed (state_snapshot_materialize).
-#
-# Globals:
-#   STATE_BRANCH - Read
-#   TARGET_STATE_PATHS - Read; repo-relative state paths
-#   TARGET_TREE_DIR - Read
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Annotations from state_snapshot_materialize
-#
-# Returns:
-#   0 on success; 1 when the state branch cannot be read (the caller drops the target)
-#
-#######################################
-function materialize_target_state {
-    ((${#TARGET_STATE_PATHS[@]} > 0)) || return 0
-    state_snapshot_materialize "${STATE_BRANCH}" "${TARGET_TREE_DIR}" "${TARGET_STATE_PATHS[@]}"
 }
 
 #######################################
@@ -1543,7 +1542,7 @@ function main {
     delivery_verdict="$(admission_evaluate_delivery "${DELIVERY}" "${DETECT_PR_NUMBER:-}")"
     if [[ $(jq -r '.admit' <<< "${delivery_verdict}") != "true" ]]; then
         log_detect_notice "skip" "${LOOP_NAME}" "$(jq -r '.detail' <<< "${delivery_verdict}")"
-        write_detect_outputs "false" "$(jq -r '.skip_reason' <<< "${delivery_verdict}")" "[]"
+        matrix_write_detect_outputs "false" "$(jq -r '.skip_reason' <<< "${delivery_verdict}")" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
@@ -1558,7 +1557,7 @@ function main {
 
     # Pin detect script before any target checkout (stale PR trees must not supply it).
     if ! resolve_detect_script_path; then
-        write_detect_outputs "false" "config_error" "[]"
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
@@ -1570,19 +1569,19 @@ function main {
     if ! state_snapshot_from_branch "${STATE_BRANCH}" \
         "${STATE_FILE}" "${STATE_READ_FILE}" \
         "${RUN_LOG_FILE:-.loop/loop-run-log.md}" "${run_log_read_file}"; then
-        write_detect_outputs "false" "config_error" "[]"
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
-    migrate_state_targets "${STATE_READ_FILE}" "${STATE_BRANCH}"
+    state_migrate_targets "${STATE_READ_FILE}" "${STATE_BRANCH}"
     if ! resolve_target_state_paths; then
-        write_detect_outputs "false" "config_error" "[]"
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
 
     if ! check_branch_match; then
-        write_detect_outputs "false" "config_error" "[]"
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
@@ -1590,21 +1589,21 @@ function main {
     # The budget file is policy configuration: it is read from the trusted checkout, not the state snapshot.
     if admission_budget_exceeded "${LOOP_NAME}" "${BUDGET_FILE:-.loop/loop-budget.json}" "${run_log_read_file}" \
         "${BUDGET_MAX_RUNS_PER_DAY:-}" "${BUDGET_MAX_TOKENS_PER_DAY:-}"; then
-        write_detect_outputs "false" "budget" "[]"
+        matrix_write_detect_outputs "false" "budget" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
 
-    resolve_integration_branches "${DETECT_BRANCH_MATCH:-}"
-    list_open_prs "${DETECT_PR_DENYLIST}" "${DETECT_PR_BOT_ALLOWLIST}" "${github_token}" || {
-        write_detect_outputs "false" "config_error" "[]"
+    branches_resolve_integration "${DETECT_BRANCH_MATCH:-}"
+    prs_list_open "${DETECT_PR_DENYLIST}" "${DETECT_PR_BOT_ALLOWLIST}" "${github_token}" || {
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     }
 
     scoped_head="$(resolve_scoped_head_branch)"
     if ! require_scoped_head_for_workflow_run "${scoped_head}"; then
-        write_detect_outputs "false" "config_error" "[]"
+        matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
@@ -1612,7 +1611,7 @@ function main {
     apply_scoped_pr_number_filter "${DETECT_PR_NUMBER:-}"
 
     if [[ ${#INTEGRATION_BRANCHES[@]} -eq 0 && ${#OPEN_PRS_JSON[@]} -eq 0 ]]; then
-        write_detect_outputs "false" "no_changes" "[]"
+        matrix_write_detect_outputs "false" "no_changes" "[]"
         write_legacy_outputs "[]"
         return 0
     fi
@@ -1639,7 +1638,7 @@ function main {
         return 1
     fi
 
-    sort_candidates_by_priority
+    matrix_sort_candidates_by_priority
 
     pre_cap_count=${#CANDIDATES_JSON[@]}
     apply_target_cap "${DETECT_MAX_TARGETS}"
@@ -1655,7 +1654,7 @@ function main {
     handoff_write_bundle "${handoff_dir}" "${CANDIDATES_JSON[@]}"
 
     for candidate in "${CANDIDATES_JSON[@]}"; do
-        slim_candidate="$(shrink_matrix_candidate_for_output "${candidate}")"
+        slim_candidate="$(matrix_shrink_candidate_for_output "${candidate}")"
         slim_candidates+=("${slim_candidate}")
     done
     target_matrix_json="$(printf '%s\n' "${slim_candidates[@]}" | jq -sc '.')"
@@ -1664,7 +1663,7 @@ function main {
     log_detect_notice "matrix" "${LOOP_NAME}" \
         "should_run=true count=${#CANDIDATES_JSON[@]} keys=$(jq -r '[.[].target_json.key] | join(",")' <<< "${target_matrix_json}") skip_reason=${skip_reason} delivery=${DELIVERY} detect_pr_enabled=${DETECT_PR_ENABLED} detect_max_targets=${DETECT_MAX_TARGETS} handoff_dir=${handoff_dir}"
 
-    write_detect_outputs "${should_run}" "${skip_reason}" "${target_matrix_json}"
+    matrix_write_detect_outputs "${should_run}" "${skip_reason}" "${target_matrix_json}"
     write_legacy_outputs "${full_matrix_json}"
 }
 

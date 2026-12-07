@@ -9,7 +9,7 @@
 # - run_loop_agent_once captures cursor stream-json usage via a mock agent
 # - run_loop_agent_once maps AGENT_MAKER_MODEL / AGENT_MAKER_EFFORT /
 #   AGENT_MAKER_MAX_TURNS onto the role vars MODEL / EFFORT / MAX_TURNS before
-#   run_agent and run_agent_capture (asserted on the stubbed claude CLI args);
+#   agent_run and agent_run_capture (asserted on the stubbed claude CLI args);
 #   the legacy MODEL / EFFORT / MAX_TURNS env values do not reach the agent
 # - run_loop_agent_once reads AGENT_ENGINE, not the legacy ENGINE name
 # - run_loop_agent_once passes the fixed claude permission surface (acceptEdits, read baseline, deny list)
@@ -28,7 +28,7 @@ source "${_bats_support}/support/common.bash"
 
 setup() {
     bats_source_rel ".github/actions/loop-agent-once/lib/run.sh"
-    reset_usage_totals
+    usage_reset_totals
     GITHUB_OUTPUT="${BATS_TEST_TMPDIR}/github_output"
     : > "${GITHUB_OUTPUT}"
     export GITHUB_OUTPUT
@@ -38,7 +38,7 @@ setup() {
 #
 # Globals:
 #   CLAUDE_ARGS_FILE - File that receives the recorded argument line (write)
-#   CLAUDE_BASE_ARGS - Arguments run_agent always passes for this prompt (write)
+#   CLAUDE_BASE_ARGS - Arguments agent_run always passes for this prompt (write)
 _stub_claude_cli() {
     local bindir="${BATS_TEST_TMPDIR}/bin-claude"
     CLAUDE_ARGS_FILE="${BATS_TEST_TMPDIR}/claude-args.txt"
@@ -114,7 +114,7 @@ EOF
     [[ ${output} != *"agent-ran"* ]]
 }
 
-@test "run_loop_agent_once maps AGENT_MAKER_* onto the role vars before run_agent" {
+@test "run_loop_agent_once maps AGENT_MAKER_* onto the role vars before agent_run" {
     _stub_claude_cli
     MODEL="legacy-model"
     EFFORT="legacy-effort"
@@ -128,7 +128,7 @@ EOF
     [ "$(cat "${CLAUDE_ARGS_FILE}")" = "${CLAUDE_BASE_ARGS} --effort high --max-turns 7 --model claude-sonnet-5" ]
 }
 
-@test "run_loop_agent_once maps AGENT_MAKER_* onto the role vars before run_agent_capture" {
+@test "run_loop_agent_once maps AGENT_MAKER_* onto the role vars before agent_run_capture" {
     _stub_claude_cli
     MODEL="legacy-model"
     EFFORT="legacy-effort"

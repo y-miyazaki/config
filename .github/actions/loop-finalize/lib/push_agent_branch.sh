@@ -71,16 +71,9 @@ set -euo pipefail
 umask 027
 export LC_ALL=C.UTF-8
 
-_LOOP_PUSH_AGENT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-# shellcheck source=../../lib/loop/check_names.sh disable=SC1091
-source "${_LOOP_PUSH_AGENT_LIB_DIR}/check_names.sh"
-# shellcheck source=../../lib/loop/edit_paths.sh disable=SC1091
-source "${_LOOP_PUSH_AGENT_LIB_DIR}/edit_paths.sh"
-# shellcheck source=../../lib/loop/failure_record.sh disable=SC1091
-source "${_LOOP_PUSH_AGENT_LIB_DIR}/failure_record.sh"
-# shellcheck source=../../lib/loop/git_auth.sh
-# shellcheck disable=SC1091
-source "${_LOOP_PUSH_AGENT_LIB_DIR}/git_auth.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -102,6 +95,45 @@ TO_BRANCH="${TO_BRANCH:-}"
 MAX_REPORTED_PATHS=5
 # Branch name after check_agent_branch passed (empty until then)
 VALIDATED_BRANCH=""
+
+#######################################
+# check_agent_branch: Check the agent branch name against the loop shape
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Agent branch name
+#   $2 - Agent branch prefix
+#   $3 - Maker skill name
+#   $4 - to.branch
+#   $5 - State branch
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the name is <prefix>/<skill>/YYYYMMDD-HHMMSS[-slug], is a valid ref, and
+#   differs from to.branch and the state branch; 1 otherwise (also when the
+#   prefix or skill is empty)
+#######################################
+function check_agent_branch {
+    local branch="$1"
+    local prefix="$2"
+    local skill="$3"
+    local to_branch="$4"
+    local state_branch="$5"
+    local head suffix
+
+    [[ -n ${branch} && -n ${prefix} && -n ${skill} ]] || return 1
+    check_names_branch "${branch}" || return 1
+    head="${prefix}/${skill}/"
+    [[ ${branch} == "${head}"* ]] || return 1
+    suffix="${branch#"${head}"}"
+    [[ ${suffix} =~ ^[0-9]{8}-[0-9]{6}(-[A-Za-z0-9._-]{1,48})?$ ]] || return 1
+    [[ ${branch} != "${to_branch}" && ${branch} != "${state_branch}" ]] || return 1
+    git check-ref-format "refs/heads/${branch}" || return 1
+}
 
 #######################################
 # collect_workflow_violations: Find workflow files no .github/ pattern allows
@@ -202,45 +234,6 @@ function list_changed_files {
         range="refs/remotes/origin/${base_branch}...refs/heads/${branch}"
     fi
     edit_paths_list_diff_paths "${range}" --
-}
-
-#######################################
-# check_agent_branch: Check the agent branch name against the loop shape
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Agent branch name
-#   $2 - Agent branch prefix
-#   $3 - Maker skill name
-#   $4 - to.branch
-#   $5 - State branch
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when the name is <prefix>/<skill>/YYYYMMDD-HHMMSS[-slug], is a valid ref, and
-#   differs from to.branch and the state branch; 1 otherwise (also when the
-#   prefix or skill is empty)
-#######################################
-function check_agent_branch {
-    local branch="$1"
-    local prefix="$2"
-    local skill="$3"
-    local to_branch="$4"
-    local state_branch="$5"
-    local head suffix
-
-    [[ -n ${branch} && -n ${prefix} && -n ${skill} ]] || return 1
-    check_names_branch "${branch}" || return 1
-    head="${prefix}/${skill}/"
-    [[ ${branch} == "${head}"* ]] || return 1
-    suffix="${branch#"${head}"}"
-    [[ ${suffix} =~ ^[0-9]{8}-[0-9]{6}(-[A-Za-z0-9._-]{1,48})?$ ]] || return 1
-    [[ ${branch} != "${to_branch}" && ${branch} != "${state_branch}" ]] || return 1
-    git check-ref-format "refs/heads/${branch}" || return 1
 }
 
 #######################################

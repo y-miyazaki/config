@@ -490,7 +490,7 @@ function assert_apm_skill_no_legacy_loop_names {
     fi
 }
 
-# assert_loop_run_log_entry_json: Validate loop_run_log_build_entry JSON
+# assert_loop_run_log_entry_json: Validate append_build_entry JSON
 function assert_loop_run_log_entry_json {
     local json="$1"
 

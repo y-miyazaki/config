@@ -91,13 +91,25 @@ Invoke shared or sibling scripts with `run:` + `bash`/`source`. Contexts are not
 
 `${GITHUB_ACTION_PATH}` (same as `${{ github.action_path }}` in composite `run:` steps) points to the **pinned action directory** in the runner's `_actions/` cache — not the caller's `GITHUB_WORKSPACE`.
 
-| Caller                             | Resolve shared lib as                                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Composite `action.yml` `run:` step | `${GITHUB_ACTION_PATH}/../lib/<domain>/...`                                                                  |
-| Script under `<action>/lib/*.sh`   | `$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/<domain>" && pwd)/...`                                       |
-| Prefer                             | `source` `.github/actions/lib/loop/_resolve.sh` and use `LOOP_ACTION_LIB_DIR` when multiple paths are needed |
+| Caller                                  | Resolve shared lib as                                                  |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| Composite `action.yml` `run:` step      | `source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"`                   |
+| Entry script `<action>/lib/*.sh`        | `source "${SCRIPT_DIR}/internal/_init.sh"` (the only `source` line)    |
+| Loader `<action>/lib/internal/_init.sh` | `source "${LIB_DIR}/../../../lib/<domain>/..."` (the only shared path) |
 
 **MUST NOT** use `${GITHUB_WORKSPACE}/.github/actions/...` in paths meant to work when the action is consumed remotely.
+
+### Loading shared libraries (MUST)
+
+Checked by `test/bats/.github/actions/action_lib_layout.bats` and `test/bats/.github/actions/lib/loop/_all.bats`.
+
+- Layout: an action's `lib/` directly holds only the files its `action.yml` runs or sources. Every other file (a sourced library, the loader `_init.sh`, a helper a script runs) lives in `<action>/lib/internal/`, so a file's place tells whether `action.yml` calls it. `action.yml` never references `lib/internal/`.
+- Shared loader: a shared domain with several libraries (`.github/actions/lib/loop/`) has one loader, `_all.sh`, that declares every library of the domain in a-z order and sets `LOOP_ACTION_LIB_DIR`. A new library is added to `_all.sh` in the change that adds it.
+- Action loader: every action whose scripts source anything has exactly one `lib/internal/_init.sh`. It loads the shared loader first (`_all.sh`, or the domain file when the domain has one library), then the action's own `lib/internal/` libraries in a-z order, and nothing else.
+- An entry script (`lib/*.sh`) has one `source` line, `source "${SCRIPT_DIR}/internal/_init.sh"`. A script in `lib/internal/` that runs as a program (entry guard `BASH_SOURCE[0] == $0`) sources only its sibling `_init.sh`. An internal library sources nothing; `_init.sh` provides its dependencies. An action's Bats suite loads the action's `_init.sh` (and `_all.sh` for shared fixtures), never one internal or shared file. Exceptions: a shared library's own suite may load that library, and the suite of a script in `lib/internal/` that runs as a program loads that program.
+- An action never loads another action's files. Logic two or more actions need lives in `.github/actions/lib/<domain>/` (see Composition); a file there that only one action uses (directly or through another shared file) moves to that action's `lib/`.
+- A file that only sources others and has no functions of its own starts with `_` (`_all.sh`, `_init.sh`); `_` files are never run directly.
+- `source` lines are in a-z order of the file name, shared loader first, so a missing line is easy to spot.
 
 ---
 

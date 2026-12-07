@@ -25,9 +25,8 @@ export LC_ALL=C.UTF-8
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Load initialization library
-# shellcheck source=./_init.sh
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/_init.sh"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # Global variables
@@ -63,12 +62,12 @@ MAKER_TOKENS_SPENT=0
 #######################################
 function initialize_loop_state {
     mkdir -p "${STATUS_DIR}"
-    check_agent_unchanged_verdict || return 1
-    check_agent_report_check || return 1
-    materialize_matrix_handoff_context
-    load_default_prompts
+    common_check_agent_unchanged_verdict || return 1
+    common_check_agent_report_check || return 1
+    common_materialize_matrix_handoff_context
+    common_load_default_prompts
     edit_paths_apply_platform_denylist_default
-    reset_usage_totals
+    usage_reset_totals
 }
 
 #######################################
@@ -144,7 +143,7 @@ function permission_denial_note {
 # Arguments:
 #   $1 - Attempt number (1-based)
 #   $2 - HEAD SHA recorded before the maker
-#   $3 - true when commit_worktree_if_needed created a commit
+#   $3 - true when maker_commit_worktree_if_needed created a commit
 #
 # Outputs:
 #   Warning when attempt 2+ promotes from branch-ahead files
@@ -165,13 +164,180 @@ function promote_has_changes_after_attempt {
         return 0
     fi
     if [[ ${attempt} -gt 1 ]]; then
-        branch_ahead_files="$(list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
+        branch_ahead_files="$(paths_list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
         if [[ -n ${branch_ahead_files} ]]; then
             HAS_CHANGES="true"
             echo "Worktree is clean; ${BASE_BRANCH}...HEAD still has product files — running checker"
         fi
     fi
     return 0
+}
+
+#######################################
+# run_bounded_loop: Execute maker→checker attempts until APPROVE or max attempts
+#
+# Globals:
+#   AGENT_COMMIT_MESSAGE - Commit message prefix for attempt commits (read)
+#   AGENT_REPORT_CHECK - Caller report check mode; empty skips the fix-report checks (read)
+#   AGENT_UNCHANGED_VERDICT - Verdict when the maker produces no changes (read)
+#   ATTEMPT - Current attempt counter (read/write)
+#   DENYLIST_BLOCKED - Whether the latest checked attempt hit the denylist (write)
+#   HAS_CHANGES - Whether this run or HEAD vs base has product changes (read/write)
+#   OPEN_REJECTIONS_JSON - Open rejection array JSON (read/write)
+#   FINALIZE_OUTCOME_OVERRIDE - watch (skill) or error (maker exited non-zero with no tokens and no diff) when set (write)
+#   MAKER_EXIT_NONZERO - Whether the current attempt's maker exited non-zero (write)
+#   MAKER_TOKENS_SPENT - Tokens the current attempt's maker spent (write)
+#   REASON - Verdict reason for current attempt (read/write)
+#   REJECT_FEEDBACK - Checker feedback for retry prompt (read)
+#   VERDICT - Loop verdict for current attempt (read/write)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   None
+#
+#######################################
+function run_bounded_loop {
+    local attempt_dir agent_prompt attempt_committed branch_ahead_files pre_head tokens_before
+
+    while [[ ${ATTEMPT} -lt ${AGENT_LOOP_MAX_ATTEMPTS} ]]; do
+        ATTEMPT=$((ATTEMPT + 1))
+        echo "::group::Loop attempt ${ATTEMPT}/${AGENT_LOOP_MAX_ATTEMPTS}"
+        attempt_dir="${STATUS_DIR}/attempt-${ATTEMPT}"
+        mkdir -p "${attempt_dir}"
+        attempt_committed="false"
+        MAKER_EXIT_NONZERO="false"
+        rejections_sync_feedback
+
+        synthesis_block=""
+        if check_agent_report_requires_check "${AGENT_REPORT_CHECK:-}" \
+            && { [[ ${HAS_CHANGES} == "true" ]] || [[ ${ATTEMPT} -gt 1 ]]; }; then
+            local pre_branch_files
+            pre_branch_files="$(paths_list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
+            if [[ -n ${pre_branch_files} ]]; then
+                synthesis_block="$(maker_build_branch_diff_synthesis_block "${pre_branch_files}")"
+            fi
+        fi
+
+        agent_prompt="$(maker_build_agent_prompt "${REJECT_FEEDBACK}" "${synthesis_block}")"
+        printf '%s\n' "${agent_prompt}" > "${attempt_dir}/agent-prompt.txt"
+        if [[ -n ${REJECT_FEEDBACK} ]]; then
+            echo "::group::Checker feedback injected for attempt ${ATTEMPT}"
+            printf '%s\n' "${REJECT_FEEDBACK}"
+            echo "::endgroup::"
+        fi
+
+        PROMPT="${agent_prompt}"
+        EFFORT="${AGENT_MAKER_EFFORT:-}"
+        MAX_TURNS="${AGENT_MAKER_MAX_TURNS}"
+        MODEL="${AGENT_MAKER_MODEL}"
+        USAGE_ROLE="maker"
+        WORKING_DIRECTORY="${WORKTREE_PATH}"
+        export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
+
+        echo "Running maker agent (fresh session)..."
+        pre_head="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
+        tokens_before="$(usage_tokens_total)"
+        if ! agent_run_capture "${attempt_dir}/agent-output.txt" "true"; then
+            echo "::warning::Maker agent exited non-zero on attempt ${ATTEMPT}"
+            MAKER_EXIT_NONZERO="true"
+        fi
+        MAKER_TOKENS_SPENT=$(($(usage_tokens_total) - tokens_before))
+
+        if ! maker_harvest_workspace_into_worktree; then
+            echo "::error::Failed to harvest maker edits from GITHUB_WORKSPACE into worktree"
+            VERDICT="REJECT"
+            REASON="Failed to harvest maker edits from GITHUB_WORKSPACE into worktree"
+            echo "Verdict: ${VERDICT} — ${REASON}"
+            echo "::endgroup::"
+            continue
+        fi
+
+        if maker_commit_worktree_if_needed "${AGENT_COMMIT_MESSAGE} (attempt ${ATTEMPT})"; then
+            HAS_CHANGES="true"
+            attempt_committed="true"
+        elif [[ ${ATTEMPT} -gt 1 && -n ${REJECT_FEEDBACK} ]]; then
+            local branch_changed_files branch_violations
+            branch_changed_files="$(paths_list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
+            branch_violations="$(edit_paths_collect_denylist_violations "${branch_changed_files}")"
+            if [[ -z ${branch_violations} ]]; then
+                branch_violations="$(edit_paths_collect_allowlist_violations "${branch_changed_files}")"
+            fi
+            if [[ -n ${branch_violations} ]]; then
+                echo "::error::Attempt ${ATTEMPT} produced no file changes while open rejections remain"
+                rejections_record_structured "${attempt_dir}" "${ATTEMPT}" "" \
+                    "Maker produced no file changes on retry" \
+                    "Edit the files listed in prior open rejections and commit the fixes" \
+                    "No file changes produced on retry; open rejections were not addressed"
+                VERDICT="REJECT"
+                REASON="No file changes produced on retry; open rejections were not addressed"
+                echo "Verdict: ${VERDICT} — ${REASON}"
+                echo "::endgroup::"
+                continue
+            fi
+            echo "::warning::Attempt ${ATTEMPT} produced no new commit; branch diff passes path guards — running checker"
+        elif [[ ${ATTEMPT} -gt 1 ]]; then
+            echo "::warning::Attempt ${ATTEMPT} produced no file changes; checker will review the same diff as the previous attempt"
+        fi
+
+        promote_has_changes_after_attempt "${ATTEMPT}" "${pre_head}" "${attempt_committed}"
+
+        if [[ ${HAS_CHANGES} != "true" ]]; then
+            if [[ -f ${attempt_dir}/agent-output.txt ]] \
+                && parse_outcome_override_from_agent_output "$(cat "${attempt_dir}/agent-output.txt")"; then
+                FINALIZE_OUTCOME_OVERRIDE="watch"
+                REASON="Skill classified as watch with no file changes"
+            else
+                VERDICT="${AGENT_UNCHANGED_VERDICT}"
+                REASON="No file changes produced$(permission_denial_note "${attempt_dir}/agent-output.txt")"
+                if [[ ${MAKER_EXIT_NONZERO} == "true" && ${MAKER_TOKENS_SPENT} -le 0 ]] \
+                    && usage_is_measured "${AGENT_ENGINE:-}"; then
+                    # A maker that failed before spending any tokens (engine or credential
+                    # failure) is a bug, not wasted work: error is not counted toward the
+                    # circuit breaker. A non-zero exit after spending tokens (turn limit,
+                    # timeout) is wasted cost and stays rejected, and so does any exit on
+                    # an engine whose usage is not measured (the zero would mean "unknown")
+                    FINALIZE_OUTCOME_OVERRIDE="error"
+                    REASON="${REASON}; maker agent exited non-zero without spending tokens"
+                fi
+            fi
+            echo "No changes; verdict=${VERDICT} finalize_outcome_override=${FINALIZE_OUTCOME_OVERRIDE:-none}."
+            echo "::endgroup::"
+            break
+        fi
+
+        echo "::endgroup::"
+
+        echo "::group::Checker attempt ${ATTEMPT}/${AGENT_LOOP_MAX_ATTEMPTS}"
+        echo "Running checker (fresh session)..."
+        verifier_run "${attempt_dir}" "${ATTEMPT}" "${attempt_committed}"
+        VERDICT="$(cat "${attempt_dir}/verdict")"
+        REASON="$(cat "${attempt_dir}/reason")"
+        if [[ -f ${attempt_dir}/denylist_blocked ]]; then
+            DENYLIST_BLOCKED="true"
+        else
+            DENYLIST_BLOCKED="false"
+        fi
+        echo "Verdict: ${VERDICT} — ${REASON}"
+        if [[ ${VERDICT} == "REJECT" && -f ${attempt_dir}/reject-files ]]; then
+            echo "Reject files: $(tr '\n' ',' < "${attempt_dir}/reject-files" | sed 's/,$//')"
+            echo "Reject fix: $(tr '\n' ' ' < "${attempt_dir}/reject-fix")"
+        fi
+        echo "::endgroup::"
+
+        if [[ ${VERDICT} == "APPROVE" ]]; then
+            OPEN_REJECTIONS_JSON='[]'
+            break
+        fi
+    done
+
+    if [[ ${VERDICT} == "APPROVE" ]]; then
+        OPEN_REJECTIONS_JSON='[]'
+    fi
 }
 
 #######################################
@@ -246,7 +412,7 @@ function usage_tokens_total {
 #######################################
 function write_loop_outputs {
     local delim usage_json
-    usage_json="$(build_usage_json)"
+    usage_json="$(usage_build_json)"
     {
         echo "verdict=${VERDICT}"
         echo "attempts=${ATTEMPT}"
@@ -273,175 +439,8 @@ function write_loop_outputs {
     echo "Final: verdict=${VERDICT} attempts=${ATTEMPT} has_changes=${HAS_CHANGES}"
     if [[ ${VERDICT} == "REJECT" && "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -gt 0 ]]; then
         echo "::group::Open rejection history"
-        format_open_rejections_for_prompt
+        rejections_format_open_for_prompt
         echo "::endgroup::"
-    fi
-}
-
-#######################################
-# run_bounded_loop: Execute maker→checker attempts until APPROVE or max attempts
-#
-# Globals:
-#   AGENT_COMMIT_MESSAGE - Commit message prefix for attempt commits (read)
-#   AGENT_REPORT_CHECK - Caller report check mode; empty skips the fix-report checks (read)
-#   AGENT_UNCHANGED_VERDICT - Verdict when the maker produces no changes (read)
-#   ATTEMPT - Current attempt counter (read/write)
-#   DENYLIST_BLOCKED - Whether the latest checked attempt hit the denylist (write)
-#   HAS_CHANGES - Whether this run or HEAD vs base has product changes (read/write)
-#   OPEN_REJECTIONS_JSON - Open rejection array JSON (read/write)
-#   FINALIZE_OUTCOME_OVERRIDE - watch (skill) or error (maker exited non-zero with no tokens and no diff) when set (write)
-#   MAKER_EXIT_NONZERO - Whether the current attempt's maker exited non-zero (write)
-#   MAKER_TOKENS_SPENT - Tokens the current attempt's maker spent (write)
-#   REASON - Verdict reason for current attempt (read/write)
-#   REJECT_FEEDBACK - Checker feedback for retry prompt (read)
-#   VERDICT - Loop verdict for current attempt (read/write)
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   None
-#
-#######################################
-function run_bounded_loop {
-    local attempt_dir agent_prompt attempt_committed branch_ahead_files pre_head tokens_before
-
-    while [[ ${ATTEMPT} -lt ${AGENT_LOOP_MAX_ATTEMPTS} ]]; do
-        ATTEMPT=$((ATTEMPT + 1))
-        echo "::group::Loop attempt ${ATTEMPT}/${AGENT_LOOP_MAX_ATTEMPTS}"
-        attempt_dir="${STATUS_DIR}/attempt-${ATTEMPT}"
-        mkdir -p "${attempt_dir}"
-        attempt_committed="false"
-        MAKER_EXIT_NONZERO="false"
-        sync_reject_feedback
-
-        synthesis_block=""
-        if agent_report_requires_check "${AGENT_REPORT_CHECK:-}" \
-            && { [[ ${HAS_CHANGES} == "true" ]] || [[ ${ATTEMPT} -gt 1 ]]; }; then
-            local pre_branch_files
-            pre_branch_files="$(list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
-            if [[ -n ${pre_branch_files} ]]; then
-                synthesis_block="$(build_branch_diff_synthesis_block "${pre_branch_files}")"
-            fi
-        fi
-
-        agent_prompt="$(build_agent_prompt "${REJECT_FEEDBACK}" "${synthesis_block}")"
-        printf '%s\n' "${agent_prompt}" > "${attempt_dir}/agent-prompt.txt"
-        if [[ -n ${REJECT_FEEDBACK} ]]; then
-            echo "::group::Checker feedback injected for attempt ${ATTEMPT}"
-            printf '%s\n' "${REJECT_FEEDBACK}"
-            echo "::endgroup::"
-        fi
-
-        PROMPT="${agent_prompt}"
-        EFFORT="${AGENT_MAKER_EFFORT:-}"
-        MAX_TURNS="${AGENT_MAKER_MAX_TURNS}"
-        MODEL="${AGENT_MAKER_MODEL}"
-        USAGE_ROLE="maker"
-        WORKING_DIRECTORY="${WORKTREE_PATH}"
-        export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
-
-        echo "Running maker agent (fresh session)..."
-        pre_head="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
-        tokens_before="$(usage_tokens_total)"
-        if ! run_agent_capture "${attempt_dir}/agent-output.txt" "true"; then
-            echo "::warning::Maker agent exited non-zero on attempt ${ATTEMPT}"
-            MAKER_EXIT_NONZERO="true"
-        fi
-        MAKER_TOKENS_SPENT=$(($(usage_tokens_total) - tokens_before))
-
-        if ! harvest_workspace_into_worktree; then
-            echo "::error::Failed to harvest maker edits from GITHUB_WORKSPACE into worktree"
-            VERDICT="REJECT"
-            REASON="Failed to harvest maker edits from GITHUB_WORKSPACE into worktree"
-            echo "Verdict: ${VERDICT} — ${REASON}"
-            echo "::endgroup::"
-            continue
-        fi
-
-        if commit_worktree_if_needed "${AGENT_COMMIT_MESSAGE} (attempt ${ATTEMPT})"; then
-            HAS_CHANGES="true"
-            attempt_committed="true"
-        elif [[ ${ATTEMPT} -gt 1 && -n ${REJECT_FEEDBACK} ]]; then
-            local branch_changed_files branch_violations
-            branch_changed_files="$(list_non_loop_branch_files "${WORKTREE_PATH}" "${BASE_BRANCH}")"
-            branch_violations="$(edit_paths_collect_denylist_violations "${branch_changed_files}")"
-            if [[ -z ${branch_violations} ]]; then
-                branch_violations="$(edit_paths_collect_allowlist_violations "${branch_changed_files}")"
-            fi
-            if [[ -n ${branch_violations} ]]; then
-                echo "::error::Attempt ${ATTEMPT} produced no file changes while open rejections remain"
-                record_structured_reject "${attempt_dir}" "${ATTEMPT}" "" \
-                    "Maker produced no file changes on retry" \
-                    "Edit the files listed in prior open rejections and commit the fixes" \
-                    "No file changes produced on retry; open rejections were not addressed"
-                VERDICT="REJECT"
-                REASON="No file changes produced on retry; open rejections were not addressed"
-                echo "Verdict: ${VERDICT} — ${REASON}"
-                echo "::endgroup::"
-                continue
-            fi
-            echo "::warning::Attempt ${ATTEMPT} produced no new commit; branch diff passes path guards — running checker"
-        elif [[ ${ATTEMPT} -gt 1 ]]; then
-            echo "::warning::Attempt ${ATTEMPT} produced no file changes; checker will review the same diff as the previous attempt"
-        fi
-
-        promote_has_changes_after_attempt "${ATTEMPT}" "${pre_head}" "${attempt_committed}"
-
-        if [[ ${HAS_CHANGES} != "true" ]]; then
-            if [[ -f ${attempt_dir}/agent-output.txt ]] \
-                && parse_outcome_override_from_agent_output "$(cat "${attempt_dir}/agent-output.txt")"; then
-                FINALIZE_OUTCOME_OVERRIDE="watch"
-                REASON="Skill classified as watch with no file changes"
-            else
-                VERDICT="${AGENT_UNCHANGED_VERDICT}"
-                REASON="No file changes produced$(permission_denial_note "${attempt_dir}/agent-output.txt")"
-                if [[ ${MAKER_EXIT_NONZERO} == "true" && ${MAKER_TOKENS_SPENT} -le 0 ]] \
-                    && usage_is_measured "${AGENT_ENGINE:-}"; then
-                    # A maker that failed before spending any tokens (engine or credential
-                    # failure) is a bug, not wasted work: error is not counted toward the
-                    # circuit breaker. A non-zero exit after spending tokens (turn limit,
-                    # timeout) is wasted cost and stays rejected, and so does any exit on
-                    # an engine whose usage is not measured (the zero would mean "unknown")
-                    FINALIZE_OUTCOME_OVERRIDE="error"
-                    REASON="${REASON}; maker agent exited non-zero without spending tokens"
-                fi
-            fi
-            echo "No changes; verdict=${VERDICT} finalize_outcome_override=${FINALIZE_OUTCOME_OVERRIDE:-none}."
-            echo "::endgroup::"
-            break
-        fi
-
-        echo "::endgroup::"
-
-        echo "::group::Checker attempt ${ATTEMPT}/${AGENT_LOOP_MAX_ATTEMPTS}"
-        echo "Running checker (fresh session)..."
-        run_verify "${attempt_dir}" "${ATTEMPT}" "${attempt_committed}"
-        VERDICT="$(cat "${attempt_dir}/verdict")"
-        REASON="$(cat "${attempt_dir}/reason")"
-        if [[ -f ${attempt_dir}/denylist_blocked ]]; then
-            DENYLIST_BLOCKED="true"
-        else
-            DENYLIST_BLOCKED="false"
-        fi
-        echo "Verdict: ${VERDICT} — ${REASON}"
-        if [[ ${VERDICT} == "REJECT" && -f ${attempt_dir}/reject-files ]]; then
-            echo "Reject files: $(tr '\n' ',' < "${attempt_dir}/reject-files" | sed 's/,$//')"
-            echo "Reject fix: $(tr '\n' ' ' < "${attempt_dir}/reject-fix")"
-        fi
-        echo "::endgroup::"
-
-        if [[ ${VERDICT} == "APPROVE" ]]; then
-            OPEN_REJECTIONS_JSON='[]'
-            break
-        fi
-    done
-
-    if [[ ${VERDICT} == "APPROVE" ]]; then
-        OPEN_REJECTIONS_JSON='[]'
     fi
 }
 

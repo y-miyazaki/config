@@ -200,8 +200,8 @@ runs:
         MESSAGE_JSON: ${{ inputs.message_json }}
       run: |
         set -euo pipefail
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/loop_message.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
         loop_message_from_json "${MESSAGE_JSON}" "${LOOP_MESSAGE_DIR}"
 
     - name: Parse Target
@@ -244,8 +244,8 @@ runs:
         STATE_FILE_INPUT: ${{ inputs.state_file }}
       run: |
         set -euo pipefail
-        # shellcheck disable=SC1091
-        source "${{ github.action_path }}/../lib/loop/resolve_state_file.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
         resolve_state_file_emit
 
     - name: Determine Outcome
@@ -288,10 +288,8 @@ runs:
         STATE_BRANCH: ${{ inputs.state_branch }}
       run: |
         set -euo pipefail
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/check_names.sh"
-        # shellcheck disable=SC1091
-        source "${GITHUB_ACTION_PATH}/../lib/loop/state_snapshot.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
         paths="$(state_snapshot_paths "${FINALIZE_COMMIT_PATHS}")"
         [[ -n ${paths} ]] || exit 0
         mapfile -t state_paths <<< "${paths}"
@@ -339,18 +337,7 @@ runs:
         TARGET_JSON: ${{ inputs.target_json }}
         USAGE_JSON: ${{ inputs.usage_json }}
         VERDICT: ${{ inputs.verdict }}
-      run: |
-        set -euo pipefail
-        loop_action_lib="${GITHUB_ACTION_PATH}/../lib/loop"
-        # shellcheck disable=SC1091
-        source "${loop_action_lib}/created_by.sh"
-        # shellcheck disable=SC1091
-        source "${loop_action_lib}/loop_meta.sh"
-        # shellcheck disable=SC1091
-        source "${loop_action_lib}/failure_record.sh"
-        # shellcheck disable=SC1091
-        source "${loop_action_lib}/deliver_message.sh"
-        deliver_message_send
+      run: bash "${GITHUB_ACTION_PATH}/lib/deliver.sh"
 
     - name: Push to Target Branch
       id: push_target
@@ -445,8 +432,8 @@ runs:
           echo "Skipping branch delete: delivery=${DELIVERY} verdict=${VERDICT} has_changes=${HAS_CHANGES} (keep branch that still differs from base)"
           exit 0
         fi
-        # shellcheck source=../lib/loop/check_names.sh
-        source "${GITHUB_ACTION_PATH}/../lib/loop/check_names.sh"
+        # shellcheck source=../lib/loop/_all.sh disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh"
         if ! check_names_branch "${AGENT_BRANCH}"; then
           echo "::error::Invalid branch name: ${AGENT_BRANCH}"
           exit 1

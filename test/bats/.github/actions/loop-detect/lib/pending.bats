@@ -204,11 +204,11 @@ EOF
     github_output="$(mktemp)"
     GITHUB_OUTPUT="${github_output}"
     if [[ ${CIRCUIT_BREAKER_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "circuit_breaker" "[]"
+        matrix_write_detect_outputs "false" "circuit_breaker" "[]"
     elif [[ ${PENDING_PR_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "pending_pr" "[]"
+        matrix_write_detect_outputs "false" "pending_pr" "[]"
     else
-        write_detect_outputs "false" "no_changes" "[]"
+        matrix_write_detect_outputs "false" "no_changes" "[]"
     fi
 
     run grep -Fx 'should_run=false' "${github_output}"
@@ -227,11 +227,11 @@ EOF
     github_output="$(mktemp)"
     GITHUB_OUTPUT="${github_output}"
     if [[ ${CIRCUIT_BREAKER_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "circuit_breaker" "[]"
+        matrix_write_detect_outputs "false" "circuit_breaker" "[]"
     elif [[ ${PENDING_PR_BLOCKED} -gt 0 ]]; then
-        write_detect_outputs "false" "pending_pr" "[]"
+        matrix_write_detect_outputs "false" "pending_pr" "[]"
     else
-        write_detect_outputs "false" "no_changes" "[]"
+        matrix_write_detect_outputs "false" "no_changes" "[]"
     fi
 
     run grep -Fx 'skip_reason=circuit_breaker' "${github_output}"

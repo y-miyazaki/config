@@ -4,8 +4,7 @@
 #   Detect a git push rejected because the remote branch moved (a push race).
 #
 # Usage:
-#   loop_action_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/loop" && pwd)"
-#   source "${loop_action_lib}/push_race.sh"
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   if push_race_is_error "${push_err}"; then ...; fi
 #
 # Design Rules:

@@ -4,7 +4,7 @@
 #   Plain-text helpers shared by loop notify and PR body renderers.
 #
 # Usage:
-#   source text.sh
+#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
 #   text_split_csv CSV ARRAY_NAME
 #   text_truncate TEXT MAX
 #

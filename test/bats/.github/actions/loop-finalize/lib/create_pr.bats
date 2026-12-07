@@ -72,7 +72,7 @@ printf 'unexpected gh: %s\n' "$*" >&2
 exit 1
 EOF
 
-    bats_source_rel ".github/actions/lib/loop/handoff.sh"
+    bats_source_rel ".github/actions/lib/loop/_all.sh"
     candidate='{"target_json":{"key":"integration:main"},"prompt":"p","verifier_context":"","result":{"failures":[]}}'
     handoff_write_bundle "${HANDOFF_DIR}" "${candidate}"
 }
