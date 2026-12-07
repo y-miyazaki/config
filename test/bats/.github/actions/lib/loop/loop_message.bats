@@ -12,6 +12,7 @@
 # - loop_message_from_json writes nothing for empty input and fails on invalid JSON
 # - a message round trip keeps the body byte-identical
 # - issues.json travels as {"issues": [...]} and is written back by loop_message_from_json
+# - issues.json larger than the per-argument exec limit still travels
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -124,4 +125,13 @@ teardown() {
     run loop_message_to_json "${MSG_DIR}"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
+}
+
+@test "issues.json larger than the per-argument limit still travels" {
+    local out="${BATS_TEST_TMPDIR}/out/big"
+    jq -n -c '[range(0; 4)] | map({title: "t", body: ("x" * 60000), fingerprint: "f"})' > "${MSG_DIR}/issues.json"
+    run loop_message_to_json "${MSG_DIR}"
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.issues | length' <<< "$output")" -eq 4 ]
+    printf '%s' "$output" | jq -e '(.issues[3].body | length) == 60000' > /dev/null
 }

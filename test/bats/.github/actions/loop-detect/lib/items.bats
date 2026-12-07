@@ -20,6 +20,7 @@ bats_require_minimum_version 1.5.0
 # - item_target_key joins branch and key with a hash
 # - order_items_by_last_run puts missing state first
 # - order_items_by_last_run orders oldest first and is stable
+# - order_items_by_last_run handles more items than fit one jq argument
 # - check_item_key accepts valid keys
 # - check_item_key rejects empty / double dot / leading dot / trailing dot / space / hash / over 64 chars
 
@@ -140,6 +141,17 @@ JSON
     run order_items_by_last_run "${state}" main '[{"key":"a"},{"key":"c"},{"key":"d"},{"key":"b"}]'
     [ "$status" -eq 0 ]
     [ "$(jq -c '[.[].key]' <<< "$output")" = '["b","d","a","c"]' ]
+}
+
+@test "order_items_by_last_run handles more items than fit one jq argument" {
+    local state="${ITEMS_TMP}/state.json"
+    local items pad
+    pad="$(printf 'k%.0s' {1..60})"
+    echo '{"targets":{}}' > "${state}"
+    items="$(jq -n -c --arg pad "${pad}" '[range(0; 1700)] | map({key: ($pad + (. | tostring))})')"
+    run order_items_by_last_run "${state}" main "${items}"
+    [ "$status" -eq 0 ]
+    [ "$(jq -r 'length' <<< "$output")" -eq 1700 ]
 }
 
 @test "order_items_by_last_run puts missing state first" {

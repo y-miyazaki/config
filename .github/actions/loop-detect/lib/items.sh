@@ -8,7 +8,7 @@
 # - None (library file)
 #
 # Design Rules:
-# - Pure helpers; values reach jq only through --arg / --argjson
+# - Pure helpers; values reach jq only through --arg / --argjson / --slurpfile
 # - order_items_by_last_run depends on read_target_state (state.sh)
 #######################################
 
@@ -146,8 +146,8 @@ function order_items_by_last_run {
         annotated="$(jq -c --arg key "${key}" --arg last_run "${last_run}" '. + [{key: $key, last_run: $last_run}]' <<< "${annotated}")"
     done < <(jq -r '.[].key' <<< "${items_json}")
 
-    jq -c --argjson annotated "${annotated}" '
-        [to_entries[] | . as $e | {item: $e.value, last_run: $annotated[$e.key].last_run}]
+    jq -c --slurpfile annotated <(printf '%s' "${annotated}") '
+        [to_entries[] | . as $e | {item: $e.value, last_run: $annotated[0][$e.key].last_run}]
         | sort_by(.last_run)
         | map(.item)
     ' <<< "${items_json}"

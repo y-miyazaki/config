@@ -93,7 +93,7 @@ function loop_message_to_json {
 
     if [[ ! -f ${message_file} ]] || ! grep -q '[^[:space:]]' "${message_file}"; then
         if [[ ${issues} != "null" ]]; then
-            jq -cn --argjson issues "${issues}" '{issues: $issues}'
+            jq -cn --slurpfile issues <(printf '%s' "${issues}") '{issues: $issues[0]}'
         fi
         return 0
     fi
@@ -110,6 +110,6 @@ function loop_message_to_json {
         labels="$(jq -c . "${labels_file}")"
     fi
 
-    jq -cn --rawfile body "${message_file}" --argjson labels "${labels}" --argjson issues "${issues}" \
-        '{body: $body, labels: $labels} + (if $issues == null then {} else {issues: $issues} end)'
+    jq -cn --rawfile body "${message_file}" --argjson labels "${labels}" --slurpfile issues <(printf '%s' "${issues}") \
+        '{body: $body, labels: $labels} + (if $issues[0] == null then {} else {issues: $issues[0]} end)'
 }
