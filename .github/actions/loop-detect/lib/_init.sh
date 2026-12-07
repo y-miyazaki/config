@@ -38,8 +38,12 @@ source "${LIB_DIR}/matrix.sh"
 _loop_action_lib="$(cd "${LIB_DIR}/../../lib/loop" && pwd)"
 # shellcheck source=../../lib/loop/check_names.sh disable=SC1091
 source "${_loop_action_lib}/check_names.sh"
+# shellcheck source=../../lib/loop/text.sh disable=SC1091
+source "${_loop_action_lib}/text.sh"
 # shellcheck source=../../lib/loop/state_snapshot.sh disable=SC1091
 source "${_loop_action_lib}/state_snapshot.sh"
+# shellcheck source=../../lib/loop/target_tree.sh disable=SC1091
+source "${_loop_action_lib}/target_tree.sh"
 # shellcheck source=../../lib/loop/detect_env.sh disable=SC1091
 source "${_loop_action_lib}/detect_env.sh"
 # shellcheck source=../../lib/loop/edit_paths.sh disable=SC1091
@@ -57,7 +61,8 @@ DETECT_BRANCH_MATCH_MODE="${DETECT_BRANCH_MATCH_MODE:-glob}"
 DETECT_ITEMS="${DETECT_ITEMS:-false}"
 DETECT_MAX_TARGETS="${DETECT_MAX_TARGETS:-3}"
 DETECT_PRIORITY="${DETECT_PRIORITY:-integration,pull_request}"
-DETECT_PR_DENYLIST="${DETECT_PR_DENYLIST:-fork,draft,label:no-loop}"
+DETECT_PR_DENYLIST="${DETECT_PR_DENYLIST:-draft,label:no-loop}"
+FINALIZE_COMMIT_PATHS="${FINALIZE_COMMIT_PATHS:-}"
 DETECT_PR_BOT_ALLOWLIST="${DETECT_PR_BOT_ALLOWLIST:-}"
 DETECT_PR_ENABLED="${DETECT_PR_ENABLED:-false}"
 LOOP_SCOPED_HEAD_BRANCH="${LOOP_SCOPED_HEAD_BRANCH:-}"
@@ -94,3 +99,12 @@ TARGET_STATE_JSON="{}"
 GATE_BLOCK_REASON=""
 # shellcheck disable=SC2034
 SKIP_DETAIL=""
+# Separate worktree that holds the checked-out target (set by checkout_context); the trusted checkout never switches.
+# shellcheck disable=SC2034
+TARGET_TREE_DIR=""
+# Repo-relative state paths written into the target tree from the state branch before the detect script runs.
+# shellcheck disable=SC2034
+TARGET_STATE_PATHS=()
+# Commit checked out in the target tree (set by checkout_context; empty before the first checkout or after a failure).
+# shellcheck disable=SC2034
+TARGET_COMMIT=""

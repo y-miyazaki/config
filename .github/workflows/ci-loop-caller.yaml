@@ -180,8 +180,8 @@ on:
         required: false
         type: string
       detect_pr_denylist:
-        default: fork,draft,label:no-loop
-        description: "PR exclusion tokens"
+        default: draft,label:no-loop
+        description: "PR scan filter tokens (draft,label:<name>,wip_title); fork heads are always refused by the admission gate"
         required: false
         type: string
       detect_pr_enabled:
@@ -210,7 +210,7 @@ on:
         type: string
       finalize_commit_paths:
         default: ""
-        description: "Extra paths included in finalize commit (e.g. ledger file)"
+        description: "Extra state paths included in finalize commit (e.g. ledger file); detect reads them from state_branch"
         required: false
         type: string
       finalize_issue_limit:
@@ -366,6 +366,7 @@ jobs:
           detect_pr_number: ${{ inputs.detect_pr_number != 0 && format('{0}', inputs.detect_pr_number) || '' }}
           detect_priority: ${{ inputs.detect_priority }}
           detect_script: ${{ inputs.detect_script }}
+          finalize_commit_paths: ${{ inputs.finalize_commit_paths }}
           finalize_issue_limit: ${{ format('{0}', inputs.finalize_issue_limit) }}
           finalize_label_allowlist: ${{ inputs.finalize_label_allowlist }}
           finalize_script: ${{ inputs.finalize_script }}

@@ -86,7 +86,7 @@ Entry skill design intent for failure kinds deferred via [Failure kind defer (B)
 - Manual interactive debugging as a substitute for the loop
 - Separate `loop-pr-ci-healer` package
 - **Coverage-threshold and test-gap repair** — defer (B) until a domain skill exists
-- **Dependency-breakage repair** — defer (B); bot PR heads excluded in dogfood (`detect_pr_bot_allowlist` not set, so the default `""` excludes every author whose login ends in `bot`)
+- **Dependency-breakage repair** — defer (B); bot PR heads excluded in dogfood (`detect_pr_bot_allowlist` not set, so the default `""` excludes every bot author as `admission_actor_is_bot` defines it)
 - Per-PR opt-in labels (`pr_require`) — removed; use `detect_pr_denylist` only
 
 Skill execution boundaries: `ci-sweeper` SKILL.md (`USE FOR` / `DO NOT USE FOR`).
@@ -127,7 +127,7 @@ Each row is one action a person can take on the loop's output or on the CI it wa
 | Push commits to the bot fix PR branch                                                                                                               | CI runs on the bot fix PR. A failure raises `workflow_run`, but detect scopes to the loop branch and the bot-authored PR is excluded, so the run records `skipped` (`no_changes`)                                                                                            | Branch and PR head; run-log `skipped` on a failure; `pending.sha` keeps the detect SHA                                                                              | Merging still promotes `pending.sha`                                                                    | -              |
 | Fix CI yourself by pushing to `main` or to the human PR head                                                                                        | A green run skips the job (`if` passes only `failure` and `startup_failure`). A red run is a new run ID and a new target, unless the key is pending or stopped                                                                                                               | None on a green run; on a red run, as for a new target                                                                                                              | Close the bot fix PR if your push made it obsolete                                                      | -              |
 | Re-run a failed CI workflow from the Actions page                                                                                                   | A re-run keeps the run ID. If it fails again, the ledger already holds that ID, so `block` skips it                                                                                                                                                                          | Run-log `skipped`, `skip_reason` `no_changes` when the ledger skip leaves no target                                                                                 | To retry the loop on that run, remove the run ID from the ledger file by PR, or change the retry policy | -              |
-| Mark the human PR draft, add `no-loop`, or open it from a fork                                                                                      | `detect_pr_denylist` (`fork,draft,label:no-loop`, the caller default) excludes the PR; a fork run never passes the job `if`                                                                                                                                                  | Run-log `skipped`, `skip_reason` `no_changes` for in-repository runs; none for fork runs                                                                            | Remove the label or mark the PR ready; the next failed run is picked up                                 | -              |
+| Mark the human PR draft, add `no-loop`, or open it from a fork                                                                                      | `detect_pr_denylist` (`draft,label:no-loop`, the caller default) excludes the PR; a fork run never passes the job `if`, and the PR scope rule drops a fork head while listing PRs                                                                                            | Run-log `skipped`, `skip_reason` `no_changes` for in-repository runs; none for fork runs                                                                            | Remove the label or mark the PR ready; the next failed run is picked up                                 | -              |
 | Comment on, review, or resolve a thread on the bot fix PR or on the marker comment of the human PR                                                  | Nothing runs in this loop. A `@loop` mention follows the intake of [PR Revise Workflow Design](loop-github-pr-revise-workflow-design.md)                                                                                                                                     | None in this loop                                                                                                                                                   | Edit the bot fix PR by hand, or close it                                                                | -              |
 | Remove `loop-automation` from the bot fix PR                                                                                                        | Nothing runs now. When the PR later closes, the `on-loop-state-promote` job `if` refuses it                                                                                                                                                                                  | Label only; `pending` stays; on merge `last_sha` does not advance and `consecutive_failures` is not reset                                                           | Detect treats a closed or merged `pending.pr` as stale and runs as usual                                | -              |
 | Start `workflow_dispatch` (no inputs)                                                                                                               | Detect scans every watch branch and every eligible open PR (`gh run list`, `SCAN_BRANCH_RUN_LIMIT` 100 per branch), applies the ledger and the `since` filter, and caps the matrix at `detect_max_targets` (`3`); it waits in the concurrency group `loop-state-main`        | As for a new target per key; or run-log `skipped` (`no_changes`, `pending_pr`, `circuit_breaker`, `budget`); only runs that start the agent count toward the budget | Review each bot fix PR                                                                                  | S0 -> S1       |
@@ -183,7 +183,7 @@ detect_pr_enabled: true
 level: L2
 ```
 
-`detect_pr_denylist` is not set in the caller; the `ci-loop-caller.yaml` default `fork,draft,label:no-loop` applies.
+`detect_pr_denylist` is not set in the caller; the `ci-loop-caller.yaml` default `draft,label:no-loop` applies. Fork heads are refused by the admission gate, not by this list.
 
 `delivery` is the only declaration of how the output lands (`pr_create`, `pr_push`, or `none`); there is no separate git-landing input, and the agent edit gate (`agent_edit_allowed`) is derived from `level`. See [Level × finalize matrix](loop-caller-inputs-reference.md#level--finalize-matrix).
 
@@ -219,7 +219,7 @@ level: L2
 | `agent_unchanged_verdict`    | `APPROVE` or `REJECT` when maker produces no file diff on actionable CI failure.                                                                                                                                                                                                            | `REJECT`                                                                                                                                    |
 | `pr_body`                    | Optional static prefix (dogfood: `""`). `loop-finalize` composes agent Overview/Summary + mechanical sections. See [Loop PR Body Readable Design](../../../superpowers/specs/2026-07-21-loop-pr-body-readable-design.md).                                                                   | `""`                                                                                                                                        |
 | `detect_pr_enabled`          | Watch open PR heads for failed CI.                                                                                                                                                                                                                                                          | `true`                                                                                                                                      |
-| `detect_pr_denylist`         | PR exclusion tokens: `fork`, `draft`, `label:<name>`, `wip_title`. Not set; the caller default applies.                                                                                                                                                                                     | `fork,draft,label:no-loop` (default)                                                                                                        |
+| `detect_pr_denylist`         | PR scan filter tokens: `draft`, `label:<name>`, `wip_title`. Not set; the caller default applies.                                                                                                                                                                                           | `draft,label:no-loop` (default)                                                                                                             |
 | `detect_pr_bot_allowlist`    | Comma-separated bot logins to include when scanning PRs. Empty = exclude all bots. Not set; the caller default applies.                                                                                                                                                                     | `""` (default)                                                                                                                              |
 | `pr_title`                   | PR title when `delivery` is `pr_create`.                                                                                                                                                                                                                                                    | `chore(ci-sweeper): automated CI repair (loop-ci-sweeper)`                                                                                  |
 | `agent_maker_instructions`   | Domain instructions: classify Watch vs Fix; minimal diff; run validation skills.                                                                                                                                                                                                            | Inline in caller workflow                                                                                                                   |
@@ -275,16 +275,16 @@ When `CI_SWEEPER_WORKFLOW_RUN_ID` is set, `loop-detect` enumerates **only** the 
 
 Detect applies **only** stable gates — not semantic failure classification:
 
-| Filter                                   | Layer                  |
-| ---------------------------------------- | ---------------------- |
-| Ledger dedupe (`workflow_run_id`)        | detect script          |
-| `workflow_run` caller `workflows:` list  | caller trigger         |
-| `workflow_run` → single failed head      | `loop-detect` scope    |
-| Pin `DETECT_SCRIPT` absolute path        | `loop-detect`          |
-| Event run branch vs scan branch          | detect script          |
-| PR exclusion (fork, draft, bot, label)   | `loop-detect` + script |
-| Workflow concurrency (`loop-state-main`) | `on-loop-*.yaml`       |
-| Budget / circuit breaker                 | `loop-detect`          |
+| Filter                                   | Layer                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Ledger dedupe (`workflow_run_id`)        | detect script                                                                              |
+| `workflow_run` caller `workflows:` list  | caller trigger                                                                             |
+| `workflow_run` → single failed head      | `loop-detect` scope                                                                        |
+| Pin `DETECT_SCRIPT` absolute path        | `loop-detect`                                                                              |
+| Event run branch vs scan branch          | detect script                                                                              |
+| PR exclusion (fork, draft, bot, label)   | admission gate (`admission_evaluate_pr_scope`), applied by `loop-detect` while listing PRs |
+| Workflow concurrency (`loop-state-main`) | `on-loop-*.yaml`                                                                           |
+| Budget / circuit breaker                 | `loop-detect`                                                                              |
 
 `failure_type` from grep heuristics is an optional **hint** for the Skill — not a detect gate. Default is `regression` when the log is not infra/env/flake. See [Execute — responsibility split](#execute--responsibility-split-a--b).
 
@@ -334,13 +334,13 @@ When the Skill classifies **Watch** (infra/flake/env) with no code edit → `out
 
 | Rule          | Default     | Token                                   |
 | ------------- | ----------- | --------------------------------------- |
-| Fork PR       | Exclude     | `fork`                                  |
+| Fork PR       | Exclude     | always (PR scope rule; no token)        |
 | Draft         | Exclude     | `draft`                                 |
 | Label opt-out | Exclude     | `label:<name>`                          |
 | Bots          | **Exclude** | use `detect_pr_bot_allowlist` to opt in |
 | WIP title     | Optional    | `wip_title`                             |
 
-No label opt-in (`pr_require`) — eligible open PRs passing `detect_pr_denylist` are watched when `detect_pr_enabled: true`. The bot rule treats an author as a bot when the login ends in `bot` (case-insensitive).
+No label opt-in (`pr_require`) — eligible open PRs passing `detect_pr_denylist` are watched when `detect_pr_enabled: true`. The bot rule is the one bot definition, `admission_actor_is_bot` in `lib/loop/admission.sh`: `author.is_bot` is true, or the login (case-insensitive) is `bot`, ends in `-bot` or `[bot]`, or starts with `app/`.
 
 After finalize on `pull_request` targets, `loop-notify-pr` posts or updates a marker comment on the **human PR** (`target_json.to.pr_number`), including the bot fix PR URL when finalize creates one. See [loop-notify-pr Specification](../../../reference/loop-notify-pr-specification.md).
 
@@ -433,7 +433,7 @@ Dogfood `on-loop-ci-sweeper.yaml` enables `workflow_run`. Keep these gates when 
 - [x] Concurrency prevents overlapping runs on same workflow
 - [x] Event path sets `CI_SWEEPER_*` keys in `detect_env_json`
 - [x] Failed workflow is not the sweeper’s own finalize push (`[skip ci]` on ledger commits)
-- [x] Fork / draft / bot exclusions active (`detect_pr_denylist`)
+- [x] Draft / bot exclusions active (`detect_pr_denylist`); fork heads refused by the admission gate
 - [x] Job `if:` limits event runs to `failure` / `startup_failure`
 - [x] 1 failure event → 1 target (no unbounded matrix from one event) — `loop-detect` scopes watch list to failed head when `CI_SWEEPER_WORKFLOW_RUN_ID` is set; verify when expanding `workflows:`
 

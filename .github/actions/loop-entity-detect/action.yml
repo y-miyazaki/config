@@ -66,6 +66,10 @@ inputs:
     default: ""
     description: "JSON object of environment variables exported to the detect script only (not to later steps). Keys must match ^[A-Z_][A-Z0-9_]*$; reserved names (GITHUB_*, RUNNER_*, GIT_*, GH_*, PATH, BASH_*, LD_*, ...) and names that are already set are rejected; values must be scalars without newlines"
     required: false
+  detect_pr_denylist:
+    default: ""
+    description: "PR scope tokens (draft, wip_title, label:<name>) applied to the pr_scope fact a detect script reports (empty applies no token; a PR with a bot author is out of scope). A fork head is always refused by the admission gate"
+    required: false
   detect_script:
     description: Path to domain detect_*.sh script (must write result.entity.kind issue | pr when skip is false)
     required: true
@@ -118,7 +122,7 @@ outputs:
     description: One-line, redacted detect message of a detect-script skip (empty otherwise)
     value: ${{ steps.detect.outputs.skip_detail }}
   skip_reason:
-    description: Why execution was skipped (budget | domain:<reason>; domain:detect when the detect script gives no reason). Invalid level/delivery inputs, a missing or invalid result.entity.kind, and a target kind the delivery does not allow fail the step without skip_reason outputs.
+    description: Why execution was skipped (a value from the skip_reason vocabulary in docs/reference/specification.md). Invalid level/delivery inputs, a missing or invalid result.entity.kind, and a target kind the delivery does not allow fail the step without skip_reason outputs.
     value: ${{ steps.detect.outputs.skip_reason }}
   state_file:
     description: Resolved loop state JSON path
@@ -156,6 +160,7 @@ runs:
         BUDGET_MAX_TOKENS_PER_DAY: ${{ inputs.budget_max_tokens_per_day }}
         DELIVERY: ${{ inputs.delivery }}
         DETECT_ENV_JSON: ${{ inputs.detect_env_json }}
+        DETECT_PR_DENYLIST: ${{ inputs.detect_pr_denylist }}
         DETECT_SCRIPT: ${{ inputs.detect_script }}
         FINALIZE_LABEL_ALLOWLIST: ${{ inputs.finalize_label_allowlist }}
         FINALIZE_SCRIPT: ${{ inputs.finalize_script }}

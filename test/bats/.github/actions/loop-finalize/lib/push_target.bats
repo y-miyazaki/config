@@ -9,7 +9,9 @@
 # - merge conflicts and push rejections are redacted and recorded via failure_record_write
 # - failure recording is skipped (still fail closed) when LOOP_FAILURE_FILE is unset
 # - the landing merge commit carries no [skip ci] so PR checks run on the new head
+# - a state file the finalize hook left modified in the trusted checkout survives the landing merge, even when to.branch carries another copy of it
 # - identical agent and to.branch names are rejected
+# - an agent branch missing on origin fails closed (resolved by target_tree_resolve) without updating to.branch
 # - invalid branch names are rejected, including a leading dash that git would read as an option
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -131,6 +133,18 @@ push_target_run() {
     grep -q 'second-fix' "${PUSH_WORK}/second.txt"
 }
 
+@test "push_target fails closed when the agent branch is missing on origin" {
+    local before
+    push_target_git_setup
+    before="$(git -C "${PUSH_BARE}" rev-parse feature/pr-head)"
+    AGENT_BRANCH="loop/missing/1"
+    TO_BRANCH="feature/pr-head"
+    push_target_run
+    [ "$status" -eq 1 ]
+    [[ $output == *"cannot resolve origin/loop/missing/1"* ]]
+    [ "$(git -C "${PUSH_BARE}" rev-parse feature/pr-head)" = "${before}" ]
+}
+
 @test "push_target rejects identical agent and to.branch names" {
     push_target_git_setup
     AGENT_BRANCH="feature/pr-head"
@@ -226,4 +240,39 @@ push_target_make_conflict() {
     [[ $(jq -r '.failure_message' "${LOOP_FAILURE_FILE}") != *"abcsecret"* ]]
     after="$(git -C "${PUSH_BARE}" rev-parse refs/heads/feature/pr-head)"
     [ "${before}" = "${after}" ]
+}
+
+@test "push_target keeps a state file the finalize hook modified, even when to.branch carries another copy" {
+    push_target_git_setup
+
+    # to.branch (the PR head) carries an older copy of the ledger than the trusted checkout (main)
+    git -C "${PUSH_WORK}" checkout -q feature/pr-head
+    mkdir -p "${PUSH_WORK}/.loop"
+    printf 'ledger-old\n' > "${PUSH_WORK}/.loop/ledger.json"
+    git -C "${PUSH_WORK}" add .loop/ledger.json
+    git -C "${PUSH_WORK}" commit -q -m "chore: old ledger"
+    git -C "${PUSH_WORK}" push -q origin feature/pr-head
+
+    git -C "${PUSH_WORK}" checkout -q -b loop/github-pr-revise/ledger origin/feature/pr-head
+    printf 'fix\n' > "${PUSH_WORK}/fix.txt"
+    git -C "${PUSH_WORK}" add fix.txt
+    git -C "${PUSH_WORK}" commit -q -m "fix: agent"
+    git -C "${PUSH_WORK}" push -q -u origin loop/github-pr-revise/ledger
+
+    git -C "${PUSH_WORK}" checkout -q main
+    mkdir -p "${PUSH_WORK}/.loop"
+    printf 'ledger-main\n' > "${PUSH_WORK}/.loop/ledger.json"
+    git -C "${PUSH_WORK}" add .loop/ledger.json
+    git -C "${PUSH_WORK}" commit -q -m "chore: main ledger"
+    # the finalize hook rewrites the ledger in the working tree (uncommitted)
+    printf 'ledger-hook\n' > "${PUSH_WORK}/.loop/ledger.json"
+
+    AGENT_BRANCH="loop/github-pr-revise/ledger"
+    TO_BRANCH="feature/pr-head"
+    push_target_run
+    [ "$status" -eq 0 ]
+    [ "$(git -C "${PUSH_BARE}" show refs/heads/feature/pr-head:fix.txt)" = "fix" ]
+    [ "$(git -C "${PUSH_BARE}" show refs/heads/feature/pr-head:.loop/ledger.json)" = "ledger-old" ]
+    [ "$(cat "${PUSH_WORK}/.loop/ledger.json")" = "ledger-hook" ]
+    [ "$(git -C "${PUSH_WORK}" rev-parse --abbrev-ref HEAD)" = "main" ]
 }

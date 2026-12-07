@@ -510,13 +510,37 @@ Execute/finalize input. Schema: [Multi-Branch Loops Design](../explanation/loop-
 | Output                  | When                                                                                                                                                            |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `should_run`            | `target_matrix` non-empty after guards                                                                                                                          |
-| `skip_reason`           | `none` \| `no_changes` \| `circuit_breaker` \| `budget` \| `target_budget` \| `config_error` \| `pending_pr`                                                    |
+| `skip_reason`           | A value from [`skip_reason` vocabulary](#skip_reason-vocabulary)                                                                                                |
 | `handoff_artifact_name` | `loop-handoff-<run_id>` when `should_run=true`; empty otherwise. The entity caller appends its `handoff_artifact_suffix` input: `loop-handoff-<run_id><suffix>` |
 | `target_matrix`         | Slim JSON array of candidates for matrix fan-out (see [Job handoff](#job-handoff-loop-handoff-artifact))                                                        |
 
 **`skip_reason` priority** (when `should_run=false`): `circuit_breaker` > `pending_pr` > `no_changes`. Other values apply at earlier gates (`config_error`, `budget`).
 
 **`target_budget` semantics:** Set when fan-out cap (`LOOP_MAX_TARGETS_PER_SCHEDULE`) trims candidates but **`should_run` remains `true`**. Informational deferral only — not a skip. `record-skip` records `budget` and `circuit_breaker` only (not `target_budget`).
+
+### `skip_reason` vocabulary
+
+The one list of `skip_reason` values that `loop-detect` and `loop-entity-detect` publish. Admission values come from the gate (`.github/actions/lib/loop/admission.sh`); a new skip condition adds its value here.
+
+| Value                                                   | Set by                                           | Meaning                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `none`                                                  | `loop-detect`                                    | Not skipped (`should_run=true`)                                                                                       |
+| `target_budget`                                         | `loop-detect`                                    | The target cap trimmed candidates; `should_run` stays `true` (see `target_budget` semantics)                          |
+| `no_changes`                                            | `loop-detect`                                    | No target to run                                                                                                      |
+| `checkout_failed`                                       | `loop-detect`                                    | Every target failed to check out                                                                                      |
+| `config_error`                                          | `loop-detect`                                    | An invalid input or state path                                                                                        |
+| `budget`                                                | Gate (`admission_budget_exceeded`), both actions | The daily run, token or cost budget is spent                                                                          |
+| `pr_number_missing`                                     | Gate (`admission_evaluate_delivery`)             | `pr_push` without a PR number                                                                                         |
+| `circuit_breaker`                                       | Gate                                             | `consecutive_failures` ≥ 3 inside the 30-day window                                                                   |
+| `pending_pr`                                            | Gate                                             | An open PR already handles the target or entity                                                                       |
+| `entity_closed`                                         | Gate                                             | The entity is closed or merged                                                                                        |
+| `fact_missing`                                          | Gate                                             | A required fact is missing or unknown (fail closed)                                                                   |
+| `head_untrusted`                                        | Gate (`admission_evaluate_head`)                 | The pull request head is in a fork                                                                                    |
+| `pr_draft`, `pr_wip_title`, `pr_label`, `pr_bot_author` | Gate (`admission_evaluate_pr_scope`)             | A reported `pr_scope` is out of scope (a PR loop-detect lists out of scope is not a target, so it publishes no value) |
+| `actor_untrusted`                                       | Gate                                             | The actor is a bot, or not trusted (`admission_actor_trusted`)                                                        |
+| `mention_missing`                                       | Gate                                             | A required mention is absent                                                                                          |
+| `already_reviewed`                                      | Gate                                             | A review by this loop already covers the entity                                                                       |
+| `domain:<reason>`                                       | Gate, from the detect script's `domain_skip`     | The detect script skipped the entity (`domain:detect` when it gives no valid reason)                                  |
 
 ### `loop-execute` outputs (L2/L3 additions)
 

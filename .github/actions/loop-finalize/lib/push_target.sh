@@ -12,7 +12,10 @@
 #
 # Design Rules:
 #   - Agent branch MUST differ from to.branch (never push agent tip over PR head by name)
-#   - Always merge origin/AGENT into a checkout of origin/TO (not the reverse tip push)
+#   - Always merge origin/AGENT into a checkout of origin/TO (not the reverse tip push); both are resolved by
+#     target_tree_resolve (lib/loop/target_tree.sh), which owns the fetch
+#   - The landing happens in a separate worktree (lib/loop/target_tree.sh): the job's checkout is never switched, so a state file a
+#     finalize hook left modified there is neither blocked by nor mixed into the landing, and no step after it reads a PR head tree
 #   - Never force-push; non-fast-forward push failures stay failures
 #   - Conflict or merge failure aborts and exits non-zero (no silent has_changes success)
 #   - Merge and push failures are redacted, then recorded via failure_record_write when LOOP_FAILURE_FILE is set
@@ -37,6 +40,7 @@ GITHUB_OUTPUT="${GITHUB_OUTPUT:-}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 LOOP_FAILURE_FILE="${LOOP_FAILURE_FILE:-}"
 TO_BRANCH="${TO_BRANCH:-}"
+PUSH_TREE_DIR=""
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/loop/check_names.sh
@@ -45,9 +49,32 @@ source "${SCRIPT_DIR}/../../lib/loop/check_names.sh"
 # shellcheck source=../../lib/loop/failure_record.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/../../lib/loop/failure_record.sh"
+# shellcheck source=../../lib/loop/target_tree.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/../../lib/loop/target_tree.sh"
 # shellcheck source=../../lib/loop/git_auth.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/../../lib/loop/git_auth.sh"
+
+#######################################
+# push_target_cleanup: Remove the landing worktree (the one EXIT cleanup of this script)
+#
+# Globals:
+#   PUSH_TREE_DIR - Landing worktree path (empty before it exists)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always
+#
+#######################################
+function push_target_cleanup {
+    target_tree_remove "${PUSH_TREE_DIR}"
+}
 
 #######################################
 # push_target_fail: Redact and print a failure, record it, then exit 1
@@ -103,7 +130,7 @@ function push_target_fail {
 #   0 on successful push; non-zero on validation, merge conflict, or push failure
 #######################################
 function main {
-    local commit_sha merge_err merge_status push_err
+    local agent_commit commit_sha merge_err merge_status push_err to_commit tree_dir
 
     : "${AGENT_BRANCH:?AGENT_BRANCH is required}"
     : "${TO_BRANCH:?TO_BRANCH is required}"
@@ -124,23 +151,33 @@ function main {
 
     git_auth_configure
 
-    git fetch origin "${AGENT_BRANCH}" "${TO_BRANCH}" --prune
-    git checkout -B "${TO_BRANCH}" "origin/${TO_BRANCH}"
+    if ! agent_commit="$(target_tree_resolve "${AGENT_BRANCH}")"; then
+        push_target_fail "cannot resolve origin/${AGENT_BRANCH}; fail closed" ""
+    fi
+    if ! to_commit="$(target_tree_resolve "${TO_BRANCH}")"; then
+        push_target_fail "cannot resolve origin/${TO_BRANCH}; fail closed" ""
+    fi
+    tree_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/loop-land.XXXXXX")"
+    PUSH_TREE_DIR="${tree_dir}"
+    trap push_target_cleanup EXIT
+    if ! target_tree_checkout "${tree_dir}" "${to_commit}"; then
+        push_target_fail "cannot check out origin/${TO_BRANCH}; fail closed" ""
+    fi
 
     set +e
-    merge_err="$(git merge --no-ff "origin/${AGENT_BRANCH}" -m "chore(loop): automated fix" 2>&1)"
+    merge_err="$(git -C "${tree_dir}" merge --no-ff "${agent_commit}" -m "chore(loop): automated fix" 2>&1)"
     merge_status=$?
     set -e
     if [[ ${merge_status} -ne 0 ]]; then
-        git merge --abort 2> /dev/null || true
+        git -C "${tree_dir}" merge --abort 2> /dev/null || true
         push_target_fail "merge conflict incorporating ${AGENT_BRANCH} into ${TO_BRANCH}; fail closed (no force push)" "${merge_err}"
     fi
 
-    if ! push_err="$(git push origin "HEAD:refs/heads/${TO_BRANCH}" 2>&1)"; then
+    if ! push_err="$(git -C "${tree_dir}" push origin "HEAD:refs/heads/${TO_BRANCH}" 2>&1)"; then
         push_target_fail "push to ${TO_BRANCH} failed (non-fast-forward or auth); fail closed" "${push_err}"
     fi
 
-    commit_sha="$(git rev-parse HEAD)"
+    commit_sha="$(git -C "${tree_dir}" rev-parse HEAD)"
     if [[ -n ${GITHUB_OUTPUT} ]]; then
         {
             echo "commit_sha=${commit_sha}"

@@ -39,7 +39,7 @@ on:
         required: false
         type: number
       environment:
-        description: "Target environment (dev, qa, stg, prd, etc.)"
+        description: "Target environment (dev, stg, prd, etc)"
         required: true
         type: string
       max_concurrency:

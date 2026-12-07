@@ -36,19 +36,19 @@ Defined here only. Other docs link to this section.
 
 `ci-loop-caller` workflow inputs map to these `loop-detect` environment variables — see [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md#branch-configuration).
 
-| Variable                   | `ci-loop-caller` input     | Description                                                                                                                                      | Default / empty            |
-| -------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `DETECT_BRANCH_MATCH`      | `detect_branch_match`      | Comma-separated branch patterns. Empty = no integration targets (the state branch is not watched implicitly). Rejected with `delivery: pr_push`. | `""`                       |
-| `DETECT_PR_ENABLED`        | `detect_pr_enabled`        | `true` / `false`. Watch open PR heads.                                                                                                           | `false`                    |
-| `DETECT_PR_NUMBER`         | `detect_pr_number`         | When set, fetch that open PR only and skip integration watch (comment loops).                                                                    | `""`                       |
-| `DETECT_BRANCH_MATCH_MODE` | `detect_branch_match_mode` | `list` \| `glob` \| `regex`.                                                                                                                     | `glob`                     |
-| `DETECT_PRIORITY`          | `detect_priority`          | Cron mode order. Overridden by [trigger-aware priority](#trigger-aware-priority).                                                                | `integration,pull_request` |
-| `LOOP_SCOPED_HEAD_BRANCH`  | (env / future input)       | When set, detect enumerates only this integration branch or PR head. `workflow_run` dogfood derives from event head.                             | `""` (scan all)            |
-| `DEFAULT_LEVEL`            | `level`                    | `L1` \| `L2` \| `L3`. L3 + `delivery: pr_create` → GitHub auto-merge on bot fix PR. [Single level switch](#single-level-switch).                 | `L2`                       |
-| `DETECT_PR_DENYLIST`       | `detect_pr_denylist`       | PR exclusion tokens — see [CI Sweeper Workflow](workflows/loop-ci-sweeper-workflow-design.md#pr-exclusion-detect_pr_denylist).                   | `fork,draft,label:no-loop` |
-| `DETECT_PR_BOT_ALLOWLIST`  | `detect_pr_bot_allowlist`  | Bot logins to include **while scanning**. Empty = all bots excluded. Not applied when `DETECT_PR_NUMBER` names the PR.                           | `""`                       |
-| `DETECT_MAX_TARGETS`       | `detect_max_targets`       | Max targets per cron tick (fan-out cap).                                                                                                         | `3`                        |
-| `STATE_BRANCH`             | `state_branch`             | Branch for `.loop/*` persistence commits and state migration fallback. Required; never watched unless matched by `detect_branch_match`.          | (none)                     |
+| Variable                   | `ci-loop-caller` input     | Description                                                                                                                                                                                                                   | Default / empty            |
+| -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `DETECT_BRANCH_MATCH`      | `detect_branch_match`      | Comma-separated branch patterns. Empty = no integration targets (the state branch is not watched implicitly). Rejected with `delivery: pr_push`.                                                                              | `""`                       |
+| `DETECT_PR_ENABLED`        | `detect_pr_enabled`        | `true` / `false`. Watch open PR heads.                                                                                                                                                                                        | `false`                    |
+| `DETECT_PR_NUMBER`         | `detect_pr_number`         | When set, fetch that open PR only and skip integration watch (comment loops).                                                                                                                                                 | `""`                       |
+| `DETECT_BRANCH_MATCH_MODE` | `detect_branch_match_mode` | `list` \| `glob` \| `regex`.                                                                                                                                                                                                  | `glob`                     |
+| `DETECT_PRIORITY`          | `detect_priority`          | Cron mode order. Overridden by [trigger-aware priority](#trigger-aware-priority).                                                                                                                                             | `integration,pull_request` |
+| `LOOP_SCOPED_HEAD_BRANCH`  | (env / future input)       | When set, detect enumerates only this integration branch or PR head. `workflow_run` dogfood derives from event head.                                                                                                          | `""` (scan all)            |
+| `DEFAULT_LEVEL`            | `level`                    | `L1` \| `L2` \| `L3`. L3 + `delivery: pr_create` → GitHub auto-merge on bot fix PR. [Single level switch](#single-level-switch).                                                                                              | `L2`                       |
+| `DETECT_PR_DENYLIST`       | `detect_pr_denylist`       | PR scan filter tokens (`draft`, `label:<name>`, `wip_title`) — see [CI Sweeper Workflow](workflows/loop-ci-sweeper-workflow-design.md#pr-exclusion-detect_pr_denylist). Fork heads are refused by the gate, not by this list. | `draft,label:no-loop`      |
+| `DETECT_PR_BOT_ALLOWLIST`  | `detect_pr_bot_allowlist`  | Bot logins to include **while scanning**. Empty = all bots excluded. Not applied when `DETECT_PR_NUMBER` names the PR.                                                                                                        | `""`                       |
+| `DETECT_MAX_TARGETS`       | `detect_max_targets`       | Max targets per cron tick (fan-out cap).                                                                                                                                                                                      | `3`                        |
+| `STATE_BRANCH`             | `state_branch`             | Branch for `.loop/*` persistence commits and state migration fallback. Required; never watched unless matched by `detect_branch_match`.                                                                                       | (none)                     |
 
 `.loop/*` metadata is **always centralized** on `state_branch` (typically `main`), aligned with [cobusgreyling loop-engineering](https://github.com/cobusgreyling/loop-engineering). Fix PRs may target other branches; state does not follow `target.to.branch`.
 
@@ -84,14 +84,16 @@ Defined here only. Other docs link to this section.
 ```text
 loop-detect
   1. Read LOOP_* + state (targets map)
-  2. Pin DETECT_SCRIPT to an absolute path (state_branch / job checkout) BEFORE any target checkout, then snapshot the state file and run log from `origin/<state_branch>` (see [Trusted ref](#trusted-ref))
+  2. Pin DETECT_SCRIPT to an absolute path in the trusted checkout, then snapshot the state file and run log from `origin/<state_branch>` (see [Trusted ref](#trusted-ref))
   3. Resolve integration branch list (glob/regex)
-  4. Optionally enumerate open PRs (LOOP_PULL_REQUESTS)
+  4. Optionally enumerate open PRs (LOOP_PULL_REQUESTS); admission_evaluate_pr_scope decides each PR's scope once, before any
+     checkout: a fork head (or an unknown origin), a denylisted PR and a bot-authored PR are not targets
   5. Apply trigger scope (LOOP_SCOPED_HEAD_BRANCH / LOOP_SCOPED_PR_NUMBER / workflow_run event head) → drop non-matching targets
   6. For each remaining scan context:
-       a. fetch/checkout target ref (for last_sha / current_sha only)
-       b. invoke pinned detect_script (never the copy from the target worktree)
-       c. if not skip: build candidate (target_json, result, prompt, verifier_context)
+       a. check the target out in the target tree (a separate worktree; the trusted checkout never switches)
+       b. write the state paths (state file, run log, finalize_commit_paths) into the target tree from origin/<state_branch>
+       c. invoke the pinned detect_script with the target tree as its working directory
+       d. if not skip: build candidate (target_json, result, prompt, verifier_context)
   7. Apply LOOP_PRIORITY + LOOP_MAX_TARGETS_PER_SCHEDULE
   8. Write loop-handoff artifact (full result + verifier_context per key)
   9. Output slim target_matrix (JSON array; handoff_key per cell, no inlined result)
@@ -99,13 +101,22 @@ loop-detect
 
 Execute and finalize jobs use **matrix fan-out** over `target_matrix` — one cell per target, parallel with per-target `concurrency.group`.
 
-Detect scripts scan **only the current context** (branch/ref `loop-detect` checked out for git state). The **script binary** always comes from the pinned absolute path on the job's initial checkout so stale PR heads cannot run older detect logic.
+Detect scripts scan **only the current context**: their working directory is the target tree, a separate worktree that holds the branch or ref `loop-detect` checked out. The **script** and its libraries always come from the pinned path in the trusted checkout, which never switches to a target, so a PR head cannot run its own copy of them. A detect script therefore resolves what it sources from its own file location (`SCRIPT_DIR`), never from the working directory or `git rev-parse --show-toplevel`: both point into the target tree, which for a PR is the PR head's content. Reading the target's files as data is the point; sourcing or running them is not allowed.
 
 ### Trusted ref
 
 A job that holds a write token (both `detect` jobs, both `record-skip` jobs, `finalize-l1`, `finalize-l2`) must not run code that a PR author controls. On a `pull_request*` event the default checkout is the PR merge ref, so these jobs check out `inputs.state_branch` instead (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`). Other events keep their default ref, which is already the default branch or a ref a maintainer chose. The read-only agent jobs keep the event ref because the maker edits it.
 
-State data follows the same rule: `loop-detect` and `loop-entity-detect` snapshot the state file and the run log from `origin/<state_branch>` before any target checkout and read the snapshot (`state_snapshot_from_branch` in `lib/loop/state_snapshot.sh`), and `loop-run-log` checks out the state branch tip before it appends and pushes. The budget file is policy configuration, so it is read from the trusted checkout, not from the snapshot. Branch names, the loop name and the state file path are validated by one definition, `lib/loop/check_names.sh`.
+Each kind of data has one source and one owner:
+
+| Data                                                                       | Source                  | Owner                                                                                                                                                   |
+| -------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code that runs with a write token (scripts, libraries) and the budget file | The trusted checkout    | The checkout `ref` expression in this section; nothing switches that checkout to a target (the `pr_push` landing merge runs in a separate worktree too) |
+| State (state file, run log, `finalize_commit_paths` ledgers)               | `origin/<state_branch>` | `lib/loop/state_snapshot.sh` (`state_snapshot_from_branch`, `state_snapshot_materialize`)                                                               |
+| Target content (an integration branch or a PR head)                        | The target tree         | `lib/loop/target_tree.sh` (`target_tree_resolve`, `target_tree_checkout`)                                                                               |
+| Whether a PR head may run at all                                           | The admission gate      | `admission_evaluate_head` in `lib/loop/admission.sh`, applied once per PR by `admission_evaluate_pr_scope`: same-repository heads only, forks never     |
+
+`loop-detect` checks targets out only in the target tree and writes the state paths into it from the state branch before the detect script runs, so a ledger copy on a PR head is never read. `loop-entity-detect` reads the state file and the run log from the snapshot. `loop-finalize` writes `finalize_commit_paths` from the state branch before the finalize hook and reads the state file through the snapshot (`write_state.sh`), never from the checked-out tree. `loop-worktree-setup` resolves the agent's starting commit with the same `target_tree_resolve`. `loop-run-log` checks out the state branch tip before it appends and pushes. Branch names, the loop name, the state file path and other state paths are validated by one definition, `lib/loop/check_names.sh`.
 
 ## Target Model (from / to)
 

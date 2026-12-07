@@ -127,9 +127,10 @@ function target_consecutive_failures {
 #
 # Arguments:
 #   $1 - Target state JSON
-#   $2 - Branch ref for git fallback
+#   $2 - Head commit of the target (the target tree HEAD) for the HEAD~10 fallback; the trusted
+#        checkout is never switched to resolve it
 #   $3 - verify_reachable (true | empty): when true, a stored sha that is not a
-#        commit in this checkout falls back like a missing sha, with a warning
+#        commit in this repository falls back like a missing sha, with a warning
 #
 # Outputs:
 #   Commit SHA on stdout; the unreachable-sha warning on stderr
@@ -140,7 +141,7 @@ function target_consecutive_failures {
 #######################################
 function target_last_sha {
     local target_state="$1"
-    local branch_ref="$2"
+    local head_commit="$2"
     local verify_reachable="${3:-}"
     local last_sha
 
@@ -153,8 +154,7 @@ function target_last_sha {
         echo "::warning::loop-detect: stored last_sha ${last_sha} is not reachable; falling back to HEAD~10" >&2
     fi
 
-    git checkout -q "${branch_ref}" 2> /dev/null || true
-    last_sha=$(git rev-parse --verify HEAD~10 2> /dev/null || git rev-list --max-parents=0 HEAD | head -1)
+    last_sha=$(git rev-parse --verify "${head_commit}~10" 2> /dev/null || git rev-list --max-parents=0 "${head_commit}" | head -1)
     printf '%s' "${last_sha}"
 }
 

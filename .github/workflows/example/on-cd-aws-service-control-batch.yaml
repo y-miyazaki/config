@@ -30,7 +30,7 @@ on:
         required: true
         type: choice
       environment:
-        description: "Target environment (dev, qa, stg, prd, etc.)"
+        description: "Target environment (dev, stg, prd, etc)"
         required: true
         type: string
       job_queues:

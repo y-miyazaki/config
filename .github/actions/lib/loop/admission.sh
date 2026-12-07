@@ -18,6 +18,10 @@ if ! declare -f redact_sensitive_text > /dev/null 2>&1; then
     # shellcheck source=./redact.sh disable=SC1091
     source "${_ADMISSION_LIB_DIR}/redact.sh"
 fi
+if ! declare -f text_split_csv > /dev/null 2>&1; then
+    # shellcheck source=./text.sh disable=SC1091
+    source "${_ADMISSION_LIB_DIR}/text.sh"
+fi
 
 #######################################
 # admission_budget_exceeded: Return 0 when daily budget is exceeded
@@ -246,25 +250,29 @@ function admission_actor_is_bot {
 }
 
 #######################################
-# admission_actor_trusted: Return 0 when the author association is trusted
+# admission_actor_trusted: Return 0 when the actor is trusted
 #
 # Description:
-#   Repository visibility is never a trust signal: the same association list applies to every repository.
+#   The one trusted-actor definition: a trusted author association, or the repository owner (an issues
+#   payload carries no association for the sender, so a detect script reports the owner as a fact).
+#   Repository visibility is never a trust signal: the same rule applies to every repository.
 #
 # Globals:
 #   None
 #
 # Arguments:
 #   $1 - author_association (empty when unknown)
+#   $2 - "true" when the actor is the repository owner (optional)
 #
 # Outputs:
 #   None
 #
 # Returns:
-#   0 for MEMBER, OWNER or COLLABORATOR; 1 otherwise, including empty
+#   0 for MEMBER, OWNER or COLLABORATOR, or for the repository owner; 1 otherwise, including empty
 #
 #######################################
 function admission_actor_trusted {
+    [[ ${2:-} == "true" ]] && return 0
     case "${1:-}" in
         MEMBER | OWNER | COLLABORATOR) return 0 ;;
         *) return 1 ;;
@@ -275,13 +283,21 @@ function admission_actor_trusted {
 # admission_evaluate: Decide whether a run may proceed from the facts of a detect result
 #
 # Description:
-#   Evaluates result.gate in one fixed order, first failure wins: entity open, bot actor (every
-#   source but schedule), author association (required on a webhook, checked on other sources
-#   when reported), mention (webhook only), open PR
-#   already handling the entity, circuit breaker, detect-script domain skip. A result without a
-#   gate is not evaluated (admit), so detect scripts can adopt the gate one at a time. A fact
-#   the script does not report is not evaluated; a reported entity.state that is not open,
-#   closed or merged skips with fact_missing (fail closed).
+#   Evaluates result.gate in this order; the first refusal wins (skip_reason in parentheses):
+#     1. entity.state, when reported: closed or merged (entity_closed); not open, closed or merged (fact_missing)
+#     2. PR scope (admission_evaluate_pr_scope), when pr_scope is reported: head origin, detect_pr_denylist tokens,
+#        bot author. A pr entity without pr_scope is refused (fact_missing) unless the caller already decided the
+#        PR scope (loop-detect decides it while listing PRs, before the checkout), so each PR is scoped once
+#     3. Bot actor, on every source but schedule (actor_untrusted)
+#     4. Trusted actor (admission_actor_trusted), required on a webhook and checked on other non-schedule
+#        sources when an association is reported (actor_untrusted)
+#     5. Required mention, on a webhook (mention_missing)
+#     6. An open PR already handling the entity (pending_pr)
+#     7. A review by this loop that already covers the entity, dedupe.reviewed (already_reviewed)
+#     8. Circuit breaker on the target state (circuit_breaker)
+#     9. Detect-script domain skip (domain:<reason>)
+#   A result without a gate is admitted, so detect scripts adopt the gate one at a time. A fact the script
+#   does not report is not evaluated, except the PR scope of a pr entity (step 2).
 #
 # Globals:
 #   None
@@ -289,6 +305,8 @@ function admission_actor_trusted {
 # Arguments:
 #   $1 - gate JSON (the detect result.gate object; empty or null means no gate)
 #   $2 - target state JSON ({} when the target has no state; optional)
+#   $3 - detect_pr_denylist tokens for a reported pr_scope (optional; empty applies no token)
+#   $4 - "true" when the caller already decided the PR scope of this target (optional; default false)
 #
 # Outputs:
 #   STDOUT: {"admit":bool,"skip_reason":string,"detail":string}; skip_reason is empty when admitted
@@ -300,8 +318,10 @@ function admission_actor_trusted {
 function admission_evaluate {
     local gate="${1:-}"
     local target_state="${2:-}"
-    local state source type login association mention_required mention_present open_pr
-    local domain_skip domain_reason breaker_verdict
+    local pr_denylist="${3:-}"
+    local pr_scope_decided="${4:-false}"
+    local state source type login association repository_owner mention_required mention_present open_pr
+    local domain_skip domain_reason breaker_verdict scope_verdict
 
     [[ -n ${target_state} ]] || target_state='{}'
     if [[ -z ${gate} || ${gate} == "null" ]] || ! jq -e 'type == "object"' <<< "${gate}" > /dev/null 2>&1; then
@@ -324,6 +344,19 @@ function admission_evaluate {
         esac
     fi
 
+    if [[ ${pr_scope_decided} != "true" ]]; then
+        if jq -e '.pr_scope | type == "object"' <<< "${gate}" > /dev/null 2>&1; then
+            scope_verdict="$(admission_evaluate_pr_scope "$(jq -c '.pr_scope' <<< "${gate}")" "${pr_denylist}" "")"
+            if [[ $(jq -r '.admit' <<< "${scope_verdict}") != "true" ]]; then
+                printf '%s\n' "${scope_verdict}"
+                return 0
+            fi
+        elif jq -e '.entity.kind? == "pr"' <<< "${gate}" > /dev/null 2>&1; then
+            admission_result false "fact_missing" "pr entity without pr_scope facts"
+            return 0
+        fi
+    fi
+
     source="$(jq -r '.trigger.source // ""' <<< "${gate}")"
     if [[ ${source} != "schedule" ]]; then
         type="$(jq -r '.actor.type // ""' <<< "${gate}")"
@@ -334,8 +367,9 @@ function admission_evaluate {
         fi
     fi
     association="$(jq -r '.actor.association // ""' <<< "${gate}")"
+    repository_owner="$(jq -r '.actor.repository_owner // false' <<< "${gate}")"
     if [[ ${source} == "webhook" || (${source} != "schedule" && -n ${association}) ]]; then
-        if ! admission_actor_trusted "${association}"; then
+        if ! admission_actor_trusted "${association}" "${repository_owner}"; then
             admission_result false "actor_untrusted" "author association is not trusted"
             return 0
         fi
@@ -352,6 +386,10 @@ function admission_evaluate {
     open_pr="$(jq -r '.dedupe.open_pr // empty' <<< "${gate}")"
     if [[ -n ${open_pr} ]]; then
         admission_result false "pending_pr" "open PR #${open_pr} already handles the entity"
+        return 0
+    fi
+    if [[ $(jq -r '.dedupe.reviewed // false' <<< "${gate}") == "true" ]]; then
+        admission_result false "already_reviewed" "a review by this loop already exists"
         return 0
     fi
 
@@ -433,6 +471,122 @@ function admission_evaluate_delivery {
 
     if [[ ${delivery} == "pr_push" && (-z ${detect_pr_number} || ${detect_pr_number} == "0") ]]; then
         admission_result false "pr_number_missing" "delivery pr_push without detect_pr_number"
+        return 0
+    fi
+    admission_result true "" ""
+}
+
+#######################################
+# admission_evaluate_head: Decide whether a pull request head may run (same-repository heads only)
+#
+# Description:
+#   The one fork definition. A loop runs a pull request head with secrets (the agent token) and lands
+#   commits on it, so only a head in the base repository is admitted: pushing a branch there already
+#   needs write access, which makes the head's author trusted. A fork head is refused on every loop and
+#   cannot be re-enabled by caller configuration. An unknown fact fails closed. admission_evaluate_pr_scope
+#   applies it as its first rule, so every PR is checked once, where its scope is decided.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - head_is_fork fact: true | false (anything else is unknown)
+#
+# Outputs:
+#   STDOUT: {"admit":bool,"skip_reason":string,"detail":string}
+#
+# Returns:
+#   0 always
+#
+#######################################
+function admission_evaluate_head {
+    case "${1:-}" in
+        false) admission_result true "" "" ;;
+        true) admission_result false "head_untrusted" "pull request head is in a fork" ;;
+        *) admission_result false "fact_missing" "head_is_fork is unknown (${1:-empty})" ;;
+    esac
+}
+
+#######################################
+# admission_evaluate_pr_scope: Decide whether a pull request is in scope (head origin, draft, wip, label, bot author)
+#
+# Description:
+#   The one definition of which PRs a run covers, from the PR facts in gh shape: loop-detect passes each PR
+#   it lists (before any checkout), and admission_evaluate passes a detect script's result.gate.pr_scope.
+#   Rules, first refusal wins:
+#     1. Head origin: isCrossRepository through admission_evaluate_head (head_untrusted; fact_missing when absent)
+#     2. detect_pr_denylist tokens: draft (pr_draft), wip_title (title starts with "wip" or "[wip]" as a word,
+#        any case; pr_wip_title), label:<name> (pr_label); unknown tokens are ignored
+#     3. Bot author (admission_actor_is_bot) unless in the bot allowlist (pr_bot_author); an explicit PR number
+#        (scoped) means a human chose the PR, so author provenance never excludes it
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - PR JSON object (isCrossRepository, isDraft, title, labels[].name, author.login, author.is_bot)
+#   $2 - detect_pr_denylist tokens, comma-separated
+#   $3 - Bot logins admitted while scanning, comma-separated
+#   $4 - Scoped intake flag: "true" when an explicit PR number selected this PR (default false)
+#
+# Outputs:
+#   STDOUT: {"admit":bool,"skip_reason":string,"detail":string}
+#
+# Returns:
+#   0 always
+#
+#######################################
+function admission_evaluate_pr_scope {
+    local pr_json="${1:-}"
+    local deny_csv="${2:-}"
+    local allow_csv="${3:-}"
+    local scoped="${4:-false}"
+    local token item title login head_verdict author_type=""
+    local -a tokens=() allowed=()
+
+    head_verdict="$(admission_evaluate_head "$(jq -r '.isCrossRepository | if type == "boolean" then tostring else "" end' <<< "${pr_json}")")"
+    if [[ $(jq -r '.admit' <<< "${head_verdict}") != "true" ]]; then
+        printf '%s\n' "${head_verdict}"
+        return 0
+    fi
+
+    text_split_csv "${deny_csv}" tokens
+    for token in "${tokens[@]}"; do
+        case "${token}" in
+            draft)
+                if [[ $(jq -r '.isDraft // false' <<< "${pr_json}") == "true" ]]; then
+                    admission_result false "pr_draft" "pull request is a draft"
+                    return 0
+                fi
+                ;;
+            wip_title)
+                title="$(jq -r '.title // ""' <<< "${pr_json}")"
+                title="${title,,}"
+                if [[ ${title} =~ ^[[:space:]]*(\[wip\]|wip([[:space:]:]|$)) ]]; then
+                    admission_result false "pr_wip_title" "pull request title marks work in progress"
+                    return 0
+                fi
+                ;;
+            label:*)
+                if jq -e --arg name "${token#label:}" '(.labels // [])[] | select(.name == $name)' <<< "${pr_json}" > /dev/null; then
+                    admission_result false "pr_label" "pull request carries the ${token#label:} label"
+                    return 0
+                fi
+                ;;
+        esac
+    done
+
+    login="$(jq -r '.author.login // ""' <<< "${pr_json}")"
+    [[ $(jq -r '.author.is_bot // false' <<< "${pr_json}") == "true" ]] && author_type="Bot"
+    if [[ ${scoped} != "true" ]] && admission_actor_is_bot "${author_type}" "${login}"; then
+        text_split_csv "${allow_csv}" allowed
+        for item in "${allowed[@]}"; do
+            if [[ ${login} == "${item}" ]]; then
+                admission_result true "" ""
+                return 0
+            fi
+        done
+        admission_result false "pr_bot_author" "pull request author is a bot that is not allowlisted"
         return 0
     fi
     admission_result true "" ""

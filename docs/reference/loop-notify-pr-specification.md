@@ -40,19 +40,18 @@ When CI fails on a **human open PR**, the loop opens a separate **bot fix PR** t
 
 ## PR watch filters (`detect_pr_denylist`)
 
-Comma-separated deny tokens processed by `loop-detect`:
+Comma-separated deny tokens processed by `loop-detect`. Fork heads are not a token: the admission gate always refuses them (`head_untrusted`).
 
-| Token          | Behavior                   |
-| -------------- | -------------------------- |
-| `fork`         | Exclude fork PRs           |
-| `draft`        | Exclude draft PRs          |
-| `label:<name>` | Exclude PRs with label     |
+| Token          | Behavior                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `draft`        | Exclude draft PRs                                                                        |
+| `label:<name>` | Exclude PRs with label                                                                   |
 | `wip_title`    | Exclude titles starting with `wip` or `[wip]` as a word, any case (`Wipe cache` is kept) |
 
 **Dogfood default (ci-sweeper):**
 
 ```text
-detect_pr_denylist: fork,draft,label:no-loop
+detect_pr_denylist: draft,label:no-loop
 detect_pr_enabled: true
 ```
 

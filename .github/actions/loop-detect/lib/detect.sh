@@ -9,7 +9,13 @@
 #
 # Design Rules:
 # - Enumerates integration branches and optional PR heads
-# - Pins DETECT_SCRIPT to an absolute path before any target checkout
+# - Pins DETECT_SCRIPT to an absolute path before any target checkout; targets are checked out in a
+#   separate worktree (TARGET_TREE_DIR), so the trusted checkout that holds the pinned script, its
+#   libraries and the budget file never switches to a target (a PR head cannot replace them)
+# - Writes the state paths (state file, run log, finalize_commit_paths ledgers) from origin/<state_branch>
+#   into the target tree before the detect script runs (materialize_target_state); a PR head copy is never read
+# - A pull request's scope, including its head origin (forks are refused), is decided once while listing PRs
+#   (admission_evaluate_pr_scope in prs.sh), before any checkout; admission_evaluate does not scope it again
 # - Scopes watch lists when LOOP_SCOPED_HEAD_BRANCH, DETECT_PR_NUMBER, or workflow_run event head is set
 # - Validates level/delivery inputs first; a validation failure exits 1 (fails the job)
 # - delivery pr_push without a PR number skips with skip_reason=pr_number_missing (exit 0)
@@ -509,13 +515,17 @@ function append_detect_candidate {
     local target_json_builder="$5"
     shift 5
     local builder_args=("$@")
-    local target_state last_sha current_sha detect_result verifier_context consecutive
-    local verify_reachable=""
+    local target_state last_sha detect_result verifier_context consecutive
+    local verify_reachable="" pr_scope_decided="false"
 
     if [[ -n $checkout_ref ]]; then
         checkout_context "${head_branch}" "${checkout_ref}" || return 0
     else
         checkout_context "${head_branch}" || return 0
+    fi
+    if ! materialize_target_state; then
+        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
+        return 0
     fi
 
     load_target_state "${target_key}"
@@ -527,8 +537,7 @@ function append_detect_candidate {
 
     # Only the built-in range detect needs a reachable last_sha; custom detect scripts keep theirs.
     [[ -z ${DETECT_SCRIPT} ]] && verify_reachable="true"
-    last_sha="$(target_last_sha "${target_state}" "${head_branch}" "${verify_reachable}")"
-    current_sha="$(git rev-parse HEAD)"
+    last_sha="$(target_last_sha "${target_state}" "${TARGET_COMMIT}" "${verify_reachable}")"
     export CI_SWEEPER_HEAD_BRANCH="${head_branch}"
     export STATE_BRANCH
     detect_result="$(invoke_detect_script "${last_sha}" "${target_key}")"
@@ -540,13 +549,15 @@ function append_detect_candidate {
         return 0
     fi
 
-    if record_admission_refusal "${target_key}" "$(admission_evaluate "$(jq -c '.result.gate // null' <<< "${detect_result}")" "${target_state}")"; then
+    # A pull request target's scope was decided while listing PRs (prs.sh), so the gate does not scope it again.
+    [[ ${target_key} == pull_request:* ]] && pr_scope_decided="true"
+    if record_admission_refusal "${target_key}" "$(admission_evaluate "$(jq -c '.result.gate // null' <<< "${detect_result}")" "${target_state}" "" "${pr_scope_decided}")"; then
         return 0
     fi
 
     verifier_context="$(verifier_context_build_from_result "${detect_result}")"
     assemble_detect_candidate \
-        "${target_key}" "${head_branch}" "${current_sha}" "${last_sha}" "${target_state}" "${consecutive}" \
+        "${target_key}" "${head_branch}" "${TARGET_COMMIT}" "${last_sha}" "${target_state}" "${consecutive}" \
         "${detect_result}" "${verifier_context}" "${accept_log_extra}" "${target_json_builder}" "${builder_args[@]}"
 }
 
@@ -600,15 +611,18 @@ function append_integration_candidate {
 #######################################
 function append_items_candidates {
     local branch="$1"
-    local detect_result items_json item_json key item_key item_state consecutive last_sha current_sha
+    local detect_result items_json item_json key item_key item_state consecutive last_sha
     local item_result verifier_context entity_json
     local unblocked_json='[]'
 
     checkout_context "${branch}" || return 0
+    if ! materialize_target_state; then
+        CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
+        return 0
+    fi
 
     # The branch key is not used in items mode: the detect script gets the HEAD~10 fallback range.
-    last_sha="$(target_last_sha '{}' "${branch}" "")"
-    current_sha="$(git rev-parse HEAD)"
+    last_sha="$(target_last_sha '{}' "${TARGET_COMMIT}" "")"
     export CI_SWEEPER_HEAD_BRANCH="${branch}"
     export STATE_BRANCH
     detect_result="$(invoke_detect_script "${last_sha}" "integration:${branch}")" || return
@@ -652,7 +666,7 @@ function append_items_candidates {
         item_key="$(item_target_key "${branch}" "${key}")"
         item_state="${item_states[${item_key}]}"
         consecutive="$(target_consecutive_failures "${item_state}")"
-        last_sha="$(target_last_sha "${item_state}" "${branch}" "")"
+        last_sha="$(target_last_sha "${item_state}" "${TARGET_COMMIT}" "")"
         item_result="$(item_result_json "${item_json}")" || return 1
         verifier_context="$(jq -r '.verifier_context // "" | strings' <<< "${item_json}")"
         if [[ -z ${verifier_context} ]]; then
@@ -660,7 +674,7 @@ function append_items_candidates {
         fi
         entity_json="$(jq -c '.entity | if type == "object" then {kind, number} | with_entries(select(.value != null)) else null end' <<< "${item_json}")"
         assemble_detect_candidate \
-            "${item_key}" "${branch}" "${current_sha}" "${last_sha}" "${item_state}" "${consecutive}" \
+            "${item_key}" "${branch}" "${TARGET_COMMIT}" "${last_sha}" "${item_state}" "${consecutive}" \
             "${item_result}" "${verifier_context}" "" build_item_target_json "${entity_json}"
     done < <(jq -c '.[]' <<< "${unblocked_json}")
 }
@@ -672,7 +686,7 @@ function append_items_candidates {
 #   None
 #
 # Arguments:
-#   $1 - PR JSON object
+#   $1 - PR JSON object (already in scope: list_open_prs applied admission_evaluate_pr_scope, head origin included)
 #
 # Outputs:
 #   None
@@ -874,10 +888,17 @@ function build_loop_candidate_json {
 }
 
 #######################################
-# checkout_context: Fetch and checkout branch at optional ref
+# checkout_context: Check a target branch out in the target tree at an optional ref
+#
+# Description:
+#   Which commit a target means and where it is checked out are decided by lib/loop/target_tree.sh.
+#   The target tree is a separate worktree created on the first call; the trusted checkout (the
+#   working directory) never switches.
 #
 # Globals:
 #   CHECKOUT_FAILED - Incremented on fetch or checkout failure
+#   TARGET_TREE_DIR - Set on the first call; the target tree path
+#   TARGET_COMMIT - Set to the checked-out commit on success; empty on failure
 #
 # Arguments:
 #   $1 - Branch name
@@ -893,46 +914,29 @@ function build_loop_candidate_json {
 function checkout_context {
     local branch="$1"
     local ref="${2:-}"
-    local attempt
-    local fetch_ok=false
+    local commit rc=0
 
+    TARGET_COMMIT=""
     if ! check_names_branch "${branch}"; then
         echo "::error::Invalid branch name: ${branch}"
         return 1
     fi
 
-    for attempt in 1 2 3; do
-        if git fetch origin "${branch}" --prune > /dev/null 2>&1; then
-            fetch_ok=true
-            break
-        fi
-        if [[ ${attempt} -lt 3 ]]; then
-            sleep 1
-        fi
-    done
-
-    if [[ ${fetch_ok} != "true" ]]; then
+    commit="$(target_tree_resolve "${branch}" "${ref}")" || rc=$?
+    if [[ ${rc} -eq 1 ]]; then
         echo "::warning::loop-detect/checkout: fetch failed for branch ${branch} after 3 attempts"
         CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
         return 1
     fi
-
-    if [[ -n ${ref} ]]; then
-        if git checkout -q "${ref}" 2> /dev/null || git checkout -q -B "${branch}" "origin/${branch}" 2> /dev/null; then
-            return 0
-        fi
-        echo "::warning::loop-detect/checkout: checkout failed for ${branch} ref ${ref}"
+    if [[ -z ${TARGET_TREE_DIR} ]]; then
+        TARGET_TREE_DIR="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/loop-target.XXXXXX")"
+    fi
+    if [[ ${rc} -ne 0 ]] || ! target_tree_checkout "${TARGET_TREE_DIR}" "${commit}"; then
+        echo "::warning::loop-detect/checkout: checkout failed for branch ${branch}${ref:+ ref ${ref} (the ref may be gone after a push to the branch)}"
         CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
         return 1
     fi
-
-    if git checkout -q -B "${branch}" "origin/${branch}" 2> /dev/null || git checkout -q "${branch}" 2> /dev/null; then
-        return 0
-    fi
-
-    echo "::warning::loop-detect/checkout: checkout failed for branch ${branch}"
-    CHECKOUT_FAILED=$((CHECKOUT_FAILED + 1))
-    return 1
+    TARGET_COMMIT="${commit}"
 }
 
 #######################################
@@ -1062,9 +1066,10 @@ function invoke_detect_script {
     local detect_result
 
     if [[ -z ${DETECT_SCRIPT} ]]; then
-        detect_result="$(range_detect "${last_sha}" "$(git rev-parse HEAD)" "${STATE_FILE}" "${RUN_LOG_FILE:-}")" || detect_status=$?
+        detect_result="$(range_detect "${last_sha}" "${TARGET_COMMIT}" "${STATE_FILE}" "${RUN_LOG_FILE:-}")" || detect_status=$?
     else
-        detect_result="$(env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}" --scope range --since "${last_sha}")" || detect_status=$?
+        # The pinned script (trusted checkout) runs with the target tree as its working directory.
+        detect_result="$(cd "${TARGET_TREE_DIR}" && env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}" --scope range --since "${last_sha}")" || detect_status=$?
     fi
     # set -e: without ||, a non-zero detect exit aborts before we can log context or echo stdout to stderr.
 
@@ -1409,7 +1414,7 @@ function write_legacy_outputs {
     if [[ ${target_matrix_json} == "[]" ]]; then
         {
             echo "last_sha="
-            echo "current_sha=$(git rev-parse HEAD 2> /dev/null || echo "")"
+            echo "current_sha=${TARGET_COMMIT}"
             echo "consecutive_failures=0"
             echo "prompt="
         } >> "${GITHUB_OUTPUT}"
@@ -1436,6 +1441,68 @@ function write_legacy_outputs {
 }
 
 #######################################
+# resolve_target_state_paths: Collect the repo-relative state paths a target tree must take from the state branch
+#
+# Globals:
+#   STATE_FILE, RUN_LOG_FILE, FINALIZE_COMMIT_PATHS - Read
+#   TARGET_STATE_PATHS - Set
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   STDERR: error annotation from state_snapshot_paths for an unsafe state path
+#
+# Returns:
+#   0 on success (absolute paths are skipped: a local-only run has nothing to take from the branch);
+#   1 when state_file, run_log_file or finalize_commit_paths holds an unsafe path, so a forged copy on a target
+#   is never left in place
+#
+#######################################
+function resolve_target_state_paths {
+    local path paths csv=""
+
+    for path in "${STATE_FILE}" "${RUN_LOG_FILE:-.loop/loop-run-log.md}"; do
+        [[ ${path} == /* ]] || csv+="${path},"
+    done
+    csv+="${FINALIZE_COMMIT_PATHS}"
+    TARGET_STATE_PATHS=()
+    paths="$(state_snapshot_paths "${csv}")" || return 1
+    while IFS= read -r path; do
+        [[ -n ${path} ]] && TARGET_STATE_PATHS+=("${path}")
+    done <<< "${paths}"
+    return 0
+}
+
+#######################################
+# materialize_target_state: Write the state paths into the target tree from the state branch
+#
+# Description:
+#   A detect script reads state (a ledger) from its working directory, the target tree. The copy a
+#   target branch or PR head carries is stale or forged, so the state branch copy replaces it and a
+#   path the state branch does not have is removed (state_snapshot_materialize).
+#
+# Globals:
+#   STATE_BRANCH - Read
+#   TARGET_STATE_PATHS - Read; repo-relative state paths
+#   TARGET_TREE_DIR - Read
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Annotations from state_snapshot_materialize
+#
+# Returns:
+#   0 on success; 1 when the state branch cannot be read (the caller drops the target)
+#
+#######################################
+function materialize_target_state {
+    ((${#TARGET_STATE_PATHS[@]} > 0)) || return 0
+    state_snapshot_materialize "${STATE_BRANCH}" "${TARGET_TREE_DIR}" "${TARGET_STATE_PATHS[@]}"
+}
+
+#######################################
 # main: Entry point for loop-detect
 #
 # Globals:
@@ -1454,6 +1521,7 @@ function write_legacy_outputs {
 #
 #######################################
 function main {
+    trap 'target_tree_remove "${TARGET_TREE_DIR}"' EXIT
     : "${STATE_FILE:?}"
     : "${LOOP_NAME:?}"
     : "${STATE_BRANCH:?}"
@@ -1507,6 +1575,11 @@ function main {
         return 0
     fi
     migrate_state_targets "${STATE_READ_FILE}" "${STATE_BRANCH}"
+    if ! resolve_target_state_paths; then
+        write_detect_outputs "false" "config_error" "[]"
+        write_legacy_outputs "[]"
+        return 0
+    fi
 
     if ! check_branch_match; then
         write_detect_outputs "false" "config_error" "[]"

@@ -727,15 +727,15 @@ dependencies:
     .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-basic.yaml: sha256:e54a772a5a9e1f28ef59891b8208a2328fc439a76cacc366818c45b081375903
     .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-classification.yaml: sha256:df2a7999f0c78c5188063c91f16ef5b248a573d2a9dff4e4e54e497aefc65f68
     .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-comment-history.yaml: sha256:4fe100239317580a4967081d7f9d557d7e7c33e2ca1e78c2e4342648de5f0db9
-    .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-noaction.yaml: sha256:36ff0e7c4a952789c50478344c3485f6f7609581fac31b5459a9134a67e0be6e
+    .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-noaction.yaml: sha256:07e8944c120591a2410139e346d0c0135c311159938b0e90f01bc93afa96ffa6
     .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-trigger-negative.yaml: sha256:43c0179f2b2cd6f6fe7399db53f7f9cd2c98fa148ea948db39a5b9972aeb5a6b
     .agents/skills/github-issue-triage/references/category-fsm.md: sha256:26550955377df61bb627b3ed4b956c7fc3e3bf52342704dda9c490a349eedb1c
-    .agents/skills/github-issue-triage/references/category-input-schema.md: sha256:abc1afaf4759619a99ea4ba9821eb3224efe8ee10deee3872fb3b600f1fc4990
+    .agents/skills/github-issue-triage/references/category-input-schema.md: sha256:f4219ad9129830be592da1104147bef2b9f3b33fe0f0872fe73c5de4ee972a5a
     .agents/skills/github-issue-triage/references/category-pr-body-links.md: sha256:e352114b6c98e7304a6193dafd3939d5a8e8e45cf52baba8583b2b38f36a37d3
     .agents/skills/github-issue-triage/references/category-prompt-rules.md: sha256:3808b8793864813735162980e3da5fd2c43a9f4cd2e4cfd0af3a36e663b02135
     .agents/skills/github-issue-triage/references/common-checklist.md: sha256:e411659d7eecee48f560247d51f003c91f659825403cf2f4b0c79e4c758e3e02
     .agents/skills/github-issue-triage/references/common-output-format.md: sha256:8ca86cdda9b30881dacd89e0bef2212011a917327448f4bd42583166494e8d5b
-    .agents/skills/github-issue-triage/scripts/detect_issue.sh: sha256:617e67bcb644aa23ada2c2de6fe98d4adfc2ffdeb4b9a7757bf1c44ae3190a04
+    .agents/skills/github-issue-triage/scripts/detect_issue.sh: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
     .agents/skills/github-issue-triage/scripts/issue_comment.sh: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
     .agents/skills/github-issue-triage/scripts/label_fsm.sh: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
     .agents/skills/github-issue-triage/scripts/labels.json: sha256:df7a567b6b08ca04392680d2cea769847401123dc3d3591a1dc28de5e53d4910
@@ -787,12 +787,12 @@ dependencies:
     .agents/skills/github-pr-review/evals/tasks/github-pr-review-skip-detect.yaml: sha256:bab5ad41d2b35bf0811bab243edfbae9d6da9645fb9ed6722187b5630884a772
     .agents/skills/github-pr-review/evals/tasks/github-pr-review-trigger-negative.yaml: sha256:8d6bba8eb9940150b24ba7484d0a4faa173d735963825b14bd8d6e40b5e468be
     .agents/skills/github-pr-review/references/category-automation-envelope.md: sha256:bb6dc1d84bd66e0fe95ac6b1043f998c8e306f5982d342b2d7449b62272d2f9e
-    .agents/skills/github-pr-review/references/category-input-schema.md: sha256:6db4b885c8afc8370b1daf7e83360c681cc657b8518a2ddc4577e83c9fb9b168
+    .agents/skills/github-pr-review/references/category-input-schema.md: sha256:d210dbf20baa68d06bc30172a494bd763750567eb0ed32125b103be99ee30692
     .agents/skills/github-pr-review/references/category-pr-body-links.md: sha256:83df5894c08c9af568ece37b3aa7db84c5315bb95f48f6dead516b1ad9fa46e8
     .agents/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .agents/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .agents/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:ea74d4313bf6cfda1a1d3af3f15cebe146c90ebde6c85a6ee8c9596a09072dd5
+    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
     .agents/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -860,15 +860,15 @@ dependencies:
     .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-basic.yaml: sha256:e54a772a5a9e1f28ef59891b8208a2328fc439a76cacc366818c45b081375903
     .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-classification.yaml: sha256:df2a7999f0c78c5188063c91f16ef5b248a573d2a9dff4e4e54e497aefc65f68
     .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-comment-history.yaml: sha256:4fe100239317580a4967081d7f9d557d7e7c33e2ca1e78c2e4342648de5f0db9
-    .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-noaction.yaml: sha256:36ff0e7c4a952789c50478344c3485f6f7609581fac31b5459a9134a67e0be6e
+    .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-noaction.yaml: sha256:07e8944c120591a2410139e346d0c0135c311159938b0e90f01bc93afa96ffa6
     .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-trigger-negative.yaml: sha256:43c0179f2b2cd6f6fe7399db53f7f9cd2c98fa148ea948db39a5b9972aeb5a6b
     .claude/skills/github-issue-triage/references/category-fsm.md: sha256:26550955377df61bb627b3ed4b956c7fc3e3bf52342704dda9c490a349eedb1c
-    .claude/skills/github-issue-triage/references/category-input-schema.md: sha256:abc1afaf4759619a99ea4ba9821eb3224efe8ee10deee3872fb3b600f1fc4990
+    .claude/skills/github-issue-triage/references/category-input-schema.md: sha256:f4219ad9129830be592da1104147bef2b9f3b33fe0f0872fe73c5de4ee972a5a
     .claude/skills/github-issue-triage/references/category-pr-body-links.md: sha256:e352114b6c98e7304a6193dafd3939d5a8e8e45cf52baba8583b2b38f36a37d3
     .claude/skills/github-issue-triage/references/category-prompt-rules.md: sha256:3808b8793864813735162980e3da5fd2c43a9f4cd2e4cfd0af3a36e663b02135
     .claude/skills/github-issue-triage/references/common-checklist.md: sha256:e411659d7eecee48f560247d51f003c91f659825403cf2f4b0c79e4c758e3e02
     .claude/skills/github-issue-triage/references/common-output-format.md: sha256:8ca86cdda9b30881dacd89e0bef2212011a917327448f4bd42583166494e8d5b
-    .claude/skills/github-issue-triage/scripts/detect_issue.sh: sha256:617e67bcb644aa23ada2c2de6fe98d4adfc2ffdeb4b9a7757bf1c44ae3190a04
+    .claude/skills/github-issue-triage/scripts/detect_issue.sh: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
     .claude/skills/github-issue-triage/scripts/issue_comment.sh: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
     .claude/skills/github-issue-triage/scripts/label_fsm.sh: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
     .claude/skills/github-issue-triage/scripts/labels.json: sha256:df7a567b6b08ca04392680d2cea769847401123dc3d3591a1dc28de5e53d4910
@@ -920,12 +920,12 @@ dependencies:
     .claude/skills/github-pr-review/evals/tasks/github-pr-review-skip-detect.yaml: sha256:bab5ad41d2b35bf0811bab243edfbae9d6da9645fb9ed6722187b5630884a772
     .claude/skills/github-pr-review/evals/tasks/github-pr-review-trigger-negative.yaml: sha256:8d6bba8eb9940150b24ba7484d0a4faa173d735963825b14bd8d6e40b5e468be
     .claude/skills/github-pr-review/references/category-automation-envelope.md: sha256:bb6dc1d84bd66e0fe95ac6b1043f998c8e306f5982d342b2d7449b62272d2f9e
-    .claude/skills/github-pr-review/references/category-input-schema.md: sha256:6db4b885c8afc8370b1daf7e83360c681cc657b8518a2ddc4577e83c9fb9b168
+    .claude/skills/github-pr-review/references/category-input-schema.md: sha256:d210dbf20baa68d06bc30172a494bd763750567eb0ed32125b103be99ee30692
     .claude/skills/github-pr-review/references/category-pr-body-links.md: sha256:83df5894c08c9af568ece37b3aa7db84c5315bb95f48f6dead516b1ad9fa46e8
     .claude/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .claude/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .claude/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:ea74d4313bf6cfda1a1d3af3f15cebe146c90ebde6c85a6ee8c9596a09072dd5
+    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
     .claude/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -964,7 +964,7 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:f0363b2dd1fa7a1924d13e08ca5f4ce17c5bd4fe92f600caf8c562971e87e5dc
+  content_hash: sha256:36dd3f967a834d2495293d178c6f067bcc99e1a8db2573d2e5517f6b66858894
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -5012,7 +5012,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:36ff0e7c4a952789c50478344c3485f6f7609581fac31b5459a9134a67e0be6e
+  content_hash: sha256:07e8944c120591a2410139e346d0c0135c311159938b0e90f01bc93afa96ffa6
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-trigger-negative.yaml
@@ -5039,7 +5039,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:abc1afaf4759619a99ea4ba9821eb3224efe8ee10deee3872fb3b600f1fc4990
+  content_hash: sha256:f4219ad9129830be592da1104147bef2b9f3b33fe0f0872fe73c5de4ee972a5a
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/references/category-pr-body-links.md
@@ -5084,7 +5084,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:617e67bcb644aa23ada2c2de6fe98d4adfc2ffdeb4b9a7757bf1c44ae3190a04
+  content_hash: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/scripts/issue_comment.sh
@@ -5570,7 +5570,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:6db4b885c8afc8370b1daf7e83360c681cc657b8518a2ddc4577e83c9fb9b168
+  content_hash: sha256:d210dbf20baa68d06bc30172a494bd763750567eb0ed32125b103be99ee30692
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review/references/category-pr-body-links.md
@@ -5615,7 +5615,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:ea74d4313bf6cfda1a1d3af3f15cebe146c90ebde6c85a6ee8c9596a09072dd5
+  content_hash: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review/scripts/lib/all.sh
@@ -10457,7 +10457,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:36ff0e7c4a952789c50478344c3485f6f7609581fac31b5459a9134a67e0be6e
+  content_hash: sha256:07e8944c120591a2410139e346d0c0135c311159938b0e90f01bc93afa96ffa6
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-trigger-negative.yaml
@@ -10484,7 +10484,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:abc1afaf4759619a99ea4ba9821eb3224efe8ee10deee3872fb3b600f1fc4990
+  content_hash: sha256:f4219ad9129830be592da1104147bef2b9f3b33fe0f0872fe73c5de4ee972a5a
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/references/category-pr-body-links.md
@@ -10529,7 +10529,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:617e67bcb644aa23ada2c2de6fe98d4adfc2ffdeb4b9a7757bf1c44ae3190a04
+  content_hash: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/scripts/issue_comment.sh
@@ -11015,7 +11015,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:6db4b885c8afc8370b1daf7e83360c681cc657b8518a2ddc4577e83c9fb9b168
+  content_hash: sha256:d210dbf20baa68d06bc30172a494bd763750567eb0ed32125b103be99ee30692
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review/references/category-pr-body-links.md
@@ -11060,7 +11060,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:ea74d4313bf6cfda1a1d3af3f15cebe146c90ebde6c85a6ee8c9596a09072dd5
+  content_hash: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review/scripts/lib/all.sh
@@ -13952,6 +13952,24 @@ deployments:
   content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:8c7e9d1bb8c0d919279abf80c287afcd5006f12ad52ac25d7e4392cb2d7068de
+- kind: uri
+  target: mcp
+  value: fetch
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4187d9b6fe70e3b1b90d8b5e97f1db0bc05c842f885dfea6e06e914f3e8fa01d
+- kind: uri
+  target: mcp
   value: github
   runtime: claude
   scope: project
@@ -14002,6 +14020,8 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
+  - fetch
   - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common

@@ -39,7 +39,7 @@ on:
         required: false
         type: string
       environment:
-        description: "Target environment (dev, qa, stg, prd, etc.)"
+        description: "Target environment (dev, stg, prd, etc)"
         required: true
         type: string
       output_dir:

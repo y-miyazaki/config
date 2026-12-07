@@ -38,6 +38,8 @@
 # - check_branches and check_required_inputs return a status and leave the caller running
 # - write_state retry leaves no stale temp state file
 # - write_state retry rewrites state when the remote tip lacks the state file
+# - load_state_tmp reads the state branch only, never the checked-out copy (a PR head)
+# - commit_and_push_state refuses an unsafe finalize_commit_paths entry through check_names_state_path
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -947,12 +949,33 @@ setup() {
     rm -f "${STATE_TMP}"
 }
 
-@test "check_finalize_commit_path rejects path traversal" {
-    # shellcheck disable=SC1090
-    source "${RUN_SCRIPT}"
-    run check_finalize_commit_path "../outside.json"
+@test "commit_and_push_state refuses an unsafe finalize_commit_paths entry through the shared state path check" {
+    state_write_source_helpers
+    cd "${STATE_WRITE_WORK}"
+    STATE_FILE=".loop/state-test.json"
+    STATE_TMP="$(mktemp)"
+    printf '%s\n' '{"targets":{}}' > "${STATE_TMP}"
+    FINALIZE_COMMIT_PATHS=".loop/ok.json,../outside.json"
+    run commit_and_push_state
     [ "$status" -eq 1 ]
-    [ "$output" = "::error::finalize_commit_paths must not contain '..': ../outside.json" ]
+    [[ $output == *"unsafe state path: ../outside.json"* ]]
+    rm -f "${STATE_TMP}"
+}
+
+@test "load_state_tmp reads the state branch only and never the checked-out copy" {
+    state_write_source_helpers
+    cd "${STATE_WRITE_WORK}"
+    git checkout -q -b pr-head
+    printf '%s\n' '{"targets":{"integration:main":{"consecutive_failures":9}}}' > .loop/state-test.json
+    printf '%s\n' '{"targets":{"forged":{}}}' > .loop/state-absent.json
+    READ_BRANCH="main"
+    PUSH_BRANCH="main"
+    STATE_FILE=".loop/state-test.json"
+    load_state_tmp
+    [ "$(jq -c . "${STATE_TMP}")" = '{"targets":{}}' ]
+    STATE_FILE=".loop/state-absent.json"
+    load_state_tmp
+    [ "$(jq -c . "${STATE_TMP}")" = '{"targets":{}}' ]
 }
 
 @test "check_state_file_path rejects a state file without the hyphen that loop-state-promote lists" {

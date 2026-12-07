@@ -6,16 +6,17 @@
 # Use cases:
 # - emits handoff_key, report_path, SHAs, and changed_files for a human PR
 # - emits result.entity.kind pr for the loop entity platform
-# - skips bot-authored, draft, fork, and excluded-label PRs
-# - skips when a Bot-authored marker review exists; PR_FORCE overrides the marker
+# - never skips on policy: a bot author, a draft, labels and a fork head are reported as result.gate facts for the caller's admission step
+# - reports the head origin as result.gate.pr_scope.isCrossRepository (true, false, or null when unknown) and the PR title as pr_scope.title (event or gh)
+# - reports result.gate.pr_scope (isDraft, labels, author.login, author.is_bot) in gh shape
+# - reports result.gate.dedupe.reviewed when a Bot-authored marker review exists; PR_FORCE gathers no reviews and reports no fact
 # - ignores a marker in a review not authored by a Bot (forgery guard)
 # - hydrates PR facts from pull_request_target and workflow_dispatch events
 # - errors on a missing or invalid PR number
 # - fails closed when required facts cannot be fetched (no gh, gh failure)
 # - hydrates workflow_dispatch facts, reviews, and paginated changed files via a stub gh
-# - does not fetch changed files for a skipped PR
-# - treats an event with a missing repository name as a fork
-# - reports the PR state (open, closed, merged) as result.gate.entity only when it is known
+# - treats an event with a missing repository name as a fork head
+# - reports the PR state (open, closed, merged) in result.gate.entity only when it is known
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -77,64 +78,41 @@ PR_VIEW_OK='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false
     [ "$output" -ge 2 ]
 }
 
-@test "dispatch hydration skips a bot author" {
-    run_dispatch GH_PR_VIEW_JSON='{"author":{"is_bot":true},"isDraft":false,"isCrossRepository":false,"labels":[],"baseRefOid":"bb","headRefOid":"hh"}' \
+@test "dispatch hydration reports a bot author and a draft PR as gate facts instead of skipping" {
+    run_dispatch GH_PR_VIEW_JSON='{"author":{"login":"renovate[bot]","is_bot":true},"isDraft":true,"isCrossRepository":false,"labels":[],"baseRefOid":"bb","headRefOid":"hh"}' \
         GH_REVIEWS_OUT='[]' GH_FILES_OUT=$'a.sh\n'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope.author == {login:"renovate[bot]",is_bot:true} and .result.gate.pr_scope.isDraft == true' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "dispatch hydration skips a draft PR" {
-    run_dispatch GH_PR_VIEW_JSON='{"author":{"is_bot":false},"isDraft":true,"isCrossRepository":false,"labels":[],"baseRefOid":"bb","headRefOid":"hh"}'
-    [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
-    [ "$status" -eq 0 ]
-}
-
-@test "dispatch hydration skips a fork PR" {
+@test "dispatch hydration reports a fork PR head as a gate fact" {
     run_dispatch GH_PR_VIEW_JSON='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":true,"labels":[],"baseRefOid":"bb","headRefOid":"hh"}'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope.isCrossRepository == true' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "dispatch hydration skips an excluded label" {
-    run_dispatch PR_EXCLUDE_LABELS=no-loop \
-        GH_PR_VIEW_JSON='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false,"labels":[{"name":"no-loop"}],"baseRefOid":"bb","headRefOid":"hh"}'
+@test "dispatch hydration reports labels as a gate fact" {
+    run_dispatch GH_PR_VIEW_JSON='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false,"labels":[{"name":"no-loop"}],"baseRefOid":"bb","headRefOid":"hh"}' \
+        GH_FILES_OUT=$'a.sh\n'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
-    [ "$status" -eq 0 ]
-}
-
-@test "dispatch hydration skips when gh reports a marker review" {
-    run_dispatch GH_PR_VIEW_JSON="${PR_VIEW_OK}" GH_REVIEWS_OUT="[{\"body\":\"${MARKER}\",\"user\":{\"type\":\"Bot\"}}]"
-    [ "$status" -eq 0 ]
-    run jq -e '.skip == true and (.message | test("already reviewed"))' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope.labels == [{name:"no-loop"}]' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "does not call gh for changed files when the PR is skipped" {
-    stub_gh
-    run env -i PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" HOME="${HOME}" GH_TOKEN=x GITHUB_REPOSITORY=o/r GH_FAIL=1 \
-        GH_LOG="${BATS_TEST_TMPDIR}/gh.log" PR_NUMBER=77 PR_DRAFT=true PR_REVIEWS_JSON='[]' bash "${DETECT_SCRIPT}"
+@test "dispatch hydration reports a marker review as the dedupe.reviewed fact" {
+    run_dispatch GH_PR_VIEW_JSON="${PR_VIEW_OK}" GH_FILES_OUT=$'a.sh\n' \
+        GH_REVIEWS_OUT="[{\"body\":\"${MARKER}\",\"user\":{\"type\":\"Bot\"}}]"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true and .result.changed_files == []' <<< "${output}"
-    [ "$status" -eq 0 ]
-    [ ! -s "${BATS_TEST_TMPDIR}/gh.log" ]
-}
-
-@test "does not skip when labels are not excluded" {
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_LABELS_JSON='["bug"]' PR_EXCLUDE_LABELS=no-loop,loop-automation
-    [ "$status" -eq 0 ]
-    run jq -e '.skip == false' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.dedupe == {reviewed:true}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "does not skip when reviews lack the marker" {
+@test "reports reviewed false when the reviews lack the marker" {
     run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[{"body":"lgtm"},{"body":null}]'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == false' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.dedupe == {reviewed:false}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -156,14 +134,14 @@ PR_VIEW_OK='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false
 }
 
 @test "reports the PR state as the gate entity fact and omits it when unknown" {
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_BASE_SHA=b1 PR_HEAD_SHA=h1
+    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_BASE_SHA=b1 PR_HEAD_SHA=h1 PR_IS_FORK=false
     [ "$status" -eq 0 ]
-    run jq -e '.result | has("gate") | not' <<< "${output}"
+    run jq -e '.result.gate.entity == {kind:"pr",number:77}' <<< "${output}"
     [ "$status" -eq 0 ]
 
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_BASE_SHA=b1 PR_HEAD_SHA=h1 PR_STATE=closed
+    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_BASE_SHA=b1 PR_HEAD_SHA=h1 PR_IS_FORK=false PR_STATE=closed
     [ "$status" -eq 0 ]
-    run jq -e '.result.gate == {entity:{kind:"pr",number:77,state:"closed"}}' <<< "${output}"
+    run jq -e '.result.gate.entity == {kind:"pr",number:77,state:"closed"}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -220,10 +198,10 @@ PR_VIEW_OK='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false
     [ "$status" -eq 0 ]
 }
 
-@test "force ignores the marker" {
+@test "force gathers no reviews and reports no dedupe fact" {
     run_detect PR_NUMBER=77 PR_FORCE=true PR_REVIEWS_JSON="[{\"body\":\"${MARKER}\\nfindings\",\"user\":{\"type\":\"Bot\"}}]"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == false and .result.force == true' <<< "${output}"
+    run jq -e '.skip == false and .result.force == true and (.result.gate | has("dedupe") | not)' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -246,7 +224,7 @@ JSON
     local event="${BATS_TEST_TMPDIR}/event.json"
     printf '%s' '{"inputs":{"pr_number":"77","force":"true"}}' > "${event}"
     run_detect GITHUB_EVENT_PATH="${event}" PR_REVIEWS_JSON='[]' PR_AUTHOR_TYPE=User PR_DRAFT=false PR_IS_FORK=false \
-        PR_LABELS_JSON='[]' PR_BASE_SHA=bb PR_HEAD_SHA=hh
+        PR_TITLE=t PR_LABELS_JSON='[]' PR_BASE_SHA=bb PR_HEAD_SHA=hh
     [ "$status" -eq 0 ]
     run jq -e '.result.pr_number == 77 and .result.force == true and .result.event_name == "workflow_dispatch"' <<< "${output}"
     [ "$status" -eq 0 ]
@@ -255,39 +233,51 @@ JSON
 @test "ignores a marker review not authored by a bot" {
     run_detect PR_NUMBER=77 PR_REVIEWS_JSON="[{\"body\":\"${MARKER}\\nforged\",\"user\":{\"type\":\"User\"}},{\"body\":\"${MARKER}\"}]"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == false' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.dedupe == {reviewed:false}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "skips bot-authored PR" {
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_AUTHOR_TYPE=Bot
+@test "reports the bot author, draft and labels as gate facts and never skips" {
+    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_AUTHOR_TYPE=Bot PR_AUTHOR_LOGIN=app/x PR_DRAFT=true PR_LABELS_JSON='["loop-automation","bug"]'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope == {isCrossRepository:null,isDraft:true,title:"",labels:[{name:"loop-automation"},{name:"bug"}],author:{login:"app/x",is_bot:true}}' <<< "${output}"
     [ "$status" -eq 0 ]
-}
-
-@test "skips draft PR" {
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_DRAFT=true
+    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.result.gate.pr_scope == {isCrossRepository:null,isDraft:false,title:"",labels:[],author:{login:"",is_bot:false}}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "skips excluded label" {
-    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_LABELS_JSON='["loop-automation"]' PR_EXCLUDE_LABELS=no-loop,loop-automation
-    [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
-    [ "$status" -eq 0 ]
-}
-
-@test "skips fork PR" {
+@test "reports a fork PR head as a gate fact instead of skipping, and an unknown origin as null" {
     run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]' PR_IS_FORK=true
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope.isCrossRepository == true' <<< "${output}"
+    [ "$status" -eq 0 ]
+    run_detect PR_NUMBER=77 PR_REVIEWS_JSON='[]'
+    [ "$status" -eq 0 ]
+    run jq -e '.result.gate.pr_scope | has("isCrossRepository") and .isCrossRepository == null' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "skips fork PR from pull_request_target event" {
+@test "reports the PR title as a gate fact from the event and from gh on dispatch" {
+    local event="${BATS_TEST_TMPDIR}/event.json"
+    cat > "${event}" << 'JSON'
+{"action":"opened","repository":{"full_name":"o/r"},
+ "pull_request":{"number":9,"title":"WIP: parser","user":{"type":"User"},"draft":false,
+  "head":{"sha":"hh","repo":{"full_name":"o/r"}},"base":{"sha":"bb"},"labels":[]}}
+JSON
+    run_detect GITHUB_EVENT_PATH="${event}" GITHUB_EVENT_NAME=pull_request_target PR_REVIEWS_JSON='[]'
+    [ "$status" -eq 0 ]
+    run jq -e '.result.gate.pr_scope.title == "WIP: parser" and .result.gate.pr_scope.isCrossRepository == false' <<< "${output}"
+    [ "$status" -eq 0 ]
+    run_dispatch GH_PR_VIEW_JSON='{"author":{"is_bot":false},"isDraft":false,"isCrossRepository":false,"labels":[],"baseRefOid":"bb","headRefOid":"hh","title":"[wip] cache"}' \
+        GH_FILES_OUT=$'a.sh\n'
+    [ "$status" -eq 0 ]
+    run jq -e '.result.gate.pr_scope.title == "[wip] cache"' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "reports a fork head from a pull_request_target event" {
     local event="${BATS_TEST_TMPDIR}/event.json"
     cat > "${event}" << 'JSON'
 {"action":"opened","repository":{"full_name":"o/r"},
@@ -296,18 +286,18 @@ JSON
 JSON
     run_detect GITHUB_EVENT_PATH="${event}" GITHUB_EVENT_NAME=pull_request_target PR_REVIEWS_JSON='[]'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.pr_scope.isCrossRepository == true' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "skips when a marker review exists" {
+@test "reports a Bot-authored marker review as dedupe.reviewed" {
     run_detect PR_NUMBER=77 PR_REVIEWS_JSON="[{\"body\":\"${MARKER}\\nfindings\",\"user\":{\"type\":\"Bot\"}}]"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true and (.message | test("already reviewed"))' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.dedupe == {reviewed:true}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "treats an event with a missing repository name as a fork" {
+@test "treats an event with a missing repository name as a fork head" {
     local event="${BATS_TEST_TMPDIR}/event.json"
     cat > "${event}" << 'JSON'
 {"action":"opened",
@@ -316,6 +306,6 @@ JSON
 JSON
     run_detect GITHUB_EVENT_PATH="${event}" GITHUB_EVENT_NAME=pull_request_target PR_REVIEWS_JSON='[]'
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.result.gate.pr_scope.isCrossRepository == true' <<< "${output}"
     [ "$status" -eq 0 ]
 }

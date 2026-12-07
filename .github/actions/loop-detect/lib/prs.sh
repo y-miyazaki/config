@@ -8,10 +8,10 @@
 # - None (library file; populates OPEN_PRS_JSON)
 #
 # Design Rules:
-# - Applies DETECT_PR_DENYLIST tokens
-# - Applies DETECT_PR_BOT_ALLOWLIST opt-in when scanning
-# - Bypasses the bot-author heuristic when DETECT_PR_NUMBER names the PR
-# - Bot authors are identified by admission_actor_is_bot (lib/loop/admission.sh, sourced by _init.sh), fed the gh author.is_bot fact as the actor type
+# - Gathers the PR facts only; admission_evaluate_pr_scope (lib/loop/admission.sh) decides the scope: head origin
+#   (a fork is never scanned), DETECT_PR_DENYLIST tokens and the bot-author rule. This runs before any checkout
+# - An out-of-scope PR is not a target, so nothing is counted; an explicitly named one (DETECT_PR_NUMBER) logs a notice
+# - Passes scoped=true when DETECT_PR_NUMBER names the PR (the gate then ignores author provenance)
 #######################################
 
 #######################################
@@ -38,7 +38,7 @@ function list_open_prs {
     local exclude_csv="$1"
     local include_bots_csv="$2"
     local github_token="$3"
-    local prs_json pr_line pr_state
+    local prs_json pr_line pr_state verdict
 
     OPEN_PRS_JSON=()
     if [[ ${DETECT_PR_ENABLED} != "true" && -z ${DETECT_PR_NUMBER:-} ]]; then
@@ -58,7 +58,7 @@ function list_open_prs {
             return 1
         fi
         pr_line="$(gh pr view "${DETECT_PR_NUMBER}" --json \
-            number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels,maintainerCanModify,headRepository,state \
+            number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels,state \
             2> /dev/null || true)"
         if [[ -z ${pr_line} ]]; then
             return 0
@@ -67,7 +67,9 @@ function list_open_prs {
         if [[ ${pr_state} != "OPEN" ]]; then
             return 0
         fi
-        if pr_excluded "${pr_line}" "${exclude_csv}" "${include_bots_csv}" "true"; then
+        verdict="$(admission_evaluate_pr_scope "${pr_line}" "${exclude_csv}" "${include_bots_csv}" "true")"
+        if [[ $(jq -r '.admit' <<< "${verdict}") != "true" ]]; then
+            echo "::notice::pull_request:${DETECT_PR_NUMBER} is out of scope: $(jq -r '"\(.skip_reason) (\(.detail))"' <<< "${verdict}")"
             return 0
         fi
         OPEN_PRS_JSON+=("${pr_line}")
@@ -75,14 +77,14 @@ function list_open_prs {
     fi
 
     if ! prs_json="$(gh pr list --state open --limit 50 --json \
-        number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels,maintainerCanModify,headRepository 2> /dev/null)"; then
+        number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels 2> /dev/null)"; then
         echo "::warning::loop-detect/prs: gh pr list failed; no pull requests were scanned this run"
         prs_json='[]'
     fi
 
     while IFS= read -r pr_line; do
         [[ -z ${pr_line} ]] && continue
-        if pr_excluded "${pr_line}" "${exclude_csv}" "${include_bots_csv}" "false"; then
+        if pr_out_of_scope "${pr_line}" "${exclude_csv}" "${include_bots_csv}" "false"; then
             continue
         fi
         OPEN_PRS_JSON+=("${pr_line}")
@@ -90,84 +92,27 @@ function list_open_prs {
 }
 
 #######################################
-# pr_excluded: Return 0 when PR should be excluded
+# pr_out_of_scope: Return 0 when the gate puts a listed PR out of scope for the scan
+#
+# Description:
+#   Gathers nothing and decides nothing: the filters are admission_evaluate_pr_scope (lib/loop/admission.sh).
 #
 # Globals:
 #   None
 #
 # Arguments:
 #   $1 - PR JSON object
-#   $2 - Exclusion token csv
-#   $3 - Bot include list csv
-#   $4 - Scoped intake flag; "true" when an explicit PR number selected this PR (optional, default false)
+#   $2 - detect_pr_denylist tokens
+#   $3 - Bot allowlist
+#   $4 - Scoped intake flag ("true" when an explicit PR number selected the PR)
 #
 # Outputs:
 #   None
 #
 # Returns:
-#   0 when excluded, 1 when eligible
+#   0 when out of scope, 1 when in scope
 #
 #######################################
-function pr_excluded {
-    local pr_json="$1"
-    local exclude_csv="$2"
-    local include_bots_csv="$3"
-    local scoped_intake="${4:-false}"
-    local -a exclude_tokens=()
-    local token author_login is_draft is_fork label_name labels_json
-
-    split_csv "${exclude_csv}" exclude_tokens
-    author_login=$(jq -r '.author.login // ""' <<< "${pr_json}")
-    is_draft=$(jq -r '.isDraft // false' <<< "${pr_json}")
-    # isCrossRepository also covers a deleted fork, whose headRepository is null
-    is_fork=$(jq -r '(.isCrossRepository // false) or (.headRepository.isFork // false)' <<< "${pr_json}")
-    labels_json=$(jq -c '.labels // []' <<< "${pr_json}")
-
-    for token in "${exclude_tokens[@]}"; do
-        [[ -z ${token} ]] && continue
-        case "${token}" in
-            fork)
-                [[ ${is_fork} == "true" ]] && return 0
-                ;;
-            draft)
-                [[ ${is_draft} == "true" ]] && return 0
-                ;;
-            wip_title)
-                local title
-                title=$(jq -r '.title // ""' <<< "${pr_json}")
-                title="${title,,}"
-                if [[ ${title} =~ ^[[:space:]]*(\[wip\]|wip([[:space:]:]|$)) ]]; then
-                    return 0
-                fi
-                ;;
-            label:*)
-                label_name="${token#label:}"
-                if jq -e --arg name "${label_name}" '.[] | select(.name == $name)' <<< "${labels_json}" > /dev/null; then
-                    return 0
-                fi
-                ;;
-        esac
-    done
-
-    # Bot-author exclusion is a scanning heuristic: it keeps scheduled loops from
-    # picking up Renovate/Dependabot/loop PRs on their own. When an explicit PR
-    # number selected this target (a human mention on that PR), the human has
-    # already chosen it, so author provenance must not veto them. Token
-    # exclusions above (fork / draft / wip_title / label:*) still apply.
-    local author_type=""
-    [[ $(jq -r '.author.is_bot // false' <<< "${pr_json}") == "true" ]] && author_type="Bot"
-    if [[ ${scoped_intake} != "true" ]] && admission_actor_is_bot "${author_type}" "${author_login}"; then
-        local -a include_bots=()
-        local bot allowed="false"
-        split_csv "${include_bots_csv}" include_bots
-        if [[ ${#include_bots[@]} -eq 0 ]]; then
-            return 0
-        fi
-        for bot in "${include_bots[@]}"; do
-            [[ ${author_login} == "${bot}" ]] && allowed="true"
-        done
-        [[ ${allowed} == "false" ]] && return 0
-    fi
-
-    return 1
+function pr_out_of_scope {
+    [[ $(admission_evaluate_pr_scope "$@" | jq -r '.admit') != "true" ]]
 }

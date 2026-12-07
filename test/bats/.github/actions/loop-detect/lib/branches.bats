@@ -4,8 +4,6 @@
 # Tests for .github/actions/loop-detect/lib/branches.sh
 
 # Use cases:
-# - split_csv trims whitespace and drops empty items
-# - split_csv yields empty array for empty string
 # - branch_matches_pattern list mode requires exact match
 # - branch_matches_pattern glob mode matches release/*
 # - branch_matches_pattern regex mode matches extended regex
@@ -21,25 +19,6 @@ source "${_bats_support}/support/common.bash"
 
 setup() {
     bats_source_rel ".github/actions/loop-detect/lib/_init.sh"
-}
-
-@test "split_csv trims whitespace and drops empty items" {
-    local -a items=()
-
-    split_csv " main, develop ,,release/* " items
-
-    [ "${#items[@]}" -eq 3 ]
-    [ "${items[0]}" = "main" ]
-    [ "${items[1]}" = "develop" ]
-    [ "${items[2]}" = "release/*" ]
-}
-
-@test "split_csv yields empty array for empty string" {
-    local -a items=("stale")
-
-    split_csv "" items
-
-    [ "${#items[@]}" -eq 0 ]
 }
 
 @test "branch_matches_pattern list mode requires exact match" {

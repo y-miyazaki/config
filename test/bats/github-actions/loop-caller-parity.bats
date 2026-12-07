@@ -759,7 +759,7 @@ dogfood_value() {
         while IFS= read -r line; do
             case "${line}" in
                 'agent_checker_skill_name: loop-verifier' | 'agent_edit_denylist: ""' | 'detect_env_json: "{}"' | \
-                    'detect_max_targets: 3' | 'detect_pr_bot_allowlist: ""' | 'detect_pr_denylist: fork,draft,label:no-loop' | \
+                    'detect_max_targets: 3' | 'detect_pr_bot_allowlist: ""' | 'detect_pr_denylist: draft,label:no-loop' | \
                     'detect_pr_enabled: false' | 'environment: default' | 'pr_body: ""')
                     echo "${name}: repeats a default: ${line}" >&2
                     return 1
@@ -986,7 +986,7 @@ dogfood_value() {
     # workflow_dispatch run fails at startup with no jobs ("workflow file issue").
     # shellcheck disable=SC2016 # literal GitHub Actions expression; must stay single-quoted
     [[ "$(dogfood_value "${wf}" detect_pr_number)" == '${{ fromJSON('*'inputs.pr_number || 0) }}' ]]
-    [ "$(dogfood_value "${wf}" detect_pr_denylist)" = 'fork,label:no-loop' ]
+    [ "$(dogfood_value "${wf}" detect_pr_denylist)" = 'label:no-loop' ]
     # pr_push rejects detect_branch_match (spec 7-3).
     if dogfood_with "${wf}" | grep -q '^detect_branch_match:'; then
         return 1

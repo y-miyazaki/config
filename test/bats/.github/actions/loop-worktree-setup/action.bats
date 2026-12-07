@@ -12,6 +12,9 @@
 # - the inline script creates <agent_branch_prefix>/<skill>/<date> from
 #   origin/<from_branch> and ignores the legacy BASE_BRANCH / BASE_REF /
 #   BRANCH_PREFIX names
+# - from_branch is required: an empty one fails (there is no second, unresolved start point)
+# - from_ref resolves through lib/loop/target_tree.sh, as loop-detect resolves the target: a
+#   resolvable ref is used and an unresolvable one fails (the agent never starts from another commit)
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -155,6 +158,29 @@ run_setup_with_key() {
     [ "${output}" = "::error::Invalid from ref: bad ref;" ]
 }
 
+@test "setup script fails without from_branch" {
+    local work
+    work="${BATS_TEST_TMPDIR}/work-nobranch"
+    bats_git_fresh_repo "${work}"
+    printf 'x\n' > "${work}/x.txt"
+    bats_git_commit "${work}" "init"
+
+    run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+        AGENT_BRANCH_PREFIX='loop' \
+        AGENT_MAKER_SKILL_NAME='changelog' \
+        BRANCH='' \
+        FROM_BRANCH='' \
+        FROM_REF='' \
+        GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \
+        GITHUB_OUTPUT='${BATS_TEST_TMPDIR}/github_output_nobranch' \
+        GITHUB_TOKEN='dummy-token' \
+        RUNNER_TEMP='${BATS_TEST_TMPDIR}' \
+        bash '${SETUP_SCRIPT}'"
+    [ "${status}" -eq 1 ]
+    [ "${output}" = "::error::Invalid from branch: empty" ]
+    [ ! -e "${BATS_TEST_TMPDIR}/worktree-changelog" ]
+}
+
 @test "setup worktree passes FROM_BRANCH, FROM_REF, and AGENT_BRANCH_PREFIX" {
     local expected
     expected="$(printf '%s\n' \
@@ -167,4 +193,46 @@ run_setup_with_key() {
         'TARGET_KEY: ${{ inputs.target_key }}')"
     run action_yml_step_env "${ACTION_YML}" "Setup Worktree"
     [ "${output}" = "${expected}" ]
+}
+
+@test "setup script resolves from_ref like loop-detect: the ref when it resolves, a failure otherwise" {
+    local remote work runner_temp output_file base_sha
+    remote="${BATS_TEST_TMPDIR}/remote-ref"
+    work="${BATS_TEST_TMPDIR}/work-ref"
+    runner_temp="${BATS_TEST_TMPDIR}/runner-ref"
+    output_file="${BATS_TEST_TMPDIR}/github_output_ref"
+    mkdir -p "${runner_temp}"
+
+    bats_git_fresh_repo "${remote}"
+    bats_git_cmd -C "${remote}" checkout -q -b main
+    printf 'base\n' > "${remote}/base.txt"
+    bats_git_commit "${remote}" "base"
+    base_sha="$(bats_git_cmd -C "${remote}" rev-parse HEAD)"
+    printf 'tip\n' > "${remote}/tip.txt"
+    bats_git_commit "${remote}" "tip"
+    bats_git_cmd clone -q "${remote}" "${work}"
+    bats_git_local_identity "${work}"
+
+    for ref in "${base_sha}" "0000000000000000000000000000000000000000"; do
+        : > "${output_file}"
+        run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+            AGENT_BRANCH_PREFIX='loop' \
+            AGENT_MAKER_SKILL_NAME='changelog' \
+            BRANCH='' \
+            FROM_BRANCH='main' \
+            FROM_REF='${ref}' \
+            GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \
+            GITHUB_OUTPUT='${output_file}' \
+            GITHUB_TOKEN='dummy-token' \
+            RUNNER_TEMP='${runner_temp}' \
+            bash '${SETUP_SCRIPT}'"
+        if [[ ${ref} == "${base_sha}" ]]; then
+            [ "${status}" -eq 0 ]
+            [ -f "${runner_temp}/worktree-changelog/base.txt" ]
+            [ ! -e "${runner_temp}/worktree-changelog/tip.txt" ]
+        else
+            [ "${status}" -ne 0 ]
+            [[ ${output} == *"Cannot resolve the target main"* ]]
+        fi
+    done
 }

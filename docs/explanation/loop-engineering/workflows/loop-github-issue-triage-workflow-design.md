@@ -154,7 +154,7 @@ Keys are passed in `on-loop-github-issue-triage.yaml` via `with:` on `ci-loop-ca
 detect_env_json: ${{ github.event_name == 'schedule' && format('{{"ISSUE_EVENT_NAME":"schedule","ISSUE_NUMBER":{0}}}', toJSON(matrix.issue)) || github.event_name == 'workflow_dispatch' && format('{{"ISSUE_NUMBER":{0}}}', toJSON(matrix.issue)) || '{}' }}
 ```
 
-Detect script env (explicit or hydrated from `GITHUB_EVENT_PATH`): `ISSUE_NUMBER`, `ISSUE_TITLE`, `ISSUE_BODY`, `ISSUE_LABELS_JSON`, `ISSUE_EVENT_NAME`, `ISSUE_EVENT_ACTION`, `ISSUE_COMMENT_ID`, `ISSUE_ACTOR`, `ISSUE_ACTOR_TYPE`, `ISSUE_COMMENT_USER_TYPE`.
+Detect script env (explicit or hydrated from `GITHUB_EVENT_PATH`): `ISSUE_NUMBER`, `ISSUE_TITLE`, `ISSUE_BODY`, `ISSUE_LABELS_JSON`, `ISSUE_EVENT_NAME`, `ISSUE_EVENT_ACTION`, `ISSUE_COMMENT_ID`, `ISSUE_ACTOR`, `ISSUE_ACTOR_TYPE`, `ISSUE_COMMENT_USER_TYPE`, `ISSUE_ACTOR_ASSOCIATION`, `ISSUE_ACTOR_IS_OWNER`.
 
 ## Caller shape
 
@@ -173,7 +173,7 @@ No caller `prepare` job — event mapping lives in the skill detect script (E17)
 
 ## Detect contract
 
-Skip when actor or comment author is Bot, or when `triage:failed` is present (E7). For `ISSUE_EVENT_NAME=schedule`, skip any Issue that carries a `triage:*` label. For `issue_comment`, skip unless the Issue carries `triage:needs-info`. For `issues`, skip an Issue that carries `triage:ready` without `needs-triage` or `triage:needs-info`. `workflow_dispatch` skips only for `triage:failed`. When skip=false, emit `result.handoff_key` = `entity:issue:<N>` (S1).
+Detect reports who drives the run in `result.gate` and the admission gate decides, once per run in the detect job: `actor.type` is `Bot` when the sender or the comment author is a bot, `trigger.source` is `schedule`, `dispatch` or `webhook`, `actor.association` is the sender's association where the payload carries it (the comment author, the Issue author on opened and reopened or whenever the sender wrote the Issue; empty otherwise), and `actor.repository_owner` is whether the sender is the repository owner. The gate refuses a bot and, on a webhook, an actor that `admission_actor_trusted` does not trust: an association other than MEMBER, OWNER or COLLABORATOR, unless the actor is the repository owner (`actor_untrusted`). The job `if` in the caller holds the same trust rule as a cheap pre-filter, so no run is queued for an untrusted event. A label therefore starts a triage run only when the repository owner or the Issue's own trusted author applies it; a MEMBER or COLLABORATOR who labels someone else's Issue does not (this has always been the job `if` rule, and in an organization-owned repository the owner is the organization login, so only the Issue author qualifies). Detect itself skips only when `triage:failed` is present (E7). For `ISSUE_EVENT_NAME=schedule`, skip any Issue that carries a `triage:*` label. For `issue_comment`, skip unless the Issue carries `triage:needs-info`. For `issues`, skip an Issue that carries `triage:ready` without `needs-triage` or `triage:needs-info`. `workflow_dispatch` skips only for `triage:failed`. When skip=false, emit `result.handoff_key` = `entity:issue:<N>` (S1).
 
 ## Skill contract
 

@@ -52,8 +52,8 @@ concurrency:
 jobs:
   loop:
     # Fork guard: a fork PR failure also raises workflow_run in the base
-    # repository. Detect already refuses such targets (checkout stays on base,
-    # detect_pr_denylist excludes forks, and the domain script drops branch mismatches),
+    # repository. Detect already refuses such targets (the PR scope rule drops a
+    # fork head before any checkout, and the domain script drops branch mismatches),
     # but gate the job here so no runner or run-log entry is spent and the
     # boundary stays visible in the workflow itself.
     if: >-

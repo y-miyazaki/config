@@ -24,7 +24,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    # matrix.sh helpers depend on split_csv from branches.sh via _init.
+    # matrix.sh helpers depend on text_split_csv (lib/loop/text.sh) loaded by _init.
     bats_source_rel ".github/actions/loop-detect/lib/_init.sh"
 }
 

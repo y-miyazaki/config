@@ -60,7 +60,7 @@ Two paths start this workflow. [Intake Gating](../loop-engineering-design.md#int
 - **Comment path** (`issue_comment` `created`, `pull_request_review_comment` `created`): handles human feedback on a PR. On every repository the job `if` admits a comment only when it is on a PR (`issue_comment` needs `issue.pull_request`), its author is not a Bot, its body contains the literal `@loop`, and its `author_association` is MEMBER, OWNER or COLLABORATOR.
 - **Dispatch path** (`workflow_dispatch`, `repository_dispatch` `loop-github-pr-revise`): handles explicit feedback from a maintainer. The job `if` admits it without a mention. `workflow_dispatch` takes `pr_number`, `feedback` (both required), `delivery` (`type: choice`: `pr_push` default, or `pr_create`). `repository_dispatch` reads `client_payload.pr_number` and `client_payload.feedback` (or `client_payload.comment_body`); nothing in this repository sends it. Detect still skips a Bot sender on this path.
 
-Both paths pass `detect_pr_number`, so `loop-detect` looks only at that PR. `loop-detect` drops the PR when it is not open, comes from a fork, or carries `no-loop` (`detect_pr_denylist: fork,label:no-loop`); draft PRs and Bot-authored PRs are not dropped, because a human chose the PR. A dispatch without a PR number skips with `skip_reason` `pr_number_missing`.
+Both paths pass `detect_pr_number`, so `loop-detect` looks only at that PR. `loop-detect` drops the PR when it is not open, when its head is in a fork, or when it carries `no-loop` (`detect_pr_denylist: label:no-loop`), all decided by the PR scope rule (`admission_evaluate_pr_scope`) before any checkout and logged as a notice; draft PRs and Bot-authored PRs are not dropped, because a human chose the PR. A dispatch without a PR number skips with `skip_reason` `pr_number_missing`.
 
 ## State model
 
@@ -124,7 +124,7 @@ Not applicable: 5 — the loop reads no Issue; PR close and reopen are covered a
 | A person edits a claimed comment                                                                    | Edits are not intake events and claimed comments are not gathered again. The person posts a new `@loop` comment                                                                                                                                                                                                         | Accepted    |
 | A user without MEMBER, OWNER or COLLABORATOR role mentions `@loop`                                  | Comments are untrusted input. The job `if` and the admission gate refuse the author; a maintainer restates the request                                                                                                                                                                                                  | Accepted    |
 | A Bot sender on the dispatch path                                                                   | Bot refusal applies on every path so no automation chains revise runs; the skill forbids agent-initiated dispatch                                                                                                                                                                                                       | Accepted    |
-| A run starts on a PR from a fork                                                                    | `detect_pr_denylist` drops fork PRs; the loop cannot push to a fork head                                                                                                                                                                                                                                                | Accepted    |
+| A run starts on a PR from a fork                                                                    | The PR scope rule drops a fork head before checkout (a notice, no target); the loop cannot push to a fork head                                                                                                                                                                                                          | Accepted    |
 
 ## Failure and recovery
 
@@ -163,7 +163,7 @@ Keys are passed in `on-loop-github-pr-revise.yaml` via `with:` on `ci-loop-calle
 | `budget_max_runs_per_day`    | Daily run cap                                                                                                     | `10`                                                                                                                    |
 | `budget_max_tokens_per_day`  | Daily token cap                                                                                                   | `1000000`                                                                                                               |
 | `delivery`                   | Where the output is delivered: `pr_push` (PR head) or `pr_create` (new PR)                                        | `${{ inputs.delivery \|\| 'pr_push' }}`                                                                                 |
-| `detect_pr_denylist`         | PR exclusion tokens                                                                                               | `fork,label:no-loop`                                                                                                    |
+| `detect_pr_denylist`         | PR scan filter tokens (fork heads are refused by the admission gate)                                              | `label:no-loop`                                                                                                         |
 | `detect_pr_enabled`          | Watch open PR heads (required for `pr_push`)                                                                      | `true`                                                                                                                  |
 | `detect_pr_number`           | Fetch only this PR; drops integration watch. `0` = unset (`pr_push` then skips with `pr_number_missing`)          | From webhook / dispatch / `inputs.pr_number`, else `0`                                                                  |
 | `detect_script`              | Domain detect script                                                                                              | `.agents/skills/github-pr-revise/scripts/detect_pr_revise.sh`                                                           |
@@ -264,13 +264,13 @@ Detect JSON includes `result.comment_id`, `result.event_name`, inline review fie
 
 Same-PR revise runs **serialize**; earlier product fixes must remain on the PR head.
 
-| Rule                 | Behavior                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Concurrency group    | `loop-github-pr-revise-<pr_number>` on `on-loop-github-pr-revise.yaml` (`github.run_id` when no PR number is known)          |
-| `cancel-in-progress` | `false` — do not kill in-flight revise work                                                                                  |
-| `queue`              | `max` — queued mentions wait; one worker per PR at a time                                                                    |
-| `pr_push` landing    | `loop-finalize` `push_target.sh` checks out latest `to.branch`, merges the agent branch with `--no-ff`, pushes without force |
-| Conflict             | Merge or non-fast-forward push fails the finalize step (fail closed; no tip overwrite)                                       |
+| Rule                 | Behavior                                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Concurrency group    | `loop-github-pr-revise-<pr_number>` on `on-loop-github-pr-revise.yaml` (`github.run_id` when no PR number is known)                                 |
+| `cancel-in-progress` | `false` — do not kill in-flight revise work                                                                                                         |
+| `queue`              | `max` — queued mentions wait; one worker per PR at a time                                                                                           |
+| `pr_push` landing    | `loop-finalize` `push_target.sh` checks out latest `to.branch` in a separate worktree, merges the agent branch with `--no-ff`, pushes without force |
+| Conflict             | Merge or non-fast-forward push fails the finalize step (fail closed; no tip overwrite)                                                              |
 
 `pr_create` finalize is unchanged. Prefer keeping lost-commit prevention on the `pr_push` path rather than force-push or cancel-newest policies.
 

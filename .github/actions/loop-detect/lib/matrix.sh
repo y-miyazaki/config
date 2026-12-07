@@ -153,7 +153,7 @@ function candidate_priority_rank {
     local -a order=()
     local idx=0 found=0 token
 
-    split_csv "${DETECT_PRIORITY}" order
+    text_split_csv "${DETECT_PRIORITY}" order
     for token in "${order[@]}"; do
         idx=$((idx + 1))
         if [[ ${token} == "${mode}" ]]; then

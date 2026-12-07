@@ -20,6 +20,7 @@ bats_require_minimum_version 1.5.0
 # - main publishes skip_reason domain:<slug> and a one-line redacted skip_detail when the detect script skips
 # - action.yml exposes skip_detail
 # - main skips with the admission reason when result.gate refuses the entity and proceeds when it admits
+# - main applies detect_pr_denylist (DETECT_PR_DENYLIST) to a reported pr_scope fact: draft and label tokens refuse the PR, no token admits it, and a bot author is refused whatever the tokens
 # - main applies the circuit breaker from the checked-out state file to the entity key
 # - read_entity_target_state returns {} for a missing file or target and the target state otherwise
 # - main builds target matrix, handoff payload, and pr_auto_merge from a successful entity detect
@@ -128,6 +129,7 @@ budget_max_runs_per_day
 budget_max_tokens_per_day
 delivery
 detect_env_json
+detect_pr_denylist
 detect_script
 finalize_label_allowlist
 finalize_script
@@ -166,13 +168,13 @@ state_file"
 @test "action.yml maps every renamed input to its uppercase environment variable" {
     local name upper checked=0
     for name in agent_edit_allowlist agent_edit_denylist agent_edit_target agent_unchanged_verdict \
-        delivery finalize_label_allowlist finalize_script level; do
+        delivery detect_pr_denylist finalize_label_allowlist finalize_script level; do
         upper="$(tr '[:lower:]' '[:upper:]' <<< "${name}")"
         run grep -Fx "        ${upper}: \${{ inputs.${name} }}" "${ACTION_YML}"
         [ "$status" -eq 0 ]
         checked=$((checked + 1))
     done
-    [ "${checked}" -eq 8 ]
+    [ "${checked}" -eq 9 ]
     run grep -E 'DISPATCH_HOOK|MAY_EDIT|WRITE_TARGET' "${ACTION_YML}"
     [ "$status" -eq 1 ]
 }
@@ -401,6 +403,33 @@ state_file"
     run_main
     [ "$status" -eq 0 ]
     run grep -Fx 'should_run=true' "${GITHUB_OUTPUT}"
+    [ "$status" -eq 0 ]
+}
+
+@test "main applies detect_pr_denylist to a reported pr_scope fact" {
+    entity_detect_write_mock_script "${BATS_TEST_TMPDIR}/detect.sh" \
+        '{"status":"ok","skip":false,"result":{"handoff_key":"entity:pr:7","entity":{"kind":"pr"},"gate":{"entity":{"kind":"pr","number":7,"state":"open"},"pr_scope":{"isCrossRepository":false,"isDraft":true,"title":"","labels":[{"name":"loop-automation"}],"author":{"login":"alice","is_bot":false}}}}}'
+    run_main DETECT_PR_DENYLIST="draft,label:loop-automation"
+    [ "$status" -eq 0 ]
+    run grep -Fx 'skip_reason=pr_draft' "${GITHUB_OUTPUT}"
+    [ "$status" -eq 0 ]
+
+    run_main DETECT_PR_DENYLIST="label:loop-automation"
+    run grep -Fx 'skip_reason=pr_label' "${GITHUB_OUTPUT}"
+    [ "$status" -eq 0 ]
+
+    : > "${GITHUB_OUTPUT}"
+    run_main
+    [ "$status" -eq 0 ]
+    run grep -Fx 'should_run=true' "${GITHUB_OUTPUT}"
+    [ "$status" -eq 0 ]
+
+    entity_detect_write_mock_script "${BATS_TEST_TMPDIR}/detect.sh" \
+        '{"status":"ok","skip":false,"result":{"handoff_key":"entity:pr:7","entity":{"kind":"pr"},"gate":{"entity":{"kind":"pr","number":7,"state":"open"},"pr_scope":{"isCrossRepository":false,"isDraft":false,"title":"","labels":[],"author":{"login":"renovate[bot]","is_bot":true}}}}}'
+    : > "${GITHUB_OUTPUT}"
+    run_main
+    [ "$status" -eq 0 ]
+    run grep -Fx 'skip_reason=pr_bot_author' "${GITHUB_OUTPUT}"
     [ "$status" -eq 0 ]
 }
 

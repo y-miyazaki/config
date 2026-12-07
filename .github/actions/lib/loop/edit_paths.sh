@@ -13,7 +13,13 @@
 # - Empty AGENT_EDIT_DENYLIST is coerced to the platform default at loop start
 # - Changed paths come from edit_paths_list_diff_paths (-z, core.quotePath=false): git's
 #   default quoting of non-ASCII names would let them slip past the globs
+# - Pattern lists are split by text_split_csv (lib/loop/text.sh)
 #######################################
+
+if ! declare -f text_split_csv > /dev/null 2>&1; then
+    # shellcheck source=./text.sh disable=SC1091
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/text.sh"
+fi
 
 # Single definition of the platform denylist. Keep it to patterns that are
 # unsafe in any repository: a reusable workflow must not assume a caller's
@@ -66,7 +72,7 @@ function edit_paths_collect_allowlist_violations {
     if [[ -z ${AGENT_EDIT_ALLOWLIST:-} ]]; then
         return 0
     fi
-    IFS=',' read -ra patterns <<< "${AGENT_EDIT_ALLOWLIST:-}"
+    text_split_csv "${AGENT_EDIT_ALLOWLIST:-}" patterns
     while IFS= read -r file; do
         [[ -z ${file} ]] && continue
         matched="false"
@@ -108,7 +114,7 @@ function edit_paths_collect_denylist_violations {
     if [[ -z ${AGENT_EDIT_DENYLIST:-} ]]; then
         return 0
     fi
-    IFS=',' read -ra patterns <<< "${AGENT_EDIT_DENYLIST:-}"
+    text_split_csv "${AGENT_EDIT_DENYLIST:-}" patterns
     for pattern in "${patterns[@]}"; do
         while IFS= read -r file; do
             [[ -z ${file} ]] && continue

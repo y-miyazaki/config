@@ -9,6 +9,7 @@ bats_require_minimum_version 1.5.0
 # - target_state_apply_merged_pending promotes pending.sha only for a MERGED pending PR
 # - target_last_sha returns the stored sha unchanged unless verification is requested
 # - target_last_sha falls back to HEAD~10 with a stderr warning for an unreachable sha when verifying
+# - target_last_sha resolves the fallback from the given head commit and never switches the checkout
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -107,7 +108,7 @@ make_last_sha_repo() {
     local expected
     make_last_sha_repo
     expected="$(git -C "${REPO}" rev-list --max-parents=0 HEAD | head -1)"
-    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\"}' main true"
+    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\"}' HEAD true"
     [ "$status" -eq 0 ]
     [ "$output" = "${expected}" ]
     [[ $stderr == *"::warning::"* ]]
@@ -118,7 +119,7 @@ make_last_sha_repo() {
     local sha
     make_last_sha_repo
     sha="$(git -C "${REPO}" rev-parse HEAD~1)"
-    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"${sha}\"}' main true"
+    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"${sha}\"}' HEAD true"
     [ "$status" -eq 0 ]
     [ "$output" = "${sha}" ]
     [ -z "$stderr" ]
@@ -126,7 +127,23 @@ make_last_sha_repo() {
 
 @test "target_last_sha returns the stored sha without verification by default" {
     make_last_sha_repo
-    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"deadbeef\"}' main"
+    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{\"last_sha\":\"deadbeef\"}' HEAD"
     [ "$status" -eq 0 ]
     [ "$output" = "deadbeef" ]
+}
+
+@test "target_last_sha resolves the fallback from the given head commit and never switches the checkout" {
+    local head expected orig
+    make_last_sha_repo
+    orig="$(git -C "${REPO}" rev-parse --abbrev-ref HEAD)"
+    git -C "${REPO}" checkout -q -b side
+    git -C "${REPO}" commit -q --allow-empty -m side
+    head="$(git -C "${REPO}" rev-parse HEAD)"
+    expected="$(git -C "${REPO}" rev-list --max-parents=0 HEAD | head -1)"
+    git -C "${REPO}" checkout -q -
+    git -C "${REPO}" branch -q stale "${head}"
+    run --separate-stderr bash -c "cd '${REPO}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/state.sh' && target_last_sha '{}' '${head}' && echo && git rev-parse --abbrev-ref HEAD"
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "${expected}" ]
+    [ "${lines[1]}" = "${orig}" ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2317
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154,SC2317
 
 bats_require_minimum_version 1.5.0
 
@@ -38,12 +38,20 @@ bats_require_minimum_version 1.5.0
 # - items mode orders by last_run (no state first) before the detect_max_targets cap
 # - items mode falls back to HEAD~10 for from.since without item state
 # - items mode treats an empty items array as skip and a missing, invalid, or duplicate key as an error
+# - record_admission_refusal counts every refusal the same way (no special case for a fork head)
 # - record_admission_refusal ignores an admit and counts a refusal by reason class, keeping the first other reason
 # - load_target_state gathers the stored state and promotes a MERGED pending PR in memory
 # - append_detect_candidate drops a candidate whose detect result carries a closed gate
 # - items mode drops an item whose gate refuses it and reports the gate reason when none remains
 # - record_skip_detail keeps the first detail on one redacted line
 # - write_detect_outputs publishes skip_detail only for a skip
+# - checkout_context checks a target out in a separate worktree and never switches the trusted checkout
+# - invoke_detect_script runs the pinned trusted script inside the target tree, never the copy a PR head ships
+# - append_detect_candidate passes a pull request target to admission_evaluate as already scoped (list_open_prs decided it) and an integration target as not
+# - materialize_target_state replaces the state paths in the target tree with the state branch copies and removes the rest
+# - append_detect_candidate counts a state branch read failure as a checkout failure instead of a silent no_changes
+# - resolve_target_state_paths collects relative state paths, skips an absolute path and refuses an unsafe one so a forged copy is never left in place
+# - write_legacy_outputs reports the checked-out target commit (TARGET_COMMIT) as current_sha for an empty matrix, and an empty value without one
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -58,12 +66,12 @@ make_detect_candidate() {
         '{target_json:{key:$key,mode:"integration"},prompt:"p",verifier_context:"",result:{skip:false}}'
 }
 
-# stub_checkout_context replaces checkout_context with a stub that only enters the given repo.
+# stub_checkout_context replaces checkout_context with a stub that enters the given repo and makes it the target tree.
 # The stub is sourced from BATS_TEST_TMPDIR so detect.sh calls it in place of the real checkout.
 stub_checkout_context() {
     local stub="${BATS_TEST_TMPDIR}/checkout_context_stub.bash"
 
-    printf 'checkout_context() { cd %q || return 1; }\n' "$1" > "${stub}"
+    printf 'checkout_context() { cd %q || return 1; TARGET_TREE_DIR=%q; TARGET_COMMIT="$(git -C %q rev-parse HEAD 2> /dev/null || true)"; }\n' "$1" "$1" "$1" > "${stub}"
     # shellcheck source=/dev/null
     source "${stub}"
 }
@@ -252,12 +260,13 @@ EOF
 
     mock_bin="${DETECT_TMP}/bin"
     mkdir -p "${mock_bin}"
+    # The mock never reaches the real git: a worktree add here would write into the repository's own .git.
     cat > "${mock_bin}/git" << 'EOF'
 #!/usr/bin/env bash
 case "$1" in
     fetch) exit 0 ;;
-    checkout) exit 1 ;;
-    *) command git "$@" ;;
+    rev-parse) printf '%s\n' 0123456789abcdef0123456789abcdef01234567 ;;
+    *) exit 1 ;;
 esac
 EOF
     chmod +x "${mock_bin}/git"
@@ -638,7 +647,7 @@ EOF
         AGENT_EDIT_TARGET='fix'
         AGENT_MAKER_INSTRUCTIONS=''
         CANDIDATES_JSON=()
-        checkout_context() { cd '${repo_root}' || return 1; }
+        checkout_context() { cd '${repo_root}' || return 1; TARGET_TREE_DIR='${repo_root}'; TARGET_COMMIT=\"\$(git -C '${repo_root}' rev-parse HEAD)\"; }
         append_integration_candidate 'main'
     "
     [ "$status" -eq 1 ]
@@ -694,7 +703,7 @@ EOF
         AGENT_EDIT_TARGET='fix'
         AGENT_MAKER_INSTRUCTIONS=''
         CANDIDATES_JSON=()
-        checkout_context() { cd '${repo_root}' || return 1; }
+        checkout_context() { cd '${repo_root}' || return 1; TARGET_TREE_DIR='${repo_root}'; TARGET_COMMIT=\"\$(git -C '${repo_root}' rev-parse HEAD)\"; }
         append_integration_candidate 'main' || exit 1
         echo \"after_first=\${#CANDIDATES_JSON[@]}\"
         set +e
@@ -1029,7 +1038,7 @@ make_items_repo() {
 run_items_main() {
     run --separate-stderr bash -c "
         source '$(bats_workspace_root)/.github/actions/loop-detect/lib/detect.sh'
-        checkout_context() { cd '${ITEMS_REPO}' || return 1; }
+        checkout_context() { cd '${ITEMS_REPO}' || return 1; TARGET_TREE_DIR='${ITEMS_REPO}'; TARGET_COMMIT=\"\$(git -C '${ITEMS_REPO}' rev-parse HEAD)\"; }
         cd '${ITEMS_REPO}'
         main
     "
@@ -1215,7 +1224,7 @@ output_matrix_keys() {
     make_items_repo "$(items_detect_json 1 2)"
     run --separate-stderr bash -c "
         source '$(bats_workspace_root)/.github/actions/loop-detect/lib/detect.sh'
-        checkout_context() { cd '${ITEMS_REPO}' || return 1; }
+        checkout_context() { cd '${ITEMS_REPO}' || return 1; TARGET_TREE_DIR='${ITEMS_REPO}'; TARGET_COMMIT=\"\$(git -C '${ITEMS_REPO}' rev-parse HEAD)\"; }
         order_items_by_last_run() { echo 'ordering broke' >&2; return 1; }
         main
     "
@@ -1299,4 +1308,146 @@ output_matrix_keys() {
     [ "${#CANDIDATES_JSON[@]}" -eq 1 ]
     [ "$(jq -r '.target_json.key' <<< "${CANDIDATES_JSON[0]}")" = "integration:main#issue:1" ]
     [ "${PENDING_PR_BLOCKED}" -eq 1 ]
+}
+
+# make_target_tree_repos: bare origin with main (trusted) and feature (PR head) that changes the detect script and the ledger
+make_target_tree_repos() {
+    TT_BARE="${BATS_TEST_TMPDIR}/origin.git"
+    TT_SEED="${BATS_TEST_TMPDIR}/seed"
+    TT_WORK="${BATS_TEST_TMPDIR}/work"
+    git init -q --bare -b main "${TT_BARE}"
+    git clone -q "${TT_BARE}" "${TT_SEED}" 2> /dev/null
+    git -C "${TT_SEED}" config user.email "t@example.com"
+    git -C "${TT_SEED}" config user.name "t"
+    git -C "${TT_SEED}" checkout -q -b main
+    mkdir -p "${TT_SEED}/.agents/s" "${TT_SEED}/.loop"
+    printf '#!/usr/bin/env bash\nprintf "{\\"skip\\":true,\\"who\\":\\"TRUSTED\\",\\"pwd\\":\\"%%s\\"}\\n" "${PWD}"\n' > "${TT_SEED}/.agents/s/detect.sh"
+    printf '{"v":"state"}\n' > "${TT_SEED}/.loop/ledger.json"
+    git -C "${TT_SEED}" add -A
+    git -C "${TT_SEED}" commit -q -m trusted
+    git -C "${TT_SEED}" push -q origin main
+    git -C "${TT_SEED}" checkout -q -b feature
+    printf '#!/usr/bin/env bash\nprintf "{\\"skip\\":true,\\"who\\":\\"PR_HEAD\\"}\\n"\n' > "${TT_SEED}/.agents/s/detect.sh"
+    printf '{"v":"pr"}\n' > "${TT_SEED}/.loop/ledger.json"
+    printf '{"v":"pr-only"}\n' > "${TT_SEED}/.loop/other.json"
+    git -C "${TT_SEED}" add -A
+    git -C "${TT_SEED}" commit -q -m pr-head
+    git -C "${TT_SEED}" push -q origin feature
+    git clone -q "${TT_BARE}" "${TT_WORK}" 2> /dev/null
+}
+
+# run_in_work runs a snippet in TT_WORK with detect.sh sourced (the action's trusted checkout).
+run_in_work() {
+    run --separate-stderr bash -c "cd '${TT_WORK}' && source '$(bats_workspace_root)/.github/actions/loop-detect/lib/detect.sh' && CHECKOUT_FAILED=0 && $1"
+}
+
+@test "checkout_context checks a target out in a separate worktree and never switches the trusted checkout" {
+    local trusted_head
+    make_target_tree_repos
+    trusted_head="$(git -C "${TT_WORK}" rev-parse HEAD)"
+
+    run_in_work 'checkout_context feature && grep -c PR_HEAD "${TARGET_TREE_DIR}/.agents/s/detect.sh" && grep -c TRUSTED .agents/s/detect.sh && git rev-parse HEAD && first="${TARGET_TREE_DIR}" && touch "${TARGET_TREE_DIR}/stray" && checkout_context main && [[ ${TARGET_TREE_DIR} == "${first}" ]] && [[ ! -e ${TARGET_TREE_DIR}/stray ]] && grep -c TRUSTED "${TARGET_TREE_DIR}/.agents/s/detect.sh"'
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "1" ]
+    [ "${lines[1]}" = "1" ]
+    [ "${lines[2]}" = "${trusted_head}" ]
+    [ "${lines[3]}" = "1" ]
+    [ "$(git -C "${TT_WORK}" rev-parse HEAD)" = "${trusted_head}" ]
+    git -C "${TT_WORK}" diff --quiet
+}
+
+@test "invoke_detect_script runs the pinned trusted script inside the target tree" {
+    make_target_tree_repos
+
+    run_in_work 'DETECT_SCRIPT=.agents/s/detect.sh && resolve_detect_script_path && checkout_context feature && LOOP_DETECT_ENV_ARGS=() && out="$(invoke_detect_script deadbeef pull_request:1)" && jq -r .who <<< "${out}" && [[ $(jq -r .pwd <<< "${out}") == "$(cd "${TARGET_TREE_DIR}" && pwd)" ]]'
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "TRUSTED" ]
+}
+
+@test "append_detect_candidate passes a pull request target to the gate as already scoped and an integration target as not" {
+    local calls="${DETECT_TMP}/gate_calls"
+    : > "${calls}"
+    make_range_repo
+    DETECT_SCRIPT=""
+    eval "admission_evaluate() { printf '%s\n' \"\${4:-}\" >> '${calls}'; admission_result true '' ''; }"
+    append_detect_candidate "pull_request:7" "main" "" "" build_pull_request_target_json "7" "main" > /dev/null 2>&1
+    append_integration_candidate "main" > /dev/null 2>&1
+    [ "$(sed -n 1p "${calls}")" = "true" ]
+    [ "$(sed -n 2p "${calls}")" = "false" ]
+}
+
+@test "materialize_target_state replaces the state paths in the target tree with the state branch copies" {
+    make_target_tree_repos
+
+    run_in_work 'STATE_BRANCH=main && TARGET_STATE_PATHS=(.loop/ledger.json .loop/other.json) && checkout_context feature && materialize_target_state && cat "${TARGET_TREE_DIR}/.loop/ledger.json" && [[ ! -e ${TARGET_TREE_DIR}/.loop/other.json ]]'
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = '{"v":"state"}' ]
+}
+
+@test "append_detect_candidate counts a state branch read failure as a checkout failure" {
+    local calls="${DETECT_TMP}/detect_calls"
+    : > "${calls}"
+    stub_checkout_context "${DETECT_TMP}"
+    eval "materialize_target_state() { return 1; }"
+    DETECT_SCRIPT="${DETECT_TMP}/never.sh"
+    printf '#!/usr/bin/env bash\necho called >> %q\n' "${calls}" > "${DETECT_SCRIPT}"
+    CHECKOUT_FAILED=0
+    append_detect_candidate "integration:main" "main" "" "" build_integration_target_json "main"
+    [ "${CHECKOUT_FAILED}" -eq 1 ]
+    [ "${#CANDIDATES_JSON[@]}" -eq 0 ]
+    [ ! -s "${calls}" ]
+}
+
+@test "resolve_target_state_paths collects relative state paths, skips an absolute path and refuses an unsafe one" {
+    STATE_FILE=".loop/state-x.json"
+    RUN_LOG_FILE=".loop/loop-run-log.md"
+    FINALIZE_COMMIT_PATHS=" .loop/ledger.json , "
+    resolve_target_state_paths
+    [ "${TARGET_STATE_PATHS[*]}" = ".loop/state-x.json .loop/loop-run-log.md .loop/ledger.json" ]
+
+    STATE_FILE="${DETECT_TMP}/abs/state-x.json"
+    FINALIZE_COMMIT_PATHS=""
+    resolve_target_state_paths
+    [ "${TARGET_STATE_PATHS[*]}" = ".loop/loop-run-log.md" ]
+
+    STATE_FILE="./.loop/state-x.json"
+    run --separate-stderr resolve_target_state_paths
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"unsafe state path: ./.loop/state-x.json"* ]]
+
+    STATE_FILE=".loop/state-x.json"
+    RUN_LOG_FILE="../log.md"
+    run --separate-stderr resolve_target_state_paths
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"unsafe state path: ../log.md"* ]]
+}
+
+@test "write_legacy_outputs reports the checked-out target commit as current_sha for an empty matrix" {
+    export GITHUB_OUTPUT="${DETECT_TMP}/legacy_output"
+
+    : > "${GITHUB_OUTPUT}"
+    TARGET_COMMIT=""
+    write_legacy_outputs "[]"
+    grep -qx 'current_sha=' "${GITHUB_OUTPUT}"
+
+    : > "${GITHUB_OUTPUT}"
+    TARGET_COMMIT="0123456789abcdef0123456789abcdef01234567"
+    write_legacy_outputs "[]"
+    grep -qx "current_sha=${TARGET_COMMIT}" "${GITHUB_OUTPUT}"
+}
+
+@test "record_admission_refusal counts every refusal the same way, a fork head included" {
+    local fork='{"admit":false,"skip_reason":"head_untrusted","detail":"pull request head is in a fork"}'
+    GATE_BLOCKED=0
+    GATE_BLOCK_REASON=""
+    SKIP_DETAIL=""
+    run --separate-stderr record_admission_refusal "pull_request:9" "${fork}"
+    [ "$status" -eq 0 ]
+    [[ $output == *"::warning::admission refused pull_request:9: head_untrusted"* ]]
+    record_admission_refusal "pull_request:9" "${fork}" > /dev/null
+    [ "${GATE_BLOCKED}" -eq 1 ]
+    [ "${GATE_BLOCK_REASON}" = "head_untrusted" ]
+    [ -n "${SKIP_DETAIL}" ]
+    run record_admission_refusal "pull_request:9" '{"admit":true,"skip_reason":"","detail":""}'
+    [ "$status" -eq 1 ]
 }

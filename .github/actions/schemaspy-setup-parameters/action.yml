@@ -46,7 +46,7 @@ inputs:
     description: "Direct database username"
     required: false
   environment:
-    description: "Target environment name"
+    description: "Target environment (dev, stg, prd, etc)"
     required: true
   json_key_database_name:
     default: "dbname"

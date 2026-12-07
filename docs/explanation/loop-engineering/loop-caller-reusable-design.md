@@ -216,7 +216,7 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 | `detect_max_targets`         | number  | no       | `3`                                                  | `loop-detect`                                         |
 | `agent_unchanged_verdict`    | string  | no       | `REJECT`                                             | execute (direct input)                                |
 | `pr_body`                    | string  | no       | `""`                                                 | execute finalize (direct input)                       |
-| `detect_pr_denylist`         | string  | no       | `fork,draft,label:no-loop`                           | `loop-detect`                                         |
+| `detect_pr_denylist`         | string  | no       | `draft,label:no-loop`                                | `loop-detect`                                         |
 | `detect_pr_bot_allowlist`    | string  | no       | `""`                                                 | `loop-detect`                                         |
 | `pr_title`                   | string  | no       | `""`                                                 | execute (direct input)                                |
 | `agent_maker_instructions`   | string  | no       | `""`                                                 | `loop-detect`                                         |
@@ -420,6 +420,8 @@ New domain env keys go into `detect_env_json` without editing reusable job steps
 - [ ] `workflow_dispatch` smoke per loop (optional)
 
 ## Risk Register
+
+Platform-wide risks (admission gate, ref resolution, run-log growth) are in [Loop Engineering Risks](loop-engineering-risks.md); this table covers caller wiring only.
 
 | Risk                                                   | Mitigation                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

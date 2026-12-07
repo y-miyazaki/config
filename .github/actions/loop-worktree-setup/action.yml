@@ -9,14 +9,17 @@
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - The starting commit is resolved by lib/loop/target_tree.sh (target_tree_resolve), the same resolution loop-detect uses
+#   - Every git worktree operation goes through lib/loop/target_tree.sh; this step runs no git command itself
 #
 # Dependencies:
-#   - Required inputs agent_maker_skill_name, github_token
+#   - Required inputs agent_maker_skill_name, from_branch, github_token
 #   - git
 #
 # References:
 #   - docs/explanation/loop-engineering/loop-engineering-design.md
 #   - docs/explanation/loop-engineering/loop-caller-reusable-design.md
+#   - docs/explanation/loop-engineering/multi-branch-loops-design.md
 #   - docs/explanation/loop-engineering/workflows/loop-caller-inputs-reference.md
 #######################################
 name: loop-worktree-setup
@@ -35,9 +38,8 @@ inputs:
     description: "Existing agent branch to check out (empty = create new branch)"
     required: false
   from_branch:
-    default: ""
-    description: "Branch to fetch and create the worktree from (target_json.from.branch). Empty = current branch."
-    required: false
+    description: "Branch to fetch and create the worktree from (target_json.from.branch)"
+    required: true
   from_ref:
     default: ""
     description: "Ref to check out in the worktree (target_json.from.ref). Empty = origin/from_branch."
@@ -78,27 +80,24 @@ runs:
         source "${GITHUB_ACTION_PATH}/../lib/loop/git_auth.sh"
         # shellcheck disable=SC1091
         source "${GITHUB_ACTION_PATH}/../lib/loop/check_names.sh"
+        # shellcheck disable=SC1091
+        source "${GITHUB_ACTION_PATH}/../lib/loop/target_tree.sh"
         git_auth_configure
 
         WORKTREE_PATH="${RUNNER_TEMP}/worktree-${AGENT_MAKER_SKILL_NAME}"
-        CHECKOUT_REF=""
 
-        if [[ -n "${FROM_BRANCH}" ]]; then
-          if ! check_names_branch "${FROM_BRANCH}"; then
-            echo "::error::Invalid from branch: ${FROM_BRANCH}"
-            exit 1
-          fi
-          git fetch origin "${FROM_BRANCH}" --prune
+        if [[ -n "${FROM_REF}" ]] && ! check_names_branch "${FROM_REF}"; then
+          echo "::error::Invalid from ref: ${FROM_REF}"
+          exit 1
         fi
-
-        if [[ -n "${FROM_REF}" ]]; then
-          if ! check_names_branch "${FROM_REF}"; then
-            echo "::error::Invalid from ref: ${FROM_REF}"
-            exit 1
-          fi
-          CHECKOUT_REF="${FROM_REF}"
-        elif [[ -n "${FROM_BRANCH}" ]]; then
-          CHECKOUT_REF="origin/${FROM_BRANCH}"
+        if ! check_names_branch "${FROM_BRANCH}"; then
+          echo "::error::Invalid from branch: ${FROM_BRANCH:-empty}"
+          exit 1
+        fi
+        # The same resolution loop-detect used for this target (lib/loop/target_tree.sh).
+        if ! START_COMMIT="$(target_tree_resolve "${FROM_BRANCH}" "${FROM_REF}")"; then
+          echo "::error::Cannot resolve the target ${FROM_BRANCH}${FROM_REF:+ at ${FROM_REF}}"
+          exit 1
         fi
 
         if [[ -n "${BRANCH}" ]]; then
@@ -106,9 +105,15 @@ runs:
             echo "::error::Invalid branch name: ${BRANCH}"
             exit 1
           fi
-          git fetch origin "${BRANCH}"
-          rm -rf "${WORKTREE_PATH}"
-          git worktree add "${WORKTREE_PATH}" "origin/${BRANCH}"
+          if ! AGENT_COMMIT="$(target_tree_resolve "${BRANCH}")"; then
+            echo "::error::Cannot resolve the agent branch ${BRANCH}"
+            exit 1
+          fi
+          target_tree_remove "${WORKTREE_PATH}"
+          if ! target_tree_checkout "${WORKTREE_PATH}" "${AGENT_COMMIT}"; then
+            echo "::error::Cannot check out the agent branch ${BRANCH}"
+            exit 1
+          fi
         else
           DATE=$(date -u +%Y%m%d-%H%M%S)
           BRANCH="${AGENT_BRANCH_PREFIX}/${AGENT_MAKER_SKILL_NAME}/${DATE}"
@@ -124,11 +129,9 @@ runs:
             exit 1
           fi
 
-          rm -rf "${WORKTREE_PATH}"
-          if [[ -n "${CHECKOUT_REF}" ]]; then
-            git worktree add -b "${BRANCH}" "${WORKTREE_PATH}" "${CHECKOUT_REF}"
-          else
-            git worktree add -b "${BRANCH}" "${WORKTREE_PATH}" HEAD
+          if ! target_tree_checkout_branch "${WORKTREE_PATH}" "${BRANCH}" "${START_COMMIT}"; then
+            echo "::error::Cannot create the agent worktree on ${BRANCH}"
+            exit 1
           fi
         fi
 

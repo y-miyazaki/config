@@ -17,8 +17,18 @@
 #   - A file missing on the branch leaves its destination absent, so a first run starts from the default
 #   - Without an origin remote (a local-only checkout) the local copies are used; with one, a failed fetch fails closed (return 1) unless the branch does not exist on the remote yet; the checked-out tree is never read
 #   - Policy configuration (the budget file) is not state: read it from the trusted checkout, never from here
-#   - The branch name goes through check_names_branch (lib/loop/check_names.sh, sourced by the caller)
+#   - The branch name goes through check_names_branch and every state path through check_names_state_path
+#     (lib/loop/check_names.sh, sourced by the caller)
+#   - state_snapshot_materialize is the one way a tree gets state data: it writes the state branch copies over
+#     whatever the tree holds (a PR head copy is never read) and removes paths the branch does not have
+#   - state_snapshot_paths is the one place that parses and validates a list of state paths; state_snapshot_materialize
+#     takes its output and does not validate the path syntax again
 #######################################
+
+if ! declare -f text_split_csv > /dev/null 2>&1; then
+    # shellcheck source=./text.sh disable=SC1091
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/text.sh"
+fi
 
 #######################################
 # state_snapshot_from_branch: Copy files as they are on origin/<branch> to the given destinations
@@ -35,7 +45,7 @@
 #
 # Returns:
 #   0 on success (including missing files or a branch that does not exist yet); 1 when the branch name is invalid,
-#   the pairs are odd, or the fetch fails while the branch exists
+#   the pairs are odd, the fetch fails while the branch exists, or a destination cannot be written
 #
 #######################################
 function state_snapshot_from_branch {
@@ -55,8 +65,11 @@ function state_snapshot_from_branch {
     if ! git remote get-url origin > /dev/null 2>&1; then
         # No remote at all (a local-only checkout): there is no state branch to read, so use the local copies.
         while (($# > 0)); do
-            rm -f "$2"
-            [[ -f $1 ]] && cp "$1" "$2"
+            # The destination may be the local file itself (materialize into the checkout): keep it.
+            if [[ ! $1 -ef $2 ]]; then
+                rm -f "$2"
+                [[ -f $1 ]] && cp "$1" "$2"
+            fi
             shift 2
         done
         return 0
@@ -76,8 +89,100 @@ function state_snapshot_from_branch {
         shift 2
         rm -f "${dest}"
         if [[ ${fetched} == "true" ]] && git cat-file -e "origin/${branch}:${file}" 2> /dev/null; then
-            git show "origin/${branch}:${file}" > "${dest}"
+            if ! git show "origin/${branch}:${file}" > "${dest}"; then
+                echo "::error::loop-state-snapshot: could not write ${file} from ${branch} to ${dest}"
+                return 1
+            fi
         fi
     done
     return 0
+}
+
+#######################################
+# state_snapshot_materialize: Write state paths as they are on origin/<branch> under a root directory
+#
+# Description:
+#   Used before code reads state from a tree: loop-detect's target tree (a PR head may ship its own
+#   copy of a ledger) and loop-finalize's trusted checkout before the finalize hook. A path missing on
+#   the branch is removed from the root, so the tree's own copy is never read.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - State branch name
+#   $2 - Root directory that receives the files
+#   $3... - Repo-relative state paths, as state_snapshot_paths prints them (already validated)
+#
+# Outputs:
+#   STDERR: error annotation for a symlinked or non-directory parent, or a parent that cannot be created
+#   STDOUT: annotations from state_snapshot_from_branch
+#
+# Returns:
+#   0 on success; 1 when a parent under the root is a symlink or not a directory, cannot be created, or
+#   state_snapshot_from_branch fails
+#
+#######################################
+function state_snapshot_materialize {
+    local branch="$1"
+    local root="$2"
+    shift 2
+    local path dir
+    local -a pairs=()
+
+    for path in "$@"; do
+        # A tree may hold a symlinked directory or a file where a parent directory belongs (a PR head can commit
+        # either): never write through it, and never leave the tree's copy in place.
+        dir="${path}"
+        while [[ ${dir} == */* ]]; do
+            dir="${dir%/*}"
+            if [[ -L ${root}/${dir} || (-e ${root}/${dir} && ! -d ${root}/${dir}) ]]; then
+                echo "::error::state_snapshot_materialize: ${dir} is a symlink or not a directory in ${root}" >&2
+                return 1
+            fi
+        done
+        # A directory at a state path is a forged tree (a PR head can commit one): remove it so the copy replaces it.
+        if [[ -d ${root}/${path} && ! -L ${root}/${path} ]]; then
+            rm -rf "${root:?}/${path}"
+        fi
+        if ! mkdir -p "$(dirname "${root}/${path}")"; then
+            echo "::error::state_snapshot_materialize: cannot create the parent directory of ${path} in ${root}" >&2
+            return 1
+        fi
+        pairs+=("${path}" "${root}/${path}")
+    done
+    ((${#pairs[@]} > 0)) || return 0
+    state_snapshot_from_branch "${branch}" "${pairs[@]}"
+}
+
+#######################################
+# state_snapshot_paths: Print the state paths of a comma-separated list, one per line
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Comma-separated repo-relative state paths (state file, run log, finalize_commit_paths); split by text_split_csv
+#
+# Outputs:
+#   STDOUT: one path per line
+#   STDERR: error annotation naming an unsafe path
+#
+# Returns:
+#   0 on success; 1 when a path is unsafe
+#
+#######################################
+function state_snapshot_paths {
+    local csv="${1:-}"
+    local item
+    local -a items=()
+
+    text_split_csv "${csv}" items
+    for item in "${items[@]}"; do
+        if ! check_names_state_path "${item}"; then
+            echo "::error::unsafe state path: ${item}" >&2
+            return 1
+        fi
+        printf '%s\n' "${item}"
+    done
 }

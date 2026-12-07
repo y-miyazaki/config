@@ -23,6 +23,11 @@
 #   - bash, gh (when posting), jq (optional for body helpers)
 #######################################
 
+if ! declare -f text_split_csv > /dev/null 2>&1; then
+    # shellcheck source=./text.sh disable=SC1091
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/text.sh"
+fi
+
 #######################################
 # trigger_thread_ack_comment: Add eyes reaction on the triggering comment
 #
@@ -228,9 +233,7 @@ function trigger_thread_build_done_reply_body {
         fi
     fi
 
-    if [[ -n ${changed_files} ]]; then
-        IFS=',' read -r -a files <<< "${changed_files}"
-    fi
+    text_split_csv "${changed_files}" files
 
     {
         echo "${lead}"

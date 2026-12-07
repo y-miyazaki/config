@@ -80,6 +80,7 @@ nav:
               - Loop Caller Workflows Design: explanation/loop-engineering/loop-caller-workflows-design.md
               - Loop Caller Reusable Workflow Design: explanation/loop-engineering/loop-caller-reusable-design.md
               - Multi-Branch Loops Design: explanation/loop-engineering/multi-branch-loops-design.md
+              - Loop Engineering Risks: explanation/loop-engineering/loop-engineering-risks.md
               - Loop-Capable Skills: explanation/loop-engineering/loop-capable-skills.md
               - Loop Issue Handoff: explanation/loop-engineering/loop-issue-handoff.md
           - Per-loop workflows:

@@ -24,13 +24,12 @@ source "${_bats_support}/support/common.bash"
 
 DETECT_SCRIPT="$(apm_skill_script_path github-pr-revise detect_pr_revise.sh)"
 
-# gate_verdict: Evaluate the result.gate of the last detect output with the admission gate and print the skip reason
+# gate_verdict: Evaluate the result.gate of the last detect output with the admission gate and print the skip reason.
+# loop-detect decided the PR scope (head origin included) while listing PRs, so it passes the PR target as already scoped.
 gate_verdict() {
-    local gate
-    gate="$(jq -c '.result.gate // null' <<< "${DETECT_OUT}")"
     # shellcheck disable=SC1091
     source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
-    admission_evaluate "${gate}" '{}' | jq -r 'if .admit then "admit" else .skip_reason end'
+    admission_evaluate "$(jq -c '.result.gate // null' <<< "${DETECT_OUT}")" '{}' "" "true" | jq -r 'if .admit then "admit" else .skip_reason end'
 }
 
 @test "detect_pr_revise keeps path and line empty for issue_comment events" {

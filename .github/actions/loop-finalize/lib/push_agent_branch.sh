@@ -124,10 +124,8 @@ function collect_workflow_violations {
     local -a github_patterns=() patterns=()
     local file matched pattern
 
-    IFS=',' read -ra patterns <<< "${AGENT_EDIT_ALLOWLIST}"
+    text_split_csv "${AGENT_EDIT_ALLOWLIST}" patterns
     for pattern in "${patterns[@]}"; do
-        pattern="${pattern#"${pattern%%[![:space:]]*}"}"
-        pattern="${pattern%"${pattern##*[![:space:]]}"}"
         if [[ ${pattern} == .github/* ]]; then
             github_patterns+=("${pattern}")
         fi

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016
 
 # Tests for .github/actions/lib/loop/state_snapshot.sh
 #
@@ -9,6 +10,12 @@
 # - state_snapshot_from_branch rejects an invalid branch name and odd file/destination pairs
 # - state_snapshot_from_branch leaves files absent when the state branch does not exist yet
 # - state_snapshot_from_branch fails closed when the fetch fails while the branch exists
+# - state_snapshot_paths trims a comma-separated list, drops empty items and fails on an unsafe path
+# - state_snapshot_materialize writes the state branch copies under a root and removes paths the branch does not have
+# - state_snapshot_materialize refuses to write through a symlinked directory under the root
+# - state_snapshot_materialize refuses a regular file where a parent directory belongs, leaving nothing half written
+# - state_snapshot_materialize replaces a directory a target committed at a state path with the state branch file
+# - without an origin remote, a destination that is the source file itself is kept
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -41,7 +48,7 @@ setup() {
     git -C "${SNAP_WORK}" commit -q -am "state"
     git -C "${SNAP_WORK}" push -q origin main
     git -C "${SNAP_WORK}" checkout -q feature/pr-head
-    cd "${SNAP_WORK}"
+    cd "${SNAP_WORK}" || return 1
 }
 
 @test "state_snapshot_from_branch copies files from origin state branch, not from the checked-out tree" {
@@ -97,4 +104,69 @@ setup() {
     [ "$status" -eq 1 ]
     [[ $output == *"state cannot be read"* ]]
     [ ! -e "${BATS_TEST_TMPDIR}/snap.json" ]
+}
+
+@test "state_snapshot_paths trims a comma-separated list and fails on an unsafe path" {
+    run state_snapshot_paths " .loop/a.json , ,ledger.json"
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = ".loop/a.json" ]
+    [ "${lines[1]}" = "ledger.json" ]
+    [ "${#lines[@]}" -eq 2 ]
+    run state_snapshot_paths ""
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run state_snapshot_paths ".loop/a.json,../b.json"
+    [ "$status" -eq 1 ]
+    [[ $output == *"../b.json"* ]]
+}
+
+@test "state_snapshot_materialize writes the state branch copies under a root and removes the rest" {
+    local root="${BATS_TEST_TMPDIR}/tree"
+    mkdir -p "${root}/.loop"
+    printf 'pr copy\n' > "${root}/.loop/state-x.json"
+    printf 'pr only\n' > "${root}/.loop/state-missing.json"
+    run state_snapshot_materialize main "${root}" ".loop/state-x.json" ".loop/state-missing.json" "deep/new/ledger.json"
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.targets["pull_request:7"].consecutive_failures' "${root}/.loop/state-x.json")" = "3" ]
+    [ ! -e "${root}/.loop/state-missing.json" ]
+    [ ! -e "${root}/deep/new/ledger.json" ]
+}
+
+@test "state_snapshot_materialize refuses to write through a symlinked directory under the root" {
+    local root="${BATS_TEST_TMPDIR}/tree" outside="${BATS_TEST_TMPDIR}/outside"
+    mkdir -p "${root}" "${outside}"
+    printf 'keep\n' > "${outside}/state-x.json"
+    ln -s "${outside}" "${root}/.loop"
+    run state_snapshot_materialize main "${root}" ".loop/state-x.json"
+    [ "$status" -eq 1 ]
+    [[ $output == *"symlink"* ]]
+    [ "$(cat "${outside}/state-x.json")" = "keep" ]
+}
+
+@test "state_snapshot_materialize refuses a regular file where a parent directory belongs" {
+    local root="${BATS_TEST_TMPDIR}/tree"
+    mkdir -p "${root}"
+    printf 'forged\n' > "${root}/.loop"
+    run --separate-stderr state_snapshot_materialize main "${root}" ".loop/state-x.json"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"not a directory"* ]]
+    [ "$(cat "${root}/.loop")" = "forged" ]
+}
+
+@test "without an origin remote a destination that is the source file itself is kept" {
+    git remote remove origin
+    printf 'local ledger\n' > .loop/ledger.json
+    run state_snapshot_materialize main "." ".loop/ledger.json"
+    [ "$status" -eq 0 ]
+    [ "$(cat .loop/ledger.json)" = "local ledger" ]
+}
+
+@test "state_snapshot_materialize replaces a directory committed at a state path with the state branch file" {
+    local root="${BATS_TEST_TMPDIR}/tree"
+    mkdir -p "${root}/.loop/state-x.json"
+    printf 'forged\n' > "${root}/.loop/state-x.json/inner"
+    run state_snapshot_materialize main "${root}" ".loop/state-x.json"
+    [ "$status" -eq 0 ]
+    [ -f "${root}/.loop/state-x.json" ]
+    [ "$(jq -r '.targets["pull_request:7"].consecutive_failures' "${root}/.loop/state-x.json")" = "3" ]
 }

@@ -259,7 +259,7 @@ function main {
 
     handoff_key="$(jq -r '.[0].target_json.key' <<< "${full_matrix}")"
     verdict="$(admission_evaluate "$(jq -c '.result.gate // null' "${DETECT_OUT}")" \
-        "$(read_entity_target_state "${state_read_file}" "${handoff_key}")")"
+        "$(read_entity_target_state "${state_read_file}" "${handoff_key}")" "${DETECT_PR_DENYLIST:-}")"
     if [[ $(jq -r '.admit' <<< "${verdict}") != "true" ]]; then
         write_entity_skip_outputs "$(jq -r '.skip_reason' <<< "${verdict}")" \
             "$(jq -r '.detail' <<< "${verdict}")"

@@ -15,9 +15,14 @@
 # - admission_budget_exceeded excludes skipped entries from run and token aggregation
 # - admission_budget_exceeded still counts entries that carry target_key
 # - admission_actor_is_bot is the one bot definition (type Bot, login bot, suffix -bot or [bot], app/ prefix; humans such as abbot are not bots)
-# - admission_actor_trusted accepts MEMBER, OWNER and COLLABORATOR on every repository and refuses the rest
+# - admission_actor_trusted accepts MEMBER, OWNER and COLLABORATOR, or the repository owner, on every repository and refuses the rest
 # - admission_evaluate admits a result without a gate, fails closed on an unknown entity state and skips the check when no state is reported
 # - admission_evaluate_delivery refuses pr_push without a PR number and admits everything else
+# - admission_evaluate_head admits a same-repository head only: a fork is head_untrusted and an unknown fact is fact_missing
+# - admission_evaluate_pr_scope refuses a fork or unknown head first, then a draft, a wip title, a labelled PR and a non-allowlisted bot author by token, ignores unknown tokens (fork included) and lets an explicit PR number bypass the bot rule
+# - admission_evaluate applies the PR scope rule to a reported pr_scope fact (denylist passed in) after the entity state check and before the actor checks, refuses a pr entity without pr_scope (fact_missing), and skips the PR scope entirely when the caller already decided it
+# - admission_evaluate trusts a repository owner without a trusted association
+# - admission_evaluate refuses an entity a review of this loop already covers (dedupe.reviewed) with already_reviewed, and treats an absent or false fact as not reviewed
 # - admission_evaluate_target decides the circuit breaker first, then a pending PR that is OPEN or unresolved
 # - admission_evaluate and admission_evaluate_target share one circuit breaker verdict
 # - admission_evaluate refuses a closed or merged entity, an untrusted or bot actor, a missing mention, an open PR, an open circuit breaker and a domain skip, in that order
@@ -267,7 +272,7 @@ teardown() {
 gate_json() {
     jq -nc --arg state "${1:-open}" --arg source "${2:-webhook}" --arg type "${3:-User}" --arg login "${4:-alice}" \
         --arg association "${5:-MEMBER}" --argjson mention_required "${6:-false}" --argjson mention_present "${7:-false}" \
-        '{entity: {kind: "pr", number: 1, state: $state},
+        '{entity: {kind: "issue", number: 1, state: $state},
           actor: {login: $login, type: $type, association: $association},
           trigger: {source: $source, mention_required: $mention_required, mention_present: $mention_present},
           dedupe: {open_pr: null},
@@ -302,6 +307,18 @@ gate_json() {
         run admission_evaluate_delivery "${delivery}" ""
         [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
     done
+}
+
+@test "admission_evaluate_head admits a same-repository head only" {
+    run admission_evaluate_head false
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate_head true
+    [ "$(jq -r '.admit' <<< "${output}")" = "false" ]
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "head_untrusted" ]
+    run admission_evaluate_head ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    run admission_evaluate_head "null"
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
 }
 
 @test "admission_evaluate_target refuses an open breaker, then a pending PR that is OPEN or unresolved, and admits a stale one" {
@@ -351,7 +368,24 @@ gate_json() {
     for value in CONTRIBUTOR NONE FIRST_TIME_CONTRIBUTOR ""; do
         run admission_actor_trusted "${value}"
         [ "$status" -eq 1 ]
+        run admission_actor_trusted "${value}" false
+        [ "$status" -eq 1 ]
     done
+    run admission_actor_trusted "" true
+    [ "$status" -eq 0 ]
+}
+
+@test "admission_evaluate trusts a repository owner without a trusted association" {
+    local gate
+    gate="$(gate_json open webhook User owner NONE | jq -c '.actor.repository_owner = true')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    gate="$(gate_json open webhook User someone NONE | jq -c '.actor.repository_owner = false')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "actor_untrusted" ]
+    gate="$(gate_json open webhook Bot owner-bot NONE | jq -c '.actor.repository_owner = true')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "actor_untrusted" ]
 }
 
 @test "admission_evaluate admits a result without a gate" {
@@ -367,7 +401,7 @@ gate_json() {
     [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
     run admission_evaluate '{"entity":{"kind":"pr","number":1,"state":""}}' '{}'
     [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
-    run admission_evaluate '{"entity":{"kind":"pr","number":1}}' '{}'
+    run admission_evaluate '{"entity":{"kind":"issue","number":1}}' '{}'
     [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
 }
 
@@ -432,4 +466,86 @@ gate_json() {
     gate="$(gate_json | jq -c '.domain_skip = {skip: true, reason: "Bad Reason"}')"
     run admission_evaluate "${gate}" '{}'
     [ "$(jq -r '.skip_reason' <<< "${output}")" = "domain:detect" ]
+}
+
+@test "admission_evaluate scopes a pr entity once: from pr_scope, refused without it, skipped when the caller decided it" {
+    local gate scope
+    scope='{"isCrossRepository":false,"isDraft":true,"title":"","labels":[{"name":"loop-automation"}],"author":{"login":"alice","is_bot":false}}'
+    gate="$(gate_json open dispatch User alice MEMBER | jq -c --argjson s "${scope}" '.entity.kind = "pr" | .pr_scope = $s')"
+    run admission_evaluate "${gate}" '{}' "draft,label:loop-automation"
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_draft" ]
+    run admission_evaluate "${gate}" '{}' "label:loop-automation"
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_label" ]
+    run admission_evaluate "${gate}" '{}' ""
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    # The caller already decided the scope: the denylist and the head are not evaluated again.
+    run admission_evaluate "${gate}" '{}' "draft" "true"
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+
+    run admission_evaluate "$(jq -c '.pr_scope.isCrossRepository = true' <<< "${gate}")" '{}' "draft"
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "head_untrusted" ]
+    run admission_evaluate "$(jq -c '.pr_scope.isCrossRepository = null' <<< "${gate}")" '{}' ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    run admission_evaluate "$(jq -c '.pr_scope.isCrossRepository = true | .entity.state = "closed"' <<< "${gate}")" '{}' ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "entity_closed" ]
+    # The PR scope comes before the actor checks.
+    run admission_evaluate "$(jq -c '.pr_scope.isCrossRepository = true | .actor.type = "Bot"' <<< "${gate}")" '{}' ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "head_untrusted" ]
+    # The entity path has no bot allowlist: a bot author stays out of scope.
+    run admission_evaluate "$(jq -c '.pr_scope.author = {"login":"renovate[bot]","is_bot":true}' <<< "${gate}")" '{}' ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_bot_author" ]
+
+    run admission_evaluate "$(jq -c 'del(.pr_scope)' <<< "${gate}")" '{}' ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    run admission_evaluate "$(jq -c 'del(.pr_scope)' <<< "${gate}")" '{}' "" "true"
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate "$(gate_json)" '{}' ""
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+}
+
+@test "admission_evaluate_pr_scope decides head origin, draft, wip title, label and bot author in one place" {
+    local pr
+    pr='{"number":1,"title":"fix","isCrossRepository":false,"isDraft":true,"author":{"login":"alice"},"labels":[{"name":"no-loop"}]}'
+    run admission_evaluate_pr_scope "${pr}" "draft" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_draft" ]
+    run admission_evaluate_pr_scope "${pr}" " label:no-loop , " ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_label" ]
+    run admission_evaluate_pr_scope "${pr}" "label:other" ""
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate_pr_scope '{"title":"WIP: x","isCrossRepository":false,"author":{"login":"alice"}}' "wip_title" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_wip_title" ]
+    run admission_evaluate_pr_scope '{"title":"Wipe cache","isCrossRepository":false,"author":{"login":"alice"}}' "wip_title" ""
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    # The head origin is decided first, whatever the tokens (an obsolete fork token changes nothing).
+    run admission_evaluate_pr_scope '{"isCrossRepository":true,"author":{"login":"alice"}}' "" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "head_untrusted" ]
+    run admission_evaluate_pr_scope '{"isCrossRepository":true,"isDraft":true,"author":{"login":"alice"}}' "draft,fork" "" true
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "head_untrusted" ]
+    run admission_evaluate_pr_scope '{"isCrossRepository":false,"author":{"login":"alice"}}' "fork" ""
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate_pr_scope '{"author":{"login":"alice"}}' "" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    run admission_evaluate_pr_scope '{"isCrossRepository":"false","author":{"login":"alice"}}' "" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    run admission_evaluate_pr_scope '{"title":"deps","isCrossRepository":false,"author":{"login":"dependabot","is_bot":true}}' "" ""
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_bot_author" ]
+    run admission_evaluate_pr_scope '{"title":"deps","isCrossRepository":false,"author":{"login":"dependabot","is_bot":true}}' "" " dependabot , "
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate_pr_scope '{"title":"deps","isCrossRepository":false,"author":{"login":"dependabot","is_bot":true}}' "" "" true
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    run admission_evaluate_pr_scope '{"title":"deps","isCrossRepository":false,"isDraft":true,"author":{"login":"dependabot","is_bot":true}}' "draft" "" true
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pr_draft" ]
+}
+
+@test "admission_evaluate refuses an entity a review of this loop already covers" {
+    local gate
+    gate="$(gate_json | jq -c '.dedupe.reviewed = true')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "already_reviewed" ]
+    gate="$(gate_json | jq -c '.dedupe.reviewed = false')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    gate="$(gate_json | jq -c '.dedupe.open_pr = 7 | .dedupe.reviewed = true')"
+    run admission_evaluate "${gate}" '{}'
+    [ "$(jq -r '.skip_reason' <<< "${output}")" = "pending_pr" ]
 }

@@ -48,6 +48,9 @@ source "${SCRIPT_DIR}/../../lib/loop/git_auth.sh"
 # shellcheck source=../../lib/loop/state_pr.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/../../lib/loop/state_pr.sh"
+# shellcheck source=../../lib/loop/state_snapshot.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/../../lib/loop/state_snapshot.sh"
 
 #######################################
 # Global variables
@@ -73,40 +76,6 @@ PUSH_BRANCH=""
 STATE_TMP=""
 # Extra repo-relative paths committed with the state file (from FINALIZE_COMMIT_PATHS)
 STATE_EXTRA_PATHS=()
-
-#######################################
-# check_finalize_commit_path: Reject unsafe finalize commit paths
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Repo-relative path candidate
-#
-# Outputs:
-#   Error annotation on stderr when invalid
-#
-# Returns:
-#   0 when valid, 1 otherwise
-#
-#######################################
-function check_finalize_commit_path {
-    local path="$1"
-
-    if [[ ${path} == *".."* ]]; then
-        echo "::error::finalize_commit_paths must not contain '..': ${path}" >&2
-        return 1
-    fi
-    if [[ ${path} == /* ]]; then
-        echo "::error::finalize_commit_paths must be repo-relative: ${path}" >&2
-        return 1
-    fi
-    if [[ ${path} =~ [[:space:]] ]]; then
-        echo "::error::finalize_commit_paths must not contain whitespace: ${path}" >&2
-        return 1
-    fi
-    return 0
-}
 
 #######################################
 # commit_and_push_state: Commit state paths and push or open fallback PR
@@ -141,18 +110,13 @@ function commit_and_push_state {
     cp "${STATE_TMP}" "${STATE_FILE}"
 
     if [[ -n ${FINALIZE_COMMIT_PATHS} ]]; then
-        declare -a extra=()
-        IFS=',' read -r -a extra <<< "${FINALIZE_COMMIT_PATHS}"
-        for item in "${extra[@]}"; do
-            item="${item#"${item%%[![:space:]]*}"}"
-            item="${item%"${item##*[![:space:]]}"}"
+        local extra_paths
+        extra_paths="$(state_snapshot_paths "${FINALIZE_COMMIT_PATHS}")" || return 1
+        while IFS= read -r item; do
             [[ -z ${item} ]] && continue
-            if ! check_finalize_commit_path "${item}"; then
-                return 1
-            fi
             paths_to_add+=("${item}")
             STATE_EXTRA_PATHS+=("${item}")
-        done
+        done <<< "${extra_paths}"
     fi
 
     has_changes="false"
@@ -251,13 +215,9 @@ function load_state_tmp {
     STATE_TMP="$(mktemp)"
     trap 'rm -f "${STATE_TMP}"' EXIT
 
-    git fetch origin "${READ_BRANCH}" --prune
-
-    if git show "origin/${READ_BRANCH}:${STATE_FILE}" > "${STATE_TMP}" 2> /dev/null; then
-        :
-    elif [[ -f ${STATE_FILE} ]]; then
-        cp "${STATE_FILE}" "${STATE_TMP}"
-    else
+    # State is read from origin/<state branch> only; the checked-out tree may hold a PR head copy.
+    state_snapshot_from_branch "${READ_BRANCH}" "${STATE_FILE}" "${STATE_TMP}"
+    if [[ ! -s ${STATE_TMP} ]]; then
         echo '{"targets":{}}' > "${STATE_TMP}"
     fi
 

@@ -53,7 +53,6 @@ env/common/tmp/**
 !terraform.dev.tfbackend
 !terraform.example.tfbackend
 !terraform.prd.tfbackend
-!terraform.qa.tfbackend
 !terraform.root.tfbackend
 !terraform.stg.tfbackend
 *.tfstate
@@ -63,7 +62,6 @@ env/common/tmp/**
 !terraform.dev.tfvars
 !terraform.example.tfvars
 !terraform.prd.tfvars
-!terraform.qa.tfvars
 !terraform.root.tfvars
 !terraform.stg.tfvars
 **/.terraform/*

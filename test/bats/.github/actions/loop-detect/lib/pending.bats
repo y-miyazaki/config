@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2317
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154,SC2317
 
 bats_require_minimum_version 1.5.0
 
@@ -36,12 +36,12 @@ EOF
     export PATH="${mock_bin}:${PATH}"
 }
 
-# stub_checkout_context replaces checkout_context with a stub that only enters the given repo.
+# stub_checkout_context replaces checkout_context with a stub that enters the given repo and makes it the target tree.
 # The stub is sourced from BATS_TEST_TMPDIR so detect.sh calls it in place of the real checkout.
 stub_checkout_context() {
     local stub="${BATS_TEST_TMPDIR}/checkout_context_stub.bash"
 
-    printf 'checkout_context() { cd %q || return 1; }\n' "$1" > "${stub}"
+    printf 'checkout_context() { cd %q || return 1; TARGET_TREE_DIR=%q; TARGET_COMMIT="$(git -C %q rev-parse HEAD 2> /dev/null || true)"; }\n' "$1" "$1" "$1" > "${stub}"
     # shellcheck source=/dev/null
     source "${stub}"
 }
@@ -160,7 +160,7 @@ EOF
     stub_checkout_context "${PENDING_REPO}"
 
     PENDING_PR_BLOCKED=0
-    append_pull_request_candidate '{"number":7,"headRefName":"feat/x","headRefOid":"abc","baseRefName":"main"}'
+    append_pull_request_candidate '{"number":7,"headRefName":"feat/x","headRefOid":"abc","baseRefName":"main","isCrossRepository":false}'
 
     [ "${PENDING_PR_BLOCKED}" -eq 1 ]
     [ "${#CANDIDATES_JSON[@]}" -eq 0 ]
@@ -185,7 +185,7 @@ EOF
     stub_checkout_context "${PENDING_REPO}"
 
     PENDING_PR_BLOCKED=0
-    append_pull_request_candidate '{"number":7,"headRefName":"feat/x","headRefOid":"abc","baseRefName":"main"}'
+    append_pull_request_candidate '{"number":7,"headRefName":"feat/x","headRefOid":"abc","baseRefName":"main","isCrossRepository":false}'
 
     [ "${PENDING_PR_BLOCKED}" -eq 0 ]
     [ -s "${detect_calls}" ]

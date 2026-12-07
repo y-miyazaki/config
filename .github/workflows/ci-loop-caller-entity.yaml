@@ -150,6 +150,11 @@ on:
         description: "JSON object of domain detect script environment variables"
         required: false
         type: string
+      detect_pr_denylist:
+        default: ""
+        description: "PR scope tokens (draft, wip_title, label:<name>) for the pr_scope fact a detect script reports; a fork head is always refused by the admission gate"
+        required: false
+        type: string
       detect_script:
         description: "Path to domain detect_*.sh script"
         required: true
@@ -300,6 +305,7 @@ jobs:
           budget_max_tokens_per_day: ${{ inputs.budget_max_tokens_per_day != null && format('{0}', inputs.budget_max_tokens_per_day) || '' }}
           delivery: ${{ inputs.delivery }}
           detect_env_json: ${{ inputs.detect_env_json }}
+          detect_pr_denylist: ${{ inputs.detect_pr_denylist }}
           detect_script: ${{ inputs.detect_script }}
           finalize_label_allowlist: ${{ inputs.finalize_label_allowlist }}
           finalize_script: ${{ inputs.finalize_script }}

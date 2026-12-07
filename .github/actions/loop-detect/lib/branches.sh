@@ -99,7 +99,7 @@ function resolve_integration_branches {
     local branch pattern existing seen
 
     INTEGRATION_BRANCHES=()
-    split_csv "${patterns_csv}" patterns
+    text_split_csv "${patterns_csv}" patterns
 
     if [[ ${#patterns[@]} -eq 0 ]]; then
         return 0
@@ -127,37 +127,5 @@ function resolve_integration_branches {
                 fi
             fi
         done
-    done
-}
-
-#######################################
-# split_csv: Split comma-separated values into a named array
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Comma-separated string
-#   $2 - Name of target array variable
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   None
-#
-#######################################
-function split_csv {
-    local csv="$1"
-    local -n _out="$2"
-    _out=()
-    [[ -z ${csv} ]] && return 0
-    local item
-    local -a raw=()
-    IFS=',' read -r -a raw <<< "${csv}"
-    for item in "${raw[@]}"; do
-        item="${item#"${item%%[![:space:]]*}"}"
-        item="${item%"${item##*[![:space:]]}"}"
-        [[ -n ${item} ]] && _out+=("${item}")
     done
 }

@@ -5,7 +5,11 @@
 #
 # Use cases:
 # - emits issue facts, handoff_key entity:issue:N, and result.entity.kind issue
-# - skips Bot actors, Bot comments, and triage:failed issues
+# - skips triage:failed issues; a Bot actor or Bot comment is reported as result.gate.actor for the admission gate, not skipped here
+# - reports result.gate.actor and result.gate.trigger.source (schedule, dispatch, webhook) for every run
+# - the admission gate admits and refuses triage events by the same trust rule the caller's job if holds (trusted author, owner or author label, trusted commenter, no bot)
+# - hydrates actor.association as the sender's association where the event carries it (comment author, Issue author on opened/reopened or when the sender wrote the Issue), empty otherwise
+# - hydrates actor.repository_owner as whether the sender owns the repository (the gate trusts the owner; detect never synthesizes OWNER)
 # - hydrates issue facts from GITHUB_EVENT_PATH and gh api
 # - reports the Issue state as result.gate.entity only when the state is known
 # - emits no dispatch_* fields for any event (autofix starts from its own intake)
@@ -21,13 +25,13 @@ source "${_bats_support}/support/common.bash"
 DETECT_SCRIPT="$(apm_skill_script_path github-issue-triage detect_issue.sh)"
 NO_DISPATCH_FIELDS='([.result | keys[] | select(startswith("dispatch_"))] == [])'
 
-@test "skips when actor_type is Bot" {
+@test "reports a Bot actor as a gate fact instead of skipping" {
     run env ISSUE_NUMBER=1 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' \
         ISSUE_EVENT_NAME=issues ISSUE_EVENT_ACTION=opened \
         ISSUE_ACTOR=dependabot ISSUE_ACTOR_TYPE=Bot \
         bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true and .status == "ok"' <<< "${output}"
+    run jq -e '.skip == false and .status == "ok" and .result.gate.actor == {login:"dependabot",type:"Bot",association:"",repository_owner:false} and .result.gate.trigger.source == "webhook"' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -77,18 +81,29 @@ NO_DISPATCH_FIELDS='([.result | keys[] | select(startswith("dispatch_"))] == [])
     printf '%s' '{"action":"opened","issue":{"number":8,"title":"t","body":"b","state":"closed","labels":[{"name":"needs-triage"}]},"sender":{"login":"alice","type":"User"}}' > "${event}"
     run env GITHUB_EVENT_PATH="${event}" GITHUB_EVENT_NAME=issues bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
-    run jq -e '.result.gate == {entity:{kind:"issue",number:8,state:"closed"}}' <<< "${output}"
+    run jq -e '.result.gate == {entity:{kind:"issue",number:8,state:"closed"},actor:{login:"alice",type:"User",association:"",repository_owner:false},trigger:{source:"webhook"}}' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
-@test "omits the gate when the Issue state is not known" {
+@test "omits the Issue state from the gate entity when it is not known" {
     run env ISSUE_NUMBER=42 ISSUE_TITLE='Crash on save' ISSUE_BODY='steps' \
         ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=issues ISSUE_EVENT_ACTION=opened \
         ISSUE_ACTOR=alice ISSUE_ACTOR_TYPE=User \
         bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
-    run jq -e '.result | has("gate") | not' <<< "${output}"
+    run jq -e '.result.gate.entity == {kind:"issue",number:42} and .result.gate.actor.login == "alice"' <<< "${output}"
     [ "$status" -eq 0 ]
+}
+
+@test "reports the trigger source: schedule, dispatch and webhook" {
+    local name source
+    for name in schedule:schedule workflow_dispatch:dispatch issues:webhook issue_comment:webhook; do
+        run env ISSUE_NUMBER=3 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME="${name%%:*}" ISSUE_EVENT_ACTION=opened \
+            ISSUE_ACTOR=alice ISSUE_ACTOR_TYPE=User bash "${DETECT_SCRIPT}"
+        [ "$status" -eq 0 ]
+        source="$(jq -r '.result.gate.trigger.source' <<< "${output}")"
+        [ "${source}" = "${name##*:}" ]
+    done
 }
 
 @test "skips when triage:failed label present" {
@@ -102,14 +117,14 @@ NO_DISPATCH_FIELDS='([.result | keys[] | select(startswith("dispatch_"))] == [])
     [ "$status" -eq 0 ]
 }
 
-@test "skips issue_comment from Bot" {
+@test "reports an issue_comment from a Bot as a Bot actor fact" {
     run env ISSUE_NUMBER=1 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='["triage:needs-info"]' \
         ISSUE_EVENT_NAME=issue_comment ISSUE_EVENT_ACTION=created \
         ISSUE_COMMENT_ID=9 ISSUE_ACTOR=bot ISSUE_ACTOR_TYPE=User \
         ISSUE_COMMENT_USER_TYPE=Bot \
         bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
-    run jq -e '.skip == true' <<< "${output}"
+    run jq -e '.skip == false and .result.gate.actor == {login:"bot",type:"Bot",association:"",repository_owner:false} and .result.gate.trigger.source == "webhook"' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -319,4 +334,96 @@ EOF2
 
 @test "skill ships no scripts/hooks directory" {
     [ ! -e "$(apm_skill_dir github-issue-triage)/scripts/hooks" ]
+}
+
+# association_for runs the detect script on an event payload and prints result.gate.actor.association.
+association_for() {
+    local event_name="$1" payload="$2"
+    printf '%s' "${payload}" > "${BATS_TEST_TMPDIR}/assoc_event.json"
+    run env GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/assoc_event.json" GITHUB_EVENT_NAME="${event_name}" bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    jq -r '.result.gate.actor.association' <<< "${output}"
+}
+
+# owner_for runs the detect script on an event payload and prints result.gate.actor.repository_owner.
+owner_for() {
+    local event_name="$1" payload="$2"
+    printf '%s' "${payload}" > "${BATS_TEST_TMPDIR}/owner_event.json"
+    run env GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/owner_event.json" GITHUB_EVENT_NAME="${event_name}" bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    jq -r '.result.gate.actor.repository_owner' <<< "${output}"
+}
+
+@test "hydrates actor.association as the sender's association where the event carries it, never a synthesized value" {
+    local issue='"issue":{"number":8,"title":"t","body":"b","state":"open","user":{"login":"author"},"author_association":"MEMBER","labels":[{"name":"needs-triage"}]}'
+    local repo='"repository":{"owner":{"login":"the-owner"}}'
+
+    # opened / reopened: the Issue author is the sender
+    [ "$(association_for issues "{\"action\":\"opened\",${issue},${repo},\"sender\":{\"login\":\"author\",\"type\":\"User\"}}")" = "MEMBER" ]
+    [ "$(association_for issues "{\"action\":\"reopened\",${issue},${repo},\"sender\":{\"login\":\"someone\",\"type\":\"User\"}}")" = "MEMBER" ]
+    # other actions: the Issue author's association only when the sender wrote the Issue; the owner gets no synthesized OWNER
+    [ -z "$(association_for issues "{\"action\":\"labeled\",${issue},${repo},\"sender\":{\"login\":\"the-owner\",\"type\":\"User\"}}")" ]
+    [ "$(association_for issues "{\"action\":\"labeled\",${issue},${repo},\"sender\":{\"login\":\"author\",\"type\":\"User\"}}")" = "MEMBER" ]
+    [ -z "$(association_for issues "{\"action\":\"labeled\",${issue},${repo},\"sender\":{\"login\":\"stranger\",\"type\":\"User\"}}")" ]
+    [ "$(association_for issues "{\"action\":\"edited\",${issue},${repo},\"sender\":{\"login\":\"author\",\"type\":\"User\"}}")" = "MEMBER" ]
+    # comment: the comment author
+    [ "$(association_for issue_comment "{\"action\":\"created\",${issue},${repo},\"comment\":{\"id\":9,\"author_association\":\"COLLABORATOR\",\"user\":{\"type\":\"User\"}},\"sender\":{\"login\":\"c\",\"type\":\"User\"}}")" = "COLLABORATOR" ]
+    [ "$(association_for issue_comment "{\"action\":\"created\",${issue},${repo},\"comment\":{\"id\":9,\"author_association\":\"NONE\",\"user\":{\"type\":\"User\"}},\"sender\":{\"login\":\"c\",\"type\":\"User\"}}")" = "NONE" ]
+}
+
+@test "hydrates actor.repository_owner as whether the sender owns the repository" {
+    local issue='"issue":{"number":8,"title":"t","body":"b","state":"open","user":{"login":"author"},"author_association":"MEMBER","labels":[{"name":"needs-triage"}]}'
+    local repo='"repository":{"owner":{"login":"the-owner"}}'
+
+    [ "$(owner_for issues "{\"action\":\"labeled\",${issue},${repo},\"sender\":{\"login\":\"the-owner\",\"type\":\"User\"}}")" = "true" ]
+    [ "$(owner_for issues "{\"action\":\"labeled\",${issue},${repo},\"sender\":{\"login\":\"stranger\",\"type\":\"User\"}}")" = "false" ]
+    [ "$(owner_for issues "{\"action\":\"labeled\",${issue},\"sender\":{\"login\":\"the-owner\",\"type\":\"User\"}}")" = "false" ]
+    [ "$(owner_for issues "{\"action\":\"labeled\",${issue},${repo}}")" = "false" ]
+}
+
+@test "an ISSUE_ACTOR_ASSOCIATION seed wins over the event" {
+    run env ISSUE_NUMBER=5 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=issues ISSUE_EVENT_ACTION=opened \
+        ISSUE_ACTOR=alice ISSUE_ACTOR_TYPE=User ISSUE_ACTOR_ASSOCIATION=OWNER bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    run jq -e '.result.gate.actor.association == "OWNER"' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+# gate_reason runs the detect script on an event and prints the admission gate verdict (admit or the skip reason).
+gate_reason() {
+    local event_name="$1" payload="$2"
+    printf '%s' "${payload}" > "${BATS_TEST_TMPDIR}/gate_event.json"
+    run env GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/gate_event.json" GITHUB_EVENT_NAME="${event_name}" bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    # shellcheck disable=SC1091
+    source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
+    admission_evaluate "$(jq -c '.result.gate' <<< "${output}")" '{}' | jq -r 'if .admit then "admit" else .skip_reason end'
+}
+
+@test "the admission gate applies the trust rule the caller's job if holds to triage events" {
+    local trusted='"issue":{"number":8,"title":"t","body":"b","state":"open","user":{"login":"author"},"author_association":"MEMBER","labels":[{"name":"needs-triage"}]}'
+    local outsider='"issue":{"number":8,"title":"t","body":"b","state":"open","user":{"login":"author"},"author_association":"NONE","labels":[{"name":"needs-triage"}]}'
+    local repo='"repository":{"owner":{"login":"the-owner"}}'
+    local human='"sender":{"login":"author","type":"User"}'
+
+    [ "$(gate_reason issues "{\"action\":\"opened\",${trusted},${repo},${human}}")" = "admit" ]
+    [ "$(gate_reason issues "{\"action\":\"opened\",${outsider},${repo},${human}}")" = "actor_untrusted" ]
+    [ "$(gate_reason issues "{\"action\":\"reopened\",${trusted},${repo},\"sender\":{\"login\":\"someone\",\"type\":\"User\"}}")" = "admit" ]
+    [ "$(gate_reason issues "{\"action\":\"labeled\",${outsider},${repo},\"sender\":{\"login\":\"the-owner\",\"type\":\"User\"}}")" = "admit" ]
+    [ "$(gate_reason issues "{\"action\":\"labeled\",${trusted},${repo},\"sender\":{\"login\":\"stranger\",\"type\":\"User\"}}")" = "actor_untrusted" ]
+    [ "$(gate_reason issues "{\"action\":\"opened\",${trusted},${repo},\"sender\":{\"login\":\"dependabot[bot]\",\"type\":\"Bot\"}}")" = "actor_untrusted" ]
+    [ "$(gate_reason issue_comment "{\"action\":\"created\",${trusted},${repo},\"comment\":{\"id\":9,\"author_association\":\"COLLABORATOR\",\"user\":{\"type\":\"User\"}},${human}}")" = "admit" ]
+    [ "$(gate_reason issue_comment "{\"action\":\"created\",${trusted},${repo},\"comment\":{\"id\":9,\"author_association\":\"NONE\",\"user\":{\"type\":\"User\"}},${human}}")" = "actor_untrusted" ]
+    [ "$(gate_reason issue_comment "{\"action\":\"created\",${trusted},${repo},\"comment\":{\"id\":9,\"author_association\":\"MEMBER\",\"user\":{\"type\":\"Bot\"}},${human}}")" = "actor_untrusted" ]
+}
+
+@test "the admission gate admits dispatch and schedule triage runs without actor facts" {
+    run env ISSUE_NUMBER=3 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=workflow_dispatch ISSUE_ACTOR=alice ISSUE_ACTOR_TYPE=User bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    # shellcheck disable=SC1091
+    source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
+    [ "$(admission_evaluate "$(jq -c '.result.gate' <<< "${output}")" '{}' | jq -r '.admit')" = "true" ]
+    run env ISSUE_NUMBER=3 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=schedule bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    [ "$(admission_evaluate "$(jq -c '.result.gate' <<< "${output}")" '{}' | jq -r '.admit')" = "true" ]
 }

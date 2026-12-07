@@ -86,3 +86,34 @@ function check_names_state_file {
 
     [[ ${path} =~ ^\.loop/state-[A-Za-z0-9_.-]+\.json$ ]] && [[ ${path} != *".."* ]]
 }
+
+#######################################
+# check_names_state_path: Check a repo-relative state path (a ledger or another file committed with the state file)
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Repo-relative path
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the path names a file: non-empty, relative, no trailing "/", no "." / ".." / ".git" segment (a name such as
+#   "a..b.json" is fine), no whitespace, no segment that starts with a dash, no git pathspec glob or magic character
+#   ("*", "?", "[", "]", a leading ":"), so `git add <path>` stages exactly that file; 1 otherwise
+#
+#######################################
+function check_names_state_path {
+    local path="${1:-}"
+
+    [[ -n ${path} ]] || return 1
+    [[ ${path} != /* ]] || return 1
+    [[ ! ${path} =~ [[:space:]] ]] || return 1
+    [[ ${path} != -* && ${path} != */-* ]] || return 1
+    [[ ${path} != :* && ${path} != *[\*\?\[\]]* ]] || return 1
+    [[ ${path} != */ ]] || return 1
+    [[ /${path}/ != */./* && /${path}/ != */../* && /${path}/ != */.git/* ]] || return 1
+    return 0
+}

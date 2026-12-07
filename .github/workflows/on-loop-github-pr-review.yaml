@@ -56,10 +56,12 @@ concurrency:
 
 jobs:
   loop:
-    # Intake gate mirrors detect_pr_review.sh skip rules (D8): fork, draft,
-    # bot-authored, and no-loop / loop-automation PRs are refused here so no run
-    # is queued behind in-flight work. workflow_dispatch bypasses the gate; detect
-    # applies the same conditions for that path.
+    # Intake filter (D8): fork, draft, bot-authored, and no-loop / loop-automation
+    # PRs are refused here so no run is queued behind in-flight work. This is a
+    # strict subset of what the admission gate refuses later: detect_pr_review.sh
+    # reports the PR facts, and the gate applies detect_pr_denylist (draft and the
+    # two labels), the bot-author rule and the fork-head refusal (head_untrusted)
+    # on every path, including workflow_dispatch.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
@@ -131,7 +133,8 @@ jobs:
       budget_max_runs_per_day: 20
       budget_max_tokens_per_day: 1000000
       delivery: pr_review
-      detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_EXCLUDE_LABELS":"no-loop,loop-automation","PR_FORCE":"{0}","PR_NUMBER":"{1}"}}', inputs.force, inputs.pr_number) || '{"PR_EXCLUDE_LABELS":"no-loop,loop-automation"}' }}
+      detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":"{0}","PR_NUMBER":"{1}"}}', inputs.force, inputs.pr_number) || '{}' }}
+      detect_pr_denylist: draft,label:no-loop,label:loop-automation
       detect_script: .agents/skills/github-pr-review/scripts/detect_pr_review.sh
       finalize_script: .agents/skills/github-pr-review/scripts/render_review.sh
       level: L2

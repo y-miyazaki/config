@@ -10,6 +10,7 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - A target stopped by the circuit breaker is skipped with skip_reason circuit_breaker
+#   - A fork PR head is refused (head_untrusted) before checkout; targets are checked out only in a separate worktree (lib/loop/target_tree.sh), and state paths come from origin/<state_branch>
 #
 # Dependencies:
 #   - Required inputs loop_name, level, delivery, agent_maker_skill_name, state_branch, github_token
@@ -95,8 +96,8 @@ inputs:
     description: "Bot logins to include when scanning PRs (empty = exclude all bots)"
     required: false
   detect_pr_denylist:
-    default: "fork,draft,label:no-loop"
-    description: "PR exclusion tokens (fork,draft,label:<name>,wip_title)"
+    default: "draft,label:no-loop"
+    description: "PR scan filter tokens (draft,label:<name>,wip_title). Fork heads are always refused by the admission gate; a fork token is ignored"
     required: false
   detect_pr_enabled:
     default: "false"
@@ -113,6 +114,10 @@ inputs:
   detect_script:
     default: ""
     description: "Path to domain detect script (bash). Empty uses the built-in range detect (changed files between last_sha and HEAD, excluding .loop/, the state file and the run log)"
+    required: false
+  finalize_commit_paths:
+    default: ""
+    description: "Comma-separated repo-relative state paths the finalize hook commits (for example a ledger); written into the target tree from origin/<state_branch> before the detect script runs"
     required: false
   finalize_issue_limit:
     default: "5"
@@ -176,7 +181,7 @@ outputs:
     description: "One-line, redacted detail of the first skip (a detect script message or an admission detail; empty when the run proceeds)"
     value: ${{ steps.detect.outputs.skip_detail }}
   skip_reason:
-    description: "Why execution was skipped (none | no_changes | circuit_breaker | budget | target_budget | checkout_failed | config_error | pending_pr | pr_number_missing). Invalid level/delivery inputs and non-zero detect-script exit fail the step without skip_reason outputs."
+    description: "Why execution was skipped (a value from the skip_reason vocabulary in docs/reference/specification.md). Invalid level/delivery inputs and non-zero detect-script exit fail the step without skip_reason outputs."
     value: ${{ steps.detect.outputs.skip_reason }}
   state_file:
     description: "Resolved loop state JSON path"
@@ -227,6 +232,7 @@ runs:
         DETECT_PR_ENABLED: ${{ inputs.detect_pr_enabled }}
         DETECT_PR_NUMBER: ${{ inputs.detect_pr_number }}
         DETECT_SCRIPT: ${{ inputs.detect_script }}
+        FINALIZE_COMMIT_PATHS: ${{ inputs.finalize_commit_paths }}
         FINALIZE_ISSUE_LIMIT: ${{ inputs.finalize_issue_limit }}
         FINALIZE_LABEL_ALLOWLIST: ${{ inputs.finalize_label_allowlist }}
         FINALIZE_SCRIPT: ${{ inputs.finalize_script }}
