@@ -12,6 +12,7 @@
 # - handoff_resolve_detect_result_json falls back to artifact when DETECT_RESULT_JSON is unset
 # - handoff_resolve_detect_result_json returns empty object when no source
 # - handoff_write_candidate_payload rejects invalid candidate JSON
+# - handoff_write_bundle keeps a verifier_context larger than the per-argument exec limit
 # - handoff_write_bundle returns error when payload write fails
 # - handoff_read_payload returns error when payload file is missing
 # - handoff_read_payload returns error when payload is invalid JSON
@@ -208,4 +209,17 @@ setup() {
     run handoff_resolve_detect_result_json
     [ "$status" -eq 0 ]
     [ "$output" = "{}" ]
+}
+
+@test "handoff_write_bundle keeps a verifier_context larger than the per-argument exec limit" {
+    local big="${BATS_TEST_TMPDIR}/verifier.txt" candidate
+    head -c 200000 /dev/zero | tr '\0' x > "${big}"
+    candidate="$(jq -nc --rawfile vc "${big}" '{target_json: {key: "integration:main"}, result: {a: 1}, verifier_context: $vc}')"
+
+    run handoff_write_bundle "${HANDOFF_DIR}" "${candidate}"
+    [ "$status" -eq 0 ]
+
+    run handoff_read_verifier_context "${HANDOFF_DIR}" "integration:main"
+    [ "$status" -eq 0 ]
+    [ "${#output}" -eq 200000 ]
 }

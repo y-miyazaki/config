@@ -13,6 +13,7 @@ bats_require_minimum_version 1.5.0
 # - build_entity_target_matrix emits target_json.from.branch and from.ref (worktree base)
 # - build_entity_target_matrix threads level, agent_edit_target, and agent_edit_allowlist into the maker prompt
 # - build_entity_target_matrix fails when the constraints block cannot be emitted (empty level)
+# - build_entity_target_matrix keeps a verifier_context larger than the per-argument exec limit
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -111,6 +112,15 @@ prompt_constraints() {
     [ "$status" -eq 1 ]
     [ -z "$output" ]
     [ "$stderr" = "::error::Invalid level:  (expected L1, L2, or L3)" ]
+}
+
+@test "build_entity_target_matrix keeps a verifier_context larger than the per-argument exec limit" {
+    local big="${BATS_TEST_TMPDIR}/verifier.txt"
+    head -c 200000 /dev/zero | tr '\0' x > "${big}"
+    jq -nc --rawfile vc "${big}" '{status: "ok", skip: false, result: {handoff_key: "entity:pr:12", entity: {kind: "pr"}}, verifier_context: $vc}' > "${DETECT_JSON}"
+    run build_entity_target_matrix "${DETECT_JSON}" "github-pr-review" "github-pr-review" "x" "L2" "none" "report" "**"
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.[0].verifier_context | length' <<< "${output}")" -eq 200000 ]
 }
 
 @test "build_entity_target_matrix keeps handoff_key when result.entity carries kind" {

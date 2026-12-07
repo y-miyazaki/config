@@ -112,7 +112,7 @@ function build_entity_target_matrix {
     local agent_edit_allowlist="$8"
 
     local detect_json skip event_name event_action comment_id
-    local handoff_key entity_kind result_entity verifier_context prompt_text target_json matrix_json
+    local handoff_key entity_kind result_entity verifier_context prompt_text target_json matrix_json prompt_file verifier_file
     local default_branch default_ref
 
     if [[ -z ${detect_path} || ! -f ${detect_path} ]]; then
@@ -184,10 +184,15 @@ function build_entity_target_matrix {
             '
     )"
 
+    prompt_file="$(mktemp)"
+    verifier_file="$(mktemp)"
+    printf '%s' "${prompt_text}" > "${prompt_file}"
+    printf '%s' "${verifier_context}" > "${verifier_file}"
+
     matrix_json="$(
         jq -nc \
-            --arg prompt "${prompt_text}" \
-            --arg verifier_context "${verifier_context}" \
+            --rawfile prompt "${prompt_file}" \
+            --rawfile verifier_context "${verifier_file}" \
             --argjson target_json "${target_json}" \
             --slurpfile result "${detect_path}" \
             '{
@@ -196,7 +201,11 @@ function build_entity_target_matrix {
               verifier_context: $verifier_context,
               result: $result[0]
             } | [.]'
-    )" || return 1
+    )" || {
+        rm -f "${prompt_file}" "${verifier_file}"
+        return 1
+    }
+    rm -f "${prompt_file}" "${verifier_file}"
 
     printf '%s\n' "${matrix_json}"
 }

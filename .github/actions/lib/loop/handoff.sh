@@ -312,7 +312,7 @@ function handoff_write_bundle {
 function handoff_write_candidate_payload {
     local handoff_dir="$1"
     local candidate="$2"
-    local handoff_key payload_file result_file jq_stderr verifier_context
+    local handoff_key payload_file result_file jq_stderr verifier_file
 
     if ! jq -e . <<< "${candidate}" > /dev/null 2>&1; then
         return 1
@@ -327,18 +327,19 @@ function handoff_write_candidate_payload {
     result_file="$(mktemp)"
     jq_stderr="$(mktemp)"
     jq -c '.result // {}' <<< "${candidate}" > "${result_file}"
-    verifier_context="$(jq -r '.verifier_context // ""' <<< "${candidate}")"
+    verifier_file="$(mktemp)"
+    jq -rj '.verifier_context // ""' <<< "${candidate}" > "${verifier_file}"
 
     jq -n \
         --arg handoff_key "${handoff_key}" \
-        --arg verifier_context "${verifier_context}" \
+        --rawfile verifier_context "${verifier_file}" \
         --slurpfile result "${result_file}" \
         '{handoff_key: $handoff_key, result: $result[0], verifier_context: $verifier_context}' \
         > "${payload_file}" 2> "${jq_stderr}" || {
-        rm -f "${result_file}" "${jq_stderr}"
+        rm -f "${result_file}" "${jq_stderr}" "${verifier_file}"
         return 1
     }
 
-    rm -f "${result_file}" "${jq_stderr}"
+    rm -f "${result_file}" "${jq_stderr}" "${verifier_file}"
     return 0
 }
