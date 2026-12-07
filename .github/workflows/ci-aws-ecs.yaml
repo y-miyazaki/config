@@ -190,7 +190,7 @@ jobs:
 
       - name: Setup jsonnetfmt
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/github-release-install@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnetfmt
@@ -226,7 +226,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/summary@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           artifacts: |
             (none)
@@ -298,7 +298,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/summary@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           artifacts: |
             (none)
@@ -341,7 +341,7 @@ jobs:
 
       - name: Setup jsonnet
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/github-release-install@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnet
@@ -410,7 +410,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/summary@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           artifacts: |
             (none)

@@ -333,7 +333,7 @@ jobs:
 
       - name: Resolve GitHub Token
         id: resolve_github_token
-        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -341,7 +341,7 @@ jobs:
 
       - name: Detect Loop Work
         id: detect
-        uses: y-miyazaki/config/.github/actions/loop-detect@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/loop-detect@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           agent_edit_allowlist: ${{ inputs.agent_edit_allowlist }}
           agent_edit_denylist: ${{ inputs.agent_edit_denylist }}
@@ -395,7 +395,7 @@ jobs:
     steps:
       - name: Resolve GitHub Token
         id: resolve_github_token
-        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
@@ -486,7 +486,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
-    uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+    uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
     with:
       agent_branch_prefix: ${{ inputs.agent_branch_prefix }}
       agent_checker_effort: ${{ inputs.agent_checker_effort }}
@@ -562,14 +562,14 @@ jobs:
 
       - name: Resolve GitHub Token
         id: resolve_github_token
-        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           github_token: ${{ secrets.GH_TOKEN }}
 
       - name: Append Skip Run Log
-        uses: y-miyazaki/config/.github/actions/loop-run-log@36abca981e84541099181bccd6402af942dd5061 # v1.11.8
+        uses: y-miyazaki/config/.github/actions/loop-run-log@ec7207a4bf114f40e215d5c5f075e50c50ab535e # v1.11.9
         with:
           github_token: ${{ steps.resolve_github_token.outputs.github_token }}
           loop_name: ${{ inputs.loop_name }}
