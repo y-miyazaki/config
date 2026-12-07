@@ -17,6 +17,8 @@
 # - state_snapshot_materialize replaces a directory a target committed at a state path with the state branch file
 # - without an origin remote, a destination that is the source file itself is kept
 
+bats_require_minimum_version 1.5.0
+
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
     _bats_support="$(dirname "${_bats_support}")"

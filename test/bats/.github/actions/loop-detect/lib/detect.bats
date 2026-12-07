@@ -603,10 +603,15 @@ printf '%s\n' '{"status":"error","message":"missing jq"}'
 exit 1
 EOF
     chmod +x "${DETECT_SCRIPT}"
+    TARGET_TREE_DIR="${DETECT_TMP}"
+    LOOP_DETECT_ENV_ARGS=()
 
     run --separate-stderr invoke_detect_script "deadbeef" "integration:main"
     [ "$status" -eq 1 ]
-    [[ ${stderr} == *"missing jq"* ]]
+    [[ ${stderr} == *"missing jq"* ]] || {
+        echo "# stderr: ${stderr}" >&3
+        false
+    }
     [[ ${stderr} == *"loop-detect:"* ]]
     [[ ${stderr} == *"integration:main"* ]]
 }
@@ -1431,7 +1436,7 @@ run_in_work() {
     grep -qx 'current_sha=' "${GITHUB_OUTPUT}"
 
     : > "${GITHUB_OUTPUT}"
-    TARGET_COMMIT="0123456789abcdef0123456789abcdef01234567"
+    TARGET_COMMIT="0123456789abcdef0123456789abcdef01234567" # pragma: allowlist secret
     write_legacy_outputs "[]"
     grep -qx "current_sha=${TARGET_COMMIT}" "${GITHUB_OUTPUT}"
 }
