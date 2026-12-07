@@ -25,7 +25,7 @@ on:
   workflow_call:
     inputs:
       apm_version:
-        default: "v0.39.1"
+        default: "v0.39.2"
         description: "APM CLI version to use"
         required: false
         type: string
