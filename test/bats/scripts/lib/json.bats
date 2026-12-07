@@ -14,6 +14,7 @@ bats_require_minimum_version 1.5.0
 # - json_object requires jq at runtime
 # - json_string_array omits empty elements
 # - json_number marks values for numeric JSON encoding
+# - json_object and json_array handle payloads larger than the per-argument exec limit
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -156,4 +157,40 @@ setup() {
     json_lib="$(bats_workspace_root)/scripts/lib/json.sh"
     run -127 env PATH="${fakebin}" bash -c "source '${json_lib}'; json_object status ok"
     [ "$status" -eq 127 ]
+}
+
+@test "json_array handles many items whose total size exceeds the argv limit" {
+    local -a items=()
+    local i out
+
+    for i in $(seq 1 3000); do
+        items+=("{\"n\":${i},\"pad\":\"$(printf 'x%.0s' {1..100})\"}")
+    done
+
+    out="$(json_array "${items[@]}")"
+
+    run jq -e 'length == 3000 and .[2999].n == 3000' <<< "${out}"
+    [ "$status" -eq 0 ]
+}
+
+@test "json_object handles a JSON fragment larger than the per-argument limit" {
+    local big obj
+
+    big="$(jq -n -c '[range(0; 6000)] | map({n: ., pad: ("x" * 50)})')"
+    [ "${#big}" -gt 131072 ]
+
+    obj="$(json_object status "ok" commits "${big}" note "$(printf 'y%.0s' {1..140000})")"
+
+    run jq -e '.status == "ok" and (.commits | length) == 6000 and (.note | length) == 140000' <<< "${obj}"
+    [ "$status" -eq 0 ]
+}
+
+@test "json_object leaves no temp files behind after a large value" {
+    local big
+
+    big="$(printf 'z%.0s' {1..140000})"
+    TMPDIR="${BATS_TEST_TMPDIR}" json_object note "${big}" > /dev/null
+
+    run find "${BATS_TEST_TMPDIR}" -maxdepth 1 -name 'tmp.*'
+    [ -z "${output}" ]
 }
