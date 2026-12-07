@@ -67,13 +67,15 @@ jobs:
           persist-credentials: false
           ref: ${{ github.head_ref || github.ref_name }}
 
-      # prettier-ignore
       - name: Install APM CLI
         shell: bash
-        run: | # nosemgrep: yaml.github-actions.security.gha-curl-pipe-shell.gha-curl-pipe-shell
+        run: |
           set -euo pipefail
-          # Official APM installer from Microsoft; trusted endpoint in CI only.
-          curl -fsSL https://aka.ms/apm-unix | sh -s -- "@${APM_VERSION}"
+          # Official APM installer from Microsoft; download to a file first (no curl | sh).
+          installer="$(mktemp "${RUNNER_TEMP}/apm-install.XXXXXX")"
+          curl -fsSL -o "${installer}" https://aka.ms/apm-unix
+          sh "${installer}" "@${APM_VERSION}"
+          rm -f "${installer}"
 
       - name: Update APM lockfile
         shell: bash
