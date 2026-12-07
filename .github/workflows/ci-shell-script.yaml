@@ -227,7 +227,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@cba7236fc535b7a3279700a585aa6f5889a72b84 # v1.11.6
+        uses: y-miyazaki/config/.github/actions/summary@5bc4269562f7534b02f75aa6427e1c6ffe8d585e # v1.11.7
         with:
           artifacts: |
             (none)
@@ -253,7 +253,7 @@ jobs:
 
       - name: Configure git auth
         if: github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@cba7236fc535b7a3279700a585aa6f5889a72b84 # v1.11.6
+        uses: y-miyazaki/config/.github/actions/git-auth@5bc4269562f7534b02f75aa6427e1c6ffe8d585e # v1.11.7
         with:
           github_token: ${{ github.token }}
           operation: configure
@@ -295,7 +295,7 @@ jobs:
 
       - name: Install shfmt
         if: steps.file-list.outputs.no_files == 'false'
-        uses: y-miyazaki/config/.github/actions/github-release-install@cba7236fc535b7a3279700a585aa6f5889a72b84 # v1.11.6
+        uses: y-miyazaki/config/.github/actions/github-release-install@5bc4269562f7534b02f75aa6427e1c6ffe8d585e # v1.11.7
         with:
           asset_pattern: "shfmt_v{version}_linux_amd64"
           binary: shfmt
@@ -421,14 +421,14 @@ jobs:
 
       - name: Clear git auth
         if: always() && github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@cba7236fc535b7a3279700a585aa6f5889a72b84 # v1.11.6
+        uses: y-miyazaki/config/.github/actions/git-auth@5bc4269562f7534b02f75aa6427e1c6ffe8d585e # v1.11.7
         with:
           github_token: ${{ github.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@cba7236fc535b7a3279700a585aa6f5889a72b84 # v1.11.6
+        uses: y-miyazaki/config/.github/actions/summary@5bc4269562f7534b02f75aa6427e1c6ffe8d585e # v1.11.7
         with:
           artifacts: |
             (none)
