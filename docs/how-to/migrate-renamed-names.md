@@ -53,7 +53,7 @@ Scripts that are called by path (for example from a Makefile or a deploy job) mo
 | `scripts/terraform/files/aws_init_state/`                | `scripts/terraform/aws/files/init_state/`                |
 | `scripts/db/aws_schemaspy.sh`                            | `scripts/db/run_schemaspy.sh`                            |
 
-`<name>` is the old file name without the `aws_` prefix: `delete_quicksight_namespace`, `deploy_ecs_scheduled_task`, `deploy_ecs_service`, `deploy_sam`, `get_ecs_container_sights`, `get_sqs_dlq_info`, `get_version`, `get_vpc_info`, `init_state`, `upload_ecr`. Options and behavior are unchanged.
+`<name>` is the old file name without the `aws_` prefix: `delete_quicksight_namespace`, `deploy_ecs_scheduled_task`, `deploy_ecs_service`, `deploy_sam`, `get_ecs_container_sights`, `get_sqs_dlq_info`, `get_vpc_info`, `init_state`, `upload_ecr`. Options and behavior are unchanged.
 
 ## Behavior changes to check
 

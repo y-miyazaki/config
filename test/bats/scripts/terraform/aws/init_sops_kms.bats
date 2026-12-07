@@ -18,7 +18,7 @@
 
 bats_require_minimum_version 1.5.0
 
-TARGET_SCRIPT="${BATS_TEST_DIRNAME}/../../../../scripts/terraform/aws/init_sops_kms.sh"
+TARGET_SCRIPT="${BATS_TEST_DIRNAME}/../../../../../scripts/terraform/aws/init_sops_kms.sh"
 ADMIN_ARN="arn:aws:iam::123456789012:role/admin"
 EDITOR_ARN="arn:aws:iam::123456789012:role/developer"
 DECRYPT_ARN="arn:aws:iam::123456789012:role/ci"
