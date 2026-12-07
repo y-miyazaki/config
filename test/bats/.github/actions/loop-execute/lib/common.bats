@@ -14,6 +14,7 @@
 # - materialize_matrix_handoff_context resolves detect JSON from loop-handoff artifact
 # - materialize_matrix_handoff_context gives an entity prompt the full detect JSON the skills read
 # - materialize_matrix_handoff_context writes detect file and keeps prompt compact
+# - materialize_matrix_handoff_context keeps a large verifier_context out of the child environment
 # - materialize_matrix_handoff_context rebuilds verifier_context from detect result when artifact omits it
 # - materialize_matrix_handoff_context fails when required artifact payload is missing
 
@@ -75,6 +76,28 @@ EOF
     run jq -e '.commits[0].subject == "from artifact"' "${DETECT_JSON_FILE}"
     [ "$status" -eq 0 ]
     [ "${VERIFIER_CONTEXT}" = "stored" ]
+}
+
+@test "materialize_matrix_handoff_context keeps a large verifier_context out of the child environment" {
+    local candidate big="${BATS_TEST_TMPDIR}/verifier.txt"
+
+    head -c 200000 /dev/zero | tr '\0' x > "${big}"
+    candidate="$(jq -nc --rawfile vc "${big}" '{target_json: {key: "integration:main"}, prompt: "p", verifier_context: $vc, result: {a: 1}}')"
+    handoff_write_bundle "${BATS_TEST_TMPDIR}/loop-handoff" "${candidate}"
+
+    PROMPT_TEXT=$'Run skill\n\n## Change Detection Result\n__LOOP_DETECT_RESULT_JSON__\n'
+    DETECT_RESULT_JSON="{}"
+    LOOP_HANDOFF_DIR="${BATS_TEST_TMPDIR}/loop-handoff"
+    HANDOFF_KEY="integration:main"
+    export VERIFIER_CONTEXT=""
+    STATUS_DIR="${BATS_TEST_TMPDIR}/loop-status-big"
+    mkdir -p "${STATUS_DIR}"
+
+    materialize_matrix_handoff_context
+
+    [ "${#VERIFIER_CONTEXT}" -eq 200000 ]
+    run /usr/bin/env true
+    [ "$status" -eq 0 ]
 }
 
 @test "materialize_matrix_handoff_context gives an entity prompt the full detect JSON the skills read" {

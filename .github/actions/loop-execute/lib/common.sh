@@ -163,6 +163,9 @@ function materialize_matrix_handoff_context {
     fi
 
     if [[ -z ${VERIFIER_CONTEXT:-} ]]; then
+        # The action env exports VERIFIER_CONTEXT (empty). Keep the large handoff value out of the
+        # environment, or every child process fails to start (E2BIG, 128 KiB per variable).
+        export -n VERIFIER_CONTEXT
         if [[ -n ${LOOP_HANDOFF_DIR:-} && -n ${HANDOFF_KEY:-} ]]; then
             VERIFIER_CONTEXT="$(handoff_read_verifier_context "${LOOP_HANDOFF_DIR}" "${HANDOFF_KEY}" || true)"
         fi

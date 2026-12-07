@@ -12,6 +12,8 @@
 # - parse_verifier_output falls back to legacy VERDICT lines
 # - parse_verifier_output defaults to REJECT when unparsable
 # - parse_verifier_output parses cursor stream-json checker capture
+# - write_verifier_additional_context prints short context inline and nothing when empty
+# - write_verifier_additional_context truncates long context and keeps the full text in a file
 # - run_verify rejects instead of approving when the branch diff cannot be computed
 # - run_verify honors AGENT_UNCHANGED_VERDICT when the branch diff is empty
 # - run_verify fails (no REJECT default) when AGENT_UNCHANGED_VERDICT is empty
@@ -362,4 +364,26 @@ EOF
     [ -f "${attempt_dir}/denylist_blocked" ]
     grep -q 'unsafe characters' "${attempt_dir}/reason"
     [[ ${output} == *"::error::Branch diff lists an unsafe path"* ]]
+}
+
+@test "write_verifier_additional_context prints short context inline and nothing when empty" {
+    VERIFIER_CONTEXT=""
+    run write_verifier_additional_context "${BATS_TEST_TMPDIR}"
+    [ "$status" -eq 0 ]
+    [ -z "${output}" ]
+
+    VERIFIER_CONTEXT="short context"
+    run write_verifier_additional_context "${BATS_TEST_TMPDIR}"
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"### Additional Context"*"short context"* ]]
+    [ ! -f "${BATS_TEST_TMPDIR}/verifier-context.md" ]
+}
+
+@test "write_verifier_additional_context truncates long context and keeps the full text in a file" {
+    VERIFIER_CONTEXT="$(head -c 200000 /dev/zero | tr '\0' x)"
+    run write_verifier_additional_context "${BATS_TEST_TMPDIR}"
+    [ "$status" -eq 0 ]
+    [ "${#output}" -lt 20000 ]
+    [[ ${output} == *"Truncated at ${VERIFIER_CONTEXT_INLINE_MAX} of 200000 characters"* ]]
+    [ "$(wc -c < "${BATS_TEST_TMPDIR}/verifier-context.md")" -eq 200001 ]
 }

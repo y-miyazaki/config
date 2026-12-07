@@ -15,6 +15,8 @@
 #######################################
 # Global variables
 #######################################
+# Checker context kept inline in the prompt; longer context goes to a file the checker reads (an env var holds at most 128 KiB)
+readonly VERIFIER_CONTEXT_INLINE_MAX=16000
 parsed=""
 verdict=""
 reason=""
@@ -171,6 +173,41 @@ function write_verifier_output_contract {
     if [[ -n ${VERIFIER_SKILL_ROOT:-} && -f ${VERIFIER_SKILL_ROOT}/references/common-output-format.md ]]; then
         echo "Emit the machine-readable JSON verdict per ${VERIFIER_SKILL_ROOT}/references/common-output-format.md."
     fi
+}
+
+#######################################
+# write_verifier_additional_context: Print the checker's Additional Context section
+#
+# Globals:
+#   VERIFIER_CONTEXT - Checker markdown context (read)
+#   VERIFIER_CONTEXT_INLINE_MAX - Characters kept inline in the prompt (read)
+#
+# Arguments:
+#   $1 - Attempt directory (receives verifier-context.md when the context is truncated)
+#
+# Outputs:
+#   The section on stdout; nothing when VERIFIER_CONTEXT is empty
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function write_verifier_additional_context {
+    local attempt_dir="$1"
+
+    [[ -n ${VERIFIER_CONTEXT:-} ]] || return 0
+
+    echo "### Additional Context"
+    echo ""
+    if [[ ${#VERIFIER_CONTEXT} -gt ${VERIFIER_CONTEXT_INLINE_MAX} ]]; then
+        printf '%s\n' "${VERIFIER_CONTEXT}" > "${attempt_dir}/verifier-context.md"
+        printf '%s\n' "${VERIFIER_CONTEXT:0:VERIFIER_CONTEXT_INLINE_MAX}"
+        echo ""
+        echo "(Truncated at ${VERIFIER_CONTEXT_INLINE_MAX} of ${#VERIFIER_CONTEXT} characters; the full context is in ${attempt_dir}/verifier-context.md)"
+    else
+        printf '%s\n' "${VERIFIER_CONTEXT}"
+    fi
+    echo ""
 }
 
 #######################################
@@ -356,12 +393,7 @@ function run_verify {
         echo "${diff_stat}"
         echo '```'
         echo ""
-        if [[ -n ${VERIFIER_CONTEXT:-} ]]; then
-            echo "### Additional Context"
-            echo ""
-            printf '%s\n' "${VERIFIER_CONTEXT}"
-            echo ""
-        fi
+        write_verifier_additional_context "${attempt_dir}"
         echo "### Full Diff"
         echo "Review the checked-out branch for full context."
         echo ""
