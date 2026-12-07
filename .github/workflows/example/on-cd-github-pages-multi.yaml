@@ -70,7 +70,7 @@ jobs:
     needs:
       - build-a
       - build-b
-    uses: y-miyazaki/config/.github/workflows/cd-github-pages-multi.yaml@bedabfa6a950000094625b71135bab569bbb4ece # v1.11.7
+    uses: y-miyazaki/config/.github/workflows/cd-github-pages-multi.yaml@7f21d7c28627fac6498db150dcba237e2f573db3 # v1.11.7
     with:
       artifacts: |
         [

@@ -310,7 +310,7 @@ jobs:
 
       - name: Setup jsonnet
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@bedabfa6a950000094625b71135bab569bbb4ece # v1.11.7
+        uses: y-miyazaki/config/.github/actions/github-release-install@7f21d7c28627fac6498db150dcba237e2f573db3 # v1.11.7
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnet
