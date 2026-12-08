@@ -22,15 +22,15 @@ When a change alters what the header states (called-by workflows, design rules, 
 
 ## Pins
 
-| Rule                                         | Requirement                                                                                                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Config components                            | **MUST** use a full commit SHA (`uses: org/repo/.github/...@<sha> # vX.Y.Z`). Tags and branches are forbidden.                                       |
-| Third-party actions                          | **MUST** pin by full SHA; annotate upstream version in a comment when known.                                                                         |
-| Consumer copies (`example/`, external repos) | **MUST** use remote SHA pins only.                                                                                                                   |
-| Reusable workflows (`ci-*`, `cd-*`)          | **MUST NOT** use `uses: ./.github/actions/...` or `uses: ./.github/workflows/...`. Consumers fetch reusables remotely; local paths are not portable. |
-| Dogfood (`on-*` workflow steps)              | **MAY** use `./.github/workflows/...` or `./.github/actions/...` while iterating unreleased graph changes — **not** in `ci-*` / `cd-*`.              |
-| Composite internals                          | **MUST NOT** use `uses: ./.github/actions/...` — unresolvable in consumer repositories.                                                              |
-| Release                                      | **MUST** bump SHA pins in `ci-*`, `cd-*`, and `example/` in the same change set as new action/workflow releases (or per release checklist).          |
+| Rule                                         | Requirement                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Config components                            | **MUST** use a full commit SHA (`uses: org/repo/.github/...@<sha> # vX.Y.Z`). Tags and branches are forbidden.                                                                                         |
+| Third-party actions                          | **MUST** pin by full SHA; annotate upstream version in a comment when known.                                                                                                                           |
+| Consumer copies (`example/`, external repos) | **MUST** use remote SHA pins only.                                                                                                                                                                     |
+| Reusable workflows (`ci-*`, `cd-*`)          | **MUST NOT** use `uses: ./.github/actions/...` or `uses: ./.github/workflows/...`. Consumers fetch reusables remotely; local paths are not portable.                                                   |
+| Dogfood (`on-*` workflow steps)              | **MAY** use `./.github/workflows/...` or `./.github/actions/...` while iterating unreleased graph changes — **not** in `ci-*` / `cd-*`.                                                                |
+| Composite internals                          | **MUST NOT** use `uses: ./.github/actions/...` — unresolvable in consumer repositories.                                                                                                                |
+| Release                                      | The maintainer bumps SHA pins in `ci-*`, `cd-*`, and `example/` after releasing a new or renamed action/workflow. Agents write the pins as above and **MUST NOT** report the not-yet-released pin gap. |
 
 ---
 
@@ -191,15 +191,15 @@ When a loop step records failure metadata for run logs or action outputs:
 
 Design background: [PR Revise Workflow Design](../../docs/explanation/loop-engineering/workflows/loop-github-pr-revise-workflow-design.md#concurrency-and-pr_push-landing).
 
-| Rule                  | Requirement                                                                                                                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Same-PR serialize     | `on-loop-github-pr-revise.yaml` **MUST** keep `concurrency.group` keyed by PR number with `cancel-in-progress: false` and `queue: max`                                                                                       |
-| No last-run-only      | **MUST NOT** cancel in-flight revise runs or force-push agent tips over `to.branch` to keep only the newest run                                                                                                              |
-| `pr_push` merge       | `loop-finalize` **MUST** land via merge of the agent branch into the latest `to.branch` (`lib/push_target.sh`); conflicts and non-fast-forward pushes **MUST** fail closed                                                   |
-| Full clone            | Jobs that finalize with `pr_push` **MUST** checkout with `fetch-depth: 0` so merge can reach the latest `origin/to.branch`                                                                                                   |
-| Pin release           | Changing `loop-finalize` `pr_push` behavior **MUST** ship with a SHA pin bump in `ci-loop-agent.yaml` (or temporary dogfood `./.github/actions/...` per Pins); merged action code alone does not change dogfood execution    |
-| Landing contract      | `push_target.sh` checks out `origin/to.branch` in a separate worktree (`lib/loop/target_tree.sh`), merges `origin/agent` with `--no-ff`, pushes without force, with explicit auth, an agent≠to guard, and fail-closed errors |
-| `pr_create` untouched | Changes to `pr_push` landing **MUST NOT** alter the `pr_create` create-PR path                                                                                                                                               |
+| Rule                  | Requirement                                                                                                                                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same-PR serialize     | `on-loop-github-pr-revise.yaml` **MUST** keep `concurrency.group` keyed by PR number with `cancel-in-progress: false` and `queue: max`                                                                                                                |
+| No last-run-only      | **MUST NOT** cancel in-flight revise runs or force-push agent tips over `to.branch` to keep only the newest run                                                                                                                                       |
+| `pr_push` merge       | `loop-finalize` **MUST** land via merge of the agent branch into the latest `to.branch` (`lib/push_target.sh`); conflicts and non-fast-forward pushes **MUST** fail closed                                                                            |
+| Full clone            | Jobs that finalize with `pr_push` **MUST** checkout with `fetch-depth: 0` so merge can reach the latest `origin/to.branch`                                                                                                                            |
+| Pin release           | Changing `loop-finalize` `pr_push` behavior reaches `ci-loop-agent.yaml` only through the maintainer's SHA pin bump after release (or temporary dogfood `./.github/actions/...` per Pins); merged action code alone does not change dogfood execution |
+| Landing contract      | `push_target.sh` checks out `origin/to.branch` in a separate worktree (`lib/loop/target_tree.sh`), merges `origin/agent` with `--no-ff`, pushes without force, with explicit auth, an agent≠to guard, and fail-closed errors                          |
+| `pr_create` untouched | Changes to `pr_push` landing **MUST NOT** alter the `pr_create` create-PR path                                                                                                                                                                        |
 
 ## Loop judgements (MUST)
 

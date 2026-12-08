@@ -50,7 +50,7 @@ uses: y-miyazaki/config/.github/actions/loop-finalize@<sha> # v1.x.x
 - Consumers reference via **full commit SHA** (ghalint policy compliance)
 - Tags (`v1.4.6`) annotated in comments for readability
 - Bump major version on breaking changes
-- `ci-*` / `cd-*` reusables **must not** use `uses: ./.github/actions/...` — only `on-*` dogfood may temporarily; release ships remote SHA bumps in the same changeset (see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#pins))
+- `ci-*` / `cd-*` reusables **must not** use `uses: ./.github/actions/...` — only `on-*` dogfood may temporarily; the maintainer bumps the remote SHA pins after release (see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#pins))
 
 ## Secrets Design
 
