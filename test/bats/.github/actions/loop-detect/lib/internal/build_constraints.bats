@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2154
 
-# Tests for .github/actions/lib/loop/build_constraints.sh
+# Tests for .github/actions/loop-detect/lib/internal/build_constraints.sh
 #
 # Use cases:
 # - agent_edit_allowed is derived from level (L1 false, L2/L3 true)
@@ -19,7 +19,7 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-BUILD_CONSTRAINTS="$(bats_workspace_root)/.github/actions/lib/loop/build_constraints.sh"
+BUILD_CONSTRAINTS="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
 
 setup() {
     # shellcheck disable=SC1090

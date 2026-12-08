@@ -1,7 +1,8 @@
 #######################################
 # Description:
 #   Composite action: detect loop work
-#   Enumerates branches and PRs, runs the detect script per context, and builds target_matrix.
+#   target_scope branch: enumerates branches and PRs, runs the detect script per context, and builds target_matrix.
+#   target_scope entity: runs the detect script once for the Issue or PR entity of the event and builds a single-element target_matrix.
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/loop-detect@<commit SHA>
@@ -10,6 +11,7 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - A target stopped by the circuit breaker is skipped with skip_reason circuit_breaker
+#   - target_scope entity ignores the branch and PR scan inputs (detect_branch_match*, detect_items, detect_max_targets, detect_pr_*, detect_priority, finalize_commit_paths, finalize_issue_limit)
 #   - A fork PR head is refused (head_untrusted) before checkout; targets are checked out only in a separate worktree (lib/loop/target_tree.sh), and state paths come from origin/<state_branch>
 #
 # Dependencies:
@@ -20,9 +22,11 @@
 #   - docs/explanation/loop-engineering/loop-caller-workflows-design.md
 #   - docs/explanation/loop-engineering/multi-branch-loops-design.md
 #   - docs/explanation/loop-engineering/workflows/loop-caller-inputs-reference.md
+#   - docs/explanation/loop-engineering/workflows/loop-github-issue-triage-workflow-design.md
+#   - docs/explanation/loop-engineering/workflows/loop-github-pr-review-workflow-design.md
 #######################################
 name: loop-detect
-description: "Detect loop work: enumerate branches/PRs, run detect script per context, build target_matrix."
+description: "Detect loop work: enumerate branches/PRs (target_scope branch) or bind one Issue/PR entity (target_scope entity), run the detect script, build target_matrix."
 
 inputs:
   agent_edit_allowlist:
@@ -50,7 +54,7 @@ inputs:
     required: true
   agent_tool_denylist:
     default: ""
-    description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 branch callers only: validated at detect (any other engine or level with a non-empty value fails closed)'
+    description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 only, in both target_scope values: validated at detect (any other engine or level with a non-empty value fails closed)'
     required: false
   agent_unchanged_verdict:
     default: ""
@@ -96,8 +100,8 @@ inputs:
     description: "Bot logins to include when scanning PRs (empty = exclude all bots)"
     required: false
   detect_pr_denylist:
-    default: "draft,label:no-loop"
-    description: "PR scan filter tokens (draft,label:<name>,wip_title). Fork heads are always refused by the admission gate; a fork token is ignored"
+    default: ""
+    description: "PR scope tokens (draft, wip_title, label:<name>). Empty: target_scope branch applies draft,label:no-loop; target_scope entity applies no token. Fork heads are always refused by the admission gate; a fork token is ignored"
     required: false
   detect_pr_enabled:
     default: "false"
@@ -113,7 +117,7 @@ inputs:
     required: false
   detect_script:
     default: ""
-    description: "Path to domain detect script (bash). Empty uses the built-in range detect (changed files between last_sha and HEAD, excluding .loop/, the state file and the run log)"
+    description: "Path to the domain detect script (bash). target_scope branch: empty uses the built-in range detect (changed files between last_sha and HEAD, excluding .loop/, the state file and the run log). target_scope entity: required, and must write result.entity.kind issue | pr when skip is false"
     required: false
   finalize_commit_paths:
     default: ""
@@ -134,6 +138,10 @@ inputs:
   github_token:
     description: "Resolved GitHub token for PR enumeration and API calls"
     required: true
+  handoff_artifact_suffix:
+    default: ""
+    description: "Optional suffix appended to the handoff artifact name loop-handoff-<run_id> (^[A-Za-z0-9._-]*$); set per matrix call to avoid upload name conflicts"
+    required: false
   level:
     description: "Autonomy level: L1 | L2 | L3 (no default; empty fails)"
     required: true
@@ -152,6 +160,10 @@ inputs:
     description: "Path to loop state JSON file (default: .loop/state-<loop_name>.json)"
     required: false
 
+  target_scope:
+    default: branch
+    description: "What one run covers: branch (enumerate branches and PRs) | entity (the one Issue or PR entity of the event; detect_script required)"
+    required: false
 outputs:
   consecutive_failures:
     description: "Consecutive failures for first matrix cell (legacy compat)"
@@ -242,18 +254,26 @@ runs:
         RUN_LOG_FILE: ${{ inputs.run_log_file }}
         STATE_BRANCH: ${{ inputs.state_branch }}
         STATE_FILE: ${{ steps.paths.outputs.state_file }}
-      run: bash "${GITHUB_ACTION_PATH}/lib/detect.sh"
+        TARGET_SCOPE: ${{ inputs.target_scope }}
+      run: |
+        case "${TARGET_SCOPE}" in
+          branch) bash "${GITHUB_ACTION_PATH}/lib/detect.sh" ;;
+          entity) bash "${GITHUB_ACTION_PATH}/lib/entity.sh" ;;
+          *) echo "::error::target_scope must be branch or entity: ${TARGET_SCOPE}" >&2; exit 1 ;;
+        esac
 
     - name: Record Handoff Artifact Name
       id: handoff
       if: steps.detect.outputs.should_run == 'true'
       shell: bash
-      run: echo "artifact_name=loop-handoff-${GITHUB_RUN_ID}" >> "${GITHUB_OUTPUT}"
+      env:
+        HANDOFF_ARTIFACT_SUFFIX: ${{ inputs.handoff_artifact_suffix }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/handoff_name.sh"
 
     - name: Upload Loop Handoff Artifact
       if: steps.detect.outputs.should_run == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: loop-handoff-${{ github.run_id }}
+        name: ${{ steps.handoff.outputs.artifact_name }}
         path: ${{ runner.temp }}/loop-handoff
         retention-days: 1

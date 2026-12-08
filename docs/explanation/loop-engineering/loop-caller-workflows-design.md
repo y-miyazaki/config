@@ -30,13 +30,13 @@ Handoff-only (not in that diagram):
 
 ### Required outputs
 
-| Output                  | Source                                                                                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `should_run`            | `loop-detect` — true when `target_matrix` is non-empty                                                                                                                                                                   |
-| `skip_reason`           | `loop-detect` or `loop-entity-detect`: a value from the [Specification](../../reference/specification.md#skip_reason-vocabulary) `skip_reason` vocabulary; entity callers also publish a one-line redacted `skip_detail` |
-| `handoff_artifact_name` | `loop-detect` — artifact name for execute download (empty when `should_run=false`)                                                                                                                                       |
-| `target_matrix`         | Slim JSON array of candidates (see [Specification](../../reference/specification.md#job-handoff-loop-handoff-artifact))                                                                                                  |
-| Config passthrough      | `level`, models, allowlist, `state_file`, …                                                                                                                                                                              |
+| Output                  | Source                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `should_run`            | `loop-detect` — true when `target_matrix` is non-empty                                                                                                                                                 |
+| `skip_reason`           | `loop-detect` (both `target_scope` values): a value from the [Specification](../../reference/specification.md#skip_reason-vocabulary) `skip_reason` vocabulary, plus a one-line redacted `skip_detail` |
+| `handoff_artifact_name` | `loop-detect` — artifact name for execute download (empty when `should_run=false`)                                                                                                                     |
+| `target_matrix`         | Slim JSON array of candidates (see [Specification](../../reference/specification.md#job-handoff-loop-handoff-artifact))                                                                                |
+| Config passthrough      | `level`, models, allowlist, `state_file`, …                                                                                                                                                            |
 
 Each slim matrix cell carries: `target_json`, `prompt`, `handoff_key`. Full `result` and `verifier_context` live in the **loop-handoff** artifact (`payloads/<sanitized-key>.json`).
 

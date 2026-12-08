@@ -8,7 +8,7 @@
 # - None (library file; populates OPEN_PRS_JSON)
 #
 # Design Rules:
-# - Gathers the PR facts only; admission_evaluate_pr_scope (lib/loop/admission.sh) decides the scope: head origin
+# - Gathers the PR facts only; admission_evaluate_pr_scope (.github/actions/loop-detect/lib/internal/admission.sh) decides the scope: head origin
 #   (a fork is never scanned), DETECT_PR_DENYLIST tokens and the bot-author rule. This runs before any checkout
 # - An out-of-scope PR is not a target, so nothing is counted; an explicitly named one (DETECT_PR_NUMBER) logs a notice
 # - Passes scoped=true when DETECT_PR_NUMBER names the PR (the gate then ignores author provenance)
@@ -95,7 +95,7 @@ function prs_list_open {
 # prs_out_of_scope: Return 0 when the gate puts a listed PR out of scope for the scan
 #
 # Description:
-#   Gathers nothing and decides nothing: the filters are admission_evaluate_pr_scope (lib/loop/admission.sh).
+#   Gathers nothing and decides nothing: the filters are admission_evaluate_pr_scope (.github/actions/loop-detect/lib/internal/admission.sh).
 #
 # Globals:
 #   None

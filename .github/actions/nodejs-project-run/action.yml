@@ -1,0 +1,55 @@
+#######################################
+# Description:
+#   Composite action: run a Node.js task for every package.json in a workspace
+#   Installs dependencies per project (npm or pnpm) and runs the lockfile precheck, the tests, or the dependency audit.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/nodejs-project-run@<commit SHA>
+#   Called by: ci-nodejs.yaml (precheck, test, security jobs)
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - The caller sets up Node.js and enables Corepack before this action runs
+#
+# Dependencies:
+#   - node, npm and corepack on the runner
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#   - docs/reference/specification.md
+#######################################
+name: nodejs-project-run
+description: "Run the lockfile precheck, tests, or dependency audit for every package.json under a workspace."
+
+inputs:
+  audit_level:
+    default: "high"
+    description: "Minimum severity level for dependency audit failures (mode audit)"
+    required: false
+  mode:
+    description: "Task to run for each project: precheck, test, or audit"
+    required: true
+  package_manager:
+    default: "auto"
+    description: "Package manager: auto, npm, or pnpm. auto selects from lockfiles per project"
+    required: false
+  pnpm_version:
+    default: ""
+    description: "pnpm version for corepack. Empty uses package.json packageManager or 9.15.0"
+    required: false
+  workspace_path:
+    description: "Workspace directory searched recursively for package.json"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run project task
+      shell: bash
+      env:
+        AUDIT_LEVEL: ${{ inputs.audit_level }}
+        MODE: ${{ inputs.mode }}
+        PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        PNPM_VERSION: ${{ inputs.pnpm_version }}
+        WORKSPACE_PATH: ${{ inputs.workspace_path }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/run.sh"

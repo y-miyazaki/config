@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
-# Tests for .github/actions/lib/loop/admission.sh
+# Tests for .github/actions/loop-detect/lib/internal/admission.sh
 
 # Use cases:
 # - admission_circuit_breaker_open trips at three consecutive failures
@@ -36,7 +36,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    bats_source_rel ".github/actions/lib/loop/admission.sh"
+    bats_source_rel ".github/actions/loop-detect/lib/internal/_init.sh"
     GUARDS_TMP="$(mktemp -d)"
     export GUARDS_TMP
 }

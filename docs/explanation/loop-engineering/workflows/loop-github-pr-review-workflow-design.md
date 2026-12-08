@@ -10,9 +10,9 @@ Workflow and domain design for the `github-pr-review` entity loop.
 | Boundaries   | [Entity Caller Responsibility Separation](../../../superpowers/specs/2026-08-11-entity-caller-responsibility-separation-design.md) |
 | Invariants   | [Loop Engineering Design](../loop-engineering-design.md)                                                                           |
 
-**Artifacts:** `on-loop-github-pr-review.yaml` · skill `github-pr-review` · `detect_pr_review.sh` · `render_review.sh` · `ci-loop-caller-entity.yaml`
+**Artifacts:** `on-loop-github-pr-review.yaml` · skill `github-pr-review` · `detect_pr_review.sh` · `render_review.sh` · `ci-loop-caller.yaml` (`target_scope: entity`)
 
-Shared caller keys: [Loop Caller Inputs Reference](loop-caller-inputs-reference.md) (entity subset).
+Shared caller keys: [Loop Caller Inputs Reference](loop-caller-inputs-reference.md) (`target_scope: entity`).
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Behaviors to know:
 
 - The only stored state is the posted review: a Bot-authored review whose body carries `<!-- github-pr-review:v1 -->`. Detect skips a PR that has one, unless `workflow_dispatch` sets `force`.
 - `pull_request_target` intake is `opened` and `ready_for_review` only. A push (`synchronize`), a reopen, or a review request starts nothing.
-- A run that ends without a review (agent error, `REJECT`, render failure, a push during the run, or a budget skip) leaves nothing on the PR; only the run log records it. The entity caller posts no `loop-notify-pr` comment.
+- A run that ends without a review (agent error, `REJECT`, render failure, a push during the run, or a budget skip) leaves nothing on the PR; only the run log records it. Entity scope posts no `loop-notify-pr` comment.
 - A human `@loop` reply on a review finding starts [PR Revise Workflow Design](loop-github-pr-revise-workflow-design.md), not this loop.
 
 ## Use cases
@@ -54,14 +54,14 @@ Both paths share the concurrency group `loop-github-pr-review-<pr_number>` (`can
 
 The caller ships with the `pull_request_target` trigger enabled; the `ci-loop-*` pins already include the fixes below.
 
-Do not dispatch or enable the workflow until a release that contains all of the following platform fixes is pinned in the `ci-loop-*` `uses:` lines of the caller chain (`ci-loop-caller-entity.yaml` → `ci-loop-agent.yaml` → `loop-*` actions):
+Do not dispatch or enable the workflow until a release that contains all of the following platform fixes is pinned in the `ci-loop-*` `uses:` lines of the caller chain (`ci-loop-caller.yaml` with `target_scope: entity` → `ci-loop-agent.yaml` → `loop-*` actions):
 
 | Fix        | Change                                                                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1, P2, P4 | `loop-finalize` never pushes for `delivery: none`, deletes the agent branch, and passes `GH_TOKEN` / `GITHUB_REPOSITORY` to `finalize_script` |
 | B2         | `loop-finalize` (and `render_review.sh`) always runs at L2/L3; the `finalize_enabled` flag no longer exists                                   |
 | Deliver    | `loop-finalize` accepts `delivery: pr_review` and `finalize_script`, and Deliver Message posts the review                                     |
-| B3         | `loop-entity-detect` emits `target_json.from.branch`, which `ci-loop-agent` uses as the worktree base branch                                  |
+| B3         | `loop-detect` (`target_scope: entity`) emits `target_json.from.branch`, which `ci-loop-agent` uses as the worktree base branch                |
 | Meta guard | The `finalize-l2` PR review Meta step acts only on `entity:pr:<n>` handoff keys, before it sources any library, and cannot fail the job       |
 
 With older pins, an APPROVE verdict can merge the agent branch, including `.loop-review/pr-<n>.json`, into the base branch, or the review is never posted (see [Finalize with `delivery: pr_review`](#finalize-with-delivery-pr_review)).
@@ -143,7 +143,7 @@ Not applicable: 3, 4, 5 — the loop uses no mention token (an `@loop` reply bel
 
 ## Caller inputs
 
-Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-caller-entity.yaml`. Entity subset of [Loop Caller Inputs Reference](loop-caller-inputs-reference.md).
+Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-caller.yaml` with `target_scope: entity`. Entity scope of [Loop Caller Inputs Reference](loop-caller-inputs-reference.md).
 
 | Input / JSON key             | Description                                                                    | Dogfood value                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -190,15 +190,15 @@ Unset `PR_*` values are hydrated from `GITHUB_EVENT_PATH`; on `workflow_dispatch
 
 ```text
 on-loop-github-pr-review.yaml
-  loop → uses ci-loop-caller-entity.yaml
-           detect  → loop-entity-detect (detect_pr_review.sh)
+  loop → uses ci-loop-caller.yaml (target_scope: entity)
+           detect  → loop-detect (detect_pr_review.sh)
            execute → ci-loop-agent (maker writes .loop-review/pr-<n>.json; checker verifies)
            finalize → delivery pr_review: no push to the base, agent branch deleted;
                       render_review.sh writes review.json, Deliver Message posts one COMMENT review
            record-skip → budget | domain:<reason> (+ skip_detail)
 ```
 
-The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. The entity caller keeps no per-target state, so there is no circuit breaker and no `loop-notify-pr` comment.
+The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. Entity scope keeps no per-target state, so there is no circuit breaker and no `loop-notify-pr` comment.
 
 ## Detect contract
 

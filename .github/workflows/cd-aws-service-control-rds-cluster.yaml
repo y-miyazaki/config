@@ -94,79 +94,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Helper: Check jq availability
-          check_jq() {
-            command -v jq >/dev/null 2>&1 || { echo "❌ jq is required"; exit 1; }
-          }
-
           # Short-circuit when auto-discover is disabled
           if [[ "$AUTO_DISCOVER" != "true" ]]; then
-            echo "discovered_clusters=[]" >> "$GITHUB_OUTPUT"
             echo "discovered_clusters_b64=" >> "$GITHUB_OUTPUT"
             echo "ℹ️ Auto-discover disabled"
             exit 0
           fi
-
-          check_jq
 
           echo "🔍 Discovering RDS clusters..."
 
           # List all RDS DB clusters (JSON output enables automatic pagination)
           mapfile -t clusters < <(aws rds describe-db-clusters --output json | jq -r '.DBClusters[].DBClusterIdentifier')
 
-          FILTERED_CLUSTERS=()
-          INCLUDE_PATTERNS_ARRAY=$(echo "$INCLUDE_PATTERNS" | jq -r '.[]' 2>/dev/null || echo "")
-          EXCLUDE_PATTERNS_ARRAY=$(echo "$EXCLUDE_PATTERNS" | jq -r '.[]' 2>/dev/null || echo "")
+          CANDIDATES=()
 
           for cluster_id in "${clusters[@]}"; do
             [[ -z "$cluster_id" ]] && continue
 
-            # Check exclude patterns
-            EXCLUDED=false
-            if [[ -n "$EXCLUDE_PATTERNS_ARRAY" ]]; then
-              while IFS= read -r pattern; do
-                if [[ "$cluster_id" == *"$pattern"* ]]; then
-                  echo "  ⊖ Excluding: $cluster_id [matched exclude pattern: $pattern]"
-                  EXCLUDED=true
-                  break
-                fi
-              done <<< "$EXCLUDE_PATTERNS_ARRAY"
-            fi
-
-            [[ "$EXCLUDED" == true ]] && continue
-
-            # Check include patterns
-            if [[ -n "$INCLUDE_PATTERNS_ARRAY" ]]; then
-              INCLUDED=false
-              while IFS= read -r pattern; do
-                if [[ "$cluster_id" == *"$pattern"* ]]; then
-                  INCLUDED=true
-                  break
-                fi
-              done <<< "$INCLUDE_PATTERNS_ARRAY"
-
-              if [[ "$INCLUDED" == false ]]; then
-                echo "  ⊖ Skipping: $cluster_id [no include pattern matched]"
-                continue
-              fi
-            fi
-
-            echo "  ✓ Discovered: $cluster_id"
-            FILTERED_CLUSTERS+=("\"$cluster_id\"")
+            CANDIDATES+=("$(jq -nc --arg id "$cluster_id" '{item: $id, match: [$id], label: $id}')")
           done
 
-          # Create JSON array
-          if [ ${#FILTERED_CLUSTERS[@]} -eq 0 ]; then
-            DISCOVERED_JSON='[]'
-          else
-            DISCOVERED_JSON=$(printf '%s\n' "${FILTERED_CLUSTERS[@]}" | jq -s .)
-          fi
-
-          # Provide a base64-encoded form to avoid unsafe template expansion in downstream steps
-          DISCOVERED_B64=$(printf '%s' "$DISCOVERED_JSON" | base64 -w0)
+          # Pattern filtering happens in the validate job (aws-service-control-validate)
+          DISCOVERED_B64=$(printf '%s\n' "${CANDIDATES[@]}" | jq -cs . | base64 -w0)
           echo "discovered_clusters_b64=$DISCOVERED_B64" >> "$GITHUB_OUTPUT"
-          echo "✅ Discovered ${#FILTERED_CLUSTERS[@]} RDS cluster(s)"
-          printf '%s' "$DISCOVERED_JSON" | jq .
+          echo "✅ Found ${#CANDIDATES[@]} candidate(s): RDS cluster(s)"
 
   validate:
     needs: [discover-clusters]
@@ -186,6 +137,8 @@ jobs:
           action: ${{ env.ACTION }}
           auto_discover: ${{ env.AUTO_DISCOVER }}
           discovered_b64: ${{ needs.discover-clusters.outputs.discovered_clusters_b64 }}
+          exclude_patterns: ${{ env.EXCLUDE_PATTERNS }}
+          include_patterns: ${{ env.INCLUDE_PATTERNS }}
           input_field_name: clusters
           manual_targets_json: ${{ env.CLUSTERS }}
           resource_label: RDS clusters

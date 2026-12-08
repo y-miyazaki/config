@@ -396,7 +396,7 @@ gate_reason() {
     run env GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/gate_event.json" GITHUB_EVENT_NAME="${event_name}" bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
     # shellcheck disable=SC1091
-    source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
+    source "$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     admission_evaluate "$(jq -c '.result.gate' <<< "${output}")" '{}' | jq -r 'if .admit then "admit" else .skip_reason end'
 }
 
@@ -421,7 +421,7 @@ gate_reason() {
     run env ISSUE_NUMBER=3 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=workflow_dispatch ISSUE_ACTOR=alice ISSUE_ACTOR_TYPE=User bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
     # shellcheck disable=SC1091
-    source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
+    source "$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     [ "$(admission_evaluate "$(jq -c '.result.gate' <<< "${output}")" '{}' | jq -r '.admit')" = "true" ]
     run env ISSUE_NUMBER=3 ISSUE_TITLE=t ISSUE_BODY=b ISSUE_LABELS_JSON='[]' ISSUE_EVENT_NAME=schedule bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]

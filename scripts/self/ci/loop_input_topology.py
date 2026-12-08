@@ -3,10 +3,10 @@
 
 Usage: python3 -I scripts/self/ci/loop_input_topology.py <repo_root>
 
-For every workflow_call input of ci-loop-caller.yaml and ci-loop-caller-entity.yaml,
+For every workflow_call input of ci-loop-caller.yaml,
 print one Markdown row: the decision-table annotation (pre-rename name, level where the
-value takes effect, disposition), whether the value reaches the detect action from each
-reusable, the declared default, how many on-loop-* callers set it, every downstream
+value takes effect, disposition), whether the value reaches the detect action, the
+declared default, how many on-loop-* callers set it, every downstream
 layer input it flows into (`*` when an expression transforms it), the env vars it
 becomes, and the action scripts that read those env vars.
 
@@ -33,21 +33,17 @@ EXPR_RE = re.compile(r"\$\{\{(.*?)\}\}")
 INPUT_REF_RE = re.compile(r"inputs\.([a-z0-9_]+)")
 LOCAL_PATH_RE = re.compile(r"(\.github/(?:actions|workflows)/[^@\s]+)")
 
-REUSABLES = {
-    ".github/workflows/ci-loop-caller.yaml": "branch",
-    ".github/workflows/ci-loop-caller-entity.yaml": "entity",
-}
+REUSABLE = ".github/workflows/ci-loop-caller.yaml"
 AGENT = ".github/workflows/ci-loop-agent.yaml"
 SHORT = {
-    ".github/workflows/ci-loop-caller.yaml": "caller",
-    ".github/workflows/ci-loop-caller-entity.yaml": "entity",
+    REUSABLE: "caller",
     AGENT: "agent",
 }
-DETECT_RE = re.compile(r"^loop-(?:entity-)?detect::")
+DETECT_RE = re.compile(r"^loop-detect::")
 
 # Section 6: inputs validated by level at detect time, plus the two decision inputs and
 # the finalize inputs detect validates against delivery (delivery message design, section 1).
-# Each must reach detect from both reusables.
+# Each must reach detect from the reusable.
 DETECT_REQUIRED = (
     "agent_edit_allowlist",
     "agent_edit_denylist",
@@ -93,7 +89,7 @@ DECISIONS: dict[str, tuple[str, str, str]] = {
     "detect_branch_match": ("branch_match", "全", "改名。第7-3節"),
     "detect_branch_match_mode": ("branch_match_mode", "全", "改名"),
     "detect_env_json": ("detect_domain_env_json", "全", "改名"),
-    "detect_items": ("—", "全", "新設(定期取り込み 第4.1節)。branch caller だけ"),
+    "detect_items": ("—", "全", "新設(定期取り込み 第4.1節)。target_scope branch だけ"),
     "detect_max_targets": ("max_targets_per_schedule", "全", "改名"),
     "detect_pr_bot_allowlist": ("pr_include_bots", "全", "改名"),
     "detect_pr_denylist": ("pr_exclude", "全", "改名"),
@@ -107,7 +103,7 @@ DECISIONS: dict[str, tuple[str, str, str]] = {
     "finalize_label_allowlist": ("—", "全", "新設(投稿の配信 第5節)"),
     "finalize_outcome_override": ("outcome_override", "L2+", "改名"),
     "finalize_script": ("finalize_hook_script", "L2+", "改名(投稿の配信 第1節)"),
-    "handoff_artifact_suffix": ("—", "全", "新設(定期取り込み 第4.5節)。entity caller だけ"),
+    "handoff_artifact_suffix": ("—", "全", "新設(定期取り込み 第4.5節)。両 scope"),
     "level": ("—", "全", "既定値を削除"),
     "loop_name": ("—", "全", "変更なし"),
     "pr_body": ("—", "L2+", "変更なし"),
@@ -117,6 +113,7 @@ DECISIONS: dict[str, tuple[str, str, str]] = {
     "run_log_file": ("—", "全", "変更なし"),
     "state_branch": ("branch_state", "全", "改名。第7-3節"),
     "state_file": ("—", "全", "変更なし"),
+    "target_scope": ("—", "全", "新設(branch と entity の統合)。branch | entity"),
     "trigger_comment_ack": ("ack_trigger_comment", "全", "改名"),
 }
 
@@ -235,7 +232,7 @@ class Topology:
         self.root = root
         self.cache: dict[str, list[str]] = {}
         actions = sorted(str(p.relative_to(root)) for p in root.glob(".github/actions/loop-*/action.yml"))
-        self.files = [*REUSABLES, AGENT, *actions]
+        self.files = [REUSABLE, AGENT, *actions]
         self.edges: dict[tuple[str, str], list[tuple[str, str, bool]]] = {}
         self.envs: dict[tuple[str, str], list[str]] = {}
         self.readers_cache: dict[tuple[str, str], list[str]] = {}
@@ -298,18 +295,16 @@ def main(argv: list[str]) -> int:
     root = Path(argv[1])
     topo = Topology(root)
 
-    declared: dict[str, dict[str, str]] = {}
-    for path, kind in REUSABLES.items():
-        lines = topo.lines(path)
-        if not lines:
-            print(f"error: missing {path}", file=sys.stderr)
-            return 1
-        for name, default, required in declared_inputs(lines):
-            if required == "true":
-                cell = "必須"
-            else:
-                cell = default if default not in ("", '""') else '""'
-            declared.setdefault(name, {})[kind] = cell
+    declared: dict[str, str] = {}
+    lines = topo.lines(REUSABLE)
+    if not lines:
+        print(f"error: missing {REUSABLE}", file=sys.stderr)
+        return 1
+    for name, default, required in declared_inputs(lines):
+        if required == "true":
+            declared[name] = "必須"
+        else:
+            declared[name] = default if default not in ("", '""') else '""'
 
     usage: dict[str, int] = {}
     for caller in sorted(root.glob(".github/workflows/on-loop-*.yaml")):
@@ -325,17 +320,10 @@ def main(argv: list[str]) -> int:
         hops: list[str] = []
         envs: set[str] = set()
         reads: set[str] = set()
-        reach: dict[str, str] = {}
-        for path, kind in REUSABLES.items():
-            if kind not in declared[name]:
-                reach[kind] = "—"
-                continue
-            mine: list[str] = []
-            topo.walk((path, name), {(path, name)}, mine, envs, reads)
-            hops += mine
-            reach[kind] = "はい" if any(DETECT_RE.match(h) for h in mine) else "いいえ"
-            if name in DETECT_REQUIRED and reach[kind] != "はい":
-                errors.append(f"{name} does not reach detect from {Path(path).name}")
+        topo.walk((REUSABLE, name), {(REUSABLE, name)}, hops, envs, reads)
+        reach = "はい" if any(DETECT_RE.match(h) for h in hops) else "いいえ"
+        if name in DETECT_REQUIRED and reach != "はい":
+            errors.append(f"{name} does not reach detect from {Path(REUSABLE).name}")
         if name not in DECISIONS:
             errors.append(f"no decision-table entry: {name}")
             old, effect, disposition = "?", "?", "?"
@@ -343,8 +331,8 @@ def main(argv: list[str]) -> int:
             old, effect, disposition = DECISIONS[name]
         oldc = "—" if old == "—" else f"`{old}`"
         rows.append(
-            f"| `{name}` | {oldc} | {effect} | {disposition} | {reach['branch']} | {reach['entity']} "
-            f"| {declared[name].get('branch', '—')} | {declared[name].get('entity', '—')} | {usage.get(name, 0)} "
+            f"| `{name}` | {oldc} | {effect} | {disposition} | {reach} "
+            f"| {declared[name]} | {usage.get(name, 0)} "
             f"| {cell(sorted(set(hops)))} | {cell(sorted(envs))} | {cell(sorted(reads))} |"
         )
     for name in sorted(set(DECISIONS) - set(declared)):
@@ -354,10 +342,10 @@ def main(argv: list[str]) -> int:
             errors.append(f"{name} is not a caller input")
 
     print(
-        "| caller の入力 | 旧い名前 | 効く `level` | 処置 | detect に届く(branch) | detect に届く(entity) "
-        "| branch | entity | 設定する caller 数 | 流れる先(層::入力。`*` は式で加工) | 環境変数 | 読むスクリプト |"
+        "| caller の入力 | 旧い名前 | 効く `level` | 処置 | detect に届く "
+        "| 既定値 | 設定する caller 数 | 流れる先(層::入力。`*` は式で加工) | 環境変数 | 読むスクリプト |"
     )
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     print("\n".join(rows))
     for err in errors:
         print(f"error: {err}", file=sys.stderr)

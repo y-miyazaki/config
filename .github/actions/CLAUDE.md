@@ -10,12 +10,12 @@ Behavioral rules for `.github/actions/**`. The rules of `.github/workflows/CLAUD
 
 Applies when adding or changing any rule that decides whether a loop run proceeds, is skipped, or how an outcome is counted (`.github/**/loop-*`, `.github/actions/lib/loop/`, `.apm/packages/**/detect_*.sh`, `on-loop-*.yaml`). Background: Design Invariants 8 and 9 in [Loop Engineering Design](../../docs/explanation/loop-engineering/loop-engineering-design.md).
 
-| Kind of judgement                                                                                                                       | Put it in                                                    | Never in                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
-| Run admission (entity state, head origin (fork), actor trust, mention, pending, circuit breaker, budget)                                | The admission gate (`.github/actions/lib/loop/admission.sh`) | Job `if`, a detect script, finalize, a caller input |
-| Facts about the entity (state, author, labels, linked PRs)                                                                              | The detect script, returned as data                          | A skip decision inside the detect script            |
-| Outcome handling (counter change, `pending` clear, prune eligibility)                                                                   | The single outcome mapping table in `lib/loop/outcome.sh`    | A per-action `case` on `OUTCOME`                    |
-| Self-retrigger and abuse filter (bot sender, event type, label name; author association or mention only as a strict subset of the gate) | Job `if`, static and cheap only                              | A bypass of a gate check, repository visibility     |
+| Kind of judgement                                                                                                                       | Put it in                                                                    | Never in                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| Run admission (entity state, head origin (fork), actor trust, mention, pending, circuit breaker, budget)                                | The admission gate (`.github/actions/loop-detect/lib/internal/admission.sh`) | Job `if`, a detect script, finalize, a caller input |
+| Facts about the entity (state, author, labels, linked PRs)                                                                              | The detect script, returned as data                                          | A skip decision inside the detect script            |
+| Outcome handling (counter change, `pending` clear, prune eligibility)                                                                   | The single outcome mapping table in `lib/loop/outcome.sh`                    | A per-action `case` on `OUTCOME`                    |
+| Self-retrigger and abuse filter (bot sender, event type, label name; author association or mention only as a strict subset of the gate) | Job `if`, static and cheap only                                              | A bypass of a gate check, repository visibility     |
 
 Rules:
 
@@ -41,14 +41,14 @@ Action directory names follow the domain-first rule in [.github/workflows/CLAUDE
 
 Applies to scripts under `.github/actions/**/lib/` and `.github/actions/lib/loop/`. The file stem tells the role, and the function prefix tells the file, so `grep` finds every judgement of one kind.
 
-| File stem                          | Role                                                                         | Rule                                                                              |
-| ---------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `admission.sh`                     | The gate: every decision whether a run proceeds or is skipped                | Only `.github/actions/lib/loop/admission.sh`; functions start with `admission_`   |
-| `detect.sh`                        | Collects facts and builds the target set; makes no shared admission decision | `loop-detect/lib`, `loop-entity-detect/lib`; skill scripts are `detect_<loop>.sh` |
-| `outcome.sh`                       | Maps an outcome to its effect (counter, prune); the one outcome table        | Only `.github/actions/lib/loop/outcome.sh`; functions start with `outcome_`       |
-| `run.sh`                           | Action entry point; orchestrates, decides nothing itself                     | One per action, `<action>/lib/run.sh`                                             |
-| `check_*.sh`                       | Validates inputs or a contract and returns a status; no side effects         | Validators use `check_`, never `validate_`                                        |
-| `push_race.sh`, `state_pr.sh`, ... | One mechanism per file, named for the mechanism                              | Functions start with the file stem (`push_race_`, `state_pr_`)                    |
+| File stem                          | Role                                                                         | Rule                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `admission.sh`                     | The gate: every decision whether a run proceeds or is skipped                | Only `.github/actions/loop-detect/lib/internal/admission.sh` (loop-detect is its only user, so it lives with that action); functions start with `admission_` |
+| `detect.sh`                        | Collects facts and builds the target set; makes no shared admission decision | `loop-detect/lib` (`detect.sh` branch path, `entity.sh` entity path); skill scripts are `detect_<loop>.sh`                                                   |
+| `outcome.sh`                       | Maps an outcome to its effect (counter, prune); the one outcome table        | Only `.github/actions/lib/loop/outcome.sh`; functions start with `outcome_`                                                                                  |
+| `run.sh`                           | Action entry point; orchestrates, decides nothing itself                     | One per action, `<action>/lib/run.sh`                                                                                                                        |
+| `check_*.sh`                       | Validates inputs or a contract and returns a status; no side effects         | Validators use `check_`, never `validate_`                                                                                                                   |
+| `push_race.sh`, `state_pr.sh`, ... | One mechanism per file, named for the mechanism                              | Functions start with the file stem (`push_race_`, `state_pr_`)                                                                                               |
 
 Rules:
 
@@ -58,7 +58,7 @@ Rules:
 - A file that only sources others (`_all.sh`, `_init.sh`) starts with `_` and has no functions, so the stem and prefix rules do not apply to it. How shared libraries are loaded and where an action's helper files live: [Loading shared libraries](../workflows/CLAUDE.md#loading-shared-libraries-must).
 - `test/bats/.github/actions/lib/loop/naming.bats` fails on a `lib/loop/<stem>.sh` or `<action>/lib/internal/<stem>.sh` function that does not follow this, so a rename is part of the change that adds or edits the function.
 
-Gate map (`.github/actions/lib/loop/admission.sh`):
+Gate map (`.github/actions/loop-detect/lib/internal/admission.sh`):
 
 | Function                                                           | Decides                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -280,7 +280,6 @@ jobs:
       exclude_patterns: ${{ inputs.exclude_patterns_ecs_scheduled_task }}
       include_patterns: ${{ inputs.include_patterns_ecs_scheduled_task }}
       scheduled_tasks: ${{ inputs.ecs_scheduled_tasks }}
-      wait_for_stable: ${{ inputs.wait_for_stable }}
     secrets:
       AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
       AWS_REGION: ${{ secrets.AWS_REGION }}

@@ -226,9 +226,9 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 
 #### Domain detect environment (`detect_env_json`)
 
-| Input             | Required | Default | Maps to                                                                                                                                                                                                                                              |
-| ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `detect_env_json` | no       | `{}`    | `detect_env_json` input of `loop-detect` / `loop-entity-detect`: a JSON object of scalar `KEY: value` entries, validated by `lib/loop/detect_env.sh`, handed to the detect script child process only (never exported, never written to `GITHUB_ENV`) |
+| Input             | Required | Default | Maps to                                                                                                                                                                                                                                                                                    |
+| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `detect_env_json` | no       | `{}`    | `detect_env_json` input of `loop-detect` (both `target_scope` values): a JSON object of scalar `KEY: value` entries, validated by `.github/actions/loop-detect/lib/internal/detect_env.sh`, handed to the detect script child process only (never exported, never written to `GITHUB_ENV`) |
 
 **Decision:** `detect_env_json` only — no per-domain top-level inputs (e.g. `changelog_file`). Per-loop JSON keys: [Domain detect environment index](workflows/loop-caller-inputs-reference.md#domain-detect-environment-detect_env_json) → each workflow design doc.
 
@@ -325,7 +325,7 @@ Each job that writes to GitHub (detect, record-skip, finalize-l1/l2) runs `loop-
 
 So **credentials** (`BOT_APP_*`, optional `GH_TOKEN`) are what we share across jobs/workflows; the **resolved token string** is minted per job. Commonization is the resolve **action**, not a single minted value.
 
-`ci-loop-caller` / `ci-loop-caller-entity` pass `BOT_APP_*` + `GH_TOKEN` into `ci-loop-agent`; `ci-loop-agent` resolves again only in the finalize jobs (`finalize-l1` / `finalize-l2`), never in `agent-l1` / `agent-l2`.
+`ci-loop-caller` (both `target_scope` values) passes `BOT_APP_*` + `GH_TOKEN` into `ci-loop-agent`; `ci-loop-agent` resolves again only in the finalize jobs (`finalize-l1` / `finalize-l2`), never in `agent-l1` / `agent-l2`.
 
 **Fallback and `permissions:`**
 

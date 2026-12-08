@@ -15,7 +15,7 @@
 #   - pr_push targets pull_request kinds only
 #   - issue_create targets integration kinds only, needs a branch match, and rejects detect_pr_enabled
 #   - issue_comment targets issue entities only; pr_review targets pr entities only
-#   - issue_comment and pr_review need an entity caller (loop-entity-detect)
+#   - issue_comment and pr_review need an entity caller (target_scope entity)
 #
 # Output:
 #   Error annotations on stderr when invalid
@@ -73,7 +73,7 @@ function delivery_validate_detect_config {
     local detect_branch_match="${3:-}"
 
     if [[ ${delivery} == "issue_comment" || ${delivery} == "pr_review" ]]; then
-        echo "::error::delivery ${delivery} requires an entity caller (loop-entity-detect)" >&2
+        echo "::error::delivery ${delivery} requires an entity caller (target_scope entity)" >&2
         return 1
     fi
 

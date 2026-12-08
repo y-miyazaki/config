@@ -107,76 +107,12 @@ jobs:
       - name: Scan ECS definitions
         timeout-minutes: 5
         id: generate_matrix
-        shell: bash
-        env:
-          ECSCHEDULE_BASE_DIR: ${{ inputs.ecs_scheduled_task_base_dir }}
-          ECSPRESSO_BASE_DIR: ${{ inputs.ecs_service_base_dir }}
-          ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          set -euo pipefail
-
-          # Validate ecspresso base directory
-          if [[ ! -d "$ECSPRESSO_BASE_DIR" ]]; then
-            echo "Error: ecspresso base directory '$ECSPRESSO_BASE_DIR' does not exist"
-            exit 1
-          fi
-
-          # Scan for service directories containing ecspresso.jsonnet
-          service_items=()
-          while IFS= read -r config_file; do
-            service_dir=$(dirname "$config_file")
-            service_name=$(basename "$service_dir")
-            service_name_json=$(jq -rn --arg v "$service_name" '$v | @json')
-            service_dir_json=$(jq -rn --arg v "$service_dir" '$v | @json')
-            service_items+=("{\"name\":${service_name_json},\"path\":${service_dir_json}}")
-          done < <(find "$ECSPRESSO_BASE_DIR" -maxdepth 2 -name "$ECSPRESSO_CONFIG" -type f | sort)
-
-          if [[ ${#service_items[@]} -eq 0 ]]; then
-            echo "Error: No ${ECSPRESSO_CONFIG} found in $ECSPRESSO_BASE_DIR"
-            exit 1
-          fi
-
-          # Build service matrix JSON
-          service_matrix="["
-          for i in "${!service_items[@]}"; do
-            if [[ $i -gt 0 ]]; then
-              service_matrix+=","
-            fi
-            service_matrix+="${service_items[$i]}"
-          done
-          service_matrix+="]"
-
-          echo "service_matrix=${service_matrix}" >> "$GITHUB_OUTPUT"
-
-          # Scan for scheduled task directories containing ecschedule config
-          scheduled_task_items=()
-          has_scheduled_tasks="false"
-          if [[ -n "$ECSCHEDULE_BASE_DIR" && -d "$ECSCHEDULE_BASE_DIR" ]]; then
-            while IFS= read -r config_file; do
-              batch_dir=$(dirname "$config_file")
-              batch_name=$(basename "$batch_dir")
-              batch_name_json=$(jq -rn --arg v "$batch_name" '$v | @json')
-              batch_dir_json=$(jq -rn --arg v "$batch_dir" '$v | @json')
-              scheduled_task_items+=('{"name":'"${batch_name_json}"',"path":'"${batch_dir_json}"'}')
-            done < <(find "$ECSCHEDULE_BASE_DIR" -maxdepth 2 -name "$ECSCHEDULE_CONFIG" -type f | sort)
-          fi
-
-          scheduled_task_matrix="[]"
-          if [[ ${#scheduled_task_items[@]} -gt 0 ]]; then
-            has_scheduled_tasks="true"
-            scheduled_task_matrix="["
-            for i in "${!scheduled_task_items[@]}"; do
-              if [[ $i -gt 0 ]]; then scheduled_task_matrix+=","; fi
-              scheduled_task_matrix+="${scheduled_task_items[$i]}"
-            done
-            scheduled_task_matrix+="]"
-          fi
-
-          echo "has_scheduled_tasks=${has_scheduled_tasks}" >> "$GITHUB_OUTPUT"
-          echo "scheduled_task_matrix=${scheduled_task_matrix}" >> "$GITHUB_OUTPUT"
-          echo "Generated service matrix: ${service_matrix}"
-          echo "Has scheduled tasks: ${has_scheduled_tasks}"
-          echo "Scheduled task matrix: ${scheduled_task_matrix}"
+        uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@eba9b5202b11c8af9542571ea05d10e47304dc54 # v1.11.10
+        with:
+          ecschedule_base_dir: ${{ inputs.ecs_scheduled_task_base_dir }}
+          ecschedule_config: ${{ inputs.ecschedule_config }}
+          ecspresso_base_dir: ${{ inputs.ecs_service_base_dir }}
+          ecspresso_config: ${{ inputs.ecspresso_config }}
 
   deploy-ecs-service:
     needs: scan

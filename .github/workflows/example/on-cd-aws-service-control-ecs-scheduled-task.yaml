@@ -37,10 +37,6 @@ on:
         default: "[]"
         description: "JSON array of {cluster, task_definition} objects"
         type: string
-      wait_for_stable:
-        default: false
-        description: "Wait until the resources reach the target state"
-        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -56,7 +52,6 @@ jobs:
       auto_discover: false
       environment: ${{ inputs.environment }}
       scheduled_tasks: ${{ inputs.scheduled_tasks }}
-      wait_for_stable: ${{ inputs.wait_for_stable }}
     secrets:
       AWS_IAM_ROLE_ARN: ${{ secrets.AWS_IAM_ROLE_ARN }}
       AWS_REGION: ${{ secrets.AWS_REGION }}

@@ -1,8 +1,8 @@
 #!/bin/bash
 #######################################
-# Description: Single-entity loop detection for loop-entity-detect action
+# Description: Single-entity loop detection (loop-detect action, target_scope entity)
 #
-# Usage: bash lib/detect.sh
+# Usage: bash lib/entity.sh
 #
 # Output:
 # - Writes should_run, skip_reason, delivery, pr_auto_merge, target_matrix to GITHUB_OUTPUT
@@ -41,7 +41,7 @@ source "${SCRIPT_DIR}/internal/_init.sh"
 #######################################
 # Global variables
 #######################################
-# Environment supplied by loop-entity-detect composite action (validated in main).
+# Environment supplied by the loop-detect composite action with target_scope entity (validated in main).
 DETECT_SCRIPT="${DETECT_SCRIPT-}"
 LOOP_NAME="${LOOP_NAME-}"
 AGENT_MAKER_SKILL_NAME="${AGENT_MAKER_SKILL_NAME-}"
@@ -111,23 +111,7 @@ function resolve_detect_script_path {
         return 1
     fi
 
-    if [[ ${DETECT_SCRIPT} == /* ]]; then
-        resolved="${DETECT_SCRIPT}"
-    else
-        resolved="$(pwd)/${DETECT_SCRIPT}"
-    fi
-
-    if [[ ! -f ${resolved} ]]; then
-        echo "::error::DETECT_SCRIPT not found: ${resolved}" >&2
-        return 1
-    fi
-
-    if command -v realpath > /dev/null 2>&1; then
-        resolved="$(realpath "${resolved}")"
-    else
-        resolved="$(cd "$(dirname "${resolved}")" && pwd)/$(basename "${resolved}")"
-    fi
-
+    resolved="$(detect_script_resolve_path "${DETECT_SCRIPT}")" || return 1
     DETECT_SCRIPT="${resolved}"
 }
 
@@ -189,6 +173,9 @@ function main {
     if ! check_loop_write_contract_all "${LEVEL}" "${DELIVERY}" "${AGENT_EDIT_TARGET}" \
         "${AGENT_EDIT_ALLOWLIST}" "${AGENT_EDIT_DENYLIST}" "${AGENT_UNCHANGED_VERDICT}" \
         "${FINALIZE_SCRIPT:-}" "${FINALIZE_LABEL_ALLOWLIST:-}"; then
+        exit 1
+    fi
+    if ! check_loop_write_contract_agent_tool_denylist "${LEVEL}" "${AGENT_ENGINE:-}" "${AGENT_TOOL_DENYLIST:-}"; then
         exit 1
     fi
     if ! delivery_validate_value "${DELIVERY}"; then

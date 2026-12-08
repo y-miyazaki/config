@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Composite action: validate AWS service control input
-#   Validates the action and resolves the target resource JSON from discovery or manual input.
+#   Validates the action, filters discovered candidates by include/exclude patterns, and resolves the target resource JSON.
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/aws-service-control-validate@<commit SHA>
@@ -18,7 +18,7 @@
 #   - docs/reference/specification.md
 #######################################
 name: aws-service-control-validate
-description: "Validate AWS service control action and resolve target resource JSON from discovery or manual input."
+description: "Validate AWS service control action, filter discovered candidates by include/exclude patterns, and resolve target resource JSON."
 
 inputs:
   action:
@@ -29,7 +29,15 @@ inputs:
     required: true
   discovered_b64:
     default: ""
-    description: "Base64-encoded discovered targets JSON from discover job"
+    description: "Base64-encoded candidates JSON from the discover job: [{item, match, label}]"
+    required: false
+  exclude_patterns:
+    default: "[]"
+    description: "JSON array of substrings; discovered candidates matching any are dropped"
+    required: false
+  include_patterns:
+    default: "[]"
+    description: "JSON array of substrings; when non-empty a discovered candidate must match one"
     required: false
   input_field_name:
     description: "Input field name for JSON validation errors (e.g. instances, job_queues)"
@@ -59,6 +67,8 @@ runs:
         ACTION: ${{ inputs.action }}
         AUTO_DISCOVER: ${{ inputs.auto_discover }}
         DISCOVERED_B64: ${{ inputs.discovered_b64 }}
+        EXCLUDE_PATTERNS: ${{ inputs.exclude_patterns }}
+        INCLUDE_PATTERNS: ${{ inputs.include_patterns }}
         INPUT_FIELD_NAME: ${{ inputs.input_field_name }}
         MANUAL_TARGETS_JSON: ${{ inputs.manual_targets_json }}
         RESOURCE_LABEL: ${{ inputs.resource_label }}

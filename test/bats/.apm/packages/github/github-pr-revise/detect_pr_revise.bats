@@ -28,7 +28,7 @@ DETECT_SCRIPT="$(apm_skill_script_path github-pr-revise detect_pr_revise.sh)"
 # loop-detect decided the PR scope (head origin included) while listing PRs, so it passes the PR target as already scoped.
 gate_verdict() {
     # shellcheck disable=SC1091
-    source "$(bats_workspace_root)/.github/actions/lib/loop/admission.sh"
+    source "$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     admission_evaluate "$(jq -c '.result.gate // null' <<< "${DETECT_OUT}")" '{}' "" "true" | jq -r 'if .admit then "admit" else .skip_reason end'
 }
 

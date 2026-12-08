@@ -5,7 +5,7 @@
 #   that hand it to the detect script (a child process) and nothing else.
 #
 # Usage:
-#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
+#   loaded through the loop-detect internal/_init.sh (entry scripts: source "${SCRIPT_DIR}/internal/_init.sh")
 #   detect_env_build_args "${DETECT_ENV_JSON}" || exit 1
 #   env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}"
 #

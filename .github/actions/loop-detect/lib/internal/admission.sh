@@ -1,8 +1,8 @@
 #!/bin/bash
 #######################################
-# Description: Admission helpers shared by loop-detect and loop-entity-detect (budget, circuit breaker, actor and entity gate)
+# Description: Admission helpers shared by the branch and entity paths of loop-detect (budget, circuit breaker, actor and entity gate)
 #
-# Usage: loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
+# Usage: loaded through the loop-detect internal/_init.sh (entry scripts: source "${SCRIPT_DIR}/internal/_init.sh")
 #
 # Output:
 # - None (library file)
@@ -10,18 +10,6 @@
 # Design Rules:
 # - Budget reads loop-budget.json and loop-run-log.md for daily aggregation
 #######################################
-
-_ADMISSION_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./retention.sh disable=SC1091
-source "${_ADMISSION_LIB_DIR}/retention.sh"
-if ! declare -f redact_sensitive_text > /dev/null 2>&1; then
-    # shellcheck source=./redact.sh disable=SC1091
-    source "${_ADMISSION_LIB_DIR}/redact.sh"
-fi
-if ! declare -f text_split_csv > /dev/null 2>&1; then
-    # shellcheck source=./text.sh disable=SC1091
-    source "${_ADMISSION_LIB_DIR}/text.sh"
-fi
 
 #######################################
 # admission_actor_is_bot: Return 0 when the actor is a bot

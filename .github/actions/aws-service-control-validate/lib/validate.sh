@@ -8,7 +8,9 @@
 #
 # Design Rules:
 #   - action must be start or stop
-#   - auto_discover reads base64 discovery output; manual mode uses MANUAL_TARGETS_JSON
+#   - auto_discover reads base64 candidates [{"item":<target>,"match":[<string>...],"label":"<log text>"}]
+#     and keeps the items that pass EXCLUDE_PATTERNS / INCLUDE_PATTERNS (substring match on any "match" string)
+#   - manual mode uses MANUAL_TARGETS_JSON
 #   - empty targets emit targets=[] without failing
 #
 # Output:
@@ -28,7 +30,9 @@ export LC_ALL=C.UTF-8
 # Globals:
 #   ACTION - start|stop
 #   AUTO_DISCOVER - true|false
-#   DISCOVERED_B64 - Base64 discovered targets
+#   DISCOVERED_B64 - Base64 discovered candidates
+#   EXCLUDE_PATTERNS - JSON array of substrings; a candidate matching any is dropped (optional)
+#   INCLUDE_PATTERNS - JSON array of substrings; when non-empty a candidate must match one (optional)
 #   INPUT_FIELD_NAME - Field name for JSON errors
 #   MANUAL_TARGETS_JSON - Manual targets JSON
 #   RESOURCE_LABEL - Human-readable resource label
@@ -60,7 +64,8 @@ function check_service_control_inputs {
 
     if [[ ${AUTO_DISCOVER} == "true" ]]; then
         if [[ -n ${DISCOVERED_B64:-} ]]; then
-            target_json=$(printf '%s' "${DISCOVERED_B64}" | base64 --decode)
+            filter_candidates "$(printf '%s' "${DISCOVERED_B64}" | base64 --decode)" || return 1
+            target_json="${FILTERED_TARGETS_JSON}"
         else
             target_json='[]'
         fi
@@ -94,6 +99,70 @@ function check_service_control_inputs {
     } >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
     echo "✅ Target ${RESOURCE_LABEL} count: ${target_count}"
     printf '%s' "${sanitized_targets}" | jq .
+}
+
+#######################################
+# filter_candidates: Apply exclude then include patterns to discovered candidates
+#
+# Globals:
+#   EXCLUDE_PATTERNS, INCLUDE_PATTERNS - JSON arrays (optional)
+#   FILTERED_TARGETS_JSON - set to the JSON array of kept items
+#
+# Arguments:
+#   $1 - candidates JSON array
+#
+# Outputs:
+#   Per-candidate log lines on stdout
+#
+# Returns:
+#   0; 1 when the candidates are not a JSON array of {item, match, label}
+#######################################
+function filter_candidates {
+    local exclude_json
+    local include_json
+    local result
+
+    if ! printf '%s' "$1" | jq -e 'type == "array" and all(.[]; type == "object" and has("item") and has("label") and (.match | type == "array" and all(.[]; type == "string")))' > /dev/null 2>&1; then
+        echo "❌ Error: discovered candidates are not a JSON array of {item, match, label}" >&2
+        return 1
+    fi
+    exclude_json=$(normalize_patterns "${EXCLUDE_PATTERNS:-[]}" exclude_patterns)
+    include_json=$(normalize_patterns "${INCLUDE_PATTERNS:-[]}" include_patterns)
+
+    # One jq pass decides every candidate: exclude first, then include; logs and kept items come back together
+    result=$(printf '%s' "$1" | jq -c --argjson exclude "${exclude_json}" --argjson include "${include_json}" '
+        def first_hit($patterns; $match): first($patterns[] | select(. as $p | any($match[]; contains($p)))) // null;
+        reduce .[] as $c ({logs: [], items: []};
+            first_hit($exclude; $c.match) as $excluded
+            | if $excluded != null then
+                .logs += ["  ⊖ Excluding: \($c.label) [matched exclude pattern: \($excluded | tojson)]"]
+              elif ($include | length) > 0 and first_hit($include; $c.match) == null then
+                .logs += ["  ⊖ Skipping: \($c.label) [no include pattern matched]"]
+              else
+                .logs += ["  ✓ Discovered: \($c.label)"] | .items += [$c.item]
+              end)') || return 1
+    printf '%s' "${result}" | jq -r '.logs[]' || return 1
+    FILTERED_TARGETS_JSON=$(printf '%s' "${result}" | jq -c '.items') || return 1
+}
+
+#######################################
+# normalize_patterns: Reduce a patterns value to a compact JSON array of strings
+#
+# Arguments:
+#   $1 - patterns value
+#   $2 - input name for the warning
+#
+# Outputs:
+#   Compact JSON array of the non-empty string elements; "[]" with a warning on stderr when the value is not a JSON array
+#
+# Returns:
+#   0
+#######################################
+function normalize_patterns {
+    if ! printf '%s' "$1" | jq -ce 'if type == "array" then [.[] | strings | select(. != "")] else error end' 2> /dev/null; then
+        echo "⚠️  Warning: $2 is not a JSON array; ignoring it" >&2
+        echo '[]'
+    fi
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

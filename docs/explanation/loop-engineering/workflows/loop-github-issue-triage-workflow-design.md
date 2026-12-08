@@ -10,9 +10,9 @@ Workflow and domain design for the `github-issue-triage` entity loop.
 | Boundaries   | [Entity Caller Responsibility Separation](../../../superpowers/specs/2026-08-11-entity-caller-responsibility-separation-design.md) |
 | Invariants   | [Loop Engineering Design](../loop-engineering-design.md)                                                                           |
 
-**Artifacts:** `on-loop-github-issue-triage.yaml` · skill `github-issue-triage` · `detect_issue.sh` · `scripts/self/loop/list_triage_issues.sh` · `ci-loop-caller-entity.yaml`
+**Artifacts:** `on-loop-github-issue-triage.yaml` · skill `github-issue-triage` · `detect_issue.sh` · `scripts/self/loop/list_triage_issues.sh` · `ci-loop-caller.yaml` (`target_scope: entity`)
 
-Shared caller keys: [Loop Caller Inputs Reference](loop-caller-inputs-reference.md) (entity subset).
+Shared caller keys: [Loop Caller Inputs Reference](loop-caller-inputs-reference.md) (`target_scope: entity`).
 
 ## Purpose
 
@@ -118,7 +118,7 @@ Not applicable: 3, 4, 6, 7 — the loop uses no mention token, opens no PR, and 
 
 ## Caller inputs
 
-Keys are passed in `on-loop-github-issue-triage.yaml` via `with:` on `ci-loop-caller-entity.yaml`. Entity subset of [Loop Caller Inputs Reference](loop-caller-inputs-reference.md).
+Keys are passed in `on-loop-github-issue-triage.yaml` via `with:` on `ci-loop-caller.yaml` with `target_scope: entity`. Entity scope of [Loop Caller Inputs Reference](loop-caller-inputs-reference.md).
 
 | Input / JSON key             | Description                                                                                     | Dogfood value                                                                                                       |
 | ---------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -161,8 +161,8 @@ Detect script env (explicit or hydrated from `GITHUB_EVENT_PATH`): `ISSUE_NUMBER
 ```text
 on-loop-github-issue-triage.yaml
   list → list_triage_issues.sh (schedule only; outputs issues, count)
-  loop → matrix over Issue numbers (fail-fast: false, max-parallel: 3); uses ci-loop-caller-entity.yaml
-           detect  → loop-entity-detect
+  loop → matrix over Issue numbers (fail-fast: false, max-parallel: 3); uses ci-loop-caller.yaml (target_scope: entity)
+           detect  → loop-detect
                        (detect_issue.sh reads GITHUB_EVENT_PATH;
                         workflow_dispatch / schedule pass ISSUE_NUMBER (schedule also ISSUE_EVENT_NAME) via detect_env_json)
            execute → ci-loop-agent (agent-l1 reads only; finalize-l1 has issues: write and runs loop-finalize (Deliver Message) and the run-log; L1 has no finalize-l2, so no PR)

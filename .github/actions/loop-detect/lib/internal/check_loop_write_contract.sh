@@ -4,7 +4,7 @@
 #   Validate loop caller inputs keyed on level (delivery and agent edit contract).
 #
 # Usage:
-#   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
+#   loaded through the loop-detect internal/_init.sh (entry scripts: source "${SCRIPT_DIR}/internal/_init.sh")
 #   check_loop_write_contract_all "<level>" "<delivery>" "<agent_edit_target>" \
 #       "<agent_edit_allowlist>" "<agent_edit_denylist>" "<agent_unchanged_verdict>" \
 #       "<finalize_script>" "<finalize_label_allowlist>"
@@ -30,10 +30,6 @@
 # Output:
 #   Error annotations on stderr when invalid
 #######################################
-
-_LOOP_WRITE_CONTRACT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./delivery.sh disable=SC1091
-source "${_LOOP_WRITE_CONTRACT_LIB_DIR}/delivery.sh"
 
 #######################################
 # check_loop_write_contract_agent_tool_denylist: Validate agent_tool_denylist against the level and engine

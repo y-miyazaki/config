@@ -10,7 +10,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   - Internal: called only by ci-loop-caller and ci-loop-caller-entity, so it has no consumer example under example/.
+#   - Internal: called only by ci-loop-caller, so it has no consumer example under example/.
 #   - loop-finalize branches on delivery alone (issue_comment | issue_create | none | pr_create | pr_push | pr_review); delivery and pr_auto_merge are detect outputs passed through unchanged by the callers.
 #   - The handoff key, checkout ref and base branch are read from target_json in each job.
 #   - Caller-facing prompts: loop-detect assembles the maker text (prompt_text); the domain checker rubric is agent_checker_instructions.
@@ -130,7 +130,7 @@ on:
         type: string
       agent_tool_denylist:
         default: ""
-        description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 branch callers only: validated at detect (any other engine or level with a non-empty value fails closed)'
+        description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 only, in both target_scope values: validated at detect (any other engine or level with a non-empty value fails closed)'
         required: false
         type: string
       agent_unchanged_verdict:

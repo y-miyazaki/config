@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 
-# Tests for .github/actions/lib/loop/check_loop_write_contract.sh
+# Tests for .github/actions/loop-detect/lib/internal/check_loop_write_contract.sh
 #
 # Use cases:
 # - L1 accepts delivery none or issue_comment with every edit field empty
@@ -21,7 +21,7 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-VALIDATE_LIB="$(bats_workspace_root)/.github/actions/lib/loop/check_loop_write_contract.sh"
+VALIDATE_LIB="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
 
 setup() {
     # shellcheck disable=SC1090

@@ -3,15 +3,15 @@
 
 bats_require_minimum_version 1.5.0
 
-# Tests for .github/actions/loop-entity-detect/{action.yml,lib/detect.sh,lib/outputs.sh}
+# Tests for .github/actions/loop-detect/lib/entity.sh
 #
 # Use cases:
-# - action.yml declares the renamed inputs and no removed inputs (may_edit, write_target, dispatch_hook_*, the post-detect hook input)
+# - action.yml declares every input the entity path reads and target_scope, and no removed inputs (may_edit, write_target, dispatch_hook_*, the post-detect hook input)
 # - action.yml has no default for delivery or level, maps inputs to env, and exposes pr_auto_merge
-# - resolve_detect_script_path pins relative and absolute detect scripts
+# - resolve_detect_script_path pins relative and absolute detect scripts and rejects an empty or missing one
 # - outputs_shrink_matrix_for_output trims verifier_context and adds no handoff_key
 # - outputs_write_detect_outputs writes delivery and pr_auto_merge derived from level and delivery
-# - main fails without outputs on empty level/delivery or another write-contract error
+# - main fails without outputs on empty level/delivery, a write-contract error or an agent_tool_denylist that cannot be enforced
 # - main fails when skip is false and result.entity.kind is missing or invalid
 # - main fails when the entity target kind is not allowed by delivery
 # - main skips when daily budget is exceeded
@@ -34,9 +34,9 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-ENTITY_DETECT_LIB="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/detect.sh"
-ENTITY_DETECT_INIT="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/internal/_init.sh"
-ACTION_YML="$(bats_workspace_root)/.github/actions/loop-entity-detect/action.yml"
+ENTITY_DETECT_LIB="$(bats_workspace_root)/.github/actions/loop-detect/lib/entity.sh"
+ENTITY_DETECT_INIT="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
+ACTION_YML="$(bats_workspace_root)/.github/actions/loop-detect/action.yml"
 
 # action_input_block prints the lines of one top-level input block in action.yml.
 action_input_block() {
@@ -116,8 +116,8 @@ setup() {
     entity_sandbox
 }
 
-@test "action.yml declares exactly the renamed inputs" {
-    local expected actual
+@test "action.yml declares every input the entity path reads and target_scope" {
+    local expected actual name
     expected="agent_edit_allowlist
 agent_edit_denylist
 agent_edit_target
@@ -139,9 +139,15 @@ level
 loop_name
 run_log_file
 state_branch
-state_file"
+state_file
+target_scope"
     actual="$(awk '/^inputs:/ { f = 1; next } /^[a-z]/ { f = 0 } f && /^  [a-z_]+:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "${ACTION_YML}")"
-    [ "${actual}" = "${expected}" ]
+    while IFS= read -r name; do
+        grep -qx "${name}" <<< "${actual}" || {
+            echo "missing input: ${name}" >&2
+            return 1
+        }
+    done <<< "${expected}"
 }
 
 @test "action.yml exposes pr_auto_merge from the detect step" {
@@ -189,6 +195,8 @@ state_file"
         'LEVEL=L2 AGENT_EDIT_TARGET=fix AGENT_UNCHANGED_VERDICT=REJECT|::error::agent_edit_allowlist is required at L2 (use ** for unrestricted)'
         'LEVEL=L2 AGENT_EDIT_TARGET=fix AGENT_EDIT_ALLOWLIST=**|::error::agent_unchanged_verdict is required at L2 (APPROVE or REJECT)'
         'LEVEL=L1 DELIVERY=issue_comment FINALIZE_SCRIPT=x.sh|::error::finalize_script is not allowed at L1'
+        'AGENT_ENGINE=claude AGENT_TOOL_DENYLIST=Bash(rm:*)|::error::agent_tool_denylist is not allowed at L1'
+        'LEVEL=L2 AGENT_EDIT_TARGET=fix AGENT_EDIT_ALLOWLIST=** AGENT_UNCHANGED_VERDICT=REJECT DELIVERY=pr_create AGENT_ENGINE=copilot AGENT_TOOL_DENYLIST=Bash(rm:*)|::error::agent_tool_denylist requires agent_engine claude (got: copilot); other engines cannot enforce it'
     )
     local entry expected checked=0
     local -a assignments
@@ -202,7 +210,7 @@ state_file"
         [ ! -s "${GITHUB_OUTPUT}" ]
         checked=$((checked + 1))
     done
-    [ "${checked}" -eq 7 ]
+    [ "${checked}" -eq 9 ]
 }
 
 @test "main fails when skip is false and entity kind is missing or invalid" {
@@ -477,6 +485,13 @@ state_file"
     [ "$output" = '{}' ]
     run read_entity_target_state "" "entity:issue:1"
     [ "$output" = '{}' ]
+}
+
+@test "resolve_detect_script_path fails when script is empty" {
+    DETECT_SCRIPT=""
+    run resolve_detect_script_path
+    [ "$status" -eq 1 ]
+    [ "$output" = "::error::DETECT_SCRIPT is empty" ]
 }
 
 @test "resolve_detect_script_path fails when script is missing" {

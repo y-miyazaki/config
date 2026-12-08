@@ -104,7 +104,7 @@ Schedule/Automation
 
 | Loop 要素            | 本リポジトリの現状                                                                                                       | 充足度     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Automations          | `on-loop-*.yaml` callers、`ci-loop-caller` / `ci-loop-caller-entity`、Renovate、既存 `ci-*.yaml`                         | ◎ 実現済み |
+| Automations          | `on-loop-*.yaml` callers、`ci-loop-caller`（`target_scope` branch / entity）、Renovate、既存 `ci-*.yaml`                 | ◎ 実現済み |
 | Worktrees            | `loop-worktree-setup` + `loop-execute`（L2/L3）                                                                          | ◎ 実現済み |
 | Skills               | APM パッケージ経由の entry / review / validation / `loop-verifier`（`.claude/skills/` は同期成果物）                     | ◎ 充実     |
 | Plugins / Connectors | APM パッケージの MCP（GitHub / AWS / Terraform など）。ルート `apm.yml` の空配列ではない                                 | ◎ 導入済み |

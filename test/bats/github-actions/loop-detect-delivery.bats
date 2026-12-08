@@ -79,11 +79,13 @@ finalize_issue_limit
 finalize_label_allowlist
 finalize_script
 github_token
+handoff_artifact_suffix
 level
 loop_name
 run_log_file
 state_branch
-state_file"
+state_file
+target_scope"
     actual="$(awk '/^inputs:/ { f = 1; next } /^[a-z]/ { f = 0 } f && /^  [a-z_]+:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "${ACTION_YML}")"
     [ "${actual}" = "${expected}" ]
 }
@@ -198,7 +200,7 @@ state_file"
         DETECT_BRANCH_MATCH=""
         run --separate-stderr check_detect_inputs
         [ "$status" -eq 1 ]
-        [ "$stderr" = "::error::delivery ${d} requires an entity caller (loop-entity-detect)" ]
+        [ "$stderr" = "::error::delivery ${d} requires an entity caller (target_scope entity)" ]
         checked=$((checked + 1))
     done
     [ "${checked}" -eq 2 ]

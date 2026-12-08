@@ -1,0 +1,68 @@
+#######################################
+# Description:
+#   Composite action: TFLint config resolution and modules lint
+#   Mode config resolves the TFLint config path; mode modules lints every directory under the modules path with module-local config priority.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/terraform-tflint-run@<commit SHA>
+#   Called by: ci-terraform.yaml, ci-aws-terraform.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - The caller checks out the repository and installs TFLint before mode modules runs
+#   - Config priority: explicit config path, then <terraform_path>/.tflint.hcl, then ./.tflint.hcl; a module-local .tflint.hcl wins for that module
+#
+# Dependencies:
+#   - tflint on the runner for mode modules
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#   - docs/reference/specification.md
+#######################################
+name: terraform-tflint-run
+description: "Resolve the TFLint config path or lint the Terraform modules directories."
+
+inputs:
+  github_token:
+    default: ""
+    description: "Token for tflint plugin downloads (mode modules)"
+    required: false
+  mode:
+    description: "Task to run: config or modules"
+    required: true
+  modules_path:
+    default: ""
+    description: "Directory whose Terraform subdirectories are linted (mode modules; empty skips)"
+    required: false
+  resolved_config:
+    default: ""
+    description: "Resolved TFLint config path from mode config (mode modules)"
+    required: false
+  terraform_path:
+    default: ""
+    description: "Terraform component directory searched for .tflint.hcl (mode config)"
+    required: false
+  tflint_config_path:
+    default: ""
+    description: "Explicit TFLint config path, absolute or relative to the repository (mode config)"
+    required: false
+
+outputs:
+  path:
+    description: "Resolved TFLint config path, empty when none exists (mode config)"
+    value: ${{ steps.run.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run TFLint task
+      id: run
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        MODE: ${{ inputs.mode }}
+        MODULES_PATH: ${{ inputs.modules_path }}
+        TERRAFORM_PATH: ${{ inputs.terraform_path }}
+        TFLINT_CONFIG_PATH: ${{ inputs.tflint_config_path }}
+        TFLINT_RESOLVED_CONFIG: ${{ inputs.resolved_config }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/run.sh"

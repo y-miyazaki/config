@@ -1,0 +1,63 @@
+#######################################
+# Description:
+#   Composite action: scan ECS definition directories
+#   Finds the ecspresso service directories and the optional ecschedule scheduled task directories and emits them as matrix JSON.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@<commit SHA>
+#   Called by: cd-aws-ecs.yaml, ci-aws-ecs.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - The caller checks out the repository before this action runs
+#   - Fails when the ecspresso base directory is missing or holds no ecspresso config
+#
+# Dependencies:
+#   - find and jq on the runner
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#   - docs/reference/specification.md
+#######################################
+name: ecs-definitions-scan
+description: "Scan ecspresso service and ecschedule scheduled task directories and emit matrix JSON."
+
+inputs:
+  ecschedule_base_dir:
+    default: ""
+    description: "Directory scanned for ecschedule scheduled task directories (empty or missing skips scheduled tasks)"
+    required: false
+  ecschedule_config:
+    default: ""
+    description: "ecschedule config file name searched under ecschedule_base_dir"
+    required: false
+  ecspresso_base_dir:
+    description: "Directory scanned for ecspresso service directories"
+    required: true
+  ecspresso_config:
+    description: "ecspresso config file name searched under ecspresso_base_dir"
+    required: true
+
+outputs:
+  has_scheduled_tasks:
+    description: "true when at least one scheduled task directory was found"
+    value: ${{ steps.scan.outputs.has_scheduled_tasks }}
+  scheduled_task_matrix:
+    description: "JSON array of {name, path} for scheduled task directories"
+    value: ${{ steps.scan.outputs.scheduled_task_matrix }}
+  service_matrix:
+    description: "JSON array of {name, path} for service directories"
+    value: ${{ steps.scan.outputs.service_matrix }}
+
+runs:
+  using: composite
+  steps:
+    - name: Scan ECS definitions
+      id: scan
+      shell: bash
+      env:
+        ECSCHEDULE_BASE_DIR: ${{ inputs.ecschedule_base_dir }}
+        ECSCHEDULE_CONFIG: ${{ inputs.ecschedule_config }}
+        ECSPRESSO_BASE_DIR: ${{ inputs.ecspresso_base_dir }}
+        ECSPRESSO_CONFIG: ${{ inputs.ecspresso_config }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/scan.sh"

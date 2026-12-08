@@ -3,10 +3,10 @@
 # Tests for scripts/self/ci/loop_input_topology.py
 #
 # Use cases:
-# - The repository passes the gate and prints one table row per declared caller input of the two reusables
-# - Every level-dependent input, delivery and level reach detect from both reusables
+# - The repository passes the gate and prints one table row per declared caller input of ci-loop-caller
+# - Every level-dependent input, delivery and level reach detect from ci-loop-caller
 # - A caller input with no decision-table entry fails the gate
-# - A level-dependent input, delivery or level missing from either detect step fails the gate
+# - A level-dependent input, delivery or level missing from the detect step fails the gate
 # - A decision-table entry that names no caller input fails the gate
 # - A missing repository root argument is a usage error
 
@@ -24,7 +24,6 @@ setup() {
     mkdir -p "${FIXTURE}"
     cp -R "${ROOT}/.github" "${FIXTURE}/.github"
     BRANCH="${FIXTURE}/.github/workflows/ci-loop-caller.yaml"
-    ENTITY="${FIXTURE}/.github/workflows/ci-loop-caller-entity.yaml"
 }
 
 teardown() {
@@ -90,26 +89,10 @@ drop_detect_with() {
     done
 }
 
-@test "loop_input_topology fails when a level-dependent input does not reach entity detect" {
-    local key
-    for key in agent_edit_allowlist agent_edit_denylist agent_edit_target agent_unchanged_verdict delivery finalize_label_allowlist finalize_script level; do
-        rm -rf "${FIXTURE}/.github"
-        cp -R "${ROOT}/.github" "${FIXTURE}/.github"
-        drop_detect_with "${ENTITY}" loop-entity-detect "${key}"
-        if grep -q "^          ${key}: \${{ inputs.${key} }}" "${ENTITY}"; then
-            return 1
-        fi
-        run python3 -I "${SCRIPT}" "${FIXTURE}"
-        [ "$status" -ne 0 ]
-        [[ ${output} == *"${key} does not reach detect from ci-loop-caller-entity.yaml"* ]]
-    done
-}
-
 @test "loop_input_topology passes on the repository with one row per caller input" {
     local -a inputs
     local name rows
-    mapfile -t inputs < <({ reusable_inputs "${ROOT}/.github/workflows/ci-loop-caller.yaml" \
-        && reusable_inputs "${ROOT}/.github/workflows/ci-loop-caller-entity.yaml"; } | LC_ALL=C sort -u)
+    mapfile -t inputs < <(reusable_inputs "${ROOT}/.github/workflows/ci-loop-caller.yaml" | LC_ALL=C sort -u)
     [ "${#inputs[@]}" -ge 45 ]
     run python3 -I "${SCRIPT}" "${ROOT}"
     [ "$status" -eq 0 ]
@@ -120,13 +103,13 @@ drop_detect_with() {
     done
 }
 
-@test "loop_input_topology reports every level-dependent input reaching detect from both reusables" {
+@test "loop_input_topology reports every level-dependent input reaching detect" {
     local key row
     run python3 -I "${SCRIPT}" "${ROOT}"
     [ "$status" -eq 0 ]
     for key in agent_edit_allowlist agent_edit_denylist agent_edit_target agent_unchanged_verdict delivery finalize_label_allowlist finalize_script level; do
         row="$(grep "^| \`${key}\` |" <<< "${output}")"
-        [[ ${row} == *"| はい | はい |"* ]]
+        [[ ${row} == *"| はい |"* ]]
     done
 }
 

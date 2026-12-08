@@ -3,7 +3,7 @@
 
 bats_require_minimum_version 1.5.0
 
-# Tests for .github/actions/loop-entity-detect/lib/internal/entity_target.sh
+# Tests for .github/actions/loop-detect/lib/internal/entity_target.sh
 #
 # Use cases:
 # - entity_target_build_matrix returns an empty array when detect result skips, ignoring result.entity.kind
@@ -23,7 +23,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    ENTITY_TARGET_SH="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/internal/_init.sh"
+    ENTITY_TARGET_SH="$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
     # shellcheck disable=SC1090,SC1091
     source "${ENTITY_TARGET_SH}"
     DETECT_JSON="${BATS_TEST_TMPDIR}/d.json"

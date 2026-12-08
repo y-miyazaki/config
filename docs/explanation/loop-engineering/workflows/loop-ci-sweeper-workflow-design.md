@@ -340,7 +340,7 @@ When the Skill classifies **Watch** (infra/flake/env) with no code edit → `out
 | Bots          | **Exclude** | use `detect_pr_bot_allowlist` to opt in |
 | WIP title     | Optional    | `wip_title`                             |
 
-No label opt-in (`pr_require`) — eligible open PRs passing `detect_pr_denylist` are watched when `detect_pr_enabled: true`. The bot rule is the one bot definition, `admission_actor_is_bot` in `lib/loop/admission.sh`: `author.is_bot` is true, or the login (case-insensitive) is `bot`, ends in `-bot` or `[bot]`, or starts with `app/`.
+No label opt-in (`pr_require`) — eligible open PRs passing `detect_pr_denylist` are watched when `detect_pr_enabled: true`. The bot rule is the one bot definition, `admission_actor_is_bot` in `.github/actions/loop-detect/lib/internal/admission.sh`: `author.is_bot` is true, or the login (case-insensitive) is `bot`, ends in `-bot` or `[bot]`, or starts with `app/`.
 
 After finalize on `pull_request` targets, `loop-notify-pr` posts or updates a marker comment on the **human PR** (`target_json.to.pr_number`), including the bot fix PR URL when finalize creates one. See [loop-notify-pr Specification](../../../reference/loop-notify-pr-specification.md).
 

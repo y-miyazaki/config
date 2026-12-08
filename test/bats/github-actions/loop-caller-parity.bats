@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016,SC2143
 
-# Tests for .github/workflows/ci-loop-caller.yaml,.github/workflows/ci-loop-caller-entity.yaml, .github/workflows/ci-loop-agent.yaml
+# Tests for .github/workflows/ci-loop-caller.yaml, .github/workflows/ci-loop-agent.yaml
 #
 # Use cases:
 # - Both callers share platform wiring; finalize hops live in ci-loop-agent (finalize-l1 / finalize-l2)
@@ -28,6 +28,8 @@
 # - Dogfood callers declare every command rule their skill needs; host .claude/settings.json allow rules are never active in CI
 # - reusable agent_tool_allowlist descriptions state host allow rules are not applied
 # - detect_items is an optional branch-caller boolean (default false) that reaches loop-detect as DETECT_ITEMS
+# - target_scope defaults to branch, reaches loop-detect, and every on-loop caller that sets it sets entity
+# - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
 
 bats_require_minimum_version 1.5.0
 
@@ -41,7 +43,6 @@ source "${_bats_support}/support/common.bash"
 setup() {
     ROOT="$(bats_workspace_root)"
     BRANCH_CALLER="${ROOT}/.github/workflows/ci-loop-caller.yaml"
-    ENTITY_CALLER="${ROOT}/.github/workflows/ci-loop-caller-entity.yaml"
     AGENT="${ROOT}/.github/workflows/ci-loop-agent.yaml"
     ACTIONS_DIR="${ROOT}/.github/actions"
 }
@@ -338,25 +339,22 @@ dogfood_value() {
 
 @test "both callers pass delivery and pr_auto_merge from detect outputs unchanged" {
     local caller
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        # Literal GitHub Actions expressions; do not expand.
-        # shellcheck disable=SC2016
-        grep -qxF '      delivery: ${{ steps.detect.outputs.delivery }}' "${caller}"
-        # shellcheck disable=SC2016
-        grep -qxF '      pr_auto_merge: ${{ steps.detect.outputs.pr_auto_merge }}' "${caller}"
-        # shellcheck disable=SC2016
-        grep -qxF '      delivery: ${{ needs.detect.outputs.delivery }}' "${caller}"
-        # shellcheck disable=SC2016
-        grep -qxF '      pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}' "${caller}"
-    done
+    caller="${BRANCH_CALLER}"
+    # Literal GitHub Actions expressions; do not expand.
+    # shellcheck disable=SC2016
+    grep -qxF '      delivery: ${{ steps.detect.outputs.delivery }}' "${caller}"
+    # shellcheck disable=SC2016
+    grep -qxF '      pr_auto_merge: ${{ steps.detect.outputs.pr_auto_merge }}' "${caller}"
+    # shellcheck disable=SC2016
+    grep -qxF '      delivery: ${{ needs.detect.outputs.delivery }}' "${caller}"
+    # shellcheck disable=SC2016
+    grep -qxF '      pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}' "${caller}"
 }
 
 @test "both callers pass pr_draft into ci-loop-agent" {
     # Literal GitHub Actions expression; do not expand.
     # shellcheck disable=SC2016
     grep -qF 'pr_draft: ${{ inputs.pr_draft }}' "${BRANCH_CALLER}"
-    # shellcheck disable=SC2016
-    grep -qF 'pr_draft: ${{ inputs.pr_draft }}' "${ENTITY_CALLER}"
 }
 
 @test "both callers record every non-run, not just two skip reasons" {
@@ -364,19 +362,11 @@ dogfood_value() {
     # dropped no_changes from the run log. Both callers now gate on should_run
     # alone so a quiet tick is distinguishable from a loop that never started.
     local caller
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        grep -A6 'record-skip:' "${caller}" | grep -qF "needs.detect.outputs.should_run == 'false'"
-        ! grep -A6 'record-skip:' "${caller}" | grep -q "skip_reason == '"
-    done
-}
-
-@test "both callers reference the same ci-loop-agent workflow" {
-    local branch entity
-    branch="$(grep 'ci-loop-agent.yaml' "${BRANCH_CALLER}" | head -1)"
-    entity="$(grep 'ci-loop-agent.yaml' "${ENTITY_CALLER}" | head -1)"
-    [[ ${branch} == "${entity}" ]]
-    [[ -n ${branch} ]]
-    [[ ${branch} == *"ci-loop-agent.yaml"* ]]
+    caller="${BRANCH_CALLER}"
+    grep -A6 'record-skip:' "${caller}" | grep -qF "needs.detect.outputs.should_run == 'false'"
+    if grep -A6 'record-skip:' "${caller}" | grep -q "skip_reason == '"; then
+        return 1
+    fi
 }
 
 @test "finalize-l2 takes the bundle artifact name from agent-l2 so a re-run attempt cannot change it" {
@@ -401,25 +391,22 @@ dogfood_value() {
     local expected
     expected="ref: \${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}"
     job_block "${BRANCH_CALLER}" detect | grep -qF "${expected}"
-    job_block "${ENTITY_CALLER}" detect | grep -qF "${expected}"
     job_block "${AGENT}" finalize-l1 | grep -qF "${expected}"
     job_block "${AGENT}" finalize-l2 | grep -qF "${expected}"
     job_block "${BRANCH_CALLER}" record-skip | grep -qF "${expected}"
-    job_block "${ENTITY_CALLER}" record-skip | grep -qF "${expected}"
-    # Exactly six pins: the read-only agent jobs keep the event ref the maker edits.
-    [ "$(grep -c "${expected}" "${BRANCH_CALLER}" "${ENTITY_CALLER}" "${AGENT}" | awk -F: '{s+=$2} END {print s}')" -eq 6 ]
+    # Exactly four pins: the read-only agent jobs keep the event ref the maker edits.
+    [ "$(grep -c "${expected}" "${BRANCH_CALLER}" "${AGENT}" | awk -F: '{s+=$2} END {print s}')" -eq 4 ]
 }
 
 @test "both reusables pass finalize_script and finalize_label_allowlist to detect and to ci-loop-agent" {
     local caller detect execute key
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        input_block "${caller}" finalize_label_allowlist | grep -qF 'default: ""'
-        detect="$(job_block "${caller}" detect | step_block 'Detect Loop Work')"
-        execute="$(job_block "${caller}" execute)"
-        for key in finalize_label_allowlist finalize_script; do
-            grep -qxF "          ${key}: \${{ inputs.${key} }}" <<< "${detect}"
-            grep -qxF "      ${key}: \${{ inputs.${key} }}" <<< "${execute}"
-        done
+    caller="${BRANCH_CALLER}"
+    input_block "${caller}" finalize_label_allowlist | grep -qF 'default: ""'
+    detect="$(job_block "${caller}" detect | step_block 'Detect Loop Work')"
+    execute="$(job_block "${caller}" execute)"
+    for key in finalize_label_allowlist finalize_script; do
+        grep -qxF "          ${key}: \${{ inputs.${key} }}" <<< "${detect}"
+        grep -qxF "      ${key}: \${{ inputs.${key} }}" <<< "${execute}"
     done
     input_block "${AGENT}" finalize_label_allowlist | grep -qF 'default: ""'
 }
@@ -432,58 +419,55 @@ dogfood_value() {
 @test "callers carry no auto_merge expression and no finalize_enabled" {
     local caller line
     local -a lines
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        if grep -q 'finalize_enabled' "${caller}"; then
-            echo "finalize_enabled in ${caller}" >&2
-            return 1
-        fi
-        mapfile -t lines < <(grep 'auto_merge' "${caller}")
-        [ "${#lines[@]}" -eq 2 ]
-        for line in "${lines[@]}"; do
-            # Literal GitHub Actions expressions; do not expand.
-            # shellcheck disable=SC2016
-            case "${line}" in
-                '      pr_auto_merge: ${{ steps.detect.outputs.pr_auto_merge }}' | \
-                    '      pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}') ;;
-                *)
-                    echo "auto_merge expression in ${caller}: ${line}" >&2
-                    return 1
-                    ;;
-            esac
-        done
+    caller="${BRANCH_CALLER}"
+    if grep -q 'finalize_enabled' "${caller}"; then
+        echo "finalize_enabled in ${caller}" >&2
+        return 1
+    fi
+    mapfile -t lines < <(grep 'auto_merge' "${caller}")
+    [ "${#lines[@]}" -eq 2 ]
+    for line in "${lines[@]}"; do
+        # Literal GitHub Actions expressions; do not expand.
+        # shellcheck disable=SC2016
+        case "${line}" in
+            '      pr_auto_merge: ${{ steps.detect.outputs.pr_auto_merge }}' | \
+                '      pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}') ;;
+            *)
+                echo "auto_merge expression in ${caller}: ${line}" >&2
+                return 1
+                ;;
+        esac
     done
 }
 
 @test "callers declare delivery and level as required with no default" {
     local caller name block
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        for name in delivery level; do
-            block="$(input_block "${caller}" "${name}")"
-            [[ -n ${block} ]]
-            grep -qxF '        required: true' <<< "${block}"
-            if grep -q '^        default:' <<< "${block}"; then
-                echo "${name} has a default in ${caller}" >&2
-                return 1
-            fi
-        done
+    caller="${BRANCH_CALLER}"
+    for name in delivery level; do
+        block="$(input_block "${caller}" "${name}")"
+        [[ -n ${block} ]]
+        grep -qxF '        required: true' <<< "${block}"
+        if grep -q '^        default:' <<< "${block}"; then
+            echo "${name} has a default in ${caller}" >&2
+            return 1
+        fi
     done
 }
 
 @test "callers do not declare or pass removed inputs" {
     local caller name
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        for name in may_edit git_landing_integration git_landing_pull_request dispatch_hook_token \
-            finalize_enabled detect_result_json handoff_key current_sha auto_merge; do
-            if grep -qE "^[[:space:]]+${name}:" "${caller}"; then
-                echo "${name} in ${caller}" >&2
-                return 1
-            fi
-        done
-        if grep -qE 'target_json\.finalize|matrix\.target\.handoff_key' "${caller}"; then
-            echo "removed matrix field read in ${caller}" >&2
+    caller="${BRANCH_CALLER}"
+    for name in may_edit git_landing_integration git_landing_pull_request dispatch_hook_token \
+        finalize_enabled detect_result_json handoff_key current_sha auto_merge; do
+        if grep -qE "^[[:space:]]+${name}:" "${caller}"; then
+            echo "${name} in ${caller}" >&2
             return 1
         fi
     done
+    if grep -qE 'target_json\.finalize|matrix\.target\.handoff_key' "${caller}"; then
+        echo "removed matrix field read in ${caller}" >&2
+        return 1
+    fi
 }
 
 @test "callers use agent_ prefix for agent config inputs" {
@@ -500,8 +484,6 @@ dogfood_value() {
 @test "callers use symmetric agent_maker_instructions and agent_checker_instructions inputs" {
     grep -q "^      agent_maker_instructions:" "${BRANCH_CALLER}"
     grep -q "^      agent_checker_instructions:" "${BRANCH_CALLER}"
-    grep -q "^      agent_maker_instructions:" "${ENTITY_CALLER}"
-    grep -q "^      agent_checker_instructions:" "${ENTITY_CALLER}"
     if grep -qE "^      (prompt_instructions|verifier_criteria|implementer_instructions|verifier_instructions):" "${BRANCH_CALLER}"; then
         return 1
     fi
@@ -510,8 +492,6 @@ dogfood_value() {
 @test "callers use symmetric agent_maker_skill_name and agent_checker_skill_name inputs" {
     grep -q "^      agent_maker_skill_name:" "${BRANCH_CALLER}"
     grep -q "^      agent_checker_skill_name:" "${BRANCH_CALLER}"
-    grep -q "^      agent_maker_skill_name:" "${ENTITY_CALLER}"
-    grep -q "^      agent_checker_skill_name:" "${ENTITY_CALLER}"
 }
 
 @test "ci-loop-agent call passes only declared inputs and every required input" {
@@ -521,21 +501,20 @@ dogfood_value() {
     mapfile -t required < <(workflow_required_inputs "${AGENT}")
     [ "${#declared[@]}" -gt 30 ]
     [ "${#required[@]}" -ge 5 ]
-    for caller in "${BRANCH_CALLER}" "${ENTITY_CALLER}"; do
-        mapfile -t passed < <(agent_call_with_keys "${caller}")
-        [ "${#passed[@]}" -gt 30 ]
-        for key in "${passed[@]}"; do
-            if ! printf '%s\n' "${declared[@]}" | grep -qx "${key}"; then
-                echo "${caller}: ci-loop-agent has no input ${key}" >&2
-                return 1
-            fi
-        done
-        for key in "${required[@]}"; do
-            if ! printf '%s\n' "${passed[@]}" | grep -qx "${key}"; then
-                echo "${caller}: required ci-loop-agent input ${key} not passed" >&2
-                return 1
-            fi
-        done
+    caller="${BRANCH_CALLER}"
+    mapfile -t passed < <(agent_call_with_keys "${caller}")
+    [ "${#passed[@]}" -gt 30 ]
+    for key in "${passed[@]}"; do
+        if ! printf '%s\n' "${declared[@]}" | grep -qx "${key}"; then
+            echo "${caller}: ci-loop-agent has no input ${key}" >&2
+            return 1
+        fi
+    done
+    for key in "${required[@]}"; do
+        if ! printf '%s\n' "${passed[@]}" | grep -qx "${key}"; then
+            echo "${caller}: required ci-loop-agent input ${key} not passed" >&2
+            return 1
+        fi
     done
 }
 
@@ -1015,14 +994,13 @@ dogfood_value() {
     checker="${ROOT}/scripts/lib/yaml_map_order.py"
     python3 "${checker}" check \
         "${ROOT}/.github/actions/loop-detect/action.yml" \
-        "${ROOT}/.github/actions/loop-entity-detect/action.yml" \
         "${ROOT}/.github/actions/loop-execute/action.yml"
 }
 
 @test "loop action steps pass only declared inputs and every required input" {
     local wf action keys key checked=""
     local -a declared required
-    for wf in "${BRANCH_CALLER}" "${ENTITY_CALLER}" "${AGENT}"; do
+    for wf in "${BRANCH_CALLER}" "${AGENT}"; do
         while IFS=$'\t' read -r action keys; do
             [[ -f "${ACTIONS_DIR}/${action}/action.yml" ]]
             mapfile -t declared < <(action_inputs "${action}")
@@ -1043,7 +1021,7 @@ dogfood_value() {
             checked="${checked} ${action}"
         done < <(pinned_action_steps "${wf}")
     done
-    for action in loop-agent-once loop-detect loop-entity-detect loop-execute loop-finalize \
+    for action in loop-agent-once loop-detect loop-execute loop-finalize \
         loop-notify-pr loop-resolve-push-token loop-run-log loop-worktree-setup; do
         [[ " ${checked} " == *" ${action} "* ]]
     done
@@ -1053,9 +1031,8 @@ dogfood_value() {
     local f
     for f in "${ROOT}"/.github/workflows/on-loop-*.yaml \
         "${ROOT}"/.github/workflows/example/on-ci-loop-caller*.yaml \
-        "${BRANCH_CALLER}" "${ENTITY_CALLER}" \
-        "${ROOT}"/.github/actions/loop-detect/action.yml \
-        "${ROOT}"/.github/actions/loop-entity-detect/action.yml; do
+        "${BRANCH_CALLER}" \
+        "${ROOT}"/.github/actions/loop-detect/action.yml; do
         if grep -qE '^[[:space:]]+prompt_instructions:' "${f}"; then
             echo "deprecated prompt_instructions in ${f}" >&2
             return 1
@@ -1067,9 +1044,8 @@ dogfood_value() {
     local f
     for f in "${ROOT}"/.github/workflows/on-loop-*.yaml \
         "${ROOT}"/.github/workflows/example/on-ci-loop-caller*.yaml \
-        "${BRANCH_CALLER}" "${ENTITY_CALLER}" \
+        "${BRANCH_CALLER}" \
         "${ROOT}"/.github/actions/loop-detect/action.yml \
-        "${ROOT}"/.github/actions/loop-entity-detect/action.yml \
         "${ROOT}"/.github/actions/loop-execute/action.yml \
         "${AGENT}"; do
         if grep -qE '^[[:space:]]+(skill_name|verifier_skill_name):' "${f}"; then
@@ -1082,7 +1058,7 @@ dogfood_value() {
 @test "loop-run-log steps receive state_branch from inputs with no fallback expression" {
     local wf step count=0
     local -a steps
-    for wf in "${BRANCH_CALLER}" "${ENTITY_CALLER}" "${AGENT}"; do
+    for wf in "${BRANCH_CALLER}" "${AGENT}"; do
         mapfile -d '' -t steps < <(steps_using "${wf}" loop-run-log)
         for step in "${steps[@]}"; do
             # Literal GitHub Actions expression; do not expand.
@@ -1094,7 +1070,7 @@ dogfood_value() {
             count=$((count + 1))
         done
     done
-    [ "${count}" -eq 4 ]
+    [ "${count}" -eq 3 ]
 }
 
 @test "on-loop callers have committed .loop/state-<loop_name>.json" {
@@ -1148,7 +1124,7 @@ dogfood_value() {
         priority scoped_pr_number state_push_branch write_target
         DETECT_DOMAIN_ENV_JSON ENGINE finalize_hook_script FINALIZE_HOOK_SCRIPT detect_hook_script DETECT_HOOK_SCRIPT
     )
-    for wf in "${BRANCH_CALLER}" "${ENTITY_CALLER}" "${AGENT}"; do
+    for wf in "${BRANCH_CALLER}" "${AGENT}"; do
         for name in "${old_names[@]}"; do
             if grep -qE "^[[:space:]]+${name}:" "${wf}"; then
                 echo "$(basename "${wf}"): old name ${name}" >&2
@@ -1402,7 +1378,7 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
 
 @test "reusable agent_tool_allowlist descriptions state host allow rules are not applied" {
     local wf desc
-    for wf in "${BRANCH_CALLER}" "${ENTITY_CALLER}" "${AGENT}"; do
+    for wf in "${BRANCH_CALLER}" "${AGENT}"; do
         desc="$(awk '/^      agent_tool_allowlist:$/ {f=1; next} f && /^        description:/ {print; exit}' "${wf}")"
         [ -n "${desc}" ]
         [[ ${desc} != *'grants nothing beyond the repository'* ]]
@@ -1411,13 +1387,12 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     done
 }
 
-@test "agent_tool_denylist is wired to detect and agent-l2 only and absent from the entity caller" {
+@test "agent_tool_denylist is wired to detect and agent-l2 only" {
     local keys
     keys="$(pinned_action_steps "${BRANCH_CALLER}")"
     grep -P '^loop-detect\t' <<< "${keys}" | grep -q ' agent_tool_denylist'
     grep -P '^loop-detect\t' <<< "${keys}" | grep -q ' agent_engine'
     agent_call_with_keys "${BRANCH_CALLER}" | grep -qx agent_tool_denylist
-    run ! grep -q agent_tool_denylist "${ENTITY_CALLER}"
     job_block "${AGENT}" agent-l2 | grep -q 'agent_tool_denylist: ${{ inputs.agent_tool_denylist }}'
     run ! grep -q agent_tool_denylist <(job_block "${AGENT}" agent-l1)
     workflow_inputs "${BRANCH_CALLER}" | grep -qx agent_tool_denylist
@@ -1437,13 +1412,12 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     grep -P '^loop-detect\t' <<< "${keys}" | grep -q ' detect_items'
     grep -qF "detect_items: \${{ inputs.detect_items && 'true' || 'false' }}" "${BRANCH_CALLER}"
     grep -qF 'DETECT_ITEMS: ${{ inputs.detect_items }}' "${ACTIONS_DIR}/loop-detect/action.yml"
-    run ! grep -q detect_items "${ENTITY_CALLER}"
 }
 
-@test "detect_script is optional for the branch caller and loop-detect and required for the entity caller" {
+@test "detect_script is optional in ci-loop-caller and loop-detect, and the entity path rejects an empty one" {
     [ -z "$(workflow_required_inputs "${BRANCH_CALLER}" | grep -x detect_script)" ]
     [ -z "$(action_required_inputs loop-detect | grep -x detect_script)" ]
-    workflow_required_inputs "${ENTITY_CALLER}" | grep -qx detect_script
+    grep -qF 'DETECT_SCRIPT is empty' "${ACTIONS_DIR}/loop-detect/lib/entity.sh"
     input_block "${BRANCH_CALLER}" detect_script | grep -qF 'default: ""'
     input_block "${BRANCH_CALLER}" detect_script | grep -qi 'built-in'
 }
@@ -1458,7 +1432,6 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     [ "$(grep -c 'finalize_issue_limit: ${{ format' "${AGENT}")" -eq 2 ]
     action_inputs loop-finalize | grep -qx finalize_issue_limit
     action_inputs loop-detect | grep -qx finalize_issue_limit
-    run ! grep -q finalize_issue_limit "${ENTITY_CALLER}"
 }
 
 @test "issue_create callers never apply an intake label" {
@@ -1507,4 +1480,69 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
             and (.managerFilePatterns | join(" ") | contains("on-loop-code-review")))) | length) == 1
         and ((.packageRules | map(select((.matchDepNames // []) | index("@anthropic-ai/claude-code"))) | last | .automerge) == false)' "${ROOT}/.github/renovate.json"
     [ "$status" -eq 0 ]
+}
+
+@test "every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare" {
+    run python3 -I - "${ROOT}" << 'PY'
+import re, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+RANK = {"none": 0, "read": 1, "write": 2}
+
+
+def perms(block: str) -> dict:
+    return {k: v for k, v in re.findall(r"^\s+([a-z-]+): (read|write|none)\b", block, re.M)}
+
+
+def need(text: str) -> dict:
+    # Union of the job-level permissions of every job in the reusable.
+    out: dict = {}
+    for block in re.findall(r"(?m)^    permissions:\n((?:      .*\n)+)", text):
+        for k, v in perms(block).items():
+            out[k] = max(out.get(k, "none"), v, key=RANK.get)
+    return out
+
+
+def grant(text: str) -> dict:
+    # Permissions of the job that calls ci-loop-caller, else the workflow level.
+    m = re.search(r"(?m)^  [a-z0-9-]+:\n(?:    .*\n)*?    permissions:\n((?:      .*\n)+)(?:    .*\n)*?    uses: [^\n]*ci-loop-caller\.yaml", text)
+    if m:
+        return perms(m.group(1))
+    m = re.search(r"(?m)^permissions:\n((?:  .*\n)+)", text)
+    return perms(m.group(1)) if m else {}
+
+
+needed = need((root / ".github/workflows/ci-loop-caller.yaml").read_text())
+assert needed.get("contents") == "write", needed
+bad = []
+checked = 0
+for wf in sorted((root / ".github/workflows").glob("on-loop-*.yaml")):
+    text = wf.read_text()
+    if "ci-loop-caller.yaml" not in text:
+        continue
+    checked += 1
+    have = grant(text)
+    for k, v in needed.items():
+        if RANK[have.get(k, "none")] < RANK[v]:
+            bad.append(f"{wf.name}: {k} needs {v}, grants {have.get(k, 'none')}")
+print("\n".join(bad))
+sys.exit(1 if bad or checked < 10 else 0)
+PY
+    [ "$status" -eq 0 ] || {
+        echo "${output}" >&2
+        return 1
+    }
+}
+
+@test "target_scope defaults to branch, reaches loop-detect, and on-loop callers that set it set entity" {
+    local keys wf value
+    input_block "${BRANCH_CALLER}" target_scope | grep -qx '        default: branch'
+    keys="$(pinned_action_steps "${BRANCH_CALLER}")"
+    grep -P '^loop-detect\t' <<< "${keys}" | grep -q ' target_scope'
+    grep -qF 'target_scope: ${{ inputs.target_scope }}' "${BRANCH_CALLER}"
+    for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        value="$(awk '/^      target_scope:/ {print $2; exit}' "${wf}")"
+        [[ -z ${value} || ${value} == "entity" ]]
+    done
 }

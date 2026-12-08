@@ -5,7 +5,7 @@
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/loop-resolve-push-token@<commit SHA>
-#   Called by: ci-loop-caller.yaml, ci-loop-caller-entity.yaml, ci-loop-agent.yaml
+#   Called by: ci-loop-caller.yaml, ci-loop-agent.yaml
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)

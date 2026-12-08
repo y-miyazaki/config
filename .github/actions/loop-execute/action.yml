@@ -98,7 +98,7 @@ inputs:
     required: false
   agent_tool_denylist:
     default: ""
-    description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 branch callers only: validated at detect (any other engine or level with a non-empty value fails closed)'
+    description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 only, in both target_scope values: validated at detect (any other engine or level with a non-empty value fails closed)'
     required: false
   agent_unchanged_verdict:
     default: ""

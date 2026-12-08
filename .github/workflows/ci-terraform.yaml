@@ -125,25 +125,11 @@ jobs:
 
       - name: Resolve TFLint config path
         id: tflint-config
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -n "${TFLINT_CONFIG_PATH}" ]; then
-            if [ -f "${TFLINT_CONFIG_PATH}" ]; then
-              echo "path=$(realpath "${TFLINT_CONFIG_PATH}")" >> "${GITHUB_OUTPUT}"
-            elif [ -f "${GITHUB_WORKSPACE}/${TFLINT_CONFIG_PATH}" ]; then
-              echo "path=$(realpath "${GITHUB_WORKSPACE}/${TFLINT_CONFIG_PATH}")" >> "${GITHUB_OUTPUT}"
-            else
-              echo "TFLINT_CONFIG_PATH not found: ${TFLINT_CONFIG_PATH}" >&2
-              exit 1
-            fi
-          elif [ -f "${TERRAFORM_PATH}/.tflint.hcl" ]; then
-            echo "path=$(realpath "${TERRAFORM_PATH}/.tflint.hcl")" >> "${GITHUB_OUTPUT}"
-          elif [ -f ".tflint.hcl" ]; then
-            echo "path=$(realpath ".tflint.hcl")" >> "${GITHUB_OUTPUT}"
-          else
-            echo "path=" >> "${GITHUB_OUTPUT}"
-          fi
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@eba9b5202b11c8af9542571ea05d10e47304dc54 # v1.11.10
+        with:
+          mode: config
+          terraform_path: ${{ env.TERRAFORM_PATH }}
+          tflint_config_path: ${{ env.TFLINT_CONFIG_PATH }}
 
       - name: Setup TFLint
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
@@ -173,25 +159,17 @@ jobs:
             tflint "${args[@]}"
           done < /tmp/terraform_module_dirs.txt
 
-          if [ -n "${MODULES_PATH}" ] && [ -d "${MODULES_PATH}" ]; then
-            root_config="${TFLINT_RESOLVED_CONFIG}"
-            if [ -z "${root_config}" ] && [ -f ".tflint.hcl" ]; then
-              root_config="$(realpath ".tflint.hcl")"
-            fi
-            while IFS= read -r dir; do
-              module_args=(-f compact --chdir "$dir")
-              if [ -f "${dir}/.tflint.hcl" ]; then
-                module_args+=(--config "$(realpath "${dir}/.tflint.hcl")")
-              elif [ -n "${root_config}" ]; then
-                module_args+=(--config "${root_config}")
-              fi
-              tflint --init "${module_args[@]}" > /dev/null 2>&1 || true
-              tflint "${module_args[@]}"
-            done < <(find "${MODULES_PATH}" -name "*.tf" -exec dirname {} \; | sort -u)
-          fi
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TFLINT_RESOLVED_CONFIG: ${{ steps.tflint-config.outputs.path }}
+
+      - name: Lint Terraform modules
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@eba9b5202b11c8af9542571ea05d10e47304dc54 # v1.11.10
+        with:
+          github_token: ${{ github.token }}
+          mode: modules
+          modules_path: ${{ env.MODULES_PATH }}
+          resolved_config: ${{ steps.tflint-config.outputs.path }}
 
       - name: Summary
         if: always()

@@ -307,10 +307,10 @@ GOLDEN_ROWS=(
     for d in issue_comment pr_review; do
         run delivery_validate_detect_config "${d}" true ""
         [ "$status" -eq 1 ]
-        [ "$output" = "::error::delivery ${d} requires an entity caller (loop-entity-detect)" ]
+        [ "$output" = "::error::delivery ${d} requires an entity caller (target_scope entity)" ]
         run delivery_validate_detect_config "${d}" false main
         [ "$status" -eq 1 ]
-        [ "$output" = "::error::delivery ${d} requires an entity caller (loop-entity-detect)" ]
+        [ "$output" = "::error::delivery ${d} requires an entity caller (target_scope entity)" ]
         checked=$((checked + 1))
     done
     [ "${checked}" -eq 2 ]

@@ -1,6 +1,6 @@
 #!/bin/bash
 #######################################
-# Description: GITHUB_OUTPUT helpers for loop-entity-detect
+# Description: GITHUB_OUTPUT helpers for the entity path of loop-detect (target_scope entity)
 #
 # Usage: source "${SCRIPT_DIR}/internal/_init.sh"
 #

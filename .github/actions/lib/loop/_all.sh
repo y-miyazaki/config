@@ -26,22 +26,14 @@ _LOOP_LIB_ALL_LOADED=true
 
 LOOP_ACTION_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# shellcheck source=./admission.sh
-source "${LOOP_ACTION_LIB_DIR}/admission.sh"
 # shellcheck source=./agent.sh
 source "${LOOP_ACTION_LIB_DIR}/agent.sh"
-# shellcheck source=./build_constraints.sh
-source "${LOOP_ACTION_LIB_DIR}/build_constraints.sh"
-# shellcheck source=./check_loop_write_contract.sh
-source "${LOOP_ACTION_LIB_DIR}/check_loop_write_contract.sh"
 # shellcheck source=./check_names.sh
 source "${LOOP_ACTION_LIB_DIR}/check_names.sh"
 # shellcheck source=./created_by.sh
 source "${LOOP_ACTION_LIB_DIR}/created_by.sh"
 # shellcheck source=./delivery.sh
 source "${LOOP_ACTION_LIB_DIR}/delivery.sh"
-# shellcheck source=./detect_env.sh
-source "${LOOP_ACTION_LIB_DIR}/detect_env.sh"
 # shellcheck source=./edit_paths.sh
 source "${LOOP_ACTION_LIB_DIR}/edit_paths.sh"
 # shellcheck source=./failure_record.sh

@@ -22,14 +22,28 @@ LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # shellcheck source=../../../lib/loop/_all.sh disable=SC1091
 source "${LIB_DIR}/../../../lib/loop/_all.sh"
+# shellcheck source=./admission.sh disable=SC1091
+source "${LIB_DIR}/admission.sh"
 # shellcheck source=./branches.sh disable=SC1091
 source "${LIB_DIR}/branches.sh"
+# shellcheck source=./build_constraints.sh disable=SC1091
+source "${LIB_DIR}/build_constraints.sh"
+# shellcheck source=./check_loop_write_contract.sh disable=SC1091
+source "${LIB_DIR}/check_loop_write_contract.sh"
 # shellcheck source=./defaults.sh disable=SC1091
 source "${LIB_DIR}/defaults.sh"
+# shellcheck source=./detect_env.sh disable=SC1091
+source "${LIB_DIR}/detect_env.sh"
+# shellcheck source=./detect_script.sh disable=SC1091
+source "${LIB_DIR}/detect_script.sh"
+# shellcheck source=./entity_target.sh disable=SC1091
+source "${LIB_DIR}/entity_target.sh"
 # shellcheck source=./items.sh disable=SC1091
 source "${LIB_DIR}/items.sh"
 # shellcheck source=./matrix.sh disable=SC1091
 source "${LIB_DIR}/matrix.sh"
+# shellcheck source=./outputs.sh disable=SC1091
+source "${LIB_DIR}/outputs.sh"
 # shellcheck source=./prs.sh disable=SC1091
 source "${LIB_DIR}/prs.sh"
 # shellcheck source=./range_detect.sh disable=SC1091

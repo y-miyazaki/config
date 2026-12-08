@@ -1297,29 +1297,7 @@ function resolve_detect_script_path {
         return 0
     fi
 
-    if [[ ${DETECT_SCRIPT} == /* ]]; then
-        resolved="${DETECT_SCRIPT}"
-    else
-        resolved="$(pwd)/${DETECT_SCRIPT}"
-    fi
-
-    if [[ ! -f ${resolved} ]]; then
-        log_detect_error "DETECT_SCRIPT not found: ${resolved}"
-        return 1
-    fi
-
-    # Prefer realpath when available so checkout symlinks do not re-bind the script.
-    if command -v realpath > /dev/null 2>&1; then
-        resolved="$(realpath "${resolved}")"
-    else
-        resolved="$(cd "$(dirname "${resolved}")" && pwd)/$(basename "${resolved}")"
-    fi
-
-    if [[ ! -f ${resolved} ]]; then
-        log_detect_error "DETECT_SCRIPT not found after resolve: ${resolved}"
-        return 1
-    fi
-
+    resolved="$(detect_script_resolve_path "${DETECT_SCRIPT}")" || return 1
     DETECT_SCRIPT="${resolved}"
     log_detect_notice "detect-script" "pinned" "path=${DETECT_SCRIPT}"
 }
@@ -1595,7 +1573,7 @@ function main {
     fi
 
     branches_resolve_integration "${DETECT_BRANCH_MATCH:-}"
-    prs_list_open "${DETECT_PR_DENYLIST}" "${DETECT_PR_BOT_ALLOWLIST}" "${github_token}" || {
+    prs_list_open "${DETECT_PR_DENYLIST:-draft,label:no-loop}" "${DETECT_PR_BOT_ALLOWLIST}" "${github_token}" || {
         matrix_write_detect_outputs "false" "config_error" "[]"
         write_legacy_outputs "[]"
         return 0

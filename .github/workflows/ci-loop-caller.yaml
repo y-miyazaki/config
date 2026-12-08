@@ -1,7 +1,8 @@
 #######################################
 # Description:
-#   Reusable workflow: Loop caller orchestration (branch/PR)
+#   Reusable workflow: Loop caller orchestration (branch/PR or entity)
 #   Shared detect → execute (matrix) → record-skip job graph for on-loop-*.yaml callers.
+#   target_scope branch (default) scans branches and PRs; target_scope entity binds the one Issue or PR entity of the event.
 #
 # Usage:
 #   Call from a workflow job:
@@ -9,6 +10,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
+#   - target_scope entity ignores the branch and PR scan inputs (see loop-detect); detect_script is required there
+#   - The job permissions are one set for both scopes, so every caller grants at least what the jobs below declare (test/bats/github-actions/loop-caller-parity.bats pins it)
 #   - Token resolution: per-job loop-resolve-push-token (App → GH_TOKEN → job GITHUB_TOKEN).
 #   - Do not fan out resolved tokens via job outputs — see: docs/explanation/loop-engineering/loop-caller-reusable-design.md#github-token-resolution
 #
@@ -124,7 +127,7 @@ on:
         type: string
       agent_tool_denylist:
         default: ""
-        description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 branch callers only: validated at detect (any other engine or level with a non-empty value fails closed)'
+        description: 'Newline-separated permission rules the maker must never use, in claude syntax (for example "Agent"). Applied after the fixed deny list, so they outrank every allow rule. claude only, L2/L3 only, in both target_scope values: validated at detect (any other engine or level with a non-empty value fails closed)'
         required: false
         type: string
       agent_unchanged_verdict:
@@ -180,8 +183,8 @@ on:
         required: false
         type: string
       detect_pr_denylist:
-        default: draft,label:no-loop
-        description: "PR scan filter tokens (draft,label:<name>,wip_title); fork heads are always refused by the admission gate"
+        default: ""
+        description: "PR scope tokens (draft, wip_title, label:<name>). Empty: target_scope branch applies draft,label:no-loop; target_scope entity applies no token. A fork head is always refused by the admission gate"
         required: false
         type: string
       detect_pr_enabled:
@@ -233,6 +236,11 @@ on:
         description: "Bash script run once by loop-finalize regardless of delivery (e.g. domain ledger)"
         required: false
         type: string
+      handoff_artifact_suffix:
+        default: ""
+        description: "Optional suffix for the handoff artifact name loop-handoff-<run_id> (^[A-Za-z0-9._-]*$); set it when this workflow is called several times in one run (matrix) to avoid upload name conflicts"
+        required: false
+        type: string
       level:
         description: "Autonomy: L1 | L2 | L3 (required; no default)"
         required: true
@@ -275,6 +283,11 @@ on:
         description: "Override state JSON path (default .loop/state-<loop_name>.json)"
         required: false
         type: string
+      target_scope:
+        default: branch
+        description: "What one run covers: branch (enumerate branches and PRs) | entity (the one Issue or PR entity of the event; detect_script required)"
+        required: false
+        type: string
       trigger_comment_ack:
         default: false
         description: "After detect proceeds, ACK the triggering comment with an eyes reaction (pr-revise)"
@@ -302,7 +315,7 @@ jobs:
   detect:
     environment: ${{ inputs.environment }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.target_scope == 'entity' && 10 || 30 }}
     permissions:
       actions: write
       contents: read
@@ -371,11 +384,13 @@ jobs:
           finalize_label_allowlist: ${{ inputs.finalize_label_allowlist }}
           finalize_script: ${{ inputs.finalize_script }}
           github_token: ${{ steps.resolve_github_token.outputs.github_token }}
+          handoff_artifact_suffix: ${{ inputs.handoff_artifact_suffix }}
           level: ${{ inputs.level }}
           loop_name: ${{ inputs.loop_name }}
           run_log_file: ${{ inputs.run_log_file }}
           state_branch: ${{ inputs.state_branch }}
           state_file: ${{ inputs.state_file }}
+          target_scope: ${{ inputs.target_scope }}
 
   ack-trigger:
     if: >-
@@ -541,7 +556,7 @@ jobs:
   record-skip:
     # Record every non-run (circuit_breaker, budget, no_changes) so a quiet
     # cron tick is distinguishable from a loop that never started. Skipped
-    # entries do not consume the daily budget (see lib/loop/admission.sh).
+    # entries do not consume the daily budget (see .github/actions/loop-detect/lib/internal/admission.sh).
     if: >-
       needs.detect.result == 'success' &&
       needs.detect.outputs.should_run == 'false'

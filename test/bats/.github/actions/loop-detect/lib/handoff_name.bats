@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016
 
 bats_require_minimum_version 1.5.0
 
-# Tests for .github/actions/loop-entity-detect/lib/handoff_name.sh
+# Tests for .github/actions/loop-detect/lib/handoff_name.sh
 #
 # Use cases:
 # - build_handoff_artifact_name returns loop-handoff-run_id when the suffix is empty
@@ -21,9 +22,9 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    HANDOFF_NAME_SH="$(bats_workspace_root)/.github/actions/loop-entity-detect/lib/handoff_name.sh"
-    ACTION_YML="$(bats_workspace_root)/.github/actions/loop-entity-detect/action.yml"
-    ENTITY_CALLER="$(bats_workspace_root)/.github/workflows/ci-loop-caller-entity.yaml"
+    HANDOFF_NAME_SH="$(bats_workspace_root)/.github/actions/loop-detect/lib/handoff_name.sh"
+    ACTION_YML="$(bats_workspace_root)/.github/actions/loop-detect/action.yml"
+    CALLER="$(bats_workspace_root)/.github/workflows/ci-loop-caller.yaml"
     # shellcheck disable=SC1090,SC1091
     source "${HANDOFF_NAME_SH}"
 }
@@ -75,13 +76,13 @@ setup() {
     grep -qxF 'artifact_name=loop-handoff-77-x' "${out}"
 }
 
-@test "handoff_artifact_suffix input defaults to empty in action and entity caller" {
+@test "handoff_artifact_suffix input defaults to empty in action and caller" {
     awk '/^  handoff_artifact_suffix:$/{f=1;next} f&&/^  [a-z]/{exit} f' "${ACTION_YML}" | grep -qF 'default: ""'
-    awk '/^      handoff_artifact_suffix:$/{f=1;next} f&&/^      [a-z]/{exit} f' "${ENTITY_CALLER}" | grep -qF 'default: ""'
-    grep -qxF '          handoff_artifact_suffix: ${{ inputs.handoff_artifact_suffix }}' "${ENTITY_CALLER}"
+    awk '/^      handoff_artifact_suffix:$/{f=1;next} f&&/^      [a-z]/{exit} f' "${CALLER}" | grep -qF 'default: ""'
+    grep -qxF '          handoff_artifact_suffix: ${{ inputs.handoff_artifact_suffix }}' "${CALLER}"
 }
 
 @test "upload step uses the handoff step output as the single source of the name" {
     grep -qF 'name: ${{ steps.handoff.outputs.artifact_name }}' "${ACTION_YML}"
-    ! grep -qF 'name: loop-handoff-${{ github.run_id }}' "${ACTION_YML}"
+    run ! grep -qF 'name: loop-handoff-${{ github.run_id }}' "${ACTION_YML}"
 }

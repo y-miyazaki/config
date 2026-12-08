@@ -91,7 +91,7 @@ setup() {
 @test "sourcing _all.sh loads every library and sets LOOP_ACTION_LIB_DIR" {
     run bash -c 'unset _LOOP_LIB_ALL_LOADED LOOP_ACTION_LIB_DIR; source "'"${ALL_SH}"'"
         printf "%s\n" "${LOOP_ACTION_LIB_DIR}"
-        for fn in admission_evaluate check_names_branch outcome_normalize text_split_csv redact_sensitive_text loop_meta_build_block target_tree_resolve; do
+        for fn in check_names_branch outcome_normalize text_split_csv redact_sensitive_text loop_meta_build_block target_tree_resolve; do
             declare -F "${fn}" > /dev/null || { echo "missing ${fn}"; exit 1; }
         done'
     [ "$status" -eq 0 ]

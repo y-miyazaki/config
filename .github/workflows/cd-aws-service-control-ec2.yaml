@@ -94,20 +94,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Helper: Check jq availability
-          check_jq() {
-            command -v jq >/dev/null 2>&1 || { echo "❌ jq is required"; exit 1; }
-          }
-
           # Short-circuit when auto-discover is disabled
           if [[ "$AUTO_DISCOVER" != "true" ]]; then
-            echo "discovered_instances=[]" >> "$GITHUB_OUTPUT"
             echo "discovered_instances_b64=" >> "$GITHUB_OUTPUT"
             echo "ℹ️ Auto-discover disabled"
             exit 0
           fi
-
-          check_jq
 
           echo "🔍 Discovering EC2 instances..."
 
@@ -117,61 +109,19 @@ jobs:
             --query 'Reservations[].Instances[].[InstanceId, Tags[?Key==`Name`].Value | [0]]' \
             --output json)
 
-          # Parse and filter instances
-          FILTERED_INSTANCES=()
-          INCLUDE_PATTERNS_ARRAY=$(echo "$INCLUDE_PATTERNS" | jq -r '.[]' 2>/dev/null || echo "")
-          EXCLUDE_PATTERNS_ARRAY=$(echo "$EXCLUDE_PATTERNS" | jq -r '.[]' 2>/dev/null || echo "")
+          CANDIDATES=()
 
           while IFS= read -r line; do
             INSTANCE_ID=$(echo "$line" | jq -r '.[0]')
             INSTANCE_NAME=$(echo "$line" | jq -r '.[1] // ""')
 
-            # Check exclude patterns
-            EXCLUDED=false
-            if [[ -n "$EXCLUDE_PATTERNS_ARRAY" ]]; then
-              while IFS= read -r pattern; do
-                if [[ "$INSTANCE_ID" == *"$pattern"* ]] || [[ "$INSTANCE_NAME" == *"$pattern"* ]]; then
-                  echo "  ⊖ Excluding: $INSTANCE_ID ($INSTANCE_NAME) [matched exclude pattern: $pattern]"
-                  EXCLUDED=true
-                  break
-                fi
-              done <<< "$EXCLUDE_PATTERNS_ARRAY"
-            fi
-
-            [[ "$EXCLUDED" == true ]] && continue
-
-            # Check include patterns
-            if [[ -n "$INCLUDE_PATTERNS_ARRAY" ]]; then
-              INCLUDED=false
-              while IFS= read -r pattern; do
-                if [[ "$INSTANCE_ID" == *"$pattern"* ]] || [[ "$INSTANCE_NAME" == *"$pattern"* ]]; then
-                  INCLUDED=true
-                  break
-                fi
-              done <<< "$INCLUDE_PATTERNS_ARRAY"
-
-              if [[ "$INCLUDED" == false ]]; then
-                echo "  ⊖ Skipping: $INSTANCE_ID ($INSTANCE_NAME) [no include pattern matched]"
-                continue
-              fi
-            fi
-
-            echo "  ✓ Discovered: $INSTANCE_ID ($INSTANCE_NAME)"
-            FILTERED_INSTANCES+=("\"$INSTANCE_ID\"")
+            CANDIDATES+=("$(jq -nc --arg id "$INSTANCE_ID" --arg name "$INSTANCE_NAME" '{item: $id, match: [$id, $name], label: "\($id) (\($name))"}')")
           done < <(echo "$INSTANCES_DATA" | jq -c '.[]')
 
-          # Create JSON array
-          if [ ${#FILTERED_INSTANCES[@]} -eq 0 ]; then
-            DISCOVERED_JSON='[]'
-          else
-            DISCOVERED_JSON=$(printf '%s\n' "${FILTERED_INSTANCES[@]}" | jq -s .)
-          fi
-
-          # Provide a base64-encoded form to avoid unsafe template expansion in downstream steps
-          DISCOVERED_B64=$(printf '%s' "$DISCOVERED_JSON" | base64 -w0)
+          # Pattern filtering happens in the validate job (aws-service-control-validate)
+          DISCOVERED_B64=$(printf '%s\n' "${CANDIDATES[@]}" | jq -cs . | base64 -w0)
           echo "discovered_instances_b64=$DISCOVERED_B64" >> "$GITHUB_OUTPUT"
-          echo "✅ Discovered ${#FILTERED_INSTANCES[@]} EC2 instance(s)"
-          printf '%s' "$DISCOVERED_JSON" | jq .
+          echo "✅ Found ${#CANDIDATES[@]} candidate(s): EC2 instance(s)"
 
   validate:
     needs: [discover-instances]
@@ -191,6 +141,8 @@ jobs:
           action: ${{ env.ACTION }}
           auto_discover: ${{ env.AUTO_DISCOVER }}
           discovered_b64: ${{ needs.discover-instances.outputs.discovered_instances_b64 }}
+          exclude_patterns: ${{ env.EXCLUDE_PATTERNS }}
+          include_patterns: ${{ env.INCLUDE_PATTERNS }}
           input_field_name: instances
           manual_targets_json: ${{ env.INSTANCES }}
           resource_label: EC2 instances

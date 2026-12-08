@@ -228,7 +228,7 @@ function state_target_open_rejections_prompt {
 #
 # Description:
 #   Detect only gathers this fact. Whether an OPEN or unresolved pending PR blocks the run is decided by
-#   admission_evaluate_target (lib/loop/admission.sh).
+#   admission_evaluate_target (.github/actions/loop-detect/lib/internal/admission.sh).
 #
 # Globals:
 #   GITHUB_TOKEN - Used for the live PR state lookup

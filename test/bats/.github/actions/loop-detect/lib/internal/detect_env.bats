@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
-# Tests for .github/actions/lib/loop/detect_env.sh
+# Tests for .github/actions/loop-detect/lib/internal/detect_env.sh
 #
 # Use cases:
 # - detect_env_build_args yields no entries for empty input and {}
@@ -25,7 +25,7 @@ done
 source "${_bats_support}/support/common.bash"
 
 setup() {
-    bats_source_rel ".github/actions/lib/loop/detect_env.sh"
+    bats_source_rel ".github/actions/loop-detect/lib/internal/_init.sh"
     GITHUB_ENV="${BATS_TEST_TMPDIR}/github_env"
     : > "${GITHUB_ENV}"
     export GITHUB_ENV
