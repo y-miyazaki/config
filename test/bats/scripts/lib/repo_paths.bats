@@ -297,7 +297,7 @@ setup() {
         | (
             cd "${REPO_FIXTURE}" || exit 1
             repo_filter_paths
-        ))"
+        ) )"
 
     [[ ${filtered} == *"docs/readme.md"* ]]
     [[ ${filtered} != *".agents/skills/SKILL.md"* ]]
