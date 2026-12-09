@@ -133,45 +133,73 @@ backend = "aqua:Songmu/ecschedule"
 
 [tools."aqua:Songmu/ecschedule"."platforms.linux-arm64"]
 checksum = "sha256:b56cc15d95d3c8a2bb26f815987af681bf347ff1d88ff39293fccee19ee34ba4"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_arm64.tar.gz"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148012"
 
 [tools."aqua:Songmu/ecschedule"."platforms.linux-arm64-musl"]
 checksum = "sha256:b56cc15d95d3c8a2bb26f815987af681bf347ff1d88ff39293fccee19ee34ba4"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_arm64.tar.gz"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148012"
 
 [tools."aqua:Songmu/ecschedule"."platforms.linux-x64"]
 checksum = "sha256:6e50c1dae9b8d6ffe5487778c76012b93ab34394e61633a2321c33b0427fce10"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_amd64.tar.gz"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148075"
 
 [tools."aqua:Songmu/ecschedule"."platforms.linux-x64-musl"]
 checksum = "sha256:6e50c1dae9b8d6ffe5487778c76012b93ab34394e61633a2321c33b0427fce10"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_amd64.tar.gz"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148075"
 
 [tools."aqua:Songmu/ecschedule"."platforms.macos-arm64"]
 checksum = "sha256:1011da192d723db972c25470f8412ecd8c2c0d569fa4c62398bcc361ffe57665"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_darwin_arm64.zip"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148014"
 
 [tools."aqua:Songmu/ecschedule"."platforms.macos-x64"]
 checksum = "sha256:32c6abacd693f27b3244e5a4310d2479ae65ce7d26099e10c60220539f930058"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_darwin_amd64.zip"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148041"
 
 [tools."aqua:Songmu/ecschedule"."platforms.windows-x64"]
 checksum = "sha256:54522d20d5eb93d4162d876f52e68a8f9c7651c41a50258d25f39f2b027b9838"
-checksum_source = "mise-versions"
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_windows_amd64.zip"
 url_api = "https://api.github.com/repos/Songmu/ecschedule/releases/assets/820148079"
+
+[[tools."aqua:Songmu/ecschedule"]]
+version = "0.21.3"
+backend = "aqua:Songmu/ecschedule"
+
+[tools."aqua:Songmu/ecschedule".options]
+"vars.lazy" = "true"
+
+[tools."aqua:Songmu/ecschedule"."platforms.linux-arm64"]
+checksum = "sha256:b56cc15d95d3c8a2bb26f815987af681bf347ff1d88ff39293fccee19ee34ba4"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_arm64.tar.gz"
+
+[tools."aqua:Songmu/ecschedule"."platforms.linux-arm64-musl"]
+checksum = "sha256:b56cc15d95d3c8a2bb26f815987af681bf347ff1d88ff39293fccee19ee34ba4"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_arm64.tar.gz"
+
+[tools."aqua:Songmu/ecschedule"."platforms.linux-x64"]
+checksum = "sha256:6e50c1dae9b8d6ffe5487778c76012b93ab34394e61633a2321c33b0427fce10"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_amd64.tar.gz"
+
+[tools."aqua:Songmu/ecschedule"."platforms.linux-x64-musl"]
+checksum = "sha256:6e50c1dae9b8d6ffe5487778c76012b93ab34394e61633a2321c33b0427fce10"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_linux_amd64.tar.gz"
+
+[tools."aqua:Songmu/ecschedule"."platforms.macos-arm64"]
+checksum = "sha256:1011da192d723db972c25470f8412ecd8c2c0d569fa4c62398bcc361ffe57665"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_darwin_arm64.zip"
+
+[tools."aqua:Songmu/ecschedule"."platforms.macos-x64"]
+checksum = "sha256:32c6abacd693f27b3244e5a4310d2479ae65ce7d26099e10c60220539f930058"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_darwin_amd64.zip"
+
+[tools."aqua:Songmu/ecschedule"."platforms.windows-x64"]
+checksum = "sha256:54522d20d5eb93d4162d876f52e68a8f9c7651c41a50258d25f39f2b027b9838"
+url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_windows_amd64.zip"
 
 [[tools."aqua:air-verse/air"]]
 version = "1.67.4"
@@ -840,45 +868,73 @@ backend = "aqua:github/copilot-cli"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
 checksum = "sha256:1b61f524955f48a1dd1f7dd5d4a50483d24f21904e3a95e60df3a0be318eeb6c"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355489"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
 checksum = "sha256:1b61f524955f48a1dd1f7dd5d4a50483d24f21904e3a95e60df3a0be318eeb6c"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355489"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64"]
 checksum = "sha256:71d6821a726f2ed911a5faecf5f8b26e9a288a6d31a8d6dfeae404177c3a33d7"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355820"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
 checksum = "sha256:71d6821a726f2ed911a5faecf5f8b26e9a288a6d31a8d6dfeae404177c3a33d7"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355820"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
 checksum = "sha256:f7368a2a2142b174a5d9cc8b400aff124032a03399fcd19ae0379ec9e8c3ca9e"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355497"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-x64"]
 checksum = "sha256:d8617301841898519ab6c7501cf46956a6e6a003178a82d1d2918a93a150447a"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-darwin-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355488"
 
 [tools."aqua:github/copilot-cli"."platforms.windows-x64"]
 checksum = "sha256:e4e93ea46f8d2062b5a6bc892ad8b768a4f84f203395e0e4ba314b1a37645e0b"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-win32-x64.zip"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/817355500"
+
+[[tools."aqua:github/copilot-cli"]]
+version = "1.0.118"
+backend = "aqua:github/copilot-cli"
+
+[tools."aqua:github/copilot-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
+checksum = "sha256:1b61f524955f48a1dd1f7dd5d4a50483d24f21904e3a95e60df3a0be318eeb6c"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
+checksum = "sha256:1b61f524955f48a1dd1f7dd5d4a50483d24f21904e3a95e60df3a0be318eeb6c"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64"]
+checksum = "sha256:71d6821a726f2ed911a5faecf5f8b26e9a288a6d31a8d6dfeae404177c3a33d7"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:71d6821a726f2ed911a5faecf5f8b26e9a288a6d31a8d6dfeae404177c3a33d7"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
+checksum = "sha256:f7368a2a2142b174a5d9cc8b400aff124032a03399fcd19ae0379ec9e8c3ca9e"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-darwin-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-x64"]
+checksum = "sha256:d8617301841898519ab6c7501cf46956a6e6a003178a82d1d2918a93a150447a"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-darwin-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.windows-x64"]
+checksum = "sha256:e4e93ea46f8d2062b5a6bc892ad8b768a4f84f203395e0e4ba314b1a37645e0b"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.118/copilot-win32-x64.zip"
 
 [[tools."aqua:gitleaks/gitleaks"]]
 version = "8.30.1"
