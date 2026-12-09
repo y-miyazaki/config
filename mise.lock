@@ -410,7 +410,6 @@ provenance = "github-attestations"
 [[tools."aqua:aws/aws-cli"]]
 version = "2.43.2"
 backend = "aqua:aws/aws-cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:aws/aws-cli"."platforms.linux-arm64"]
 checksum = "sha256:52e04e8ca1543c04096cbea59e5cad719b7f3fbefe78745ada59eab35cee1a04"
@@ -434,6 +433,31 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.2.pkg"
 
 [tools."aqua:aws/aws-cli"."platforms.macos-x64"]
 checksum = "sha256:c85493d8ba839a6185354bc2c66b2cd1a7603d8f43aad8bb0c23af8d540c671a"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.2.pkg"
+
+[[tools."aqua:aws/aws-cli"]]
+version = "2.43.2"
+backend = "aqua:aws/aws-cli"
+
+[tools."aqua:aws/aws-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-arm64"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.43.2.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-arm64-musl"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.43.2.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-x64"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.2.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-x64-musl"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.2.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.macos-arm64"]
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.2.pkg"
+
+[tools."aqua:aws/aws-cli"."platforms.macos-x64"]
 url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.2.pkg"
 
 [[tools."aqua:aws/aws-sam-cli"]]
@@ -844,45 +868,73 @@ backend = "aqua:github/copilot-cli"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
 checksum = "sha256:e4559593be2846f894187ad960c31198816273307c3a8a7cd7800452efced5df"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232536"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
 checksum = "sha256:e4559593be2846f894187ad960c31198816273307c3a8a7cd7800452efced5df"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232536"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64"]
 checksum = "sha256:196e9265e0cc37308c99b9286244833bdc82db572284595b2ff08969fa745fce"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232840"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
 checksum = "sha256:196e9265e0cc37308c99b9286244833bdc82db572284595b2ff08969fa745fce"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232840"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
 checksum = "sha256:82190f6ef0b302002a32d3edbe9346e37920da3792b54f739a1eb0b49f726bb0"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232532"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-x64"]
 checksum = "sha256:04db1c218d12dc13b6066ed3075430baf6600a6efc7f2b1102e60fafb05fb1ca"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-darwin-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232533"
 
 [tools."aqua:github/copilot-cli"."platforms.windows-x64"]
 checksum = "sha256:48fb079c4c86b14aa7670cf7e53dd16ce2d84719574bcf47e0a2ce23d56de06d"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-win32-x64.zip"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/822232530"
+
+[[tools."aqua:github/copilot-cli"]]
+version = "1.0.119"
+backend = "aqua:github/copilot-cli"
+
+[tools."aqua:github/copilot-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
+checksum = "sha256:e4559593be2846f894187ad960c31198816273307c3a8a7cd7800452efced5df"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
+checksum = "sha256:e4559593be2846f894187ad960c31198816273307c3a8a7cd7800452efced5df"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64"]
+checksum = "sha256:196e9265e0cc37308c99b9286244833bdc82db572284595b2ff08969fa745fce"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:196e9265e0cc37308c99b9286244833bdc82db572284595b2ff08969fa745fce"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
+checksum = "sha256:82190f6ef0b302002a32d3edbe9346e37920da3792b54f739a1eb0b49f726bb0"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-darwin-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-x64"]
+checksum = "sha256:04db1c218d12dc13b6066ed3075430baf6600a6efc7f2b1102e60fafb05fb1ca"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-darwin-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.windows-x64"]
+checksum = "sha256:48fb079c4c86b14aa7670cf7e53dd16ce2d84719574bcf47e0a2ce23d56de06d"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.119/copilot-win32-x64.zip"
 
 [[tools."aqua:gitleaks/gitleaks"]]
 version = "8.30.1"
