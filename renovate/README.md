@@ -148,6 +148,15 @@ Reference: Verifying if minimumReleaseAge applies to images via ECR pull-through
 - Terraform modules and providers are not grouped: each dependency gets its own PR because modules differ in function
 - Terraform CLI (`hashicorp/terraform` via GitHub Actions / mise) is grouped separately from the Terraform provider (`matchDatasources: ["!terraform-provider"]`)
 
+### Temporary Suspension of `hashicorp/*` Updates
+
+Status: **suspended** (since 2026-12-09).
+
+- Why: HashiCorp repositories were compromised on 2026-12-05 (advisory HCSEC-2026-64). Until HashiCorp finishes rotating its signing keys, a new `hashicorp/*` release cannot be trusted, so automatic update PRs could bring in a tampered provider, action, or CLI binary.
+- What is stopped: all `hashicorp/**` and `aqua:hashicorp/**` packages, such as the `hashicorp/aws` and `hashicorp/awscc` providers, `hashicorp/setup-terraform`, and the Terraform CLI (`hashicorp/terraform`, `aqua:hashicorp/terraform`). Lock file maintenance for `.terraform.lock.hcl` is also stopped, because it can refresh provider versions within the constraints.
+- Where: the last two rules in `packageRules` of `default.json`. Every repository that extends `renovate/default` is affected. Repositories that use Dependabot have an `ignore` entry for `hashicorp/*` in `.github/dependabot.yml` (`terraform` and `github-actions` ecosystems).
+- How to resume: when HashiCorp announces that the rotation is complete and the new releases are verified, delete the two rules from `default.json` and the `hashicorp/*` `ignore` entries from every `dependabot.yml`, then remove this section.
+
 ### tflint Plugins (`terraform-linters/tflint-ruleset-aws`)
 
 - Label updates with `tflint`
