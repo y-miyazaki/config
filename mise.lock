@@ -3104,43 +3104,36 @@ backend = "github:microsoft/apm"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64"]
 checksum = "sha256:82a2846deb1dfde8f1216508caec08bdf065ca4aa68ff8f75a07fd884f11d658"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617211"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64-musl"]
 checksum = "sha256:82a2846deb1dfde8f1216508caec08bdf065ca4aa68ff8f75a07fd884f11d658"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617211"
 
 [tools."github:microsoft/apm"."platforms.linux-x64"]
 checksum = "sha256:845442edf6139b8a6776373d1d8caf269be474272b84bc88cacc04e54553a478"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-linux-x86_64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617215"
 
 [tools."github:microsoft/apm"."platforms.linux-x64-musl"]
 checksum = "sha256:845442edf6139b8a6776373d1d8caf269be474272b84bc88cacc04e54553a478"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-linux-x86_64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617215"
 
 [tools."github:microsoft/apm"."platforms.macos-arm64"]
 checksum = "sha256:0fd024c232239eff8ec075cd77eca3e7b3de2404e0fa6ee4ba5a74b3194e62b7"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617205"
 
 [tools."github:microsoft/apm"."platforms.macos-x64"]
 checksum = "sha256:05e2fca98269683ec40029018aa745c1378203145a757d5ec1bf584f9be0f42e"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-darwin-x86_64.tar.gz"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617206"
 
 [tools."github:microsoft/apm"."platforms.windows-x64"]
 checksum = "sha256:adacf19df153ae588d1d9051730480b96a38307de483f2fab50a1136e6f2f6ce"
-checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.39.3/apm-windows-x86_64.zip"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/818617212"
 
