@@ -59,7 +59,7 @@ claude = { version = "2.1.333", lazy = true, lazy_bins = ["claude"] }           
   "node",
 ], install_env = { NPM_CONFIG_IGNORE_SCRIPTS = "true" } } # AWS profile switcher
 "aqua:kayac/ecspresso" = { version = "3.0.0", lazy = true, lazy_bins = ["ecspresso"] }                             # ECS deployment tool
-"aqua:Songmu/ecschedule" = { version = "0.21.1", lazy = true, lazy_bins = ["ecschedule"] }                        # ECS scheduled tasks deployment tool
+"aqua:Songmu/ecschedule" = { version = "0.21.3", lazy = true, lazy_bins = ["ecschedule"] }                        # ECS scheduled tasks deployment tool
 "pipx:aws-mfa" = { version = "0.0.12", depends = ["python"], lazy = true, lazy_bins = ["aws-mfa"] }               # AWS MFA helper
 
 # GitHub related tools

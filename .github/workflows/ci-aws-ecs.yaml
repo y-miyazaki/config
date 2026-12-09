@@ -37,7 +37,7 @@ on:
         required: false
         type: string
       ecschedule_version:
-        default: "v0.21.1"
+        default: "v0.21.3"
         description: "ecschedule version (e.g. v0.17.2)"
         required: false
         type: string
@@ -295,7 +295,7 @@ jobs:
 
       - name: Install ecschedule
         timeout-minutes: 5
-        uses: Songmu/ecschedule@63a82f70efd470d31998dde24c86db5ed17ca99e # v0.21.1
+        uses: Songmu/ecschedule@aedb90cca678b844c9f696942fdfd70dcae51448 # v0.21.3
         with:
           version: ${{ inputs.ecschedule_version }}
 
