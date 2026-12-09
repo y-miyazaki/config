@@ -216,7 +216,7 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 | `detect_max_targets`         | number  | no       | `3`                                                  | `loop-detect`                                         |
 | `agent_unchanged_verdict`    | string  | no       | `REJECT`                                             | execute (direct input)                                |
 | `pr_body`                    | string  | no       | `""`                                                 | execute finalize (direct input)                       |
-| `detect_pr_denylist`         | string  | no       | `draft,label:no-loop`                                | `loop-detect`                                         |
+| `detect_pr_denylist`         | string  | no       | `""` (branch scope applies `draft,label:no-loop`)    | `loop-detect`                                         |
 | `detect_pr_bot_allowlist`    | string  | no       | `""`                                                 | `loop-detect`                                         |
 | `pr_title`                   | string  | no       | `""`                                                 | execute (direct input)                                |
 | `agent_maker_instructions`   | string  | no       | `""`                                                 | `loop-detect`                                         |

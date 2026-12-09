@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
 #
 # Dependencies:
 #   None
@@ -130,7 +130,7 @@ jobs:
             echo "Cache hit - skipping Terraform init for ${COMPONENT}"
           else
             echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
-            terraform -chdir="${TERRAFORM_PATH}" init -reconfigure -backend-config=terraform."${ENVIRONMENT}".tfbackend
+            terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config=terraform."${ENVIRONMENT}".tfbackend
           fi
 
       - name: Exec Terraform plan

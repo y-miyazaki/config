@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
 #
 # Dependencies:
 #   None
@@ -55,13 +55,13 @@ on:
         required: false
         type: string
       tfcmt_checksum:
-        default: "37b6ae180e49e43005c19c91ad35e0d696f991973eb77e0c76ee6ea15c57c3bf" # pragma: allowlist secret
-        # To get checksum: curl -sL "https://github.com/suzuki-shunsuke/tfcmt/releases/download/v4.14.20/tfcmt_linux_amd64.tar.gz" | sha256sum | awk '{print $1}'
+        default: "9e1b5cabdc0c2a203b39c7451dca8a132e6a4ac6bfe1514c12a54a9aa89bb965" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/suzuki-shunsuke/tfcmt/releases/download/v4.14.21/tfcmt_linux_amd64.tar.gz" | sha256sum | awk '{print $1}'
         description: "SHA256 checksum for tfcmt release tarball"
         required: false
         type: string
       tfcmt_version:
-        default: "4.14.20"
+        default: "4.14.21"
         description: "tfcmt (tfcmt) version to use for PR plan comments"
         required: false
         type: string
@@ -193,7 +193,7 @@ jobs:
             echo "Cache hit - skipping Terraform init for ${COMPONENT}"
           else
             echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
-            terraform -chdir="${TERRAFORM_PATH}" init -reconfigure -backend-config="${TFBACKEND_FILE}"
+            terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config="${TFBACKEND_FILE}"
           fi
 
   lint:
@@ -276,7 +276,7 @@ jobs:
             echo "Cache hit - skipping Terraform init for ${COMPONENT}"
           else
             echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
-            terraform -chdir="${TERRAFORM_PATH}" init -backend=false -reconfigure
+            terraform -chdir="${TERRAFORM_PATH}" init -backend=false -lockfile=readonly -reconfigure
           fi
 
       - name: Exec Terraform fmt check
@@ -405,7 +405,7 @@ jobs:
             echo "Cache hit - skipping Terraform init for ${COMPONENT}"
           else
             echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
-            terraform -chdir="${TERRAFORM_PATH}" init -reconfigure -backend-config="${TFBACKEND_FILE}"
+            terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config="${TFBACKEND_FILE}"
           fi
 
       - name: Setup tfcmt

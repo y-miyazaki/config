@@ -59,8 +59,8 @@ on:
         required: false
         type: string
       shfmt_checksum:
-        default: "76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf" # pragma: allowlist secret
-        # To get checksum: curl -sL "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64" | sha256sum | awk '{print $1}'
+        default: "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64" | sha256sum | awk '{print $1}'
         description: "SHA256 checksum for shfmt linux amd64 binary"
         required: false
         type: string
@@ -70,7 +70,7 @@ on:
         required: false
         type: string
       shfmt_version:
-        default: "3.14.1"
+        default: "3.15.0"
         description: "shfmt release version to install when formatting script_path files"
         required: false
         type: string
