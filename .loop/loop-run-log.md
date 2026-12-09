@@ -6,7 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-08T10:08:16Z","loop_name":"refactor","duration_s":18,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"42470096090"}
 {"run_id":"2026-11-09T08:13:18Z","loop_name":"tech-debt","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"42584315667"}
 {"run_id":"2026-11-09T09:04:28Z","loop_name":"docs-updater","duration_s":16,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"42590527701"}
 {"run_id":"2026-11-09T10:09:59Z","loop_name":"test-gap","duration_s":16,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"42598819648"}
@@ -211,3 +210,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-08T11:14:21Z","loop_name":"ci-sweeper","duration_s":21,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48047690273","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-08T11:14:56Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48047695213","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-08T12:14:15Z","loop_name":"github-issue-autofix","duration_s":22,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"48057482570","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
+{"run_id":"2026-12-09T03:11:59Z","loop_name":"ci-sweeper","duration_s":20,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48218984298","skip_detail":"integration:main: consecutive_failures 3"}
