@@ -12,6 +12,10 @@
 # - a removed Go file still tests its surviving package
 # - a removed package directory tests the whole module
 # - a changed package whose files are all excluded by build constraints is skipped
+# - a changed Go source file without a changed *_test.go in its directory blocks and names the file
+# - generated, doc.go, main.go and testdata Go files need no paired test
+# - //go:build ignore files need no paired test
+# - the pairing check is off unless GO_TEST_PAIRING=1
 # - an unchanged failing state blocks twice by default, then is skipped
 # - every agent package ships the script and its hook config
 
@@ -32,7 +36,7 @@ setup() {
     export GOFLAGS=-mod=mod
     export TMPDIR="${BATS_TEST_TMPDIR}/state-tmp"
     mkdir -p "${TMPDIR}"
-    unset HOOK_BLOCK_LIMIT
+    unset HOOK_BLOCK_LIMIT GO_TEST_PAIRING
 
     mkdir -p "${REPO}/bad" "${REPO}/good"
     git -C "${REPO}" init -q
@@ -85,6 +89,7 @@ run_hook() {
 
 @test "a changed package with passing tests exits silently" {
     printf '\n// touch\n' >> "${REPO}/good/good.go"
+    printf '\n// touch\n' >> "${REPO}/good/good_test.go"
     run_hook
     [ "$status" -eq 0 ]
     [ -z "${output}" ]
@@ -135,6 +140,46 @@ run_hook() {
 @test "a changed package whose files are all excluded by build constraints is skipped" {
     mkdir -p "${REPO}/ign"
     printf '//go:build ignore\n\npackage ign\n' > "${REPO}/ign/i.go"
+    printf '//go:build ignore\n\npackage ign\n' > "${REPO}/ign/i_test.go"
+    run_hook
+    [ "$status" -eq 0 ]
+    [ -z "${output}" ]
+}
+
+@test "a changed Go source file without a changed test file blocks and names the file" {
+    printf '\n// touch\n' >> "${REPO}/good/good.go"
+    export GO_TEST_PAIRING=1
+    run_hook
+    [[ ${output} == *'"decision": "block"'* ]]
+    [[ ${output} == *'good/good.go'* ]]
+}
+
+@test "generated, doc.go, main.go and testdata Go files need no paired test" {
+    export GO_TEST_PAIRING=1
+    mkdir -p "${REPO}/gen/testdata"
+    printf 'package gen\n' > "${REPO}/gen/doc.go"
+    printf 'package gen\n' > "${REPO}/gen/x.pb.go"
+    printf 'package gen\n' > "${REPO}/gen/x_gen.go"
+    printf 'package gen\n' > "${REPO}/gen/zz_generated.deepcopy.go"
+    mkdir -p "${REPO}/cmd"
+    printf 'package main\n\nfunc main() {}\n' > "${REPO}/cmd/main.go"
+    printf 'package td\n' > "${REPO}/gen/testdata/t.go"
+    run_hook
+    [ "$status" -eq 0 ]
+    [ -z "${output}" ]
+}
+
+@test "go build ignore files need no paired test" {
+    export GO_TEST_PAIRING=1
+    mkdir -p "${REPO}/ign2"
+    printf '//go:build ignore\n\npackage ign2\n' > "${REPO}/ign2/i.go"
+    run_hook
+    [ "$status" -eq 0 ]
+    [ -z "${output}" ]
+}
+
+@test "the pairing check is off unless GO_TEST_PAIRING is 1" {
+    printf '\n// touch\n' >> "${REPO}/good/good.go"
     run_hook
     [ "$status" -eq 0 ]
     [ -z "${output}" ]

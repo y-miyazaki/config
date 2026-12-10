@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.39.2
+apm_version: 0.39.3
 manifest_targets:
 - claude
 - cursor
@@ -792,7 +792,7 @@ dependencies:
     .agents/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .agents/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .agents/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
+    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
     .agents/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -925,7 +925,7 @@ dependencies:
     .claude/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .claude/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .claude/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
+    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
     .claude/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -964,7 +964,7 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:d2accb55e4ecf8955a82e9d3a00f41bfe1ae69514642f985b0e19e4b1fc98d74
+  content_hash: sha256:d434fb520df7cf1e7d19474e94fc6b8ae79efa6c5f296bc98abd1c99b7f5ded1
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -1358,11 +1358,11 @@ dependencies:
   - .claude/hooks/go-hooks-claude/scripts/go_test.sh
   - .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh
   deployed_file_hashes:
-    .claude/hooks/go-hooks-claude/scripts/go_test.sh: sha256:eae80dcfb6cbed8029029934fc9711f096a1e6c6d10f0f8e09d16e35405d0465
+    .claude/hooks/go-hooks-claude/scripts/go_test.sh: sha256:acc6ce61e1911b3bd04314455b52291f78f7ba0f07901308f8793e2d73943f96
     .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh: sha256:84e669f65c04eae23943bf5ad8fa2b6d292a46960524dea852f5966ffa329f63
   source: local
   local_path: ./.apm/packages/go-hooks-claude
-  content_hash: sha256:7d118b7ae97154caceb425a48b1a72f5d72f6b5837e3eb886b1e5485296264f6
+  content_hash: sha256:4076d9e716eb6b07eec47f4865b58a023bb7c48dfd8fdae6aa8bcc6b7fc65d0f
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -1374,11 +1374,11 @@ dependencies:
   - .cursor/hooks/go-hooks-cursor/scripts/go_test.sh
   - .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh
   deployed_file_hashes:
-    .cursor/hooks/go-hooks-cursor/scripts/go_test.sh: sha256:eae80dcfb6cbed8029029934fc9711f096a1e6c6d10f0f8e09d16e35405d0465
+    .cursor/hooks/go-hooks-cursor/scripts/go_test.sh: sha256:acc6ce61e1911b3bd04314455b52291f78f7ba0f07901308f8793e2d73943f96
     .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh: sha256:84e669f65c04eae23943bf5ad8fa2b6d292a46960524dea852f5966ffa329f63
   source: local
   local_path: ./.apm/packages/go-hooks-cursor
-  content_hash: sha256:494f3d23e6ff148a824b70e93812a917bc33f89a0a611105dbcbad27a02f52a5
+  content_hash: sha256:b657743e27ac43382ceec03a6a5d17259bdac41a5f6f9da8b5a793ef7c2238ae
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -2717,7 +2717,7 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-claude
   active_owner: ./.apm/packages/go-hooks-claude
-  content_hash: sha256:eae80dcfb6cbed8029029934fc9711f096a1e6c6d10f0f8e09d16e35405d0465
+  content_hash: sha256:acc6ce61e1911b3bd04314455b52291f78f7ba0f07901308f8793e2d73943f96
 - kind: project-relative
   target: claude
   value: .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh
@@ -5615,7 +5615,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
+  content_hash: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review/scripts/lib/all.sh
@@ -11060,7 +11060,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:4d1814e7b7e0c9c8823ce92717c011234790a4d75dfdea25ea3abb240c73a266
+  content_hash: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review/scripts/lib/all.sh
@@ -13823,7 +13823,7 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-cursor
   active_owner: ./.apm/packages/go-hooks-cursor
-  content_hash: sha256:eae80dcfb6cbed8029029934fc9711f096a1e6c6d10f0f8e09d16e35405d0465
+  content_hash: sha256:acc6ce61e1911b3bd04314455b52291f78f7ba0f07901308f8793e2d73943f96
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh
