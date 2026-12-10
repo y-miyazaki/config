@@ -13,15 +13,192 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - (loop) delivery, run-log outcome, credential isolation, trust removal (#1018) ([496f20b](https://github.com/y-miyazaki/config/commit/496f20be4254b3de20818858f75fa55c594f5f14))
 
+### Fixed
+
+- correct indentation in validate.sh and init_sops_kms.sh, and adjust parentheses in repo_paths.bats ([a72c1b0](https://github.com/y-miyazaki/config/commit/a72c1b0a8e2c3323c255a4262326bac458afa111))
+
 ### Changed
 
+- enhance Go test scripts to report unpaired changed files without corresponding tests; update documentation for clarity ([90488f5](https://github.com/y-miyazaki/config/commit/90488f54dd4d900edead7a44deb18c0197176d4a))
+- (ci) update mise lockfile ([d34e08b](https://github.com/y-miyazaki/config/commit/d34e08ba70d9f0fbb21bba28b655f096a23890e1))
 - Increase agent_maker_max_turns to 15 across multiple workflows and configuration files (loop) ([5b1f7d8](https://github.com/y-miyazaki/config/commit/5b1f7d8e27c2c3b0949189b91633b97bfac535c9))
 - Reset consecutive failures in state-changelog.json and state-docs-updater.json (loop) ([dec0bbc](https://github.com/y-miyazaki/config/commit/dec0bbc24a584e3a2d44cf32985b32f339289ef9))
 - (goreleaser) Update goreleaser to v2.18.3 (#975) ([fc3d958](https://github.com/y-miyazaki/config/commit/fc3d958f21f460bb07690376055e60dbfe7dd202))
 
 #### Dependencies
 
+- (mise) Update dependency aqua:github/copilot-cli to v1.0.119 (#1514) ([8086572](https://github.com/y-miyazaki/config/commit/808657297ef384eee2542c6dcabef01145289151))
+- (mise) Update dependency aqua:aws/aws-cli to v2.43.2 (#1513) ([ee21d00](https://github.com/y-miyazaki/config/commit/ee21d00d32aabce4ffe3c421d45225f0b3e5138e))
 - (github-actions-tool-version) Update mise to v2026.10.8 (#1016) ([14c8e25](https://github.com/y-miyazaki/config/commit/14c8e2561afbdcd14d267e1e5d77562f7a5c1a35))
+
+## [1.12.2] - 2026-12-09
+
+### Changed
+
+- align pins to v1.12.2 (9b82ebc) ([efc7c5f](https://github.com/y-miyazaki/config/commit/efc7c5f86704cc428ce7501b06adb2fac45a4a02))
+- finalize all pins v1.12.2 (4ab5882) ([9b82ebc](https://github.com/y-miyazaki/config/commit/9b82ebc60914c05f631ebed67b0b60d4b96276bc))
+- pin all to release v1.12.2 (41d4603) ([4ab5882](https://github.com/y-miyazaki/config/commit/4ab58822967a38d91052d57db750d413fede5a98))
+- pin all to v1.12.2 (4f76ee2) ([41d4603](https://github.com/y-miyazaki/config/commit/41d46034c4fcc220c70451b915a243e592fefb0e))
+- (ci) update mise lockfile ([0023c60](https://github.com/y-miyazaki/config/commit/0023c60c7bf865e8006842367dfeb26bd2492be3))
+- (ci) update mise lockfile ([605e97f](https://github.com/y-miyazaki/config/commit/605e97f6c7e3b45944c5873ddadaed2fab16806b))
+- (ci) update mise lockfile ([25f2e8c](https://github.com/y-miyazaki/config/commit/25f2e8cd0ed9a87179a45f76c880279d534b1ed7))
+
+#### Dependencies
+
+- (mise) Update dependency aqua:jdx/usage to v7.5.0 (#1508) ([4f76ee2](https://github.com/y-miyazaki/config/commit/4f76ee238573ce9210440f4fd99b9ee0f8c5c676))
+- (apm) Update apm to v0.39.3 (#1498) ([775121f](https://github.com/y-miyazaki/config/commit/775121f9e9510b3863675ef7670315c0c9e3c8de))
+- (mise) Lock file maintenance (#1512) ([41072a7](https://github.com/y-miyazaki/config/commit/41072a7591988eab06a720de5a76f716bd3d34fd))
+- (trivy) Update trivy to v0.77.0 (#1511) ([391a44b](https://github.com/y-miyazaki/config/commit/391a44b2281d65457487a0781ca645b1a6ddc55c))
+- (github-actions) Update jdx/mise-action action to v5.5.0 (#1507) ([8857c1f](https://github.com/y-miyazaki/config/commit/8857c1fca11d18f9e5371c878d5e47fc414c81a3))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.11.2 (#1510) ([3558518](https://github.com/y-miyazaki/config/commit/3558518cff9598e65b42d87afcfa41d862161c25))
+- (mise) Update dependency aqua:mvdan/sh to v3.15.0 (#1509) ([9ca9ee7](https://github.com/y-miyazaki/config/commit/9ca9ee701822685ca76d362ee6719348f5db73c0))
+- (github-actions-tool-version) Update mise to v2026.12.0 (#1506) ([8aa700e](https://github.com/y-miyazaki/config/commit/8aa700e4288fdfc79758b9530696e7d241e1be49))
+- (uv) Update uv to v0.13.12 (#1505) ([2c60e8b](https://github.com/y-miyazaki/config/commit/2c60e8bde79b4a529785d7890999561a9ff99c68))
+- (mise) Update dependency claude to v2.1.334 (#1504) ([8232929](https://github.com/y-miyazaki/config/commit/82329296f86a0e660b36ef2ed56d2b29f01c257b))
+- (mise) Update dependency aqua:aws/aws-cli to v2.43.1 (#1503) ([410e370](https://github.com/y-miyazaki/config/commit/410e370cccdd3c7a2b2e443382559bd222b04f37))
+- (mise) Update dependency aqua:github/copilot-cli to v1.0.118 (#1502) ([80b153c](https://github.com/y-miyazaki/config/commit/80b153cf60280d087910442b31013df288399c60))
+- (github-actions-tool-version) Update ecschedule to v0.21.3 (#1501) ([62529da](https://github.com/y-miyazaki/config/commit/62529dadb7e9036232bb0bb5c68f7f05c15571fd))
+- (github-actions-tool-version) Update dependency @anthropic-ai/claude-code to v2.1.334 (#1499) ([6720c9b](https://github.com/y-miyazaki/config/commit/6720c9b836bd7c286d743d4a1972373310d02f4d))
+
+## [1.12.1] - 2026-12-09
+
+### Changed
+
+- align pins to v1.12.1 (04d2c06) ([061ce3f](https://github.com/y-miyazaki/config/commit/061ce3f972c5a079609a7ce72e8aae76c88518db))
+- finalize all pins v1.12.1 (2d25ddb) ([04d2c06](https://github.com/y-miyazaki/config/commit/04d2c065fb58f38c6eb15c25791f43308b2d28eb))
+- pin all to release v1.12.1 (b7be91f) ([2d25ddb](https://github.com/y-miyazaki/config/commit/2d25ddbf6bb1467e780d27a64481ac1ddc4da432))
+- pin all to v1.12.1 (82532f0) ([b7be91f](https://github.com/y-miyazaki/config/commit/b7be91f1ab69976e4a9f10ed51b25f227a102392))
+- (ci) update tool checksums and add script for automated updates ([82532f0](https://github.com/y-miyazaki/config/commit/82532f059728af2b27db19a1b03713e2ceece81c))
+- (ci) update apm lockfile ([3cdcc18](https://github.com/y-miyazaki/config/commit/3cdcc1801ce5ed4525451e9b83eb60ab4ca805e8))
+- (ci) update mise lockfile ([ba29cf5](https://github.com/y-miyazaki/config/commit/ba29cf5a611142593046a4352bc4e0c9063a0355))
+
+#### Dependencies
+
+- (github-actions) Update astral-sh/setup-uv action to v10.4.1 (#1500) ([3de371a](https://github.com/y-miyazaki/config/commit/3de371aeb25a6c6a4933ae147f6a1539caa2570e))
+- (apm-mcp) Update dependency mcp-proxy to v0.15.2 (#1497) ([9dd34db](https://github.com/y-miyazaki/config/commit/9dd34db8b9f635b45db0898feeea31340ed95be7))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.6.6 (#1496) ([03fc40f](https://github.com/y-miyazaki/config/commit/03fc40f0be12690d48e788db40a15a09da97575b))
+- (apm-mcp) Update dependency @upstash/context7-mcp to v4.9.2 (#1495) ([5961994](https://github.com/y-miyazaki/config/commit/59619947132f32b765dc9d0fb6afb02674dedc37))
+- (mise) Update dependency aqua:aws/aws-cli to v2.43.0 (#1493) ([9bae4f6](https://github.com/y-miyazaki/config/commit/9bae4f62b19040af19e882eb726eda6d564f0a11))
+- (mise) Lock file maintenance (#1494) ([8a9593c](https://github.com/y-miyazaki/config/commit/8a9593c9aa07d977e7c950caf640accb3a526492))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.6.3 (#1492) ([b6001e6](https://github.com/y-miyazaki/config/commit/b6001e6aefb560c2049f595f3f1489c2c1c61faa))
+- (github-actions-tool-version) Update dependency @anthropic-ai/claude-code to v2.1.333 (#1489) ([e243bbe](https://github.com/y-miyazaki/config/commit/e243bbe711c3ccb2432127a21329d355a3d30fc9))
+- (github-actions) Update aws-actions/configure-aws-credentials action to v6.3.2 (#1490) ([4f63d18](https://github.com/y-miyazaki/config/commit/4f63d1876904b0903fbd3ce7249478d65bed1657))
+- (mise) Update dependency claude to v2.1.333 (#1491) ([5af01a1](https://github.com/y-miyazaki/config/commit/5af01a1f90e22a9bff036bf946fd7ed4ab1d5156))
+
+## [1.12.0] - 2026-12-08
+
+### Changed
+
+- align pins to v1.12.0 (705e4c1) ([ade2d9f](https://github.com/y-miyazaki/config/commit/ade2d9f8351b9d0dca1d9e2c9664fa917e677e36))
+- finalize all pins v1.12.0 (d44ed46) ([705e4c1](https://github.com/y-miyazaki/config/commit/705e4c1cffd57a2a7450ca61f99dc5f78fee1183))
+- pin all to release v1.12.0 (33ceaa7) ([d44ed46](https://github.com/y-miyazaki/config/commit/d44ed462623eef468a3e3a3a0d18ef6d5f00fb24))
+- pin all to v1.12.0 (37991a1) ([33ceaa7](https://github.com/y-miyazaki/config/commit/33ceaa74c3a23c2ee48ebef826bdd9a72e83121b))
+- enhance AWS service control validation and ECS definitions scanning ([37991a1](https://github.com/y-miyazaki/config/commit/37991a1c170b0f3e5dbd2bc6833a4e1a246f59a1))
+- clean up mise.lock and update CLAUDE documentation for workflow rules ([07fb360](https://github.com/y-miyazaki/config/commit/07fb3605eb27b03db1087d4ae7146e13e82a5389))
+- (ci) update mise lockfile ([424270d](https://github.com/y-miyazaki/config/commit/424270d62c2fd0a9f2c2edfedf680c4f531c22f4))
+
+#### Dependencies
+
+- (apm-mcp) Update dependency awslabs.aws-documentation-mcp-server to v1.2.8 (#1488) ([1b5f45d](https://github.com/y-miyazaki/config/commit/1b5f45dd1847535b1d07edefddaa7b3fe0a65751))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.6.1 (#1487) ([3e4d9c9](https://github.com/y-miyazaki/config/commit/3e4d9c989a8f8b924783dd9722212cae5b15cfa0))
+- (github-actions-tool-version) Update mise to v2026.11.16 (#1486) ([a5baac8](https://github.com/y-miyazaki/config/commit/a5baac8519c3597b69361c5cee22129552362296))
+- (apm) Update apm to v0.39.2 (#1485) ([251e616](https://github.com/y-miyazaki/config/commit/251e616a95e8a0edb5207c3e1c5e274d105a2842))
+
+## [1.11.10] - 2026-12-07
+
+### Changed
+
+- align pins to v1.11.10 (eba9b52) ([be8526e](https://github.com/y-miyazaki/config/commit/be8526e33f3667cd31381af36c01c0b47729a68e))
+- finalize all pins v1.11.10 (e50be83) ([eba9b52](https://github.com/y-miyazaki/config/commit/eba9b5202b11c8af9542571ea05d10e47304dc54))
+- pin all to release v1.11.10 (6cbfdca) ([e50be83](https://github.com/y-miyazaki/config/commit/e50be8376591d3f4820a28f3b5248125f688f747))
+- pin all to v1.11.10 (4a037b3) ([6cbfdca](https://github.com/y-miyazaki/config/commit/6cbfdca218a79bcb5d840b0a2edcadc908d4c96c))
+- (loop) refactor library loading and enhance function documentation ([4a037b3](https://github.com/y-miyazaki/config/commit/4a037b377aa9549ce406ecd71f24c6dcef0d566e))
+- (gitleaks) add patterns for Terraform variable files and .terraform directories ([ecf5f45](https://github.com/y-miyazaki/config/commit/ecf5f452c9b9a57fcc337b647177b04f75daeb1b))
+- (loop) require minimum BATS version 1.5.0 and enhance error logging ([a5cda98](https://github.com/y-miyazaki/config/commit/a5cda98bfe379948cffc0aad1a2d0aafd65e3937))
+- (tests) remove redundant test and update test descriptions ([fbef707](https://github.com/y-miyazaki/config/commit/fbef707d4973b1485f112866f4e5d242ddb79534))
+
+#### Dependencies
+
+- (mise) Update dependency aqua:aws/aws-cli to v2.42.7 (#1484) ([64fa556](https://github.com/y-miyazaki/config/commit/64fa5566a748d32af06820a8976b0a339551808a))
+
+## [1.11.9] - 2026-12-07
+
+### Changed
+
+- align pins to v1.11.9 (60d1c7a) ([bc9cfb4](https://github.com/y-miyazaki/config/commit/bc9cfb4a3adde1cc4ddbb4c4cf9744931945f432))
+- finalize all pins v1.11.9 (1ff45d2) ([60d1c7a](https://github.com/y-miyazaki/config/commit/60d1c7a61a6285f4bb684687fdf7a99efcb83a04))
+- pin all to release v1.11.9 (ce40a98) ([1ff45d2](https://github.com/y-miyazaki/config/commit/1ff45d2a820ce6efd1399bdb99f74d9a1d185b45))
+- pin all to v1.11.9 (ec7207a) ([ce40a98](https://github.com/y-miyazaki/config/commit/ce40a9886cad6af093cb58f70de1f46bac40026b))
+- (loop) enhance verifier_context handling by preventing large values from affecting child processes and improving context output management ([ec7207a](https://github.com/y-miyazaki/config/commit/ec7207a4bf114f40e215d5c5f075e50c50ab535e))
+- align pins to v1.11.8 (36abca9) ([a202425](https://github.com/y-miyazaki/config/commit/a202425e030c8141e0f866c0bc432bee2c86bf81))
+
+## [1.11.8] - 2026-12-07
+
+## [1.11.7] - 2026-12-07
+
+## [1.11.6] - 2026-12-03
+
+## [1.11.5] - 2026-12-02
+
+## [1.11.4] - 2026-11-30
+
+## [1.11.3] - 2026-11-30
+
+## [1.11.2] - 2026-11-29
+
+## [1.11.1] - 2026-11-29
+
+## [1.11.0] - 2026-11-29
+
+## [1.10.5] - 2026-11-28
+
+## [1.10.4] - 2026-11-28
+
+## [1.10.3] - 2026-11-27
+
+## [1.10.2] - 2026-11-27
+
+## [1.10.1] - 2026-11-25
+
+## [1.10.0] - 2026-11-25
+
+## [1.9.16] - 2026-11-23
+
+## [1.9.15] - 2026-11-20
+
+## [1.9.14] - 2026-11-18
+
+## [1.9.13] - 2026-11-17
+
+## [1.9.12] - 2026-11-15
+
+## [1.9.11] - 2026-11-15
+
+## [1.9.10] - 2026-11-13
+
+## [1.9.9] - 2026-11-12
+
+## [1.9.8] - 2026-11-11
+
+## [1.9.7] - 2026-11-11
+
+## [1.9.6] - 2026-11-11
+
+## [1.9.5] - 2026-11-11
+
+## [1.9.4] - 2026-11-11
+
+## [1.9.3] - 2026-11-10
+
+## [1.9.2] - 2026-11-05
+
+## [1.9.1] - 2026-10-30
+
+## [1.9.0] - 2026-10-28
+
+## [1.8.125] - 2026-10-18
+
+## [1.8.124] - 2026-10-18
 
 ## [1.8.123] - 2026-10-18
 
@@ -2546,6 +2723,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update GitHub Actions to use loop-install-cli and other actions version 1.8.4 ([2c56aa0](https://github.com/y-miyazaki/config/commit/2c56aa01ad05ff9a45d6dd0dfb3f65b39a03766c))
 
+[1.12.2]: https://github.com/y-miyazaki/config/compare/v1.12.1...9b82ebc60914c05f631ebed67b0b60d4b96276bc
+[1.12.1]: https://github.com/y-miyazaki/config/compare/v1.12.0...04d2c065fb58f38c6eb15c25791f43308b2d28eb
+[1.12.0]: https://github.com/y-miyazaki/config/compare/v1.11.10...705e4c1cffd57a2a7450ca61f99dc5f78fee1183
+[1.11.10]: https://github.com/y-miyazaki/config/compare/v1.11.9...eba9b5202b11c8af9542571ea05d10e47304dc54
+[1.11.9]: https://github.com/y-miyazaki/config/compare/v1.11.8...60d1c7a61a6285f4bb684687fdf7a99efcb83a04
+[1.11.8]: https://github.com/y-miyazaki/config/compare/v1.11.7...36abca981e84541099181bccd6402af942dd5061
+[1.11.7]: https://github.com/y-miyazaki/config/compare/v1.11.6...7f21d7c28627fac6498db150dcba237e2f573db3
+[1.11.6]: https://github.com/y-miyazaki/config/compare/v1.11.5...cba7236fc535b7a3279700a585aa6f5889a72b84
+[1.11.5]: https://github.com/y-miyazaki/config/compare/v1.11.4...1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
+[1.11.4]: https://github.com/y-miyazaki/config/compare/v1.11.3...5cd3a9ecf11f734c914dec8de79db3cb88f9a3a0
+[1.11.3]: https://github.com/y-miyazaki/config/compare/v1.11.2...1bf1f28e2e20485b8e3a35fdee0ac865ac8232c5
+[1.11.2]: https://github.com/y-miyazaki/config/compare/v1.11.1...8f62223b49374f40a016a5367eb0bec5278e36da
+[1.11.1]: https://github.com/y-miyazaki/config/compare/v1.11.0...81ac2ac1a4ace6cd7456c59f6097c151e1d2e2fa
+[1.11.0]: https://github.com/y-miyazaki/config/compare/v1.10.5...c484b7f58ee3fc32c2bb9d4c80c6eed0393e1d0c
+[1.10.5]: https://github.com/y-miyazaki/config/compare/v1.10.4...f3871b97ec3d395c6373b589a3a69c3bbb625ff8
+[1.10.4]: https://github.com/y-miyazaki/config/compare/v1.10.3...6a21278f5a8d5f028370e29a97288399ca0ac7e7
+[1.10.3]: https://github.com/y-miyazaki/config/compare/v1.10.2...786883bff3ca78ad1c72d7424c8f7f4f83bab3ca
+[1.10.2]: https://github.com/y-miyazaki/config/compare/v1.10.1...16d03d024c19852ed608c09cb99b24a1e0822699
+[1.10.1]: https://github.com/y-miyazaki/config/compare/v1.10.0...b3f81e1b304b66ffcaadc6553a94ba7901c08a8e
+[1.10.0]: https://github.com/y-miyazaki/config/compare/v1.9.16...2f0b609a7456baed06979fcc05639ac6be38242e
+[1.9.16]: https://github.com/y-miyazaki/config/compare/v1.9.15...619efea37d6fc3a47939f63d7c38d8f838f5241d
+[1.9.15]: https://github.com/y-miyazaki/config/compare/v1.9.14...3875443aae2b0ec89efa6a3c3bdbc594ad4462bf
+[1.9.14]: https://github.com/y-miyazaki/config/compare/v1.9.13...04b42b14773f264063526b4b0e675c18489f2501
+[1.9.13]: https://github.com/y-miyazaki/config/compare/v1.9.12...5eea4824916e0193eb01c6ead96dd5241c91f1d6
+[1.9.12]: https://github.com/y-miyazaki/config/compare/v1.9.11...51b50cb4fd63e9b9da76a8b0bd3c6597b0763220
+[1.9.11]: https://github.com/y-miyazaki/config/compare/v1.9.10...3abd33a0f989cc822b05ab14000c087aa64455de
+[1.9.10]: https://github.com/y-miyazaki/config/compare/v1.9.9...afefe9039498c217f204d19a4682c95deb6e4d69
+[1.9.9]: https://github.com/y-miyazaki/config/compare/v1.9.8...ab1f8a2cd328e4335b9fde58f1569e528deb8799
+[1.9.8]: https://github.com/y-miyazaki/config/compare/v1.9.7...baafc3262f3fc1aceec2e5043cbf4f9de4c45d47
+[1.9.7]: https://github.com/y-miyazaki/config/compare/v1.9.6...c9f65f197397cc4e7f797148381b3c5b53bf15bf
+[1.9.6]: https://github.com/y-miyazaki/config/compare/v1.9.5...24740d69ea56bf5b54c9815e168966a51fc0908c
+[1.9.5]: https://github.com/y-miyazaki/config/compare/v1.9.4...53455d7f69e9baf9e4e708035321153bbec354e9
+[1.9.4]: https://github.com/y-miyazaki/config/compare/v1.9.3...48aeeea484a2b74d90043c803523e0b80126a063
+[1.9.3]: https://github.com/y-miyazaki/config/compare/v1.9.2...692397176eb84f691ce3a5eb0ba3acb38125adf8
+[1.9.2]: https://github.com/y-miyazaki/config/compare/v1.9.1...c4ca6c4193026059c93c165fdff772bf894a1274
+[1.9.1]: https://github.com/y-miyazaki/config/compare/v1.9.0...edb41ab1459e4450544283da50beb27fc7617e39
+[1.9.0]: https://github.com/y-miyazaki/config/compare/v1.8.125...a00170af8db10cc0e55ab2662a12e1cefec791ca
+[1.8.125]: https://github.com/y-miyazaki/config/compare/v1.8.124...af1b8a160e79cbd6fccb21d12036eb63fc779932
+[1.8.124]: https://github.com/y-miyazaki/config/compare/v1.8.123...d44802e6d2205946090a4ef6cb85d4d22b7e6a1c
 [1.8.123]: https://github.com/y-miyazaki/config/compare/v1.8.121...327f5778c6eeb733921fb00970960c4acafb4bfe
 [1.8.121]: https://github.com/y-miyazaki/config/compare/v1.8.120...5da13eb637a89cfa6d46d1a254ccb2463d87c4df
 [1.8.120]: https://github.com/y-miyazaki/config/compare/v1.8.119...fc7153542006aa1476d069debbd6e2b854463e8a
