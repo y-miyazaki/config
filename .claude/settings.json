@@ -155,7 +155,12 @@
       "mcp__github__list_*",
       "mcp__github__search_*",
       "mcp__github__server_get_tool_schema",
-      "mcp__github__server_invoke_tool"
+      "mcp__github__server_invoke_tool",
+      "mcp__plugin_context-mode_context-mode__ctx_doctor",
+      "mcp__plugin_context-mode_context-mode__ctx_index",
+      "mcp__plugin_context-mode_context-mode__ctx_resume",
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "mcp__plugin_context-mode_context-mode__ctx_stats"
     ],
     "deny": [
       "Bash(*REVIEW_GATE_DISABLED*)",
@@ -324,7 +329,11 @@
       "Edit(mise.toml)",
       "Edit(package.json)",
       "Edit(renovate.json)",
-      "Edit(tsconfig.json)"
+      "Edit(tsconfig.json)",
+      "mcp__plugin_context-mode_context-mode__ctx_batch",
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_purge",
+      "mcp__plugin_context-mode_context-mode__ctx_upgrade"
     ],
     "defaultMode": "acceptEdits"
   },

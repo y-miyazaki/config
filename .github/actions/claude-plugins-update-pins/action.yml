@@ -1,0 +1,72 @@
+#######################################
+# Description:
+#   Composite action: pin Claude Code plugin marketplaces
+#   Updates pinned marketplace lines ("marketplace owner/repo#<commit SHA> # <tag>") in plugin list files
+#   to the newest stable release tag of the marketplace repository that is old enough, and pins its commit SHA.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/claude-plugins-update-pins@<commit SHA>
+#   Called by: ci-claude-plugins-update-pins.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Only lines of the form "marketplace owner/repo#<40-hex SHA> # <tag>" are rewritten; the files are edited in place
+#   - Tags are read from the GitHub API of the marketplace repository; only stable vX.Y.Z or X.Y.Z tags (first 100 returned) whose commit is at least min_age_days old are adopted; the committer date stands in for the publish date, so the age check is advisory
+#   - A pin is never downgraded
+#   - Pins that cannot be resolved keep their value and set the unresolved output; the step still succeeds so the caller can commit the other updates
+#   - Any other error (bad input, missing file or tool) fails the step
+#
+# Dependencies:
+#   - Inputs: config_files (required; no repository path is assumed)
+#   - curl and jq on the runner; network access to the GitHub API; github_token is optional and only raises the API rate limit
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: claude-plugins-update-pins
+description: Update pinned Claude Code plugin marketplaces (commit SHA plus tag comment) in plugin list files.
+
+inputs:
+  config_files:
+    description: "Newline-separated plugin list file paths to update (relative to the working directory)"
+    required: true
+  github_token:
+    default: ""
+    description: Optional token for the GitHub API (read-only; raises the rate limit)
+    required: false
+  min_age_days:
+    default: "7"
+    description: Skip tags whose commit is younger than N days (0 disables the filter)
+    required: false
+
+outputs:
+  unresolved:
+    description: true when at least one pinned marketplace had no allowed stable tag
+    value: ${{ steps.pin.outputs.unresolved }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pin Marketplaces
+      id: pin
+      shell: bash
+      env:
+        CONFIG_FILES: ${{ inputs.config_files }}
+        GH_TOKEN: ${{ inputs.github_token }}
+        MIN_AGE_DAYS: ${{ inputs.min_age_days }}
+      run: |
+        set -euo pipefail
+        mapfile -t files < <(printf '%s\n' "${CONFIG_FILES}" | sed '/^[[:space:]]*$/d')
+        if [[ ${#files[@]} -eq 0 ]]; then
+          echo "::error::config_files is required"
+          exit 1
+        fi
+        status=0
+        bash "${GITHUB_ACTION_PATH}/lib/run.sh" --min-age-days "${MIN_AGE_DAYS}" "${files[@]}" || status=$?
+        if [[ "${status}" -eq 2 ]]; then
+          echo "unresolved=true" >> "${GITHUB_OUTPUT}"
+        elif [[ "${status}" -eq 0 ]]; then
+          echo "unresolved=false" >> "${GITHUB_OUTPUT}"
+        else
+          exit "${status}"
+        fi

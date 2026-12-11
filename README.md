@@ -157,26 +157,27 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 
 ### CI workflows (`ci-*`)
 
-| Workflow                           | Description                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `ci-markdown`                      | Markdown lint with markdownlint-cli2 and markdown-link-check                                           |
-| `ci-shell-script`                  | shellcheck, shfmt, bash syntax and shebang checks, Bats/ShellSpec discovery                            |
-| `ci-go`                            | Go tests, golangci-lint, and govulncheck                                                               |
-| `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace                      |
-| `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                        |
-| `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                         |
-| `ci-aws-ecs`                       | ECS jsonnet format check and ecspresso verify per service                                              |
-| `ci-github-actions-workflow`       | Workflow lint and security checks with actionlint, ghalint, and zizmor                                 |
-| `ci-sast`                          | Static application security testing with CodeQL and Semgrep                                            |
-| `ci-security`                      | Trivy filesystem scan, CycloneDX SBOM generation, and PR dependency review                             |
-| `ci-apm-audit`                     | `apm install` with the pinned APM CLI, then `apm audit`                                                |
-| `ci-vscode-extensions-audit`       | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json`                  |
-| `ci-vscode-extensions-update-pins` | Update pinned VS Code extensions in the listed (or standard) JSON files and open a pull request        |
-| `ci-mise-update-lock`              | Update `mise.lock` and auto-commit through a GitHub App                                                |
-| `ci-apm-update-lock`               | Update `apm.lock.yaml` with `apm install --no-frozen` and auto-commit through a GitHub App             |
-| `ci-aqua-update-checksum`          | Update `aqua-checksums.json` and auto-commit through a GitHub App                                      |
-| `ci-loop-agent`                    | Run a loop agent (L1, L2, L3) and finalize its result                                                  |
-| `ci-loop-caller`                   | Shared detect → execute → record-skip job graph for loop callers (`target_scope`: branch/PR or entity) |
+| Workflow                           | Description                                                                                                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `ci-markdown`                      | Markdown lint with markdownlint-cli2 and markdown-link-check                                                    |
+| `ci-shell-script`                  | shellcheck, shfmt, bash syntax and shebang checks, Bats/ShellSpec discovery                                     |
+| `ci-go`                            | Go tests, golangci-lint, and govulncheck                                                                        |
+| `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace                               |
+| `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                                 |
+| `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                                  |
+| `ci-aws-ecs`                       | ECS jsonnet format check and ecspresso verify per service                                                       |
+| `ci-github-actions-workflow`       | Workflow lint and security checks with actionlint, ghalint, and zizmor                                          |
+| `ci-sast`                          | Static application security testing with CodeQL and Semgrep                                                     |
+| `ci-security`                      | Trivy filesystem scan, CycloneDX SBOM generation, and PR dependency review                                      |
+| `ci-apm-audit`                     | `apm install` with the pinned APM CLI, then `apm audit`                                                         |
+| `ci-vscode-extensions-audit`       | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json`                           |
+| `ci-claude-plugins-update-pins`    | Update pinned Claude Code plugin marketplaces (commit SHA plus tag) in the listed files and open a pull request |
+| `ci-vscode-extensions-update-pins` | Update pinned VS Code extensions in the listed (or standard) JSON files and open a pull request                 |
+| `ci-mise-update-lock`              | Update `mise.lock` and auto-commit through a GitHub App                                                         |
+| `ci-apm-update-lock`               | Update `apm.lock.yaml` with `apm install --no-frozen` and auto-commit through a GitHub App                      |
+| `ci-aqua-update-checksum`          | Update `aqua-checksums.json` and auto-commit through a GitHub App                                               |
+| `ci-loop-agent`                    | Run a loop agent (L1, L2, L3) and finalize its result                                                           |
+| `ci-loop-caller`                   | Shared detect → execute → record-skip job graph for loop callers (`target_scope`: branch/PR or entity)          |
 
 ### CD workflows (`cd-*`)
 

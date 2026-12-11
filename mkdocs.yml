@@ -129,6 +129,8 @@ nav:
           - AI Agent Hooks: report/tool-comparison/tool-comparison-matrix-ai-agent-hooks.md
           - AI Governance: report/tool-comparison/tool-comparison-matrix-ai-governance.md
           - AI MCP Server: report/tool-comparison/tool-comparison-matrix-ai-mcp-server.md
+          - AI Token Optimization: report/tool-comparison/tool-comparison-matrix-ai-token-optimization.md
+          - AI Token Optimization (Claude Code): report/tool-comparison/tool-comparison-matrix-ai-token-optimization-claude.md
           - AI Spec-Driven: report/tool-comparison/tool-comparison-matrix-ai-spec-driven.md
           - AI Workflow: report/tool-comparison/tool-comparison-matrix-ai-workflow.md
           - AWS: report/tool-comparison/tool-comparison-matrix-aws.md

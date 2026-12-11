@@ -34,6 +34,8 @@
 - [AI Agent Hooks](tool-comparison-matrix-ai-agent-hooks.md)
 - [AI Agent Guardrails](tool-comparison-matrix-ai-agent-guardrails.md)
 - [AI MCP Server](tool-comparison-matrix-ai-mcp-server.md)
+- [AI Token Optimization](tool-comparison-matrix-ai-token-optimization.md)
+- [AI Token Optimization (Claude Code)](tool-comparison-matrix-ai-token-optimization-claude.md)
 - [AI Spec-Driven Development](tool-comparison-matrix-ai-spec-driven.md)
 - [Docs Site Generator](tool-comparison-matrix-docs.md)
 

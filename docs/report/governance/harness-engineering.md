@@ -130,13 +130,14 @@ Shared Renovate presets automate dependency governance.
 
 The scripts under `env/common/scripts/` run as devcontainer lifecycle commands (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`, shared steps in `lib/init_steps.sh`) and ensure all enforcement layers are active. `updateContentCommand` (`update_content.sh`) runs the tool steps below except the index; `postStartCommand` (`post_start.sh`) runs the index on every start:
 
-| Step                                        | Effect                                                                                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise trust + install`                      | Installs pinned tool versions (Go, Terraform, linters, etc.) and sets the pinned node as the mise global node (pre-commit uses `language_version: system`)                 |
-| `apm install --frozen`                      | Deploys instructions, hooks, skills, MCP servers                                                                                                                           |
-| `pre-commit install`                        | Activates pre-commit hooks                                                                                                                                                 |
-| `pre-commit install --hook-type commit-msg` | Activates commitlint                                                                                                                                                       |
-| codebase-memory-mcp index                   | Indexes the repository; falls back to one project per git-tracked top-level directory when the root is refused as too broad (path depth below 2, for example `/workspace`) |
+| Step                                        | Effect                                                                                                                                                                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise trust + install`                      | Installs pinned tool versions (Go, Terraform, linters, etc.) and sets the pinned node as the mise global node (pre-commit uses `language_version: system`)                                                             |
+| `apm install --frozen`                      | Deploys instructions, hooks, skills, MCP servers                                                                                                                                                                       |
+| `pre-commit install`                        | Activates pre-commit hooks                                                                                                                                                                                             |
+| `pre-commit install --hook-type commit-msg` | Activates commitlint                                                                                                                                                                                                   |
+| codebase-memory-mcp index                   | Indexes the repository; falls back to one project per git-tracked top-level directory when the root is refused as too broad (path depth below 2, for example `/workspace`)                                             |
+| Claude Code plugins                         | Installs the marketplaces and plugins listed in `env/common/claude_plugins.txt` at user scope during `postCreateCommand` (marketplaces pinned with `#<ref>`, re-added when the ref changes); a failed entry only warns |
 
 **Result**: A developer who opens the devcontainer has all enforcement layers active without any manual setup.
 

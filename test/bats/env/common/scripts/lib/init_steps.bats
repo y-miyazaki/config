@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
+bats_require_minimum_version 1.5.0
 
 # Tests for env/common/scripts/lib/init_steps.sh
 #
@@ -13,6 +14,7 @@
 # - auto-index settings are applied after indexing
 # - install_mise_global_node sets the node pinned by mise.toml as the mise global without the lock
 # - install_mise_global_node warns and skips when mise.toml pins no node, and is silent without mise or mise.toml
+# - install_claude_plugins adds marketplaces then plugins in user scope, skips user-scope entries already installed, warns and continues on a failed install or an unknown directive, and is silent without claude or the list file
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -173,4 +175,149 @@ EOF
     [ "$status" -eq 0 ]
     [[ $output == *"[warn] mise global node skipped"* ]]
     [ ! -s "${CALL_LOG}" ]
+}
+
+# write_claude_mock: Install a claude mock that logs its arguments and answers the list commands
+# from the files MOCK_PLUGINS_JSON / MOCK_MARKETPLACES_JSON; the install of $FAIL_PLUGIN fails
+write_claude_mock() {
+    cat > "${MOCK_BIN}/claude" << 'MOCK'
+#!/usr/bin/env bash
+echo "$*" >> "${CALL_LOG}"
+case "$1 $2 $3" in
+    "plugin install "* | "plugin marketplace add") cat > /dev/null ;;
+esac
+case "$1 $2 $3" in
+    "plugin list --json") cat "${MOCK_PLUGINS_JSON}" ;;
+    "plugin marketplace list") cat "${MOCK_MARKETPLACES_JSON}" ;;
+    "plugin install "*) [[ $3 == "${FAIL_PLUGIN:-}" ]] && exit 1 ;;
+esac
+exit 0
+MOCK
+    chmod +x "${MOCK_BIN}/claude"
+    MOCK_PLUGINS_JSON="${BATS_TEST_TMPDIR}/plugins.json"
+    MOCK_MARKETPLACES_JSON="${BATS_TEST_TMPDIR}/marketplaces.json"
+    printf '[]' > "${MOCK_PLUGINS_JSON}"
+    printf '[]' > "${MOCK_MARKETPLACES_JSON}"
+    export MOCK_PLUGINS_JSON MOCK_MARKETPLACES_JSON
+    mkdir -p "${WORK}/env/common"
+}
+
+# run_plugins: Source init_steps.sh and run install_claude_plugins against the work repository
+run_plugins() {
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_claude_plugins"
+}
+
+@test "install_claude_plugins is silent without claude" {
+    if PATH=/usr/bin:/bin command -v claude > /dev/null 2>&1; then
+        skip "claude is on the system PATH"
+    fi
+    mkdir -p "${WORK}/env/common"
+    printf 'plugin a@b\n' > "${WORK}/env/common/claude_plugins.txt"
+    run env PATH=/usr/bin:/bin bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_claude_plugins"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "install_claude_plugins is silent when the list file is absent" {
+    write_claude_mock
+    run_plugins
+    [ "$status" -eq 0 ]
+    [ ! -s "${CALL_LOG}" ]
+}
+
+@test "install_claude_plugins adds the marketplaces first and installs the plugins in user scope" {
+    write_claude_mock
+    printf '# comment\n\nmarketplace owner/repo\nplugin tool@repo   # trailing text\n' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    grep -qx "plugin marketplace add owner/repo --scope user" "${CALL_LOG}"
+    grep -qx "plugin install tool@repo --scope user" "${CALL_LOG}"
+    [ "$(grep -n 'marketplace add' "${CALL_LOG}" | cut -d: -f1)" -lt "$(grep -n 'plugin install' "${CALL_LOG}" | cut -d: -f1)" ]
+}
+
+@test "install_claude_plugins skips what is already installed in user scope but not a local-scope install" {
+    write_claude_mock
+    printf '[{"name":"m","repo":"owner/repo"}]' > "${MOCK_MARKETPLACES_JSON}"
+    printf '[{"id":"tool@repo","scope":"user"},{"id":"other@repo","scope":"local"}]' > "${MOCK_PLUGINS_JSON}"
+    printf 'marketplace owner/repo\nplugin tool@repo\nplugin other@repo\n' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    run ! grep -q "marketplace add" "${CALL_LOG}"
+    run ! grep -qx "plugin install tool@repo --scope user" "${CALL_LOG}"
+    grep -qx "plugin install other@repo --scope user" "${CALL_LOG}"
+}
+
+@test "install_claude_plugins warns on a failed install and continues with the next line" {
+    write_claude_mock
+    printf 'plugin bad@repo\nplugin good@repo\n' > "${WORK}/env/common/claude_plugins.txt"
+    FAIL_PLUGIN="bad@repo" run_plugins
+    [ "$status" -eq 0 ]
+    [[ $output == *"[warn] claude plugin install bad@repo failed"* ]]
+    grep -qx "plugin install good@repo --scope user" "${CALL_LOG}"
+}
+
+@test "install_claude_plugins warns on an unknown directive and ignores an empty list" {
+    write_claude_mock
+    printf 'bogus x\n' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    [[ $output == *"unknown directive 'bogus'"* ]]
+    : > "${WORK}/env/common/claude_plugins.txt"
+    : > "${CALL_LOG}"
+    run_plugins
+    [ "$status" -eq 0 ]
+    run ! grep -q "install\|marketplace add" "${CALL_LOG}"
+}
+
+@test "install_claude_plugins skips a marketplace already pinned to the same ref and re-adds it for another ref" {
+    write_claude_mock
+    printf '[{"name":"m","repo":"owner/repo","ref":"v1"}]' > "${MOCK_MARKETPLACES_JSON}"
+    printf 'marketplace owner/repo#v1\nmarketplace owner/repo#v2\n' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    run ! grep -qx "plugin marketplace add owner/repo#v1 --scope user" "${CALL_LOG}"
+    grep -qx "plugin marketplace remove m" "${CALL_LOG}"
+    grep -qx "plugin marketplace add owner/repo#v2 --scope user" "${CALL_LOG}"
+    [ "$(grep -n 'marketplace remove' "${CALL_LOG}" | cut -d: -f1)" -lt "$(grep -n 'marketplace add owner/repo#v2' "${CALL_LOG}" | cut -d: -f1)" ]
+}
+
+@test "install_claude_plugins does not remove a marketplace that is not registered yet" {
+    write_claude_mock
+    printf 'marketplace owner/repo#v1\n' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    run ! grep -q "marketplace remove" "${CALL_LOG}"
+    grep -qx "plugin marketplace add owner/repo#v1 --scope user" "${CALL_LOG}"
+}
+
+@test "install_claude_plugins processes every line even when claude reads stdin and the last line has no newline" {
+    write_claude_mock
+    printf 'plugin a@r\nplugin b@r\nplugin c@r' > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    grep -qx "plugin install a@r --scope user" "${CALL_LOG}"
+    grep -qx "plugin install b@r --scope user" "${CALL_LOG}"
+    grep -qx "plugin install c@r --scope user" "${CALL_LOG}"
+}
+
+@test "install_claude_plugins warns once and skips when jq is missing" {
+    write_claude_mock
+    printf 'plugin a@r\n' > "${WORK}/env/common/claude_plugins.txt"
+    if PATH=/usr/bin:/bin command -v jq > /dev/null 2>&1; then
+        skip "jq is on the system PATH"
+    fi
+    run env PATH="${MOCK_BIN}:/usr/bin:/bin" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_claude_plugins"
+    [ "$status" -eq 0 ]
+    [[ $output == *"jq is required"* ]]
+}
+
+@test "install_claude_plugins reads a SHA pin with a trailing tag comment and compares the SHA with the registered ref" {
+    write_claude_mock
+    sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    printf '[{"name":"m","repo":"owner/repo","ref":"%s"}]' "${sha}" > "${MOCK_MARKETPLACES_JSON}"
+    printf 'marketplace owner/repo#%s # v1.0.0\nmarketplace other/repo#%s # v2.0.0\n' "${sha}" "${sha}" > "${WORK}/env/common/claude_plugins.txt"
+    run_plugins
+    [ "$status" -eq 0 ]
+    run ! grep -q "owner/repo" "${CALL_LOG}"
+    grep -qx "plugin marketplace add other/repo#${sha} --scope user" "${CALL_LOG}"
 }

@@ -301,6 +301,66 @@ function install_aqua {
 }
 
 #######################################
+# install_claude_plugins: Install the Claude Code marketplaces and plugins listed in claude_plugins.txt
+#
+# Globals:
+#   REPO_ROOT - Repository root holding env/common/claude_plugins.txt
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   claude output on stdout; a warning on stderr for each failed or unknown line
+#
+# Returns:
+#   0 (also when claude, jq or the list file is missing)
+#######################################
+function install_claude_plugins {
+    command -v claude > /dev/null 2>&1 || return 0
+    local list="${REPO_ROOT}/env/common/claude_plugins.txt"
+    [[ -f ${list} ]] || return 0
+    if ! command -v jq > /dev/null 2>&1; then
+        echo "[warn] jq is required to install Claude plugins; skipping" >&2
+        return 0
+    fi
+
+    local installed_marketplaces installed_plugins kind source_ref stale_name value
+    installed_marketplaces="$(claude plugin marketplace list --json 2> /dev/null || echo '[]')"
+    installed_plugins="$(claude plugin list --json 2> /dev/null || echo '[]')"
+    while read -r kind value _ || [[ -n ${kind} ]]; do
+        case "${kind}" in
+            "" | \#*)
+                continue
+                ;;
+            marketplace)
+                source_ref=""
+                [[ ${value} == *"#"* ]] && source_ref="${value#*#}"
+                if jq -e --arg s "${value%%#*}" --arg r "${source_ref}" \
+                    'any(.[]; (.repo == $s or .url == $s) and ($r == "" or .ref == $r))' <<< "${installed_marketplaces}" > /dev/null 2>&1; then
+                    continue
+                fi
+                # Registered at another ref: remove it first (this also uninstalls its plugins), then re-read the plugin list
+                stale_name="$(jq -r --arg s "${value%%#*}" 'first(.[] | select(.repo == $s or .url == $s) | .name) // empty' <<< "${installed_marketplaces}" 2> /dev/null)"
+                if [[ -n ${stale_name} ]]; then
+                    claude plugin marketplace remove "${stale_name}" < /dev/null || echo "[warn] claude plugin marketplace remove ${stale_name} failed" >&2
+                    installed_plugins="$(claude plugin list --json 2> /dev/null || echo '[]')"
+                fi
+                claude plugin marketplace add "${value}" --scope user < /dev/null || echo "[warn] claude plugin marketplace add ${value} failed" >&2
+                ;;
+            plugin)
+                if jq -e --arg id "${value}" 'any(.[]; .id == $id and .scope == "user")' <<< "${installed_plugins}" > /dev/null 2>&1; then
+                    continue
+                fi
+                claude plugin install "${value}" --scope user < /dev/null || echo "[warn] claude plugin install ${value} failed" >&2
+                ;;
+            *)
+                echo "[warn] claude_plugins.txt: unknown directive '${kind}'" >&2
+                ;;
+        esac
+    done < "${list}"
+}
+
+#######################################
 # install_gh_extension: Install the gh-aw extension when it is missing
 #
 # Globals:

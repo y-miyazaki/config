@@ -1,0 +1,42 @@
+#######################################
+# Description:
+#   CI workflow: Claude Code plugin marketplace pin update on weekly schedule
+#
+# Usage:
+#   Runs on: schedule, workflow_dispatch
+#
+# Design Rules:
+#   - The update pull request pins each marketplace to the commit SHA of a stable tag that is at least 7 days old.
+#
+# Dependencies:
+#   - Secrets: MAINTENANCE_BOT_APP_CLIENT_ID, MAINTENANCE_BOT_APP_PRIVATE_KEY (GitHub App with Contents and Pull requests: Read & Write)
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: on-ci-claude-plugins-update-pins
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  update-plugins:
+    uses: ./.github/workflows/ci-claude-plugins-update-pins.yaml
+    permissions:
+      contents: read
+    secrets:
+      BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+    with:
+      config_files: |
+        env/common/claude_plugins.txt

@@ -71,6 +71,8 @@ _Research and comparison reports._
 - [Tool Comparison Matrix (AI Agent)](report/tool-comparison/tool-comparison-matrix-ai-agent.md)
 - [Tool Comparison Matrix (AI Governance)](report/tool-comparison/tool-comparison-matrix-ai-governance.md)
 - [Tool Comparison Matrix (MCP Server)](report/tool-comparison/tool-comparison-matrix-ai-mcp-server.md)
+- [Tool Comparison Matrix (AI Token Optimization)](report/tool-comparison/tool-comparison-matrix-ai-token-optimization.md)
+- [Tool Comparison Matrix (AI Token Optimization: Claude Code)](report/tool-comparison/tool-comparison-matrix-ai-token-optimization-claude.md)
 - [Tool Comparison Matrix (AI Spec-Driven Development)](report/tool-comparison/tool-comparison-matrix-ai-spec-driven.md)
 - [Tool Comparison Matrix (AI Workflow)](report/tool-comparison/tool-comparison-matrix-ai-workflow.md)
 - [Tool Comparison Matrix (AWS)](report/tool-comparison/tool-comparison-matrix-aws.md)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
-# Tests for env/common/scripts/on_create.sh, update_content.sh, post_create.sh and post_start.sh
+# Tests for env/common/scripts/on_create.sh, env/common/scripts/update_content.sh,
+# env/common/scripts/post_create.sh and env/common/scripts/post_start.sh
 #
 # Use cases:
 # - adjust_ownership chowns existing config paths including ~/.claude and skips missing ones
@@ -31,7 +32,7 @@ run_steps() {
         source '${SCRIPT_DIR}/${script}'
         for fn in adjust_ownership configure_claude_statusline configure_cursor_statusline \
             configure_github_credentials index_codebase_memory install_apm \
-            install_aqua install_gh_extension install_mise install_mise_global_node \
+            install_aqua install_claude_plugins install_gh_extension install_mise install_mise_global_node \
             install_pre_commit prepare_terraform; do
             eval \"\${fn}() { echo \${fn}; }\"
         done
@@ -119,10 +120,10 @@ run_install_apm() {
     [ "$output" = "adjust_ownership" ]
 }
 
-@test "post_create configures statuslines and credentials in order" {
+@test "post_create configures statuslines and credentials, then installs the Claude plugins" {
     run_steps post_create.sh
     [ "$status" -eq 0 ]
-    [ "$output" = "$(printf '%s\n' configure_claude_statusline configure_cursor_statusline configure_github_credentials)" ]
+    [ "$output" = "$(printf '%s\n' configure_claude_statusline configure_cursor_statusline configure_github_credentials install_claude_plugins)" ]
 }
 
 @test "post_start runs only the codebase index step" {

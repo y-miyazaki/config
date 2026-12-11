@@ -1,0 +1,49 @@
+#######################################
+# Description:
+#   CI workflow: Claude Code plugin marketplace pin update on weekly schedule
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#
+# Usage:
+#   Runs on: schedule, workflow_dispatch
+#   This workflow requires a GitHub App that pushes a branch and opens a pull request.
+#   1. Create a GitHub App with "Contents: Read & Write" and "Pull requests: Read & Write" repository permissions.
+#   2. Install the App on the target repository (or organization).
+#   3. Pass BOT_APP_* via secrets: (remap MAINTENANCE_BOT_* as needed).
+#   4. List your plugin list files in config_files; pin each line as "marketplace owner/repo#<40-hex commit SHA> # <tag>".
+#
+# Design Rules:
+#   - Only pinned marketplace lines are rewritten; a tag is adopted once its commit is min_age_days old.
+#
+# Dependencies:
+#   - Secrets: MAINTENANCE_BOT_APP_CLIENT_ID, MAINTENANCE_BOT_APP_PRIVATE_KEY
+#
+# References:
+#   None
+#######################################
+name: on-ci-claude-plugins-update-pins
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  update-plugins:
+    uses: y-miyazaki/config/.github/workflows/ci-claude-plugins-update-pins.yaml@9b82ebc60914c05f631ebed67b0b60d4b96276bc # v1.12.2
+
+    permissions:
+      contents: read
+    secrets:
+      BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+      BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+    with:
+      config_files: |
+        path/to/claude_plugins.txt
