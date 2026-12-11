@@ -178,15 +178,15 @@ agent_call_with_keys() {
     ' "$1"
 }
 
-# dogfood_reusable FILE: print the local reusable workflow path the dogfood caller FILE calls
+# dogfood_reusable FILE: print the repository-relative reusable workflow path the dogfood caller FILE calls (remote form)
 dogfood_reusable() {
-    awk '/^    uses: \.\/\.github\/workflows\/ci-loop-caller/ {sub(/^    uses: \.\//, ""); print; exit}' "$1"
+    awk '/^    uses: y-miyazaki\/config\/\.github\/workflows\/ci-loop-caller/ {sub(/^    uses: y-miyazaki\/config\//, ""); sub(/@.*/, ""); print; exit}' "$1"
 }
 
 # dogfood_with FILE: print the "key: value" lines of the dogfood caller's job-level with: block
 dogfood_with() {
     awk '
-        /^    uses: \.\/\.github\/workflows\/ci-loop-caller/ {f=1; next}
+        /^    uses: y-miyazaki\/config\/\.github\/workflows\/ci-loop-caller/ {f=1; next}
         f && /^    with:/ {inwith=1; next}
         inwith && /^      [a-zA-Z0-9_]+:/ {sub(/^      /, ""); print; next}
         inwith && /^    [a-z]/ {exit}
@@ -1092,7 +1092,7 @@ dogfood_value() {
     mapfile -t declared < <(action_inputs loop-state-promote)
     mapfile -t required < <(action_required_inputs loop-state-promote)
     mapfile -t passed < <(awk '
-        /uses: \.\/\.github\/actions\/loop-state-promote$/ {f=1; next}
+        /uses: y-miyazaki\/config\/\.github\/actions\/loop-state-promote(@.*)?$/ {f=1; next}
         f && /^        with:/ {inwith=1; next}
         inwith && /^          [a-zA-Z0-9_]+:/ {k=$1; sub(/:$/, "", k); print k; next}
         inwith {exit}

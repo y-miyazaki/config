@@ -379,7 +379,7 @@ State and observability files under `.loop/` (multi-loop coordination principle)
 ```yaml
 jobs:
   loop:
-    uses: ./.github/workflows/ci-loop-caller.yaml
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@<commit SHA> # vX.Y.Z
     with:
       agent_checker_instructions: |
         ## Criteria for APPROVE

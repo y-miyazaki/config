@@ -66,6 +66,7 @@
     "jq",
     "less",
     "ls",
+    "mise run install-extension",
     "mkdir -p *",
     "mockery",
     "more",

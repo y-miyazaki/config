@@ -69,6 +69,7 @@
       "Bash(jq:*)",
       "Bash(less:*)",
       "Bash(ls:*)",
+      "Bash(mise run install-extension:*)",
       "Bash(mkdir -p:*)",
       "Bash(mockery:*)",
       "Bash(more:*)",

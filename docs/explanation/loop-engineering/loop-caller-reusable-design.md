@@ -93,7 +93,7 @@ permissions:
 
 jobs:
   loop:
-    uses: ./.github/workflows/ci-loop-caller.yaml
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@<commit SHA> # vX.Y.Z
     with:
       agent_maker_max_turns: 100
       agent_maker_model: claude-sonnet-5

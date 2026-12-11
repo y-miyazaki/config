@@ -361,25 +361,27 @@ function install_claude_plugins {
 }
 
 #######################################
-# install_gh_extension: Install the gh-aw extension when it is missing
+# install_extension: Install the gh extensions through the mise task install-extension
+#
+# Description:
+#   The mise task runs env/common/scripts/install_extension.sh, which owns the extension list
+#   and the gh-actions-lock pin.
 #
 # Globals:
-#   None
+#   REPO_ROOT - Repository root holding mise.toml
 #
 # Arguments:
 #   None
 #
 # Outputs:
-#   Warning on stderr when the install fails
+#   Warning on stderr when the task fails
 #
 # Returns:
 #   0
 #######################################
-function install_gh_extension {
-    command -v gh > /dev/null 2>&1 || return 0
-    if ! gh extension list 2> /dev/null | grep -q "github/gh-aw"; then
-        gh extension install github/gh-aw || echo "[warn] gh extension install failed" >&2
-    fi
+function install_extension {
+    command -v mise > /dev/null 2>&1 || return 0
+    (cd "${REPO_ROOT}" && mise run install-extension) || echo "[warn] mise run install-extension failed" >&2
 }
 
 #######################################

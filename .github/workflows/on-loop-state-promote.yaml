@@ -9,7 +9,7 @@
 #   - Trigger: pull_request_target (not pull_request) so a [skip ci] annotation on the closed PR HEAD cannot suppress this merge-gate handler (GitHub skips pull_request for skip-ci HEADs).
 #   - Security model (required for zizmor ignore):
 #     - Checkout only the PR base ref (never the untrusted head).
-#     - Run only trusted composite action / scripts from that base checkout.
+#     - Run only the trusted composite action, called remotely at a released tag (never from the PR head).
 #     - Use event payload fields only (number, merged, labels); no head checkout or head script exec.
 #     - Job gated on loop-automation label.
 #
@@ -61,7 +61,7 @@ jobs:
           private-key: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
 
       - name: Promote Pending State
-        uses: ./.github/actions/loop-state-promote
+        uses: y-miyazaki/config/.github/actions/loop-state-promote@9b82ebc60914c05f631ebed67b0b60d4b96276bc # v1.12.2
         with:
           github_token: ${{ steps.app_token.outputs.token }}
           merged: ${{ github.event.pull_request.merged && 'true' || 'false' }}

@@ -62,7 +62,7 @@ execute:
   strategy:
     matrix:
       target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
-  uses: ./.github/workflows/ci-loop-agent.yaml
+  uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@<commit SHA> # vX.Y.Z
   with:
     handoff_artifact_name: ${{ needs.detect.outputs.handoff_artifact_name }}
     prompt_text: ${{ matrix.target.prompt }}
@@ -174,7 +174,7 @@ execute:
   strategy:
     matrix:
       target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
-  uses: ./.github/workflows/ci-loop-agent.yaml
+  uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@<commit SHA> # vX.Y.Z
 ```
 
 Each matrix cell = one `max_runs_per_day` consumption. Cap enumeration in `loop-detect`.

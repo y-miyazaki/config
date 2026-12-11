@@ -32,7 +32,7 @@ run_steps() {
         source '${SCRIPT_DIR}/${script}'
         for fn in adjust_ownership configure_claude_statusline configure_cursor_statusline \
             configure_github_credentials index_codebase_memory install_apm \
-            install_aqua install_claude_plugins install_gh_extension install_mise install_mise_global_node \
+            install_aqua install_claude_plugins install_extension install_mise install_mise_global_node \
             install_pre_commit prepare_terraform; do
             eval \"\${fn}() { echo \${fn}; }\"
         done
@@ -135,5 +135,5 @@ run_install_apm() {
 @test "update_content installs mise tools and the global node before the dependent tools" {
     run_steps update_content.sh
     [ "$status" -eq 0 ]
-    [ "$output" = "$(printf '%s\n' install_mise install_mise_global_node install_apm install_aqua install_gh_extension install_pre_commit prepare_terraform)" ]
+    [ "$output" = "$(printf '%s\n' install_mise install_mise_global_node install_apm install_aqua install_extension install_pre_commit prepare_terraform)" ]
 }

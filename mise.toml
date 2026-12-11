@@ -157,3 +157,7 @@ run = "mise trust --yes /workspace/mise.toml"
 description = "Run mise doctor checks"
 alias = ["md"]
 run = "mise doctor"
+
+[tasks.install-extension]
+description = "Install the extensions of external CLIs (currently gh-aw and gh-actions-lock for gh) when missing; best effort. The list and pins live in env/common/scripts/install_extension.sh"
+run = "bash env/common/scripts/install_extension.sh"

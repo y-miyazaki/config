@@ -66,6 +66,7 @@
       "Shell(jq)",
       "Shell(less)",
       "Shell(ls)",
+      "Shell(mise run install-extension)",
       "Shell(mkdir -p)",
       "Shell(mockery)",
       "Shell(more)",

@@ -14,6 +14,7 @@ bats_require_minimum_version 1.5.0
 # - auto-index settings are applied after indexing
 # - install_mise_global_node sets the node pinned by mise.toml as the mise global without the lock
 # - install_mise_global_node warns and skips when mise.toml pins no node, and is silent without mise or mise.toml
+# - install_extension delegates to the mise task install-extension from the repository root, warns when the task fails, and is silent without mise
 # - install_claude_plugins adds marketplaces then plugins in user scope, skips user-scope entries already installed, warns and continues on a failed install or an unknown directive, and is silent without claude or the list file
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -320,4 +321,37 @@ run_plugins() {
     [ "$status" -eq 0 ]
     run ! grep -q "owner/repo" "${CALL_LOG}"
     grep -qx "plugin marketplace add other/repo#${sha} --scope user" "${CALL_LOG}"
+}
+
+# write_mise_task_mock: Install a mise mock logging its cwd and arguments; $1 = exit status
+write_mise_task_mock() {
+    cat > "${MOCK_BIN}/mise" << EOF
+#!/usr/bin/env bash
+echo "\$PWD \$*" >> "${CALL_LOG}"
+exit $1
+EOF
+    chmod +x "${MOCK_BIN}/mise"
+}
+
+@test "install_extension is silent without mise" {
+    if PATH=/usr/bin:/bin command -v mise > /dev/null 2>&1; then
+        skip "mise is on the system PATH"
+    fi
+    run env PATH=/usr/bin:/bin bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_extension"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "install_extension runs the mise task from the repository root" {
+    write_mise_task_mock 0
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_extension"
+    [ "$status" -eq 0 ]
+    grep -qx "${WORK} run install-extension" "${CALL_LOG}"
+}
+
+@test "install_extension warns and returns 0 when the task fails" {
+    write_mise_task_mock 1
+    run --separate-stderr env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_extension"
+    [ "$status" -eq 0 ]
+    [[ $stderr == *"mise run install-extension failed"* ]]
 }

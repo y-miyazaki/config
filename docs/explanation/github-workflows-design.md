@@ -50,7 +50,17 @@ uses: y-miyazaki/config/.github/actions/loop-finalize@<sha> # v1.x.x
 - Consumers reference via **full commit SHA** (ghalint policy compliance)
 - Tags (`v1.4.6`) annotated in comments for readability
 - Bump major version on breaking changes
-- `ci-*` / `cd-*` reusables **must not** use `uses: ./.github/actions/...` — only `on-*` dogfood may temporarily; the maintainer bumps the remote SHA pins after release (see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#pins))
+- `ci-*` / `cd-*` reusables **must not** use `uses: ./.github/actions/...` — and `on-*` callers use the remote refs too; the maintainer bumps the remote SHA pins after release (see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#pins))
+
+### Workflow Dependency Lockfiles (not adopted)
+
+GitHub [workflow dependency lockfiles](https://docs.github.com/en/enterprise-cloud@latest/actions/concepts/security/workflow-dependency-lockfiles) (`.github/workflows/actions.lock`, written by the `gh actions-lock` extension) were evaluated in December 2026 and are **not adopted**: every workflow keeps full SHA pins.
+
+- Reason: the lockfile pins the `uses:` in workflow steps and the actions those steps reach through composites (transitive dependencies). It does not pin job-level reusable workflow calls (`jobs.<id>.uses`), local `./` actions, or container images, and a composite's own `action.yml` cannot carry a lockfile, so its `uses:` steps keep full SHA pins. Adopting it therefore means two pin styles in one repository: version tags plus lockfile for steps, full SHAs for reusable calls and composites. In a distributed `ci-*` / `cd-*` workflow that is both, and a release tag would also have to point at composite refs that exist only after the tag does (see `scripts/self/ci/pin_config_actions_lock.sh`).
+- Upstream: [gh-actions-lock #179](https://github.com/github/gh-actions-lock/issues/179) (lock reusable workflow calls; the maintainer plans a CLI SHA pin without a lockfile entry), [#183](https://github.com/github/gh-actions-lock/issues/183) (composite actions) and [#313](https://github.com/github/gh-actions-lock/issues/313) (floating refs) are open.
+- Revisit when: reusable workflow calls can be locked or pinned by `gh actions-lock`, so one mechanism covers every `uses:`.
+- Kept for a later adoption: `scripts/self/ci/pin_config_actions_lock.sh` (moves workflow refs to a release tag and re-pins the lockfile; not part of this repository's release) and the mise task `install-extension` (`env/common/scripts/install_extension.sh`, installs `gh-aw` and the pinned `gh-actions-lock` extension; mise cannot install gh extensions as tools).
+- Linters: ghalint (1.6.0 and later) and zizmor (1.32.0 and later) already skip actions that a lockfile locks (release notes of both tools), so adopting it needs no ignore entries.
 
 ## Secrets Design
 

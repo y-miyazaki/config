@@ -104,7 +104,7 @@ env_json_template() {
 
 @test "loop-scheduled runs only on schedule and calls the caller at L2 with items mode" {
     [ "$(job_if loop-scheduled)" = "github.event_name == 'schedule'" ]
-    job_block loop-scheduled | grep -qx '    uses: ./.github/workflows/ci-loop-caller.yaml'
+    job_block loop-scheduled | grep -qE '^    uses: y-miyazaki/config/\.github/workflows/ci-loop-caller\.yaml@[0-9a-f]{40} # v[0-9.]+$'
     [ "$(with_line loop-scheduled level)" = "L2" ]
     [ "$(with_line loop-scheduled delivery)" = "pr_create" ]
     [ "$(with_line loop-scheduled agent_edit_target)" = "fix" ]
