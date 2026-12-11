@@ -40,7 +40,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: y-miyazaki/config/.github/workflows/ci-aws-ecs.yaml@1d37ba88a135bcbe63b052174888655b70e57bb0 # v1.12.3
+    uses: y-miyazaki/config/.github/workflows/ci-aws-ecs.yaml@14647fa685f7ae48ab15cb1f4cc489f583394be4 # v1.12.3
 
     permissions:
       contents: read
