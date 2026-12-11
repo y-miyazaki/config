@@ -48,7 +48,7 @@ on:
         required: false
         type: string
       goreleaser_version:
-        default: "v2.20.3"
+        default: "v2.20.4"
         description: "GoReleaser version to use"
         required: false
         type: string
