@@ -38,7 +38,7 @@ on:
         required: false
         type: string
       semgrep_version:
-        default: 1.187.0
+        default: 1.188.0
         description: "Semgrep Python package version"
         required: false
         type: string
