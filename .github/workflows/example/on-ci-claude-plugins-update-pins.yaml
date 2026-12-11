@@ -37,7 +37,7 @@ permissions: {}
 
 jobs:
   update-plugins:
-    uses: y-miyazaki/config/.github/workflows/ci-claude-plugins-update-pins.yaml@14647fa685f7ae48ab15cb1f4cc489f583394be4 # v1.12.3
+    uses: y-miyazaki/config/.github/workflows/ci-claude-plugins-update-pins.yaml@ef4a6246addad175678eca38c0cd57cdb88d6ba7 # v1.12.3
 
     permissions:
       contents: read
