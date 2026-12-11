@@ -228,7 +228,7 @@ jobs:
     steps:
       - name: Validate inputs
         id: validate-inputs
-        uses: y-miyazaki/config/.github/actions/aws-service-control-validate@9b82ebc60914c05f631ebed67b0b60d4b96276bc # v1.12.2
+        uses: y-miyazaki/config/.github/actions/aws-service-control-validate@1d37ba88a135bcbe63b052174888655b70e57bb0 # v1.12.3
         with:
           action: ${{ env.ACTION }}
           auto_discover: ${{ env.AUTO_DISCOVER }}
