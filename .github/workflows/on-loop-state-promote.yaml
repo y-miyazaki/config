@@ -61,7 +61,7 @@ jobs:
           private-key: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
 
       - name: Promote Pending State
-        uses: y-miyazaki/config/.github/actions/loop-state-promote@ef4a6246addad175678eca38c0cd57cdb88d6ba7 # v1.12.3
+        uses: y-miyazaki/config/.github/actions/loop-state-promote@d74eff8da84e0d5986b1e778f66893c932790559 # v1.12.3
         with:
           github_token: ${{ steps.app_token.outputs.token }}
           merged: ${{ github.event.pull_request.merged && 'true' || 'false' }}
