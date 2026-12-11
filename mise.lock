@@ -868,45 +868,73 @@ backend = "aqua:github/copilot-cli"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
 checksum = "sha256:27e4f000935178f7e1fe5ac0fd226ff6000c307a427d3d66a933dd49e1ceb886"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828354693"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
 checksum = "sha256:27e4f000935178f7e1fe5ac0fd226ff6000c307a427d3d66a933dd49e1ceb886"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828354693"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64"]
 checksum = "sha256:f23515e7dca3b8c7f7a19836e24f73621b359eff0cb18218d998a07b6fceb96f"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828355435"
 
 [tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
 checksum = "sha256:f23515e7dca3b8c7f7a19836e24f73621b359eff0cb18218d998a07b6fceb96f"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828355435"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
 checksum = "sha256:8e50fb20a0007b4a07267c1971a04e8823ee34d6074f4935c2489eb99a2e712e"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828354702"
 
 [tools."aqua:github/copilot-cli"."platforms.macos-x64"]
 checksum = "sha256:fcaf3ff6683799c319ddbd7ab654d393ef8fe074c324aeecbc9be181de210f20"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-darwin-x64.tar.gz"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828354697"
 
 [tools."aqua:github/copilot-cli"."platforms.windows-x64"]
 checksum = "sha256:fd14f744843ef871b0e6cf4f8aed57b50d7a6fcead6ec35ce8394e4930f2dc53"
-checksum_source = "mise-versions"
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-win32-x64.zip"
 url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/828354694"
+
+[[tools."aqua:github/copilot-cli"]]
+version = "1.0.120"
+backend = "aqua:github/copilot-cli"
+
+[tools."aqua:github/copilot-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64"]
+checksum = "sha256:27e4f000935178f7e1fe5ac0fd226ff6000c307a427d3d66a933dd49e1ceb886"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-arm64-musl"]
+checksum = "sha256:27e4f000935178f7e1fe5ac0fd226ff6000c307a427d3d66a933dd49e1ceb886"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64"]
+checksum = "sha256:f23515e7dca3b8c7f7a19836e24f73621b359eff0cb18218d998a07b6fceb96f"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:f23515e7dca3b8c7f7a19836e24f73621b359eff0cb18218d998a07b6fceb96f"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-linux-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-arm64"]
+checksum = "sha256:8e50fb20a0007b4a07267c1971a04e8823ee34d6074f4935c2489eb99a2e712e"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-darwin-arm64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.macos-x64"]
+checksum = "sha256:fcaf3ff6683799c319ddbd7ab654d393ef8fe074c324aeecbc9be181de210f20"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-darwin-x64.tar.gz"
+
+[tools."aqua:github/copilot-cli"."platforms.windows-x64"]
+checksum = "sha256:fd14f744843ef871b0e6cf4f8aed57b50d7a6fcead6ec35ce8394e4930f2dc53"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.120/copilot-win32-x64.zip"
 
 [[tools."aqua:gitleaks/gitleaks"]]
 version = "8.30.1"
