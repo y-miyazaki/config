@@ -47,7 +47,7 @@ on:
         required: false
         type: string
       ecspresso_version:
-        default: "v3.0.0"
+        default: "v3.0.1"
         description: "ecspresso version (e.g. v2.7.1)"
         required: false
         type: string
@@ -143,7 +143,7 @@ jobs:
 
       - name: Install ecspresso
         timeout-minutes: 5
-        uses: kayac/ecspresso@ec1c17df8e5dad83deb2870646c091aee57bdb95 # v3.0.0
+        uses: kayac/ecspresso@74485821f18e86a5ef13f09229b4f6041a0d26c9 # v3.0.1
         with:
           version: ${{ inputs.ecspresso_version }}
 
@@ -256,7 +256,7 @@ jobs:
 
       - name: Install ecspresso
         timeout-minutes: 5
-        uses: kayac/ecspresso@ec1c17df8e5dad83deb2870646c091aee57bdb95 # v3.0.0
+        uses: kayac/ecspresso@74485821f18e86a5ef13f09229b4f6041a0d26c9 # v3.0.1
         with:
           version: ${{ inputs.ecspresso_version }}
 
