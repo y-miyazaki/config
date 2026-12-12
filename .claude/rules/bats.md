@@ -132,9 +132,3 @@ Prefer [bats-support](https://github.com/bats-core/bats-support) and [bats-asser
 On-demand suite verification: see shell-script-validation skill SKILL.md, or run `bats` against the changed suite (use the command or path the repository documents).
 
 References: [bats-core writing tests](https://bats-core.readthedocs.io/en/stable/writing-tests.html), [bats-core tutorial](https://bats-core.readthedocs.io/en/stable/tutorial.html). Shell authoring: companion Shell Script rules (stem `shell-script`).
-
-## Security Guidelines
-
-- Do not embed real API keys, tokens, or credentials in `@test` fixtures — use obvious placeholders and verify sanitization/redaction where applicable.
-- Write temporary artifacts only under `BATS_TEST_TMPDIR`, `mktemp`, or ignored paths; remove them in `teardown()`.
-- Do not make destructive host paths the default in examples (avoid `rm -rf /` patterns); scope file operations to test fixtures.

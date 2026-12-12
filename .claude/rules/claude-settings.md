@@ -37,8 +37,3 @@ paths:
 ## Testing and Validation
 
 On-demand validation: see instructions-review skill SKILL.md.
-
-## Security Guidelines
-
-- Do not add `allow` rules that widen access to credentials, key files, or environment dumps.
-- Do not weaken or remove an existing `deny` rule to make a hook or command pass.

@@ -158,9 +158,3 @@ function my_function() {
 DOC-\* comment format and header separator style need judgment review (shell-script-review), not automated lint.
 
 On-demand validation: see shell-script-validation skill SKILL.md. Suite layout: companion Bats rules (stem `bats`).
-
-## Security Guidelines
-
-- Keep `set -euo pipefail` and safe defaults (`umask 027`, `LC_ALL=C.UTF-8`) enabled; do not disable them.
-- Handle sensitive information through environment variables or secret management, and never print it to stdout/logs.
-- Add target confirmation and guard conditions before destructive commands to prevent accidental execution.

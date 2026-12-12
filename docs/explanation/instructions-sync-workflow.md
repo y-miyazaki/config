@@ -18,13 +18,12 @@ Applies to:
 
 ## Instruction File Structure
 
-Every `*.instructions.md` file uses the same five H2 chapters in this order:
+Every `*.instructions.md` file uses the same four H2 chapters in this order:
 
 1. `## Scope`
 2. `## Standards`
 3. `## Guidelines`
 4. `## Testing and Validation`
-5. `## Security Guidelines`
 
 Additional rules:
 
@@ -34,7 +33,7 @@ Additional rules:
 - Use H3 headings without numeric prefixes or trailing level markers (for example, `### Architecture (ARCH)`, not `### 6. Architecture (ARCH) (MUST)`).
 - Individual rule bullets retain `(MUST)`, `(SHOULD)`, or `(CAN)` (for example, `- ARCH-01 (SHOULD): ...`).
 - Do not emit empty H3 sections in generated Guidelines.
-- In `instructions.instructions.md`, avoid duplicating TEST/SEC review criteria outside `## Guidelines`.
+- In `instructions.instructions.md`, avoid duplicating TEST review criteria outside `## Guidelines`.
 - **Standards vs Guidelines:** For instruction files in the sync map, checklist ItemID titles live in `## Guidelines` (synced from `*-review` categories). `## Standards` holds only non-duplicative authoring detail — naming/distribution tables, path maps, templates, and detail not captured by those ItemIDs (STD-05). Do not repeat synced rule IDs in Standards.
 
 ## Source of Truth and Sync Direction
@@ -45,7 +44,7 @@ The sync direction is:
 2. `common-checklist.md` → regenerate from category headers and rule lines.
 3. Mapped `*.instructions.md` → replace the entire `## Guidelines` block from parsed categories.
 
-`## Guidelines` is the review-criteria hub. `## Testing and Validation` and `## Security Guidelines` remain manually maintained operational chapters.
+`## Guidelines` is the review-criteria hub. `## Testing and Validation` remains a manually maintained operational chapter.
 
 `## Testing and Validation` should stay short:
 
@@ -136,9 +135,9 @@ scripts/self/apm/sync_guidelines_from_categories.pl
 Whenever any `*.instructions.md` file changes, run a re-evaluation pass.
 
 ```bash
-# 1) Ensure chapter order and 5 H2 chapters
+# 1) Ensure chapter order and 4 H2 chapters
 for f in .apm/packages/*/.apm/instructions/*.instructions.md; do
-  awk 'BEGIN{s=0;st=0;g=0;t=0;sec=0} /^## Scope$/{s=NR} /^## Standards$/{st=NR} /^## Guidelines$/{g=NR} /^## Testing and Validation$/{t=NR} /^## Security Guidelines$/{sec=NR} END{print FILENAME, (s<st && st<g && g<t && t<sec)?"OK":"NG"}' "$f"
+  awk 'BEGIN{s=0;st=0;g=0;t=0} /^## Scope$/{s=NR} /^## Standards$/{st=NR} /^## Guidelines$/{g=NR} /^## Testing and Validation$/{t=NR} END{print FILENAME, (s<st && st<g && g<t)?"OK":"NG"}' "$f"
 done
 
 # 2) Ensure no numbered Guidelines H3
@@ -165,8 +164,8 @@ apm audit --ci
 ## Decisions Captured
 
 1. Keep always-on `## Guidelines` thin (ItemID + title); keep `Check:` / Why / Fix in `category-*.md` for review skills.
-2. Keep operational content in `## Testing and Validation` and `## Security Guidelines`, but keep Testing concise (skill pointer + non-automated notes only).
-3. In `instructions.instructions.md`, avoid duplicating TEST/SEC review criteria outside `## Guidelines`.
+2. Keep operational content in `## Testing and Validation`, keeping it concise (skill pointer + non-automated notes only).
+3. In `instructions.instructions.md`, avoid duplicating TEST review criteria outside `## Guidelines`.
 4. Pair production changes with tests in the same change (`TEST-00 (MUST)` in `go-review` and `shell-script-review`; Bats details in companion Bats rules, stem `bats`).
 5. Keep distributable instruction content repository-neutral; consumer-specific helpers belong in the consuming repository's docs or test support, not in APM package instructions.
 6. Always-run lint belongs in Agent hooks/pre-commit; on-demand recipes belong in validation skills — not in always-on instructions or `%code_mod_guidelines`.

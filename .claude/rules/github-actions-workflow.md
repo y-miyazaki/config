@@ -84,9 +84,3 @@ Enforced by the `github-actions-validation` ORD-01 step (map key order check, ru
 ## Testing and Validation
 
 On-demand validation: see github-actions-validation skill SKILL.md.
-
-## Security Guidelines
-
-- Keep `permissions` at least privilege and avoid unnecessary `write` scopes.
-- Reference secrets only via `${{ secrets.* }}` and never print them to logs.
-- Prefer commit SHA pinning for third-party actions and document reasons for exceptions.

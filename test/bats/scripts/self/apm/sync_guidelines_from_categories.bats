@@ -86,10 +86,6 @@ Document non-obvious rules only.
 ## Testing and Validation
 
 On-demand validation: see agent-skills-review skill SKILL.md.
-
-## Security Guidelines
-
-- Do not embed secrets.
 EOF
 }
 
@@ -192,10 +188,6 @@ EOF
 ## Testing and Validation
 
 On-demand validation: see go-validation skill SKILL.md.
-
-## Security Guidelines
-
-- No secrets.
 EOF
 
     run bash -c "cd '${root}' && perl '${SYNC_SCRIPT}'"
@@ -255,10 +247,6 @@ EOF
 ## Testing and Validation
 
 On-demand validation: see shell-script-validation skill SKILL.md.
-
-## Security Guidelines
-
-- No secrets.
 EOF
 
     run bash -c "cd '${root}' && perl '${SYNC_SCRIPT}'"
@@ -306,10 +294,6 @@ Document non-obvious rules only.
 ## Testing and Validation
 
 On-demand validation: see agent-skills-review skill SKILL.md.
-
-## Security Guidelines
-
-- Do not embed secrets.
 EOF
 
     run bash -c "cd '${root}' && perl '${SYNC_SCRIPT}'"

@@ -193,9 +193,3 @@ Operational notes:
 - Target meaningful coverage on new behavior.
 
 On-demand validation: see go-validation skill SKILL.md.
-
-## Security Guidelines
-
-- Do not embed real credentials, tokens, or production identifiers in fixtures. Use obvious placeholders.
-- Validate external inputs in test helpers and table rows; do not pass untrusted strings into production parsers without boundary cases.
-- Do not log or print sensitive values in failure messages; redact tokens and identifiers in `t.Fatalf` output.

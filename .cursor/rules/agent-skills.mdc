@@ -109,9 +109,3 @@ Plain H2 sections **without** ItemIDs (for example `## Execution Order`, `## Pas
 ## Testing and Validation
 
 On-demand validation: see agent-skills-review skill SKILL.md.
-
-## Security Guidelines
-
-- Do not include raw secret values, credentials, or internal-only URLs in SKILL.md, references, or eval fixtures; use obvious placeholders and document redaction where relevant.
-- Validate inputs in `scripts/` code and prevent arbitrary path operations.
-- Sanitize arguments when invoking external tools to prevent command injection.

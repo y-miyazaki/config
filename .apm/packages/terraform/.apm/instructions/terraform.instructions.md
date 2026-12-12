@@ -141,9 +141,3 @@ description: "Terraform Instructions"
 ## Testing and Validation
 
 On-demand validation: see terraform-validation skill SKILL.md.
-
-## Security Guidelines
-
-- Do not place secrets directly in tfvars/code; use a secret manager or parameter store.
-- Keep access permissions at least privilege and document the rationale for wildcard usage.
-- Keep defaults on the safe side for encryption, audit logging, and public exposure settings.

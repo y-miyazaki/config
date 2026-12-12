@@ -92,9 +92,3 @@ Operational notes:
 - Test authoring conventions: companion Go Test rules (stem `go-test`).
 
 On-demand validation: see go-validation skill SKILL.md.
-
-## Security Guidelines
-
-- Do not paste real secrets, credentials, or production identifiers into this instruction file, code samples, or review notes. Use obvious placeholders.
-- Validate external inputs at trust boundaries; use parameterized queries — never concatenate untrusted input into SQL (SEC-01).
-- Do not leak stack traces, internal paths, or tokens in user-facing error messages (ERR-04).
