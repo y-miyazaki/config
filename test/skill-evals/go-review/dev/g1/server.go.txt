@@ -1,0 +1,51 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"time"
+)
+
+const lookupTimeout = 2 * time.Second
+
+// ErrUnknownUser is returned when the directory has no entry for the id.
+var ErrUnknownUser = errors.New("unknown user")
+
+// Directory resolves user ids against a remote service.
+type Directory interface {
+	Lookup(ctx context.Context, id string) (string, error)
+}
+
+// Server exposes the directory over HTTP.
+type Server struct {
+	dir Directory
+}
+
+// New returns a Server backed by dir.
+func New(dir Directory) *Server {
+	return &Server{dir: dir}
+}
+
+// HandleLookup answers GET /user?id=<id> with the user's display name.
+func (s *Server) HandleLookup(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		http.Error(w, "missing id", http.StatusBadRequest)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	name, err := s.dir.Lookup(ctx, id)
+	if errors.Is(err, ErrUnknownUser) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "lookup failed", http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"id": id, "name": name})
+}

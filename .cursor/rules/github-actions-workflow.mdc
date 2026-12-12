@@ -63,11 +63,8 @@ Enforced by the `github-actions-validation` ORD-01 step (map key order check, ru
 - TOOL-03 (SHOULD): Set artifact retention intentionally (not default forever)
 
 ### Anti-Patterns (AP)
-- AP-01 (MUST): Echoing or logging secrets
-- AP-02 (MUST): pull_request_target on untrusted fork PRs without guards
-- AP-03 (SHOULD): Floating third-party action tags
-- AP-04 (SHOULD): Overly broad workflow permissions
-- AP-05 (SHOULD): Passing untrusted PR input directly to shell
+- AP-01 (SHOULD): Floating third-party action tags
+- AP-02 (SHOULD): Overly broad workflow permissions
 
 ### Code Modification Guidelines
 

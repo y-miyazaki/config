@@ -1,0 +1,50 @@
+package registry
+
+import (
+	"sort"
+	"sync"
+)
+
+// Registry keeps a set of service names and can list them.
+type Registry struct {
+	mu    sync.RWMutex
+	names []string
+	seen  map[string]struct{}
+}
+
+// New returns an empty Registry.
+func New() *Registry {
+	return &Registry{seen: map[string]struct{}{}}
+}
+
+// Add registers name once; duplicates are ignored.
+func (r *Registry) Add(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.seen[name]; ok {
+		return
+	}
+	r.seen[name] = struct{}{}
+	r.names = append(r.names, name)
+}
+
+// Names returns the registered names in insertion order.
+func (r *Registry) Names() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.names
+}
+
+// Sorted returns the registered names in alphabetical order.
+func (r *Registry) Sorted() []string {
+	names := r.Names()
+	sort.Strings(names)
+	return names
+}
+
+// Len returns the number of registered names.
+func (r *Registry) Len() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.names)
+}

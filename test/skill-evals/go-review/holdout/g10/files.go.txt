@@ -1,0 +1,34 @@
+package files
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+)
+
+// CountLines returns the number of non-empty lines in each file, keyed by path.
+// It stops at the first file that cannot be read.
+func CountLines(paths []string) (map[string]int, error) {
+	counts := make(map[string]int, len(paths))
+	for _, p := range paths {
+		f, err := os.Open(p)
+		if err != nil {
+			return nil, fmt.Errorf("open %s: %w", p, err)
+		}
+		defer f.Close()
+
+		n := 0
+		sc := bufio.NewScanner(f)
+		for sc.Scan() {
+			if strings.TrimSpace(sc.Text()) != "" {
+				n++
+			}
+		}
+		if err := sc.Err(); err != nil {
+			return nil, fmt.Errorf("read %s: %w", p, err)
+		}
+		counts[p] = n
+	}
+	return counts, nil
+}

@@ -1,0 +1,100 @@
+// Package raster decodes a simple uncompressed raster format used by the
+// thumbnail service. Files come from user uploads.
+//
+// Layout (big endian):
+//
+//	magic   [4]byte "RSTR"
+//	width   uint32
+//	height  uint32
+//	channel uint8   (1 = gray, 3 = RGB, 4 = RGBA)
+//	pixels  width*height*channel bytes
+package raster
+
+import (
+	"bufio"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+)
+
+// MaxPixelBytes bounds the decoded pixel buffer.
+const MaxPixelBytes = 64 << 20
+
+var (
+	// ErrFormat reports a malformed header.
+	ErrFormat = errors.New("raster: bad format")
+	// ErrTooLarge reports an image above MaxPixelBytes.
+	ErrTooLarge = errors.New("raster: image too large")
+)
+
+// Image is a decoded raster.
+type Image struct {
+	Width, Height int
+	Channels      int
+	Pix           []byte
+}
+
+type header struct {
+	Magic   [4]byte
+	Width   uint32
+	Height  uint32
+	Channel uint8
+}
+
+func readHeader(r io.Reader) (header, error) {
+	var h header
+	if err := binary.Read(r, binary.BigEndian, &h); err != nil {
+		return h, fmt.Errorf("raster: header: %w", err)
+	}
+	if string(h.Magic[:]) != "RSTR" {
+		return h, ErrFormat
+	}
+	switch h.Channel {
+	case 1, 3, 4:
+	default:
+		return h, fmt.Errorf("%w: channel count %d", ErrFormat, h.Channel)
+	}
+	if h.Width == 0 || h.Height == 0 {
+		return h, fmt.Errorf("%w: empty image", ErrFormat)
+	}
+	return h, nil
+}
+
+// Decode reads one image from r.
+func Decode(r io.Reader) (*Image, error) {
+	br := bufio.NewReader(r)
+	h, err := readHeader(br)
+	if err != nil {
+		return nil, err
+	}
+	size := h.Width * h.Height * uint32(h.Channel)
+	if size > MaxPixelBytes {
+		return nil, ErrTooLarge
+	}
+	img := &Image{
+		Width:    int(h.Width),
+		Height:   int(h.Height),
+		Channels: int(h.Channel),
+	}
+	img.Pix = make([]byte, img.Width*img.Height*img.Channels)
+	if _, err := io.ReadFull(br, img.Pix); err != nil {
+		return nil, fmt.Errorf("raster: pixels: %w", err)
+	}
+	return img, nil
+}
+
+// Gray converts img to a single-channel image using integer luma weights.
+func Gray(img *Image) *Image {
+	if img.Channels == 1 {
+		return img
+	}
+	out := &Image{Width: img.Width, Height: img.Height, Channels: 1}
+	out.Pix = make([]byte, img.Width*img.Height)
+	for i := range out.Pix {
+		p := img.Pix[i*img.Channels:]
+		y := (299*int(p[0]) + 587*int(p[1]) + 114*int(p[2])) / 1000
+		out.Pix[i] = byte(y)
+	}
+	return out
+}

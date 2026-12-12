@@ -1,0 +1,54 @@
+package cache
+
+import (
+	"sync"
+	"time"
+)
+
+type entry struct {
+	val     string
+	expires time.Time
+}
+
+// Cache is a small TTL cache safe for concurrent use.
+type Cache struct {
+	mu    sync.RWMutex
+	items map[string]entry
+	ttl   time.Duration
+	now   func() time.Time
+}
+
+// New returns a Cache whose entries live for ttl.
+func New(ttl time.Duration) *Cache {
+	return &Cache{items: map[string]entry{}, ttl: ttl, now: time.Now}
+}
+
+// Get returns the cached value for key if it has not expired.
+func (c *Cache) Get(key string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	e, ok := c.items[key]
+	if !ok || c.now().After(e.expires) {
+		return "", false
+	}
+	return e.val, true
+}
+
+// Set stores val under key.
+func (c *Cache) Set(key, val string) {
+	c.items[key] = entry{val: val, expires: c.now().Add(c.ttl)}
+}
+
+// Evict removes every expired entry and reports how many were dropped.
+func (c *Cache) Evict() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	dropped := 0
+	for k, e := range c.items {
+		if c.now().After(e.expires) {
+			delete(c.items, k)
+			dropped++
+		}
+	}
+	return dropped
+}

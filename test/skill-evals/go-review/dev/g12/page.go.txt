@@ -1,0 +1,37 @@
+package page
+
+import "errors"
+
+// MaxLimit is the largest page size a caller may request.
+const MaxLimit = 100
+
+// ErrBadLimit is returned when the requested page size is out of range.
+var ErrBadLimit = errors.New("limit out of range")
+
+// Page is one window of a larger result set.
+type Page[T any] struct {
+	Items      []T
+	NextOffset int
+	HasMore    bool
+}
+
+// Window returns the page of items that starts at offset and holds at most
+// limit entries. An offset past the end yields an empty page, because clients
+// hold offsets from an earlier, possibly longer, version of the list.
+func Window[T any](items []T, offset, limit int) (Page[T], error) {
+	if limit <= 0 || limit > MaxLimit {
+		return Page[T]{}, ErrBadLimit
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= len(items) {
+		return Page[T]{NextOffset: len(items)}, nil
+	}
+	end := min(offset+limit, len(items))
+	return Page[T]{
+		Items:      items[offset:end],
+		NextOffset: end,
+		HasMore:    end < len(items),
+	}, nil
+}

@@ -1,0 +1,88 @@
+// Package rank orders search results for display.
+package rank
+
+import (
+	"cmp"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Result is one search hit.
+type Result struct {
+	ID        string
+	Title     string
+	Score     float64
+	Pinned    bool
+	Published time.Time
+}
+
+// Options controls ordering.
+type Options struct {
+	// Boost multiplies the score of results whose title contains Query.
+	Boost float64
+	Query string
+	// Limit caps the number of results returned; zero means no limit.
+	Limit int
+}
+
+func adjusted(r Result, o Options) float64 {
+	s := r.Score
+	if o.Query != "" && o.Boost > 0 && strings.Contains(strings.ToLower(r.Title), strings.ToLower(o.Query)) {
+		s *= o.Boost
+	}
+	return s
+}
+
+// Order returns results sorted for display: pinned results first, then by
+// adjusted score descending, then newest first, then by id for stability.
+// The input slice is not modified.
+func Order(in []Result, o Options) []Result {
+	out := slices.Clone(in)
+	slices.SortFunc(out, func(a, b Result) int {
+		if a.Pinned {
+			return -1
+		}
+		if b.Pinned {
+			return 1
+		}
+		if c := cmp.Compare(adjusted(b, o), adjusted(a, o)); c != 0 {
+			return c
+		}
+		if c := b.Published.Compare(a.Published); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	if o.Limit > 0 && len(out) > o.Limit {
+		out = out[:o.Limit]
+	}
+	return out
+}
+
+// Page returns the page-th page (zero-based) of size results from ordered.
+func Page(ordered []Result, page, size int) []Result {
+	if page < 0 || size <= 0 {
+		return nil
+	}
+	start := page * size
+	if start >= len(ordered) {
+		return nil
+	}
+	end := min(start+size, len(ordered))
+	return ordered[start:end]
+}
+
+// Dedupe drops results whose ID already appeared earlier in ordered.
+func Dedupe(ordered []Result) []Result {
+	seen := make(map[string]struct{}, len(ordered))
+	out := ordered[:0:0]
+	for _, r := range ordered {
+		if _, ok := seen[r.ID]; ok {
+			continue
+		}
+		seen[r.ID] = struct{}{}
+		out = append(out, r)
+	}
+	return out
+}

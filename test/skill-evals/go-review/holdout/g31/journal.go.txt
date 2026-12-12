@@ -1,0 +1,100 @@
+// Package journal appends fixed-size records to a log file and reads them
+// back in timestamp order.
+package journal
+
+import (
+	"bufio"
+	"cmp"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"time"
+)
+
+const recordLen = 24 // unix nanos(8) + seq(8) + value(8)
+
+// Record is one journal entry.
+type Record struct {
+	At    time.Time
+	Seq   uint64
+	Value int64
+}
+
+// Append writes recs to the end of the file at path.
+func Append(path string, recs []Record) (err error) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
+	w := bufio.NewWriter(f)
+	var buf [recordLen]byte
+	for _, r := range recs {
+		binary.LittleEndian.PutUint64(buf[0:8], uint64(r.At.UnixNano()))
+		binary.LittleEndian.PutUint64(buf[8:16], r.Seq)
+		binary.LittleEndian.PutUint64(buf[16:24], uint64(r.Value))
+		if _, err := w.Write(buf[:]); err != nil {
+			return err
+		}
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	return f.Sync()
+}
+
+// Read returns every complete record in r. A trailing partial record, left
+// by a crash during Append, is ignored.
+func Read(r io.Reader) ([]Record, error) {
+	br := bufio.NewReader(r)
+	var out []Record
+	var buf [recordLen]byte
+	for {
+		_, err := io.ReadFull(br, buf[:])
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("journal: read: %w", err)
+		}
+		out = append(out, Record{
+			At:    time.Unix(0, int64(binary.LittleEndian.Uint64(buf[0:8]))),
+			Seq:   binary.LittleEndian.Uint64(buf[8:16]),
+			Value: int64(binary.LittleEndian.Uint64(buf[16:24])),
+		})
+	}
+	slices.SortFunc(out, func(a, b Record) int {
+		if c := a.At.Compare(b.At); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Seq, b.Seq)
+	})
+	return out, nil
+}
+
+// Since returns the records of sorted at or after t. The result aliases
+// sorted; its capacity is clipped so appends never overwrite sorted.
+func Since(sorted []Record, t time.Time) []Record {
+	i, _ := slices.BinarySearchFunc(sorted, t, func(r Record, t time.Time) int {
+		return r.At.Compare(t)
+	})
+	return slices.Clip(sorted[i:])
+}
+
+// Sum adds the values of recs. It reports false on int64 overflow.
+func Sum(recs []Record) (int64, bool) {
+	var total int64
+	for _, r := range recs {
+		next := total + r.Value
+		if (r.Value > 0 && next < total) || (r.Value < 0 && next > total) {
+			return 0, false
+		}
+		total = next
+	}
+	return total, true
+}

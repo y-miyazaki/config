@@ -1,0 +1,40 @@
+package decode
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+)
+
+// ErrMissingField is returned when a required key is absent.
+var ErrMissingField = errors.New("missing field")
+
+// Event is the subset of an incoming webhook payload the service uses.
+type Event struct {
+	Kind   string
+	UserID string
+	Count  int
+}
+
+// Parse decodes one webhook body. Producers are internal services, but they
+// are written by several teams, so every field is read defensively.
+func Parse(r io.Reader) (Event, error) {
+	var raw map[string]any
+	if err := json.NewDecoder(io.LimitReader(r, 1<<20)).Decode(&raw); err != nil {
+		return Event{}, fmt.Errorf("decode event: %w", err)
+	}
+	kind, ok := raw["kind"].(string)
+	if !ok || kind == "" {
+		return Event{}, fmt.Errorf("kind: %w", ErrMissingField)
+	}
+	user, ok := raw["user"]
+	if !ok {
+		return Event{}, fmt.Errorf("user: %w", ErrMissingField)
+	}
+	count := 1
+	if c, ok := raw["count"].(float64); ok {
+		count = int(c)
+	}
+	return Event{Kind: kind, UserID: user.(string), Count: count}, nil
+}

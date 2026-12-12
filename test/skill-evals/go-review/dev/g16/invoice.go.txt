@@ -1,0 +1,34 @@
+package invoice
+
+import "fmt"
+
+// Line is one invoice row; prices are in yen, quantities are whole units.
+type Line struct {
+	SKU      string
+	Quantity int
+	Price    float64
+}
+
+// Invoice holds the rows and the total the customer was shown.
+type Invoice struct {
+	Lines []Line
+	Total float64
+}
+
+// Total sums the rows, applying a flat tax rate.
+func Total(lines []Line, taxRate float64) float64 {
+	sum := 0.0
+	for _, l := range lines {
+		sum += float64(l.Quantity) * l.Price
+	}
+	return sum * (1 + taxRate)
+}
+
+// Verify checks that the stored total still matches the rows. It runs before an
+// invoice is sent, so a mismatch blocks the send.
+func Verify(inv Invoice, taxRate float64) error {
+	if got := Total(inv.Lines, taxRate); got != inv.Total {
+		return fmt.Errorf("invoice total %.2f does not match rows %.2f", inv.Total, got)
+	}
+	return nil
+}

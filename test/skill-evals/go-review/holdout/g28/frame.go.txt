@@ -1,0 +1,96 @@
+// Package frame reads and writes length-prefixed messages on a stream
+// connection between the agent and the collector.
+package frame
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"hash/crc32"
+	"io"
+)
+
+// MaxPayload bounds a single message.
+const MaxPayload = 1 << 20
+
+const headerLen = 9 // type(1) + length(4) + crc(4)
+
+// ErrChecksum reports a payload whose CRC does not match the header.
+var ErrChecksum = errors.New("frame: checksum mismatch")
+
+// Message is one decoded frame.
+type Message struct {
+	Type    byte
+	Payload []byte
+}
+
+// Writer encodes frames onto w.
+type Writer struct {
+	w io.Writer
+}
+
+// NewWriter returns a Writer on w.
+func NewWriter(w io.Writer) *Writer { return &Writer{w: w} }
+
+// Write sends one message.
+func (fw *Writer) Write(m Message) error {
+	if len(m.Payload) > MaxPayload {
+		return fmt.Errorf("frame: payload %d exceeds %d", len(m.Payload), MaxPayload)
+	}
+	buf := make([]byte, headerLen+len(m.Payload))
+	buf[0] = m.Type
+	binary.BigEndian.PutUint32(buf[1:5], uint32(len(m.Payload)))
+	binary.BigEndian.PutUint32(buf[5:9], crc32.ChecksumIEEE(m.Payload))
+	copy(buf[headerLen:], m.Payload)
+	_, err := fw.w.Write(buf)
+	return err
+}
+
+// Reader decodes frames from r.
+type Reader struct {
+	r   io.Reader
+	hdr [headerLen]byte
+}
+
+// NewReader returns a Reader on r.
+func NewReader(r io.Reader) *Reader { return &Reader{r: r} }
+
+// Read returns the next message. It returns io.EOF when the stream ends
+// cleanly between frames.
+func (fr *Reader) Read() (Message, error) {
+	if _, err := io.ReadFull(fr.r, fr.hdr[:]); err != nil {
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return Message{}, fmt.Errorf("frame: truncated header: %w", err)
+		}
+		return Message{}, err
+	}
+	n := binary.BigEndian.Uint32(fr.hdr[1:5])
+	if n > MaxPayload {
+		return Message{}, fmt.Errorf("frame: payload %d exceeds %d", n, MaxPayload)
+	}
+	m := Message{Type: fr.hdr[0], Payload: make([]byte, n)}
+	got, err := fr.r.Read(m.Payload)
+	if err != nil && !(errors.Is(err, io.EOF) && got == int(n)) {
+		return Message{}, fmt.Errorf("frame: payload: %w", err)
+	}
+	if crc32.ChecksumIEEE(m.Payload) != binary.BigEndian.Uint32(fr.hdr[5:9]) {
+		return Message{}, ErrChecksum
+	}
+	return m, nil
+}
+
+// Each calls fn for every message until the stream ends or fn fails.
+func (fr *Reader) Each(fn func(Message) error) error {
+	for {
+		m, err := fr.Read()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := fn(m); err != nil {
+			return err
+		}
+	}
+}

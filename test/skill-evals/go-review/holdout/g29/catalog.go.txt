@@ -1,0 +1,103 @@
+// Package catalog keeps an in-memory index of datasets backed by a
+// persistent store. The store is the source of truth on restart.
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+)
+
+// ErrNotFound is returned for an unknown dataset name.
+var ErrNotFound = errors.New("catalog: not found")
+
+// ErrExists is returned when a name is already taken.
+var ErrExists = errors.New("catalog: already exists")
+
+// Dataset describes one registered dataset.
+type Dataset struct {
+	ID       string
+	Name     string
+	Owner    string
+	Modified time.Time
+}
+
+// Store persists datasets by ID.
+type Store interface {
+	Put(ctx context.Context, d Dataset) error
+}
+
+// Catalog indexes datasets by name.
+type Catalog struct {
+	mu     sync.RWMutex
+	byName map[string]*Dataset
+	store  Store
+	now    func() time.Time
+}
+
+// New returns an empty catalog.
+func New(store Store) *Catalog {
+	return &Catalog{byName: make(map[string]*Dataset), store: store, now: time.Now}
+}
+
+// Get returns a copy of the dataset called name.
+func (c *Catalog) Get(name string) (Dataset, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	d, ok := c.byName[name]
+	if !ok {
+		return Dataset{}, ErrNotFound
+	}
+	return *d, nil
+}
+
+// Add registers d and persists it.
+func (c *Catalog) Add(ctx context.Context, d Dataset) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.byName[d.Name]; ok {
+		return fmt.Errorf("%w: %q", ErrExists, d.Name)
+	}
+	d.Modified = c.now()
+	if err := c.store.Put(ctx, d); err != nil {
+		return fmt.Errorf("catalog: persist %q: %w", d.Name, err)
+	}
+	c.byName[d.Name] = &d
+	return nil
+}
+
+// Rename changes the name of a dataset. The caller may retry on error.
+func (c *Catalog) Rename(ctx context.Context, from, to string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	d, ok := c.byName[from]
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrNotFound, from)
+	}
+	if _, taken := c.byName[to]; taken {
+		return fmt.Errorf("%w: %q", ErrExists, to)
+	}
+	delete(c.byName, from)
+	d.Name = to
+	d.Modified = c.now()
+	c.byName[to] = d
+	if err := c.store.Put(ctx, *d); err != nil {
+		return fmt.Errorf("catalog: persist rename %q -> %q: %w", from, to, err)
+	}
+	return nil
+}
+
+// Names returns all dataset names in sorted order.
+func (c *Catalog) Names() []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	names := make([]string, 0, len(c.byName))
+	for n := range c.byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}

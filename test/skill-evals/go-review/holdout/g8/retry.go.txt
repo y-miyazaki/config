@@ -1,0 +1,54 @@
+package retry
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+)
+
+const (
+	maxAttempts = 3
+	baseDelay   = 200 * time.Millisecond
+)
+
+// Poster sends JSON payloads and retries transient failures.
+type Poster struct {
+	client *http.Client
+	url    string
+}
+
+// NewPoster returns a Poster for url.
+func NewPoster(client *http.Client, url string) *Poster {
+	return &Poster{client: client, url: url}
+}
+
+// Post sends body to the endpoint, retrying on network errors and 5xx answers.
+func (p *Poster) Post(body io.Reader) error {
+	var lastErr error
+	for attempt := range maxAttempts {
+		if attempt > 0 {
+			time.Sleep(baseDelay << attempt)
+		}
+		req, err := http.NewRequest(http.MethodPost, p.url, body)
+		if err != nil {
+			return fmt.Errorf("build request: %w", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := p.client.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("attempt %d: %w", attempt+1, err)
+			continue
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode < 500 {
+			if resp.StatusCode >= 400 {
+				return fmt.Errorf("post rejected: %s", resp.Status)
+			}
+			return nil
+		}
+		lastErr = fmt.Errorf("attempt %d: server answered %s", attempt+1, resp.Status)
+	}
+	return fmt.Errorf("post failed after %d attempts: %w", maxAttempts, lastErr)
+}

@@ -1,0 +1,31 @@
+package join
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+)
+
+// CopyAll copies each source file to dst and returns every failure together,
+// so one bad file does not hide the others.
+func CopyAll(dst io.Writer, paths []string) error {
+	var errs []error
+	for _, p := range paths {
+		if err := copyOne(dst, p); err != nil {
+			errs = append(errs, fmt.Errorf("copy %s: %w", p, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func copyOne(dst io.Writer, path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	// The file is opened read-only; a failing Close cannot lose data.
+	defer func() { _ = f.Close() }()
+	_, err = io.Copy(dst, f)
+	return err
+}

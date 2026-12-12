@@ -1,0 +1,58 @@
+package workers
+
+import (
+	"context"
+	"sync"
+)
+
+// Task is one unit of work.
+type Task struct {
+	ID      int
+	Payload string
+}
+
+// Result pairs a task id with its outcome.
+type Result struct {
+	ID  int
+	Out string
+	Err error
+}
+
+// Process fans tasks out to n workers and returns one Result per task that was
+// started. It stops handing out tasks once ctx is cancelled.
+func Process(ctx context.Context, tasks []Task, n int, fn func(context.Context, Task) (string, error)) []Result {
+	in := make(chan Task)
+	out := make(chan Result, len(tasks))
+
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for t := range in {
+				s, err := fn(ctx, t)
+				out <- Result{ID: t.ID, Out: s, Err: err}
+			}
+		}()
+	}
+
+	go func() {
+		defer close(in)
+		for _, t := range tasks {
+			select {
+			case in <- t:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	wg.Wait()
+	close(out)
+
+	results := make([]Result, 0, len(tasks))
+	for r := range out {
+		results = append(results, r)
+	}
+	return results
+}

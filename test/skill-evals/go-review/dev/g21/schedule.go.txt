@@ -1,0 +1,99 @@
+// Package schedule computes run times for recurring maintenance jobs.
+package schedule
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+// ErrNoRuns is returned when a window contains no run.
+var ErrNoRuns = errors.New("schedule: no runs in window")
+
+// Daily describes a job that runs once per day at a wall-clock time in a
+// given location, for example 02:30 in Europe/Berlin.
+type Daily struct {
+	Hour     int
+	Minute   int
+	Location *time.Location
+}
+
+// Validate reports whether the schedule is usable.
+func (d Daily) Validate() error {
+	if d.Location == nil {
+		return errors.New("schedule: location is required")
+	}
+	if d.Hour < 0 || d.Hour > 23 {
+		return fmt.Errorf("schedule: hour %d out of range", d.Hour)
+	}
+	if d.Minute < 0 || d.Minute > 59 {
+		return fmt.Errorf("schedule: minute %d out of range", d.Minute)
+	}
+	return nil
+}
+
+// first returns the first run at or after t.
+func (d Daily) first(t time.Time) time.Time {
+	local := t.In(d.Location)
+	run := time.Date(local.Year(), local.Month(), local.Day(), d.Hour, d.Minute, 0, 0, d.Location)
+	if run.Before(local) {
+		run = time.Date(local.Year(), local.Month(), local.Day()+1, d.Hour, d.Minute, 0, 0, d.Location)
+	}
+	return run
+}
+
+// Next returns the first run strictly after t.
+func (d Daily) Next(t time.Time) time.Time {
+	run := d.first(t)
+	if run.Equal(t) {
+		run = d.first(t.Add(time.Minute))
+	}
+	return run
+}
+
+// Between returns every run in the half-open window [from, to). Callers use
+// it to plan a week of jobs ahead of time, so the result must be stable for
+// the whole window.
+func (d Daily) Between(from, to time.Time) ([]time.Time, error) {
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	if !from.Before(to) {
+		return nil, fmt.Errorf("schedule: empty window %s..%s", from, to)
+	}
+	var runs []time.Time
+	for run := d.first(from); run.Before(to); run = run.Add(24 * time.Hour) {
+		runs = append(runs, run)
+	}
+	if len(runs) == 0 {
+		return nil, ErrNoRuns
+	}
+	return runs, nil
+}
+
+// Plan is a precomputed list of runs for one job.
+type Plan struct {
+	Job  string
+	Runs []time.Time
+}
+
+// Week builds a plan covering seven days starting at from.
+func Week(job string, d Daily, from time.Time) (Plan, error) {
+	to := from.AddDate(0, 0, 7)
+	runs, err := d.Between(from, to)
+	if err != nil {
+		return Plan{}, fmt.Errorf("plan %s: %w", job, err)
+	}
+	return Plan{Job: job, Runs: runs}, nil
+}
+
+// Due returns the runs of p that fall in (last, now].
+func (p Plan) Due(last, now time.Time) []time.Time {
+	var due []time.Time
+	for _, r := range p.Runs {
+		if r.After(last) && !r.After(now) {
+			due = append(due, r)
+		}
+	}
+	return due
+}

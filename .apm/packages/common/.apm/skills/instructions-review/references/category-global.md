@@ -62,9 +62,9 @@ Fix: Place Naming Conventions first when present; otherwise start Standards with
 
 **STRUCT-05 (MUST): Guidelines Chapter Subsections**
 
-Check: Does the Guidelines chapter have domain rules first, followed by Anti-Patterns, then Code Modification Guidelines?
+Check: Does the Guidelines chapter have domain rules first, followed by Anti-Patterns when that subsection exists, then Code Modification Guidelines? Judge a missing Anti-Patterns subsection under GUIDE-03, not here
 Why: Inconsistent subsection order makes it harder to find specific types of guidance
-Fix: Order subsections as: domain-specific rules → Anti-Patterns → Code Modification Guidelines
+Fix: Order subsections as: domain-specific rules → Anti-Patterns (when present) → Code Modification Guidelines
 
 **STRUCT-06 (MUST): H3 Heading Format**
 

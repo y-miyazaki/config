@@ -1,0 +1,112 @@
+// Package digest computes content digests for a set of files in parallel.
+package digest
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"sort"
+	"sync"
+)
+
+// Result is the digest of one file.
+type Result struct {
+	Path string
+	Sum  string
+	Size int64
+	Err  error
+}
+
+// Files hashes every path using at most workers goroutines. Results are
+// returned in the order of paths; a per-file failure is reported in
+// Result.Err and does not stop the others.
+func Files(paths []string, workers int) []Result {
+	if workers < 1 {
+		workers = 1
+	}
+	results := make([]Result, len(paths))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				results[i] = file(paths[i])
+			}
+		}()
+	}
+	for i := range paths {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	return results
+}
+
+func file(path string) (r Result) {
+	r.Path = path
+	f, err := os.Open(path)
+	if err != nil {
+		r.Err = err
+		return r
+	}
+	defer f.Close() // read-only: a close error cannot lose data
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	if err != nil {
+		r.Err = fmt.Errorf("digest %s: %w", path, err)
+		return r
+	}
+	r.Size = n
+	r.Sum = hex.EncodeToString(h.Sum(nil))
+	return r
+}
+
+// Manifest combines results into one digest that does not depend on the
+// order of paths. It fails if any file failed.
+func Manifest(results []Result) (string, error) {
+	sorted := make([]Result, len(results))
+	copy(sorted, results)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
+	var errs []error
+	h := sha256.New()
+	var lenBuf [8]byte
+	for _, r := range sorted {
+		if r.Err != nil {
+			errs = append(errs, r.Err)
+			continue
+		}
+		// hash.Hash.Write never returns an error.
+		for _, field := range []string{r.Path, r.Sum} {
+			binary.BigEndian.PutUint64(lenBuf[:], uint64(len(field)))
+			_, _ = h.Write(lenBuf[:])
+			_, _ = h.Write([]byte(field))
+		}
+	}
+	if err := errors.Join(errs...); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// TotalSize sums the sizes of successful results. It reports false if the
+// sum does not fit in an int64.
+func TotalSize(results []Result) (int64, bool) {
+	var total int64
+	for _, r := range results {
+		if r.Err != nil {
+			continue
+		}
+		if r.Size > math.MaxInt64-total {
+			return 0, false
+		}
+		total += r.Size
+	}
+	return total, true
+}

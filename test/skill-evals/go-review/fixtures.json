@@ -1,0 +1,385 @@
+{
+  "description": "go-review seeded-defect fixtures. Sources carry a .txt suffix so Go tooling skips them; strip it before review. Defect line ranges are inclusive.",
+  "fixtures": [
+    {
+      "id": "g1",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g1/server.go.txt",
+      "defects": [
+        {
+          "id": "H1",
+          "lines": [[35, 41]]
+        }
+      ],
+      "length": 51
+    },
+    {
+      "id": "g3",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g3/pool.go.txt",
+      "defects": [
+        {
+          "id": "H2",
+          "lines": [
+            [13, 15],
+            [25, 29],
+            [37, 41]
+          ]
+        }
+      ],
+      "length": 49
+    },
+    {
+      "id": "g4",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g4/orders.go.txt",
+      "defects": [
+        {
+          "id": "H3a",
+          "lines": [[34, 38]]
+        },
+        {
+          "id": "H3b",
+          "lines": [[39, 43]]
+        }
+      ],
+      "length": 63
+    },
+    {
+      "id": "g5",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g5/registry.go.txt",
+      "defects": [
+        {
+          "id": "H4",
+          "lines": [
+            [33, 37],
+            [39, 43]
+          ]
+        }
+      ],
+      "length": 50
+    },
+    {
+      "id": "g2",
+      "split": "dev",
+      "kind": "negative",
+      "file": "dev/g2/config.go.txt",
+      "defects": [],
+      "length": 123
+    },
+    {
+      "id": "g6",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g6/cache.go.txt",
+      "defects": [
+        {
+          "id": "H5",
+          "lines": [[37, 41]]
+        }
+      ],
+      "length": 54
+    },
+    {
+      "id": "g8",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g8/retry.go.txt",
+      "defects": [
+        {
+          "id": "H6",
+          "lines": [[24, 36]]
+        }
+      ],
+      "length": 54
+    },
+    {
+      "id": "g9",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g9/store.go.txt",
+      "defects": [
+        {
+          "id": "H7",
+          "lines": [[28, 52]]
+        }
+      ],
+      "length": 59
+    },
+    {
+      "id": "g10",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g10/files.go.txt",
+      "defects": [
+        {
+          "id": "H8",
+          "lines": [[16, 22]]
+        }
+      ],
+      "length": 34
+    },
+    {
+      "id": "g7",
+      "split": "holdout",
+      "kind": "negative",
+      "file": "holdout/g7/workers.go.txt",
+      "defects": [],
+      "length": 58
+    },
+    {
+      "id": "g11",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g11/page.go.txt",
+      "defects": [
+        {
+          "id": "H9",
+          "lines": [[24, 31]]
+        }
+      ],
+      "length": 34
+    },
+    {
+      "id": "g12",
+      "split": "dev",
+      "kind": "negative",
+      "file": "dev/g12/page.go.txt",
+      "defects": [],
+      "length": 37
+    },
+    {
+      "id": "g13",
+      "split": "holdout",
+      "kind": "negative",
+      "file": "holdout/g13/limiter.go.txt",
+      "defects": [],
+      "length": 48
+    },
+    {
+      "id": "g14",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g14/decode.go.txt",
+      "defects": [
+        {
+          "id": "H10",
+          "lines": [[35, 40]]
+        }
+      ],
+      "length": 40
+    },
+    {
+      "id": "g15",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g15/batch.go.txt",
+      "defects": [
+        {
+          "id": "H11",
+          "lines": [[22, 26]]
+        }
+      ],
+      "length": 38
+    },
+    {
+      "id": "g16",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g16/invoice.go.txt",
+      "defects": [
+        {
+          "id": "H12",
+          "lines": [[17, 32]]
+        }
+      ],
+      "length": 34
+    },
+    {
+      "id": "g19",
+      "split": "dev",
+      "kind": "negative",
+      "file": "dev/g19/join.go.txt",
+      "defects": [],
+      "length": 31
+    },
+    {
+      "id": "g17",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g17/client.go.txt",
+      "defects": [
+        {
+          "id": "H13",
+          "lines": [[32, 35]]
+        }
+      ],
+      "length": 41
+    },
+    {
+      "id": "g18",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g18/sign.go.txt",
+      "defects": [
+        {
+          "id": "H14",
+          "lines": [[12, 21]]
+        }
+      ],
+      "length": 33
+    },
+    {
+      "id": "g20",
+      "split": "holdout",
+      "kind": "negative",
+      "file": "holdout/g20/ticker.go.txt",
+      "defects": [],
+      "length": 41
+    },
+    {
+      "id": "g21",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g21/schedule.go.txt",
+      "defects": [
+        {
+          "id": "H15",
+          "lines": [[63, 67]]
+        }
+      ],
+      "length": 99
+    },
+    {
+      "id": "g22",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g22/window.go.txt",
+      "defects": [
+        {
+          "id": "H16",
+          "lines": [[51, 57]]
+        }
+      ],
+      "length": 110
+    },
+    {
+      "id": "g23",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g23/fetch.go.txt",
+      "defects": [
+        {
+          "id": "H17",
+          "lines": [[86, 90]]
+        }
+      ],
+      "length": 114
+    },
+    {
+      "id": "g24",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g24/snapshot.go.txt",
+      "defects": [
+        {
+          "id": "H18",
+          "lines": [
+            [42, 46],
+            [56, 64]
+          ]
+        }
+      ],
+      "length": 91
+    },
+    {
+      "id": "g25",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/g25/rank.go.txt",
+      "defects": [
+        {
+          "id": "H19",
+          "lines": [[41, 49]]
+        }
+      ],
+      "length": 88
+    },
+    {
+      "id": "g30",
+      "split": "dev",
+      "kind": "negative",
+      "file": "dev/g30/digest.go.txt",
+      "defects": [],
+      "length": 112
+    },
+    {
+      "id": "g26",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g26/raster.go.txt",
+      "defects": [
+        {
+          "id": "H20",
+          "lines": [
+            [69, 73],
+            [78, 82]
+          ]
+        }
+      ],
+      "length": 100
+    },
+    {
+      "id": "g27",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g27/quota.go.txt",
+      "defects": [
+        {
+          "id": "H21",
+          "lines": [[55, 68]]
+        }
+      ],
+      "length": 95
+    },
+    {
+      "id": "g28",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g28/frame.go.txt",
+      "defects": [
+        {
+          "id": "H22",
+          "lines": [[70, 76]]
+        }
+      ],
+      "length": 96
+    },
+    {
+      "id": "g29",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/g29/catalog.go.txt",
+      "defects": [
+        {
+          "id": "H23",
+          "lines": [[81, 90]]
+        }
+      ],
+      "length": 103
+    },
+    {
+      "id": "g31",
+      "split": "holdout",
+      "kind": "negative",
+      "file": "holdout/g31/journal.go.txt",
+      "defects": [],
+      "length": 100
+    }
+  ]
+}

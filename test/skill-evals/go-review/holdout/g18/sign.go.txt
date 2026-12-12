@@ -1,0 +1,33 @@
+package sign
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+)
+
+// Canonical joins the request parameters into the string that is signed. The
+// sender and the receiver both call it, so they must produce the same bytes.
+func Canonical(params map[string]string) string {
+	var b strings.Builder
+	for k, v := range params {
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(v)
+		b.WriteByte('&')
+	}
+	return strings.TrimSuffix(b.String(), "&")
+}
+
+// Sign returns the hex HMAC-SHA256 of the canonical parameter string.
+func Sign(key []byte, params map[string]string) string {
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(Canonical(params)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// Valid reports whether sig matches the parameters.
+func Valid(key []byte, params map[string]string, sig string) bool {
+	return hmac.Equal([]byte(Sign(key, params)), []byte(sig))
+}

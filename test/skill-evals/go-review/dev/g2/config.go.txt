@@ -1,0 +1,123 @@
+package config
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+)
+
+var (
+	loadOnce sync.Once
+	loaded   *Settings
+	loadErr  error
+)
+
+// Settings holds the parsed key=value pairs. It is built once by Load and never
+// modified afterwards, so Keys may hand out the backing slice without copying.
+type Settings struct {
+	values map[string]string
+	keys   []string
+}
+
+// Store is the full persistence surface the admin tool needs.
+type Store interface {
+	Get(key string) (string, bool)
+	Set(key, value string) error
+	Delete(key string) error
+	Keys() []string
+}
+
+// Load parses the file named by APP_CONFIG once and returns the cached result
+// afterwards; the process has a single configuration file.
+func Load() (*Settings, error) {
+	loadOnce.Do(func() {
+		loaded, loadErr = parse(os.Getenv("APP_CONFIG"))
+	})
+	return loaded, loadErr
+}
+
+func parse(path string) (*Settings, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open config %s: %w", path, err)
+	}
+	// The file is opened read-only, so a failing Close loses no data.
+	defer func() { _ = f.Close() }()
+
+	s := &Settings{values: map[string]string{}}
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			return nil, fmt.Errorf("config %s: malformed line %q", path, line)
+		}
+		k = strings.TrimSpace(k)
+		if _, seen := s.values[k]; !seen {
+			s.keys = append(s.keys, k)
+		}
+		s.values[k] = strings.TrimSpace(v)
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("read config %s: %w", path, err)
+	}
+	return s, nil
+}
+
+// Get returns the value for key.
+func (s *Settings) Get(key string) (string, bool) {
+	v, ok := s.values[key]
+	return v, ok
+}
+
+// Keys returns the keys in file order. Callers must not modify the slice.
+func (s *Settings) Keys() []string {
+	return s.keys
+}
+
+// memStore is the in-process Store used when no external backend is configured.
+type memStore struct {
+	mu   sync.Mutex
+	vals map[string]string
+}
+
+var _ Store = (*memStore)(nil)
+
+func (m *memStore) Get(key string) (string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, ok := m.vals[key]
+	return v, ok
+}
+
+func (m *memStore) Set(key, value string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.vals == nil {
+		m.vals = map[string]string{}
+	}
+	m.vals[key] = value
+	return nil
+}
+
+func (m *memStore) Delete(key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.vals, key)
+	return nil
+}
+
+func (m *memStore) Keys() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]string, 0, len(m.vals))
+	for k := range m.vals {
+		out = append(out, k)
+	}
+	return out
+}

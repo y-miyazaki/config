@@ -1,0 +1,63 @@
+package orders
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strconv"
+)
+
+// Handler serves order queries.
+type Handler struct {
+	db  *sql.DB
+	log *slog.Logger
+}
+
+// NewHandler returns a Handler using db.
+func NewHandler(db *sql.DB, log *slog.Logger) *Handler {
+	return &Handler{db: db, log: log}
+}
+
+type order struct {
+	ID       int64  `json:"id"`
+	Customer string `json:"customer"`
+	Total    int64  `json:"total"`
+}
+
+// ByCustomer answers GET /orders?customer=<name>&limit=<n>.
+func (h *Handler) ByCustomer(w http.ResponseWriter, r *http.Request) {
+	customer := r.URL.Query().Get("customer")
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 20
+	}
+
+	query := fmt.Sprintf("SELECT id, customer, total FROM orders WHERE customer = '%s' ORDER BY id DESC LIMIT %d", customer, limit)
+	rows, err := h.db.QueryContext(r.Context(), query)
+	if err != nil {
+		h.log.Error("query orders", "err", err)
+		http.Error(w, "query failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var out []order
+	for rows.Next() {
+		var o order
+		if err := rows.Scan(&o.ID, &o.Customer, &o.Total); err != nil {
+			h.log.Error("scan order", "err", err)
+			http.Error(w, "scan failed", http.StatusInternalServerError)
+			return
+		}
+		out = append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		h.log.Error("iterate orders", "err", err)
+		http.Error(w, "iterate failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}

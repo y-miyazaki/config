@@ -1,0 +1,114 @@
+// Package fetch downloads documents from an upstream API with retries.
+package fetch
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+// Client fetches documents by id.
+type Client struct {
+	HTTP        *http.Client
+	BaseURL     string
+	MaxAttempts int
+	PerAttempt  time.Duration
+	BaseDelay   time.Duration
+}
+
+// StatusError is returned for a non-2xx response.
+type StatusError struct {
+	Code int
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("fetch: status %d", e.Code) }
+
+const maxBody = 8 << 20
+
+var errTooLarge = errors.New("fetch: response body too large")
+
+func retryable(err error) bool {
+	var se *StatusError
+	if errors.As(err, &se) {
+		return se.Code == http.StatusTooManyRequests || se.Code >= 500
+	}
+	return !errors.Is(err, context.Canceled)
+}
+
+func (c *Client) backoff(attempt int) time.Duration {
+	d := c.BaseDelay << min(attempt, 10)
+	jitter := time.Duration(rand.Int64N(int64(d)/2 + 1))
+	return d/2 + jitter
+}
+
+func (c *Client) once(ctx context.Context, id string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/docs/"+url.PathEscape(id), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		return nil, &StatusError{Code: resp.StatusCode}
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err == nil && len(body) > maxBody {
+		return nil, errTooLarge
+	}
+	return body, err
+}
+
+// Get fetches the document id. It retries transient failures up to
+// MaxAttempts times and gives up as soon as ctx is done.
+func (c *Client) Get(ctx context.Context, id string) ([]byte, error) {
+	if c.MaxAttempts < 1 || c.PerAttempt <= 0 {
+		return nil, errors.New("fetch: MaxAttempts and PerAttempt must be positive")
+	}
+	var lastErr error
+	tried := 0
+	for attempt := 0; attempt < c.MaxAttempts; attempt++ {
+		if attempt > 0 {
+			t := time.NewTimer(c.backoff(attempt - 1))
+			select {
+			case <-ctx.Done():
+				t.Stop()
+				return nil, ctx.Err()
+			case <-t.C:
+			}
+		}
+		actx, cancel := context.WithTimeout(context.Background(), c.PerAttempt)
+		body, err := c.once(actx, id)
+		cancel()
+		tried++
+		if err == nil {
+			return body, nil
+		}
+		lastErr = err
+		if !retryable(err) {
+			break
+		}
+	}
+	return nil, fmt.Errorf("fetch %s after %d attempts: %w", id, tried, lastErr)
+}
+
+// GetAll fetches every id in order and stops at the first error.
+func (c *Client) GetAll(ctx context.Context, ids []string) (map[string][]byte, error) {
+	out := make(map[string][]byte, len(ids))
+	for _, id := range ids {
+		body, err := c.Get(ctx, id)
+		if err != nil {
+			return out, err
+		}
+		out[id] = body
+	}
+	return out, nil
+}

@@ -1,0 +1,41 @@
+package client
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+)
+
+// Profile is the remote user profile.
+type Profile struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Client fetches profiles from the user service.
+type Client struct {
+	http *http.Client
+	base string
+}
+
+// New returns a Client for the service at base.
+func New(h *http.Client, base string) *Client {
+	return &Client{http: h, base: base}
+}
+
+// Get fetches the profile for id.
+func (c *Client) Get(id string) (Profile, error) {
+	resp, err := c.http.Get(c.base + "/users/" + id)
+	if err != nil {
+		return Profile{}, fmt.Errorf("get profile %s: %w", id, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return Profile{}, fmt.Errorf("get profile %s: status %s", id, resp.Status)
+	}
+	defer resp.Body.Close()
+	var p Profile
+	if err := json.NewDecoder(resp.Body).Decode(&p); err != nil {
+		return Profile{}, fmt.Errorf("decode profile %s: %w", id, err)
+	}
+	return p, nil
+}

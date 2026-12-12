@@ -57,22 +57,22 @@ Full documentation is hosted at **<https://y-miyazaki.github.io/config/>**.
 
 APM distributes AI agent-related configuration files as packages. Each package bundles MCP servers, hooks, instructions, and skills appropriate for its domain.
 
-| Package               | Description                                              |
-| --------------------- | -------------------------------------------------------- |
-| common                | Forge-neutral review, markdown, docs-creator, shared MCP |
-| repo-maintenance      | Changelog, docs sync, CI repair, refactor, tech-debt     |
-| github                | GitHub Issues/PRs (`gh`) and GitHub MCP                  |
-| github-actions        | GitHub Actions workflow review and validation            |
-| loop                  | Generic loop checker (`loop-verifier`)                   |
-| aws                   | AWS development                                          |
-| terraform             | Terraform development (cloud-agnostic)                   |
-| terraform-aws         | Terraform AWS-specific rules + MCP (use with terraform)  |
-| go                    | Go development                                           |
-| shell-script          | Shell script development                                 |
-| common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format) |
-| go-hooks-\*           | Go hooks (golangci-lint, go test)                        |
-| terraform-hooks-\*    | Terraform hooks (terraform fmt, tflint)                  |
-| shell-script-hooks-\* | Shell script hooks (shellcheck, shfmt)                   |
+| Package               | Description                                                        |
+| --------------------- | ------------------------------------------------------------------ |
+| common                | Forge-neutral review, markdown, docs-creator, shared MCP           |
+| repo-maintenance      | Changelog, docs sync, CI repair, refactor, skill tuning, tech-debt |
+| github                | GitHub Issues/PRs (`gh`) and GitHub MCP                            |
+| github-actions        | GitHub Actions workflow review and validation                      |
+| loop                  | Generic loop checker (`loop-verifier`)                             |
+| aws                   | AWS development                                                    |
+| terraform             | Terraform development (cloud-agnostic)                             |
+| terraform-aws         | Terraform AWS-specific rules + MCP (use with terraform)            |
+| go                    | Go development                                                     |
+| shell-script          | Shell script development                                           |
+| common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)           |
+| go-hooks-\*           | Go hooks (golangci-lint, go test)                                  |
+| terraform-hooks-\*    | Terraform hooks (terraform fmt, tflint)                            |
+| shell-script-hooks-\* | Shell script hooks (shellcheck, shfmt)                             |
 
 Hooks are split per agent target (`*` is `claude`, `copilot`, or `cursor`); install the suffix that matches your agent.
 

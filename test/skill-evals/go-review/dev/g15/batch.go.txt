@@ -1,0 +1,38 @@
+package batch
+
+import (
+	"context"
+	"sync"
+)
+
+// Fetcher loads one record by id.
+type Fetcher interface {
+	Fetch(ctx context.Context, id string) (string, error)
+}
+
+// FetchAll loads every id concurrently and returns the records keyed by id.
+// Ids that fail are left out of the result and reported in the error slice.
+func FetchAll(ctx context.Context, f Fetcher, ids []string) (map[string]string, []error) {
+	var (
+		wg   sync.WaitGroup
+		mu   sync.Mutex
+		out  = make(map[string]string, len(ids))
+		errs []error
+	)
+	for _, id := range ids {
+		go func() {
+			wg.Add(1)
+			defer wg.Done()
+			rec, err := f.Fetch(ctx, id)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				errs = append(errs, err)
+				return
+			}
+			out[id] = rec
+		}()
+	}
+	wg.Wait()
+	return out, errs
+}

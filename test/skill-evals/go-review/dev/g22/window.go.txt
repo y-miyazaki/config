@@ -1,0 +1,110 @@
+// Package window implements a fixed-memory sliding-window event counter.
+package window
+
+import (
+	"errors"
+	"sync"
+	"time"
+)
+
+// Counter counts events over the trailing span using one bucket per
+// resolution step. It is safe for concurrent use.
+type Counter struct {
+	mu         sync.Mutex
+	resolution time.Duration
+	buckets    []int64
+	head       int   // index of the bucket for headTick
+	headTick   int64 // tick number of buckets[head]
+	now        func() time.Time
+}
+
+// New returns a counter covering span with the given resolution.
+func New(span, resolution time.Duration) (*Counter, error) {
+	if resolution <= 0 || span < resolution {
+		return nil, errors.New("window: span must be at least one resolution step")
+	}
+	n := int(span / resolution)
+	return &Counter{
+		resolution: resolution,
+		buckets:    make([]int64, n),
+		now:        time.Now,
+	}, nil
+}
+
+func (c *Counter) tick(t time.Time) int64 {
+	return t.UnixNano() / int64(c.resolution)
+}
+
+// advance moves head forward to tick, zeroing every bucket that leaves the
+// window. It must be called with c.mu held.
+func (c *Counter) advance(tick int64) {
+	if c.headTick == 0 {
+		c.headTick = tick
+		return
+	}
+	steps := tick - c.headTick
+	if steps <= 0 {
+		return
+	}
+	n := int64(len(c.buckets))
+	if steps > n {
+		steps = n
+	}
+	for i := int64(0); i < steps; i++ {
+		c.buckets[c.head] = 0
+		c.head = (c.head + 1) % len(c.buckets)
+	}
+	c.headTick = tick
+}
+
+// Add records delta events at the current time.
+func (c *Counter) Add(delta int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.advance(c.tick(c.now()))
+	c.buckets[c.head] += delta
+}
+
+// Sum returns the number of events recorded in the trailing span.
+func (c *Counter) Sum() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.advance(c.tick(c.now()))
+	var total int64
+	for _, b := range c.buckets {
+		total += b
+	}
+	return total
+}
+
+// Limiter rejects work once the trailing count reaches Max.
+type Limiter struct {
+	Max     int64
+	counter *Counter
+}
+
+// NewLimiter returns a limiter allowing max events per span.
+func NewLimiter(max int64, span, resolution time.Duration) (*Limiter, error) {
+	c, err := New(span, resolution)
+	if err != nil {
+		return nil, err
+	}
+	return &Limiter{Max: max, counter: c}, nil
+}
+
+// Allow records one event and reports whether it is within the limit.
+func (l *Limiter) Allow() bool {
+	l.counter.mu.Lock()
+	defer l.counter.mu.Unlock()
+	c := l.counter
+	c.advance(c.tick(c.now()))
+	var total int64
+	for _, b := range c.buckets {
+		total += b
+	}
+	if total >= l.Max {
+		return false
+	}
+	c.buckets[c.head]++
+	return true
+}

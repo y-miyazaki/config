@@ -1,0 +1,49 @@
+package pool
+
+import (
+	"context"
+	"sync"
+)
+
+// Job produces one result or an error.
+type Job func(ctx context.Context) (string, error)
+
+// FirstN runs every job concurrently and returns as soon as n results have
+// arrived. The first error reported by any job is returned alongside them.
+func FirstN(ctx context.Context, jobs []Job, n int) ([]string, error) {
+	results := make(chan string)
+	errs := make(chan error, len(jobs))
+
+	var wg sync.WaitGroup
+	for _, job := range jobs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			out, err := job(ctx)
+			if err != nil {
+				errs <- err
+				return
+			}
+			results <- out
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	var all []string
+	for out := range results {
+		all = append(all, out)
+		if len(all) == n {
+			break
+		}
+	}
+
+	select {
+	case err := <-errs:
+		return all, err
+	default:
+		return all, nil
+	}
+}

@@ -1,0 +1,59 @@
+package store
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+)
+
+// ErrNotFound is returned when an id has no stored item.
+var ErrNotFound = errors.New("item not found")
+
+// Item is a stored record.
+type Item struct {
+	ID   string
+	Name string
+}
+
+// Store is an in-memory item store.
+type Store struct {
+	mu    sync.Mutex
+	items map[string]Item
+}
+
+// New returns an empty Store.
+func New() *Store {
+	return &Store{items: map[string]Item{}}
+}
+
+func (s *Store) get(id string) (Item, error) {
+	it, ok := s.items[id]
+	if !ok {
+		return Item{}, fmt.Errorf("get %s: %v", id, ErrNotFound)
+	}
+	return it, nil
+}
+
+// Get returns the item with id.
+func (s *Store) Get(id string) (Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.get(id)
+}
+
+// GetOrCreate returns the item with id, creating it with name when it does not
+// exist yet.
+func (s *Store) GetOrCreate(id, name string) (Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	it, err := s.get(id)
+	if errors.Is(err, ErrNotFound) {
+		it = Item{ID: id, Name: name}
+		s.items[id] = it
+		return it, nil
+	}
+	if err != nil {
+		return Item{}, err
+	}
+	return it, nil
+}

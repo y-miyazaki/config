@@ -1,0 +1,95 @@
+// Package quota tracks per-tenant storage usage for an upload service.
+package quota
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"sync"
+)
+
+// ErrExceeded is returned when an upload would exceed the tenant limit.
+var ErrExceeded = errors.New("quota: limit exceeded")
+
+// Blob stores uploaded bytes.
+type Blob interface {
+	Put(ctx context.Context, key string, r io.Reader, size int64) error
+	Delete(ctx context.Context, key string) error
+}
+
+// Manager enforces a byte limit per tenant.
+type Manager struct {
+	mu     sync.Mutex
+	used   map[string]int64
+	limits map[string]int64
+	blob   Blob
+}
+
+// NewManager returns a manager with the given per-tenant limits.
+func NewManager(blob Blob, limits map[string]int64) *Manager {
+	l := make(map[string]int64, len(limits))
+	for k, v := range limits {
+		l[k] = v
+	}
+	return &Manager{used: make(map[string]int64), limits: l, blob: blob}
+}
+
+// Usage returns the bytes currently charged to tenant and its limit.
+func (m *Manager) Usage(tenant string) (used, limit int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.used[tenant], m.limits[tenant]
+}
+
+func (m *Manager) charge(tenant string, n int64) {
+	m.mu.Lock()
+	m.used[tenant] += n
+	m.mu.Unlock()
+}
+
+// Upload stores size bytes from r under key for tenant, provided the tenant
+// stays within its limit. Uploads for one tenant may run concurrently.
+func (m *Manager) Upload(ctx context.Context, tenant, key string, r io.Reader, size int64) error {
+	if size < 0 {
+		return fmt.Errorf("quota: negative size %d", size)
+	}
+	used, limit := m.Usage(tenant)
+	if limit == 0 {
+		return fmt.Errorf("quota: unknown tenant %q", tenant)
+	}
+	if used+size > limit {
+		return fmt.Errorf("%w: tenant %q has %d of %d bytes", ErrExceeded, tenant, used, limit)
+	}
+	if err := m.blob.Put(ctx, tenant+"/"+key, r, size); err != nil {
+		return fmt.Errorf("quota: store %q: %w", key, err)
+	}
+	m.charge(tenant, size)
+	return nil
+}
+
+// Remove deletes key and refunds size bytes to tenant.
+func (m *Manager) Remove(ctx context.Context, tenant, key string, size int64) error {
+	if err := m.blob.Delete(ctx, tenant+"/"+key); err != nil {
+		return fmt.Errorf("quota: delete %q: %w", key, err)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.used[tenant] -= size
+	if m.used[tenant] < 0 {
+		m.used[tenant] = 0
+	}
+	return nil
+}
+
+// SetLimit changes the limit for tenant. Existing usage is kept even if it
+// now exceeds the new limit; further uploads are rejected until it drops.
+func (m *Manager) SetLimit(tenant string, limit int64) error {
+	if limit <= 0 {
+		return fmt.Errorf("quota: limit must be positive, got %d", limit)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.limits[tenant] = limit
+	return nil
+}

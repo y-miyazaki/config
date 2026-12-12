@@ -1,0 +1,91 @@
+// Package snapshot persists an in-memory key/value table to disk.
+package snapshot
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+)
+
+// Entry is one persisted record.
+type Entry struct {
+	Key     string `json:"key"`
+	Value   string `json:"value"`
+	Version int64  `json:"version"`
+}
+
+// Store writes snapshots to Path and reads them back.
+type Store struct {
+	Path string
+}
+
+// Save writes entries to s.Path atomically: readers see either the previous
+// snapshot or the new one, never a partial file.
+func (s *Store) Save(entries map[string]Entry) (err error) {
+	dir := filepath.Dir(s.Path)
+	f, err := os.CreateTemp(dir, ".snapshot-*")
+	if err != nil {
+		return fmt.Errorf("snapshot: create temp: %w", err)
+	}
+	tmp := f.Name()
+	defer func() {
+		if cerr := f.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("snapshot: close: %w", cerr)
+		}
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+
+	w := bufio.NewWriterSize(f, 64<<10)
+	defer w.Flush()
+
+	keys := make([]string, 0, len(entries))
+	for k := range entries {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	enc := json.NewEncoder(w)
+	for _, k := range keys {
+		if err := enc.Encode(entries[k]); err != nil {
+			return fmt.Errorf("snapshot: encode %q: %w", k, err)
+		}
+	}
+	if err := f.Sync(); err != nil {
+		return fmt.Errorf("snapshot: sync: %w", err)
+	}
+	if err := os.Rename(tmp, s.Path); err != nil {
+		return fmt.Errorf("snapshot: rename: %w", err)
+	}
+	return nil
+}
+
+// Load reads the snapshot at s.Path. A missing file yields an empty table.
+func (s *Store) Load() (map[string]Entry, error) {
+	f, err := os.Open(s.Path)
+	if os.IsNotExist(err) {
+		return map[string]Entry{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("snapshot: open: %w", err)
+	}
+	defer f.Close()
+
+	out := make(map[string]Entry)
+	dec := json.NewDecoder(bufio.NewReader(f))
+	for dec.More() {
+		var e Entry
+		if err := dec.Decode(&e); err != nil {
+			return nil, fmt.Errorf("snapshot: decode: %w", err)
+		}
+		if prev, ok := out[e.Key]; ok && prev.Version > e.Version {
+			continue
+		}
+		out[e.Key] = e
+	}
+	return out, nil
+}
