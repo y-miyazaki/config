@@ -6,15 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-11T05:16:23Z","loop_name":"github-pr-review","duration_s":48,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42964565100","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
-{"run_id":"2026-11-11T05:16:29Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"42964639405"}
-{"run_id":"2026-11-11T07:50:41Z","loop_name":"ci-sweeper","duration_s":55,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42982337200","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
-{"run_id":"2026-11-11T07:51:16Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"42982394658"}
-{"run_id":"2026-11-11T08:27:44Z","loop_name":"github-pr-review","duration_s":44,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42987104431","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
-{"run_id":"2026-11-11T08:37:57Z","loop_name":"ci-sweeper","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"42988524594"}
-{"run_id":"2026-11-11T08:40:21Z","loop_name":"ci-sweeper","duration_s":56,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42988751297","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
-{"run_id":"2026-11-11T09:11:05Z","loop_name":"code-review","duration_s":47,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"42992885503","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success"}
-{"run_id":"2026-11-11T14:52:36Z","loop_name":"ci-sweeper","duration_s":80,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"43042484424"}
 {"run_id":"2026-11-12T03:00:01Z","loop_name":"github-pr-review","duration_s":48,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"43145081604","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"entity:pr:1223"}
 {"run_id":"2026-11-12T05:03:53Z","loop_name":"github-pr-review","duration_s":47,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"43158735835","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"entity:pr:1228"}
 {"run_id":"2026-11-12T05:12:10Z","loop_name":"ci-sweeper","duration_s":60,"outcome":"rejected","skip_reason":"none","tokens_total":0,"workflow_run":"43159655773","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"pull_request:1228"}
@@ -233,3 +224,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-11T12:16:08Z","loop_name":"github-issue-autofix","duration_s":24,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"48780676712","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-12-11T20:52:13Z","loop_name":"ci-sweeper","duration_s":25,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48873200378","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-11T20:55:45Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48873830984","skip_detail":"integration:main: consecutive_failures 3"}
+{"run_id":"2026-12-12T03:31:26Z","loop_name":"ci-sweeper","duration_s":22,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"48925530499","skip_detail":"integration:main: consecutive_failures 3"}
