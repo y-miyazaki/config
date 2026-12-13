@@ -114,6 +114,15 @@ EOF
     # Code Modification Guidelines retained from script defaults for agent-skills-review
     grep -q 'Automate deterministic checks' "${INSTR}"
 }
+@test "sync_guidelines leaves a blank line after every H3 heading like prettier" {
+    run bash -c "cd '${FIXTURE_ROOT}' && perl '${SYNC_SCRIPT}'"
+    [ "$status" -eq 0 ]
+
+    # Count H3 headings whose next line is not blank; prettier would rewrite those.
+    unspaced="$(awk '/^## Guidelines$/{p=1;next} /^## /{p=0} p{ if (h && $0 != "") n++; h = ($0 ~ /^### /) } END{print n+0}' "${INSTR}")"
+    [ "${unspaced}" -eq 0 ]
+    grep -q '^### Structural Checks (S)$' "${INSTR}"
+}
 @test "sync_guidelines places anti-patterns after domain sections" {
     run bash -c "cd '${FIXTURE_ROOT}' && perl '${SYNC_SCRIPT}'"
     [ "$status" -eq 0 ]

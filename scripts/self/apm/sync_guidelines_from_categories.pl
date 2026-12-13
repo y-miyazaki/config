@@ -278,13 +278,11 @@ for my $skill (sort keys %map) {
   for my $parsed (@parsed_categories) {
     next if is_excluded_from_instructions($skill, $parsed->{file});
     for my $section (@{$parsed->{sections}}) {
-      next if !@{$section->{rules}};
+      my @rules = grep { !is_excluded_rule_from_instructions($skill, $_->{rule}) } @{$section->{rules}};
+      next if !@rules;
       push @guideline_lines, '' if @guideline_lines && $guideline_lines[-1] ne '';
-      push @guideline_lines, "### " . normalize_section_header($section->{header});
-      for my $entry (@{$section->{rules}}) {
-        next if is_excluded_rule_from_instructions($skill, $entry->{rule});
-        push @guideline_lines, "- " . $entry->{rule};
-      }
+      push @guideline_lines, "### " . normalize_section_header($section->{header}), '';
+      push @guideline_lines, map { "- " . $_->{rule} } @rules;
     }
   }
 
