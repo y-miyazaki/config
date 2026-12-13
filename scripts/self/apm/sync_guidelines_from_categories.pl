@@ -248,10 +248,8 @@ for my $skill (sort keys %map) {
     for my $section (@{$parsed->{sections}}) {
       next if !@{$section->{rules}};
       push @out, '' if @out && $out[-1] ne '';
-      push @out, "## " . normalize_section_header($section->{header});
-      for my $entry (@{$section->{rules}}) {
-        push @out, "- " . $entry->{rule};
-      }
+      push @out, "## " . normalize_section_header($section->{header}), '';
+      push @out, map { "- " . $_->{rule} } @{$section->{rules}};
     }
   }
 
@@ -296,6 +294,7 @@ for my $skill (sort keys %map) {
     $guideline_block .= join("\n", @{$cmg_lines_ref}) . "\n";
   }
 
+  $guideline_block =~ s/\n+\z//;
   $guideline_block .= "\n";
 
   my $txt = read_all($instr);

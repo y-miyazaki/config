@@ -123,6 +123,23 @@ EOF
     [ "${unspaced}" -eq 0 ]
     grep -q '^### Structural Checks (S)$' "${INSTR}"
 }
+@test "sync_guidelines leaves a blank line after every H2 heading in common-checklist.md like prettier" {
+    run bash -c "cd '${FIXTURE_ROOT}' && perl '${SYNC_SCRIPT}'"
+    [ "$status" -eq 0 ]
+
+    unspaced="$(awk '{ if (h && $0 != "") n++; h = ($0 ~ /^## /) } END{print n+0}' "${REF_DIR}/common-checklist.md")"
+    [ "${unspaced}" -eq 0 ]
+    grep -q '^## Structural Checks (S)$' "${REF_DIR}/common-checklist.md"
+}
+@test "sync_guidelines keeps one blank line before Testing and Validation" {
+    run bash -c "cd '${FIXTURE_ROOT}' && perl '${SYNC_SCRIPT}'"
+    [ "$status" -eq 0 ]
+
+    # Code Modification Guidelines are retained for agent-skills-review: no double blank line before the next H2.
+    doubled="$(awk 'prev == "" && $0 == "" { n++ } { prev = $0 } END{print n+0}' "${INSTR}")"
+    [ "${doubled}" -eq 0 ]
+    grep -q '^## Testing and Validation$' "${INSTR}"
+}
 @test "sync_guidelines places anti-patterns after domain sections" {
     run bash -c "cd '${FIXTURE_ROOT}' && perl '${SYNC_SCRIPT}'"
     [ "$status" -eq 0 ]

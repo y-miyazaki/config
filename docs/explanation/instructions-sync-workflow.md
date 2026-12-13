@@ -33,7 +33,7 @@ Additional rules:
 - Use H3 headings without numeric prefixes or trailing level markers (for example, `### Architecture (ARCH)`, not `### 6. Architecture (ARCH) (MUST)`).
 - Individual rule bullets retain `(MUST)`, `(SHOULD)`, or `(CAN)` (for example, `- ARCH-01 (SHOULD): ...`).
 - Do not emit empty H3 sections in generated Guidelines.
-- Emit a blank line after every generated H3 heading so the output already matches prettier (otherwise the sync and the prettier hook rewrite each other).
+- Emit a blank line after every generated H2 (`common-checklist.md`) and H3 (instructions Guidelines) heading, and exactly one blank line before `## Testing and Validation`, so the output already matches prettier (otherwise the sync and the prettier hook rewrite each other).
 - In `instructions.instructions.md`, avoid duplicating TEST review criteria outside `## Guidelines`.
 - **Standards vs Guidelines:** For instruction files in the sync map, checklist ItemID titles live in `## Guidelines` (synced from `*-review` categories). `## Standards` holds only non-duplicative authoring detail — naming/distribution tables, path maps, templates, and detail not captured by those ItemIDs (STD-05). Do not repeat synced rule IDs in Standards.
 

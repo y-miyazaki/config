@@ -36,7 +36,7 @@ on:
       - ".github/workflows/ci-vscode-extensions-audit.yaml"
       - ".github/workflows/on-ci-vscode-extensions-audit.yaml"
       - ".vscode/extensions.json"
-      - "env/**/.devcontainer/*/devcontainer.json"
+      - "env/**/.devcontainer/*/devcontainer*.json"
   pull_request:
     branches:
       - "main"
@@ -51,7 +51,7 @@ on:
       - ".github/workflows/ci-vscode-extensions-audit.yaml"
       - ".github/workflows/on-ci-vscode-extensions-audit.yaml"
       - ".vscode/extensions.json"
-      - "env/**/.devcontainer/*/devcontainer.json"
+      - "env/**/.devcontainer/*/devcontainer*.json"
   schedule:
     - cron: "0 3 * * 1"
   workflow_dispatch:
@@ -69,6 +69,9 @@ jobs:
     with:
       config_files: |
         env/example/.devcontainer/cursor/devcontainer.json
+        env/example/.devcontainer/cursor/devcontainer.agent.json
+        env/example/.devcontainer/cursor/devcontainer.go.json
+        env/example/.devcontainer/cursor/devcontainer.terraform.json
       registry: "openvsx"
     permissions:
       contents: read
@@ -78,6 +81,9 @@ jobs:
     with:
       config_files: |
         env/example/.devcontainer/vscode/devcontainer.json
+        env/example/.devcontainer/vscode/devcontainer.agent.json
+        env/example/.devcontainer/vscode/devcontainer.go.json
+        env/example/.devcontainer/vscode/devcontainer.terraform.json
       registry: "marketplace"
     permissions:
       contents: read

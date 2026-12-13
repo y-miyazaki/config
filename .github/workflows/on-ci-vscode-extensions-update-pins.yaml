@@ -42,6 +42,9 @@ jobs:
     with:
       config_files: |
         env/example/.devcontainer/cursor/devcontainer.json
+        env/example/.devcontainer/cursor/devcontainer.agent.json
+        env/example/.devcontainer/cursor/devcontainer.go.json
+        env/example/.devcontainer/cursor/devcontainer.terraform.json
       registry: "openvsx"
 
   update-vscode:
@@ -54,4 +57,7 @@ jobs:
     with:
       config_files: |
         env/example/.devcontainer/vscode/devcontainer.json
+        env/example/.devcontainer/vscode/devcontainer.agent.json
+        env/example/.devcontainer/vscode/devcontainer.go.json
+        env/example/.devcontainer/vscode/devcontainer.terraform.json
       registry: "marketplace"

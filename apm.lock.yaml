@@ -197,7 +197,7 @@ dependencies:
     .agents/skills/agent-skills-review/references/category-patterns.md: sha256:f0586175d6cce5fe001c6effae2802808089fa53cff26c2e425caa10e2ecc100
     .agents/skills/agent-skills-review/references/category-quality.md: sha256:663f330c6a28c0bb09b64d439604ab7ee8dd83e755d1c5f4e2e584fa51443b8f
     .agents/skills/agent-skills-review/references/category-structure.md: sha256:7008253bc677c01e299dfb502250e3b758f98d0926bd6351fef187d1b19c88b3
-    .agents/skills/agent-skills-review/references/common-checklist.md: sha256:e6160e3e54e1bbe3e28329a8b8bd1e36f7ac0f6005854f0e2e182b41e0da18ed
+    .agents/skills/agent-skills-review/references/common-checklist.md: sha256:7e9903c956a1218ffce8530c709826d04523230c4b321b324f4e42ea7dec9fba
     .agents/skills/agent-skills-review/references/common-output-format.md: sha256:df00c1513d7b9bb85ef2430061e65e8107c304902a3f32722ab37e96bf0a33ef
     .agents/skills/agent-skills-review/references/common-troubleshooting.md: sha256:739667f7503bcc82dde153552f906ab97cb048b575de8aa9c374d1bd9310ff39
     .agents/skills/agent-skills-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
@@ -279,7 +279,7 @@ dependencies:
     .claude/skills/agent-skills-review/references/category-patterns.md: sha256:f0586175d6cce5fe001c6effae2802808089fa53cff26c2e425caa10e2ecc100
     .claude/skills/agent-skills-review/references/category-quality.md: sha256:663f330c6a28c0bb09b64d439604ab7ee8dd83e755d1c5f4e2e584fa51443b8f
     .claude/skills/agent-skills-review/references/category-structure.md: sha256:7008253bc677c01e299dfb502250e3b758f98d0926bd6351fef187d1b19c88b3
-    .claude/skills/agent-skills-review/references/common-checklist.md: sha256:e6160e3e54e1bbe3e28329a8b8bd1e36f7ac0f6005854f0e2e182b41e0da18ed
+    .claude/skills/agent-skills-review/references/common-checklist.md: sha256:7e9903c956a1218ffce8530c709826d04523230c4b321b324f4e42ea7dec9fba
     .claude/skills/agent-skills-review/references/common-output-format.md: sha256:df00c1513d7b9bb85ef2430061e65e8107c304902a3f32722ab37e96bf0a33ef
     .claude/skills/agent-skills-review/references/common-troubleshooting.md: sha256:739667f7503bcc82dde153552f906ab97cb048b575de8aa9c374d1bd9310ff39
     .claude/skills/agent-skills-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
@@ -348,7 +348,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:bb2ec93c772eeff5a35e606d28972d6ee8fd1b4ea14c35c4ff174f1c0ed0df8d
+  content_hash: sha256:3e1952e4e1a4911fd3360412e2e1b8e3b712014789a697afab7836feb0498ceb
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -2575,7 +2575,7 @@ dependencies:
     .agents/skills/shell-script-review/references/category-logging.md: sha256:fe682b8aed0e71f42eb14e9453810b686de26b0412971ca48a785cafa7e62656
     .agents/skills/shell-script-review/references/category-security.md: sha256:a0d5d8fd992cdab84ea036a307a2ac813cf688ebe6af914f22abb27c97d0d45c
     .agents/skills/shell-script-review/references/category-testing.md: sha256:a7a2649267e121563b8712fcaf0fad60ae8d15c632703104b120bbcd02bc8af8
-    .agents/skills/shell-script-review/references/common-checklist.md: sha256:2eda918ed96cf04d6f8058145a287c11d9e1f2d3e80163874855a5995ba2b5e9
+    .agents/skills/shell-script-review/references/common-checklist.md: sha256:4a3d6e5b658311c1e1c5ecc6ca3883cc5fdefa4d361ae489a7beda36d66226dd
     .agents/skills/shell-script-review/references/common-output-format.md: sha256:203c60ddb223e0db811c84de7fa7195a32353335dbb6cf669887e80e7efe377b
     .agents/skills/shell-script-review/references/common-troubleshooting.md: sha256:4d95f27df55aa2002afde209c0e58ba4118ea84f364df912ffcb538ce94431e7
     .agents/skills/shell-script-validation/SKILL.md: sha256:af054ee0f9a8164db23b64a03b4900789ce2dd8f2993fb4aad0cf11ea05ab396
@@ -2624,7 +2624,7 @@ dependencies:
     .claude/skills/shell-script-review/references/category-logging.md: sha256:fe682b8aed0e71f42eb14e9453810b686de26b0412971ca48a785cafa7e62656
     .claude/skills/shell-script-review/references/category-security.md: sha256:a0d5d8fd992cdab84ea036a307a2ac813cf688ebe6af914f22abb27c97d0d45c
     .claude/skills/shell-script-review/references/category-testing.md: sha256:a7a2649267e121563b8712fcaf0fad60ae8d15c632703104b120bbcd02bc8af8
-    .claude/skills/shell-script-review/references/common-checklist.md: sha256:2eda918ed96cf04d6f8058145a287c11d9e1f2d3e80163874855a5995ba2b5e9
+    .claude/skills/shell-script-review/references/common-checklist.md: sha256:4a3d6e5b658311c1e1c5ecc6ca3883cc5fdefa4d361ae489a7beda36d66226dd
     .claude/skills/shell-script-review/references/common-output-format.md: sha256:203c60ddb223e0db811c84de7fa7195a32353335dbb6cf669887e80e7efe377b
     .claude/skills/shell-script-review/references/common-troubleshooting.md: sha256:4d95f27df55aa2002afde209c0e58ba4118ea84f364df912ffcb538ce94431e7
     .claude/skills/shell-script-validation/SKILL.md: sha256:af054ee0f9a8164db23b64a03b4900789ce2dd8f2993fb4aad0cf11ea05ab396
@@ -2658,7 +2658,7 @@ dependencies:
     .cursor/rules/shell-script.mdc: sha256:a079e1a47c53603203447f90f08a1581009220abab4ab56486fc1081214f4470
   source: local
   local_path: ./.apm/packages/shell-script
-  content_hash: sha256:752e9bde9e20430dd0176b9d7e953ee9459fae0e651bec2834bf7dbdd64d701c
+  content_hash: sha256:930782e02abedb97a94a1714409413abff83dc9b656fe81fe5604d0cbad342d7
   declared_license: Apache-2.0
 - repo_url: _local/shell-script-hooks-claude
   name: shell-script-hooks-claude
@@ -3061,7 +3061,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:e6160e3e54e1bbe3e28329a8b8bd1e36f7ac0f6005854f0e2e182b41e0da18ed
+  content_hash: sha256:7e9903c956a1218ffce8530c709826d04523230c4b321b324f4e42ea7dec9fba
 - kind: project-relative
   target: claude
   value: .claude/skills/agent-skills-review/references/common-output-format.md
@@ -7390,7 +7390,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:2eda918ed96cf04d6f8058145a287c11d9e1f2d3e80163874855a5995ba2b5e9
+  content_hash: sha256:4a3d6e5b658311c1e1c5ecc6ca3883cc5fdefa4d361ae489a7beda36d66226dd
 - kind: project-relative
   target: claude
   value: .claude/skills/shell-script-review/references/common-output-format.md
@@ -8677,7 +8677,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:e6160e3e54e1bbe3e28329a8b8bd1e36f7ac0f6005854f0e2e182b41e0da18ed
+  content_hash: sha256:7e9903c956a1218ffce8530c709826d04523230c4b321b324f4e42ea7dec9fba
 - kind: project-relative
   target: cursor
   value: .agents/skills/agent-skills-review/references/common-output-format.md
@@ -13006,7 +13006,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:2eda918ed96cf04d6f8058145a287c11d9e1f2d3e80163874855a5995ba2b5e9
+  content_hash: sha256:4a3d6e5b658311c1e1c5ecc6ca3883cc5fdefa4d361ae489a7beda36d66226dd
 - kind: project-relative
   target: cursor
   value: .agents/skills/shell-script-review/references/common-output-format.md
@@ -14368,6 +14368,15 @@ deployments:
   content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c36770d2595bd95172fd774ecd7a0d56c911553c6d3fdd3a22bc6d3319b2eeb1
+- kind: uri
+  target: mcp
   value: fetch
   runtime: claude
   scope: project
@@ -14427,6 +14436,7 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
   - fetch
   - github
 mcp_config_provenance:

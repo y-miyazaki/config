@@ -12,7 +12,7 @@ repos:
         args: ["--maxkb=10240"]
       - id: check-case-conflict
       - id: check-json
-        exclude: '(^.*(\.devcontainer/(.+/)?devcontainer(-lock)?\.json|settings\.json|settings-example\.json)$)'
+        exclude: '(^.*(\.devcontainer/(.+/)?devcontainer(\.[a-z]+|-lock)?\.json|settings\.json|settings-example\.json)$)'
       - id: check-merge-conflict
       - id: check-symlinks
       - id: check-toml
