@@ -68,10 +68,10 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@d74eff8da84e0d5986b1e778f66893c932790559 # v1.12.3
     with:
       config_files: |
-        env/example/.devcontainer/cursor/devcontainer.json
-        env/example/.devcontainer/cursor/devcontainer.agent.json
-        env/example/.devcontainer/cursor/devcontainer.go.json
-        env/example/.devcontainer/cursor/devcontainer.terraform.json
+        env/example/.devcontainer/cursor/devcontainer.default.json
+        env/example/.devcontainer/cursor/devcontainer.minimal.json
+        env/example/.devcontainer/cursor/devcontainer.minimal-go.json
+        env/example/.devcontainer/cursor/devcontainer.minimal-terraform.json
       registry: "openvsx"
     permissions:
       contents: read
@@ -80,10 +80,10 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@d74eff8da84e0d5986b1e778f66893c932790559 # v1.12.3
     with:
       config_files: |
-        env/example/.devcontainer/vscode/devcontainer.json
-        env/example/.devcontainer/vscode/devcontainer.agent.json
-        env/example/.devcontainer/vscode/devcontainer.go.json
-        env/example/.devcontainer/vscode/devcontainer.terraform.json
+        env/example/.devcontainer/vscode/devcontainer.default.json
+        env/example/.devcontainer/vscode/devcontainer.minimal.json
+        env/example/.devcontainer/vscode/devcontainer.minimal-go.json
+        env/example/.devcontainer/vscode/devcontainer.minimal-terraform.json
       registry: "marketplace"
     permissions:
       contents: read

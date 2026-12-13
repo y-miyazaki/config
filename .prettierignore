@@ -13,7 +13,7 @@ pnpm-lock.yaml
 **/.devcontainer/devcontainer-lock.json
 **/.devcontainer/devcontainer.json
 **/.devcontainer/*/devcontainer-lock.json
-**/.devcontainer/*/devcontainer.json
+**/.devcontainer/*/devcontainer.*json
 **/settings-example.json
 **/settings.json
 
