@@ -260,8 +260,8 @@ dependencies:
     .agents/skills/markdown-validation/scripts/validate.sh: sha256:e3539d49e2c14344c3a36960a0af773871233964f163b9e4044ed5cefdfc9efa
     .claude/agents/test-engineer.md: sha256:e4454632ab953fd0569f5cbc609e55eb30fd27ed13319fcffbd092e8bb2e6ffa
     .claude/rules/agent-skills.md: sha256:931d9c733b29e998a9d18541edec9fe571eb35782be44650e51765e7b5b09a83
-    .claude/rules/claude-settings.md: sha256:fbc1f2346ee0ba7f038f082f31c7c6bffe6d24db9cf49587b3a4702268d671b8
-    .claude/rules/cursor-settings.md: sha256:4af909c01ab9adfb054cf158dc867a66ad2cc4445a7a427547a731e21ae67bf9
+    .claude/rules/claude-settings.md: sha256:8ce5b2ffb2e782f41bfb1917b71b290c96c210de2265daec3491cc5a972bf00d
+    .claude/rules/cursor-settings.md: sha256:ad6e139332efcc87f3d4507a36ddb52927d5a47c137d75b73729e23d0e843f7b
     .claude/rules/instructions.md: sha256:47d41b94042510419d05340931528cc012d526f10972d7e9c3cc15e68f3bd28d
     .claude/rules/markdown.md: sha256:63fd88a4cc8219cff19ee420cc26e8328c7347de771fe93fd6b3e62a6aa10ce1
     .claude/skills/agent-skills-review/SKILL.md: sha256:6a14d0e40968fa7b1609ea9eccd9f96e6b566a9aa3b998d39e7cc6b5a1a392e4
@@ -342,13 +342,13 @@ dependencies:
     .claude/skills/markdown-validation/scripts/validate.sh: sha256:e3539d49e2c14344c3a36960a0af773871233964f163b9e4044ed5cefdfc9efa
     .cursor/agents/test-engineer.md: sha256:e4454632ab953fd0569f5cbc609e55eb30fd27ed13319fcffbd092e8bb2e6ffa
     .cursor/rules/agent-skills.mdc: sha256:3608362dd8b934790dfef255b89f81d995960485defe75d203710241915018b7
-    .cursor/rules/claude-settings.mdc: sha256:b5868497a2b738939e3856f82b51d4af0e5c299dc9130536695d4d10ca513dc5
-    .cursor/rules/cursor-settings.mdc: sha256:309465bf8e29bbd5e73b1518124e5bb91d41aa648eab1e99657e33ba33350f0b
+    .cursor/rules/claude-settings.mdc: sha256:a7220dc9a2d68e363e1575cb3145fc0dbf0fdbb399a1313a5ee816e1df799e3f
+    .cursor/rules/cursor-settings.mdc: sha256:b378c35c346391e8bdca73a094ae1d5e9035d2b44950875b10be33a9aef17545
     .cursor/rules/instructions.mdc: sha256:bf0a39211135fda0268022315cb17b73d37d1cde87354fea25123e4b676be308
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:99dcc11565d152eb7c98acbb50c5292543743294f02abc63c4d4a5caac96ab25
+  content_hash: sha256:e42cc21e55340e1350b151f0d71e49c8321d6a4ff2f8420930acd90f12d0c0f4
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -2605,7 +2605,7 @@ dependencies:
     .agents/skills/shell-script-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .agents/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
     .agents/skills/shell-script-validation/scripts/validate.sh: sha256:f5648383c43d0341aafc38fcc7e1e49c886d71141c96d11da8e7900c4178d719
-    .claude/rules/bats.md: sha256:fd4b1bdb3eae01e4d7b34835dad56f4b20e6c6a1267f03b402e2692017e0dcda
+    .claude/rules/bats.md: sha256:4ee8f5bb4f7a05352e54b29f72a89c5d42bf3a6ba1562a1873e225db4929790b
     .claude/rules/shell-script.md: sha256:0c5af26706fa8ea044eabd585561712fd3f4bc34303d56bf066b233c7580c5e3
     .claude/skills/shell-script-review/SKILL.md: sha256:bd2b17401d694ebddee02efb8a0712fb1c14aab25f1fd0b2556a1d4bd8e8cde5
     .claude/skills/shell-script-review/eval.yaml: sha256:787b28497c258dc8bb5850176f43f9956d26b979c19319a149e00dff0de1084a
@@ -2654,11 +2654,11 @@ dependencies:
     .claude/skills/shell-script-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .claude/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
     .claude/skills/shell-script-validation/scripts/validate.sh: sha256:f5648383c43d0341aafc38fcc7e1e49c886d71141c96d11da8e7900c4178d719
-    .cursor/rules/bats.mdc: sha256:2b22fdfe38158af23587f1271db7c86a9e1ba68c1addf76ff6ae6d246fbc2fcc
+    .cursor/rules/bats.mdc: sha256:e42f18e8223c66ba59f6082874bcdb973c10b65004fac72e544e26620a2fc406
     .cursor/rules/shell-script.mdc: sha256:7b6b1ff3bd6ed18c116449fb13abb935f47e3b30017093481378b8d141734eaf
   source: local
   local_path: ./.apm/packages/shell-script
-  content_hash: sha256:9da3bbdeb94c0d61232d881e8fe153ce00deeeb545f977eb668ae3120a55095d
+  content_hash: sha256:77fed54653127dd483d5cbf0df1fce25389256faf28733e94ffcc81f5ad7c414
   declared_license: Apache-2.0
 - repo_url: _local/shell-script-hooks-claude
   name: shell-script-hooks-claude
@@ -2836,7 +2836,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:fd4b1bdb3eae01e4d7b34835dad56f4b20e6c6a1267f03b402e2692017e0dcda
+  content_hash: sha256:4ee8f5bb4f7a05352e54b29f72a89c5d42bf3a6ba1562a1873e225db4929790b
 - kind: project-relative
   target: claude
   value: .claude/rules/claude-settings.md
@@ -2845,7 +2845,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:fbc1f2346ee0ba7f038f082f31c7c6bffe6d24db9cf49587b3a4702268d671b8
+  content_hash: sha256:8ce5b2ffb2e782f41bfb1917b71b290c96c210de2265daec3491cc5a972bf00d
 - kind: project-relative
   target: claude
   value: .claude/rules/cursor-settings.md
@@ -2854,7 +2854,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:4af909c01ab9adfb054cf158dc867a66ad2cc4445a7a427547a731e21ae67bf9
+  content_hash: sha256:ad6e139332efcc87f3d4507a36ddb52927d5a47c137d75b73729e23d0e843f7b
 - kind: project-relative
   target: claude
   value: .claude/rules/github-actions-workflow.md
@@ -14284,7 +14284,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:2b22fdfe38158af23587f1271db7c86a9e1ba68c1addf76ff6ae6d246fbc2fcc
+  content_hash: sha256:e42f18e8223c66ba59f6082874bcdb973c10b65004fac72e544e26620a2fc406
 - kind: project-relative
   target: cursor
   value: .cursor/rules/claude-settings.mdc
@@ -14293,7 +14293,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:b5868497a2b738939e3856f82b51d4af0e5c299dc9130536695d4d10ca513dc5
+  content_hash: sha256:a7220dc9a2d68e363e1575cb3145fc0dbf0fdbb399a1313a5ee816e1df799e3f
 - kind: project-relative
   target: cursor
   value: .cursor/rules/cursor-settings.mdc
@@ -14302,7 +14302,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:309465bf8e29bbd5e73b1518124e5bb91d41aa648eab1e99657e33ba33350f0b
+  content_hash: sha256:b378c35c346391e8bdca73a094ae1d5e9035d2b44950875b10be33a9aef17545
 - kind: project-relative
   target: cursor
   value: .cursor/rules/github-actions-workflow.mdc

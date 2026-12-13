@@ -94,6 +94,7 @@ Prefer [bats-support](https://github.com/bats-core/bats-support) and [bats-asser
 - SETUP-01 (MUST): Source or invoke targets from `setup()` (or a shared helper) — not ad hoc per test
 - SETUP-02 (MUST): `teardown()` removes files or directories created in `setup()` (`mktemp`, mock bins, fixture dirs)
 - SETUP-03 (SHOULD): Export environment variables before sourcing when the sourced script reads them at load time
+- SETUP-04 (MUST): Create temporary files only under `BATS_TEST_TMPDIR` or with `mktemp`, never at fixed paths
 
 ### Test Design (BDES)
 
