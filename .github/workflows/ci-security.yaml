@@ -107,7 +107,7 @@ jobs:
     steps:
       - name: Detect SARIF Upload Support
         id: detect
-        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@3c57272c61d3bd8447f40bcddbafb3b997af9042 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,7 +184,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@3c57272c61d3bd8447f40bcddbafb3b997af9042 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/summary@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
         with:
           artifacts: |
             sbom-${{ env.ARTIFACT_PREFIX }}
