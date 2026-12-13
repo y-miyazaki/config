@@ -63,7 +63,7 @@ jobs:
       copilot-requests: write # zizmor: ignore[excessive-permissions]
       issues: write
       pull-requests: write
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@b7e8a68676c791a4efd736601c51b29190d0fd0d # v1.12.4
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@3c57272c61d3bd8447f40bcddbafb3b997af9042 # v1.12.4
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
@@ -134,7 +134,7 @@ jobs:
       copilot-requests: write # zizmor: ignore[excessive-permissions]
       issues: write
       pull-requests: write
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@b7e8a68676c791a4efd736601c51b29190d0fd0d # v1.12.4
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@3c57272c61d3bd8447f40bcddbafb3b997af9042 # v1.12.4
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
