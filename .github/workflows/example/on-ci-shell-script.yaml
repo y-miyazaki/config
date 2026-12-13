@@ -55,7 +55,7 @@ permissions:
 
 jobs:
   shell-script-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-shell-script.yaml@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
+    uses: y-miyazaki/config/.github/workflows/ci-shell-script.yaml@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
     with:
       script_path: "**/*.sh,**/*.bats"
     permissions:

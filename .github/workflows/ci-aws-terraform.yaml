@@ -249,7 +249,7 @@ jobs:
 
       - name: Resolve TFLint config path
         id: tflint-config
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
         with:
           mode: config
           terraform_path: ${{ env.TERRAFORM_PATH }}
@@ -332,7 +332,7 @@ jobs:
           TFLINT_RESOLVED_CONFIG: ${{ steps.tflint-config.outputs.path }}
 
       - name: Lint Terraform modules
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
         with:
           github_token: ${{ github.token }}
           mode: modules
@@ -410,7 +410,7 @@ jobs:
 
       - name: Setup tfcmt
         if: ${{ github.event_name == 'pull_request' }}
-        uses: y-miyazaki/config/.github/actions/github-release-install@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/github-release-install@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
         with:
           asset_pattern: "{binary}_linux_amd64.tar.gz"
           binary: tfcmt
@@ -449,7 +449,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@d6e533c22f4a8ebe14030d3b600fd83bcaec6627 # v1.12.4
+        uses: y-miyazaki/config/.github/actions/summary@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
         with:
           artifacts: |
             (none)
