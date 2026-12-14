@@ -14368,6 +14368,24 @@ deployments:
   content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:eb15b6686519b18f72941b32fcd5f39fcf7a4a4a4a4e5ff1b5396f75a3421800
+- kind: uri
+  target: mcp
+  value: fetch
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:6954315812a0ae660bae7b6fceb46c5d94b0a08a9ca113428290460753a8ab79
+- kind: uri
+  target: mcp
   value: github
   runtime: claude
   scope: project
@@ -14418,6 +14436,8 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
+  - fetch
   - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common
