@@ -24,11 +24,6 @@ dependencies:
           "streamablehttp",
           "https://knowledge-mcp.global.api.aws",
         ]
-    - name: aws-documentation-mcp-server
-      registry: false
-      transport: stdio
-      command: uvx
-      args: ["awslabs.aws-documentation-mcp-server==1.2.8"]
     - name: aws-pricing-mcp-server
       registry: false
       transport: stdio

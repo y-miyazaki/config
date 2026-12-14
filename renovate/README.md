@@ -264,7 +264,6 @@ PyPI (`datasource: pypi`):
 - `mcp-server-fetch`
 - `mcp-compressor`
 - `mcp-proxy`
-- `awslabs.aws-documentation-mcp-server`
 - `awslabs.aws-pricing-mcp-server`
 - `awslabs.terraform-mcp-server`
 

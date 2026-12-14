@@ -62,20 +62,6 @@
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "CustomManager: Update awslabs.aws-documentation-mcp-server in apm.yml and native MCP configs",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.apm/packages/.*/apm\\.yml$/",
-        "/^\\.mcp\\.json$/",
-        "/^\\.cursor/mcp\\.json$/"
-      ],
-      "matchStrings": [
-        "awslabs\\.aws-documentation-mcp-server==(?<currentValue>[\\d.]+)"
-      ],
-      "depNameTemplate": "awslabs.aws-documentation-mcp-server",
-      "datasourceTemplate": "pypi"
-    },
-    {
       "description": "CustomManager: Update awslabs.aws-pricing-mcp-server in apm.yml and native MCP configs",
       "customType": "regex",
       "managerFilePatterns": [

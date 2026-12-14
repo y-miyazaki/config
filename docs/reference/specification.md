@@ -212,7 +212,6 @@ MCP servers are declared in each package's `apm.yml` under `dependencies.mcp`.
 | github        | github                         | stdio           | bash                                |
 | aws           | aws-mcp                        | streamable-http | url (OAuth)                         |
 | aws           | aws-knowledge-mcp-server       | stdio           | uvx                                 |
-| aws           | aws-documentation-mcp-server   | stdio           | uvx                                 |
 | aws           | aws-pricing-mcp-server         | stdio           | uvx                                 |
 | terraform     | hashicorp-terraform-mcp-server | stdio           | npx                                 |
 | terraform-aws | awslabs-terraform-mcp-server   | stdio           | uvx                                 |

@@ -45,7 +45,7 @@ MCP Server の選定・比較の判断材料。
 **→ 補助 MCP として AWS Knowledge MCP を採用する。** Knowledge MCP は最新ドキュメント・コードサンプルの参照に有用。`mcp-compressor` で AWS MCP をラップしてトークン消費を抑える。
 
 - **AWS API MCP (`awslabs-aws-api-mcp-server`) は非採用。** AWS MCP と機能が重複し、公式も superseded と明記。オフライン専用環境など AWS MCP が使えない場合のみ個別検討する。
-- Documentation MCP / Pricing MCP は必要に応じて追加。Pricing MCP はコスト見積もりが頻繁な場合に有用。
+- Documentation MCP は Knowledge MCP がドキュメントを包含するため採用しない。Pricing MCP は必要に応じて追加。Pricing MCP はコスト見積もりが頻繁な場合に有用。
 
 - 選定方針: AWS 公式の統合版を優先し、機能が重複するサーバーは増やさない。
 - 採用条件: `aws-mcp` は AWS API 操作が必要なとき (OAuth)。AWS Knowledge MCP は最新ドキュメント・コードサンプルを参照するとき。
