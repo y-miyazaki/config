@@ -20,6 +20,9 @@
 # - resolve_changed_module_dirs selects the nearest surviving ancestor module for a removed directory
 # - resolve_changed_module_dirs returns . when the current directory is the module
 # - run_recursive_validation warns and skips a non-existent target directory
+# - parse_arguments maps a file argument to its directory
+# - -q discards stdout and keeps the VALIDATION_RESULT block on stderr
+# - -q combined with -v is rejected
 # - show_usage example uses -g, not the deprecated -d
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -64,6 +67,15 @@ setup() {
     [ "${#TARGET_DIRS[@]}" -eq 2 ]
     [ "${TARGET_DIRS[0]}" = "terraform/base" ]
     [ "${TARGET_DIRS[1]}" = "terraform/monitor" ]
+}
+
+@test "parse_arguments maps a file argument to its directory" {
+    mkdir -p "${BATS_TEST_TMPDIR}/mod"
+    : > "${BATS_TEST_TMPDIR}/mod/main.tf"
+    parse_arguments "${BATS_TEST_TMPDIR}/mod/main.tf" "${BATS_TEST_TMPDIR}/mod"
+    [ "${#TARGET_DIRS[@]}" -eq 2 ]
+    [ "${TARGET_DIRS[0]}" = "${BATS_TEST_TMPDIR}/mod" ]
+    [ "${TARGET_DIRS[1]}" = "${BATS_TEST_TMPDIR}/mod" ]
 }
 
 @test "parse_arguments fails on unknown option" {
@@ -182,4 +194,23 @@ setup() {
     run bash -c "cd '${repo}' && '$(bats_workspace_root)/scripts/terraform/validate.sh' --changed-only no/such/dir"
     [ "$status" -ne 0 ]
     [[ $output == *"Target directory does not exist"* ]]
+}
+
+@test "-q discards stdout and keeps the VALIDATION_RESULT block on stderr" {
+    local repo="${BATS_TEST_TMPDIR}/repo"
+    bats_git_fresh_repo "${repo}"
+    echo 'x' > "${repo}/readme.md"
+    bats_git_commit "${repo}" init
+    run bash -c "cd '${repo}' && '$(bats_workspace_root)/scripts/terraform/validate.sh' -q --changed-only 2>/dev/null"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run bash -c "cd '${repo}' && '$(bats_workspace_root)/scripts/terraform/validate.sh' -q --changed-only 2>&1 >/dev/null"
+    [ "$status" -eq 0 ]
+    [[ $output == *"VALIDATION_RESULT tool=terraform status=PASS"* ]]
+}
+
+@test "-q combined with -v is rejected" {
+    run bash "$(bats_workspace_root)/scripts/terraform/validate.sh" -q -v
+    [ "$status" -ne 0 ]
+    [[ $output == *"--quiet and --verbose cannot be combined"* ]]
 }

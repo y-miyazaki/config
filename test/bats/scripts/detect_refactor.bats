@@ -7,6 +7,7 @@
 # - detect_refactor.sh emits error JSON when jq is missing
 # - detect_refactor.sh emits valid ok JSON with skip when no scan targets match
 # - detect_refactor.sh ignores comment-only duplicate blocks (function doc templates)
+# - detect_refactor.sh scans files matched by a single-star REFACTOR_SCAN_GLOBS glob
 # - detect_refactor.sh reports duplication_block for repeated line blocks in one file
 # - detect_refactor.sh reports duplication_block across files in the scan set
 # - detect_refactor.sh reports physical line ranges when blank lines separate blocks
@@ -20,6 +21,8 @@
 # - detect_refactor.sh reports oversized_unit for staged file in staged scope
 # - detect_refactor.sh reports per-file line numbers for cross-file duplication
 # - detect_refactor.sh returns error JSON for invalid range scope
+# - detect_refactor.sh keeps only scan files inside --paths paths and globs
+# - detect_refactor.sh returns error JSON when --paths has no value
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -290,6 +293,23 @@ EOF
     [ "$status" -eq 0 ]
 }
 
+@test "detect_refactor.sh scans files matched by a single-star REFACTOR_SCAN_GLOBS glob" {
+    mkdir -p "${GIT_TEST_REPO}/scripts"
+    {
+        echo '#!/bin/bash'
+        for i in $(seq 1 20); do
+            echo "echo unique_line_${i}"
+        done
+    } > "${GIT_TEST_REPO}/scripts/big.sh"
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add big script"
+
+    git_test_repo_run "REFACTOR_SCAN_GLOBS='scripts/*.sh' REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all"
+    [ "$status" -eq 0 ]
+    run jq -e '.skip == false and ([.hints[] | select(.kind == "oversized_unit")] | length) >= 1' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
 @test "detect_refactor.sh reports oversized_unit when file exceeds line threshold" {
     mkdir -p "${GIT_TEST_REPO}/scripts"
     {
@@ -506,5 +526,41 @@ EOF
         and ([.hints[] | select(.detail | test("scripts/b.sh:[0-9]+-[0-9]+")) | .detail]
              | all(test("scripts/b.sh:([1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|50)-")))
     ' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh keeps only scan files inside --paths paths and globs" {
+    local d
+    for d in scripts other; do
+        mkdir -p "${GIT_TEST_REPO}/${d}"
+        {
+            echo '#!/bin/bash'
+            for i in $(seq 1 20); do
+                echo "echo unique_line_${i}"
+            done
+        } > "${GIT_TEST_REPO}/${d}/big.sh"
+    done
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add big scripts"
+
+    git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all --paths scripts"
+    [ "$status" -eq 0 ]
+    run jq -e '[.hints[].path] | unique == ["scripts/big.sh"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all --paths 'other/*.sh'"
+    run jq -e '[.hints[].path] | unique == ["other/big.sh"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all --paths nope"
+    run jq -e '.skip == true and (.hints | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all --paths ''"
+    run jq -e '([.hints[].path] | unique | length) == 2' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh returns error JSON when --paths has no value" {
+    git_test_repo_run "bash '${TARGET_SCRIPT}' --paths"
+    [ "$status" -eq 1 ]
+    run jq -e '.status == "error"' <<< "${output}"
     [ "$status" -eq 0 ]
 }

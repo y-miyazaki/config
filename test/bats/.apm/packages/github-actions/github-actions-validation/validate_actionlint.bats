@@ -33,11 +33,11 @@ SHIM
     chmod +x "${MOCK_BIN}/ghalint"
 }
 
-@test "a workflows directory argument that is a file is an error" {
-    : > "${BATS_TEST_TMPDIR}/ci.yml"
-    run bash -c "cd '${BATS_TEST_TMPDIR}' && source '${VALIDATE}' && parse_arguments ci.yml"
+@test "a path argument that is neither a directory nor a YAML file is an error" {
+    : > "${BATS_TEST_TMPDIR}/ci.txt"
+    run bash -c "cd '${BATS_TEST_TMPDIR}' && source '${VALIDATE}' && parse_arguments ci.txt"
     [ "$status" -ne 0 ]
-    [[ $output == *"Path is not a directory: ci.yml"* ]]
+    [[ $output == *"Path is not a directory or YAML file: ci.txt"* ]]
 }
 
 @test "a workflows directory that does not exist is an error" {
@@ -59,7 +59,7 @@ SHIM
     : > "${BATS_TEST_TMPDIR}/proj/.github/actions/x/action.yml"
     run bash -c "cd '${BATS_TEST_TMPDIR}/proj' && source '${VALIDATE}' && parse_arguments .github/workflows && targets=() && collect_yaml_map_order_targets targets && printf '%s\n' \"\${targets[@]}\""
     [ "$status" -eq 0 ]
-    [ "$output" = ".github/workflows/a.yml" ]
+    [ "$output" = "${BATS_TEST_TMPDIR}/proj/.github/workflows/a.yml" ]
 }
 
 @test "ghalint runs from the repository root when the caller passes a workflows directory" {

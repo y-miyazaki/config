@@ -8,6 +8,8 @@
 # - detect_tech_debt rejects unknown --scope
 # - detect_tech_debt range without --since returns error JSON exit 1
 # - detect_tech_debt emits marker and dependency signals
+# - detect_tech_debt keeps only signals inside --paths paths and globs and skips when none remain
+# - detect_tech_debt rejects --paths without a value
 # - detect_tech_debt emits broken_doc_ref via markdown-link-check (node+network on first run)
 # - detect_tech_debt emits error JSON when jq is missing
 # - detect_tech_debt emits stale_doc when TECH_DEBT_STALE_DAYS is zero
@@ -477,6 +479,36 @@ EOF
     git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range"
     [ "$status" -eq 1 ]
     assert_detect_tech_debt_error_json "${output}" "requires --since"
+}
+
+@test "detect_tech_debt keeps only signals inside --paths paths and globs and skips when none remain" {
+    git_test_repo_setup
+    mkdir -p "${GIT_TEST_REPO}/src" "${GIT_TEST_REPO}/lib"
+    printf 'package main\n// TODO: in src\n' > "${GIT_TEST_REPO}/src/a.go"
+    printf 'package lib\n// TODO: in lib\n' > "${GIT_TEST_REPO}/lib/b.go"
+    git_test_repo_git add .
+    git_test_repo_git commit -q -m "chore: init"
+    git_test_repo_run "env TECH_DEBT_SKIP_MLC=true bash '${DETECT_SCRIPT}' --paths src"
+    [ "$status" -eq 0 ]
+    run jq -e '[.signals[].path] == ["src/a.go"] and .skip == false' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TECH_DEBT_SKIP_MLC=true bash '${DETECT_SCRIPT}' --paths '**/b.go'"
+    run jq -e '[.signals[].path] == ["lib/b.go"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TECH_DEBT_SKIP_MLC=true bash '${DETECT_SCRIPT}' --paths nope"
+    run jq -e '(.signals | length) == 0 and (.hotspots | length) == 0 and .skip == true' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TECH_DEBT_SKIP_MLC=true bash '${DETECT_SCRIPT}' --paths ''"
+    run jq -e '(.signals | map(.path) | sort) == ["lib/b.go", "src/a.go"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_tech_debt rejects --paths without a value" {
+    git_test_repo_setup
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --paths"
+    [ "$status" -eq 1 ]
+    run jq -e '.status == "error"' <<< "${output}"
+    [ "$status" -eq 0 ]
 }
 
 @test "detect_tech_debt rejects unknown --scope" {

@@ -34,6 +34,9 @@
 # - repo_emit_changed_paths emits deleted files only when REPO_PATHS_INCLUDE_DELETED is true
 # - repo_emit_changed_paths lists staged files in a repository without commits
 # - repo_nearest_ancestor_with finds the nearest directory holding the marker or fails
+# - repo_path_in_scope matches plain paths with descendants, globs (* crosses /, /**/ matches zero directories), and treats an empty scope as everything
+# - repo_path_in_scope matches zero directories for a /**/ glob with a directory prefix
+# - repo_filter_paths_by_scope keeps only stdin paths inside the scope
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -343,6 +346,16 @@ setup() {
     [ "${filtered}" = "$(printf '%s' "${expected}" | sort)" ]
 }
 
+@test "repo_filter_paths_by_scope keeps only paths inside the scope and keeps all for an empty scope" {
+    run bash -c "source '${BATS_TEST_DIRNAME}/../../../../scripts/lib/repo_paths.sh' && printf 'a/x\nb/y\nc/z.md\n' | repo_filter_paths_by_scope 'a,**/*.md'"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'a/x\nc/z.md' ]
+    run bash -c "source '${BATS_TEST_DIRNAME}/../../../../scripts/lib/repo_paths.sh' && printf 'a/x\nb/y\n' | repo_filter_paths_by_scope ''"
+    [ "$output" = $'a/x\nb/y' ]
+    run bash -c "source '${BATS_TEST_DIRNAME}/../../../../scripts/lib/repo_paths.sh' && printf 'a/x\nb/y\n' | repo_filter_paths_by_scope 'nope'"
+    [ -z "$output" ]
+}
+
 @test "repo_nearest_ancestor_with finds the nearest directory holding the marker or fails" {
     local root="${BATS_TEST_TMPDIR}/anc"
     mkdir -p "${root}/a/b/c" "${root}/x[1]"
@@ -356,6 +369,50 @@ setup() {
     [ "$status" -eq 1 ]
     run bash -c "cd '${root}' && source '${BATS_TEST_DIRNAME}/../../../../scripts/lib/all.sh' && repo_nearest_ancestor_with a/b/c go.mod && repo_nearest_ancestor_with . go.mod"
     [ "$output" = $'a\n.' ]
+}
+
+@test "repo_path_in_scope matches plain paths with their descendants and rejects look-alike prefixes" {
+    repo_path_in_scope "src" "src/a.go"
+    repo_path_in_scope "src" "src"
+    repo_path_in_scope "./src/" "src/a/b.go"
+    repo_path_in_scope "a, b" "b/c"
+    repo_path_in_scope "." "any/path"
+    run repo_path_in_scope "src" "srcx/a.go"
+    [ "$status" -eq 1 ]
+    run repo_path_in_scope "src/a.go" "src/b.go"
+    [ "$status" -eq 1 ]
+}
+
+@test "repo_path_in_scope matches globs where * crosses slashes and /**/ also matches zero directories" {
+    repo_path_in_scope "*.md" "docs/a.md"
+    repo_path_in_scope "src/*.go" "src/a/b.go"
+    repo_path_in_scope "docs/**/*.md" "docs/a.md"
+    repo_path_in_scope "docs/**/*.md" "docs/x/y/a.md"
+    repo_path_in_scope "**/a.md" "a.md"
+    repo_path_in_scope "**/a.md" "x/a.md"
+    run repo_path_in_scope "docs/*.md" "src/a.md"
+    [ "$status" -eq 1 ]
+    run repo_path_in_scope "docs/**/*.md" "docs/a.txt"
+    [ "$status" -eq 1 ]
+}
+
+@test "repo_path_in_scope treats an empty scope as everything and treats a scope of only blank entries the same way" {
+    repo_path_in_scope "" "any/path"
+    run repo_path_in_scope " , ," "any/path"
+    [ "$status" -eq 0 ]
+    run repo_path_in_scope " , ,docs" "src/a.md"
+    [ "$status" -eq 1 ]
+}
+
+@test "repo_path_in_scope matches zero directories for a /**/ glob with a directory prefix" {
+    run repo_path_in_scope "src/a/**/b.md" "src/a/b.md"
+    [ "$status" -eq 0 ]
+    run repo_path_in_scope "src/a/**/b.md" "src/a/x/y/b.md"
+    [ "$status" -eq 0 ]
+    run repo_path_in_scope "src/a/**/b.md" "src/b.md"
+    [ "$status" -eq 1 ]
+    run repo_path_in_scope "a/**/b/**/c.md" "a/b/c.md"
+    [ "$status" -eq 0 ]
 }
 
 @test "repo_path_is_gitignored caches repeated lookups" {

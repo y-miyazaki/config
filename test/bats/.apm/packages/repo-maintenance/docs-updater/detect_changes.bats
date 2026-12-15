@@ -9,6 +9,8 @@
 # - detect_changes range scope asserts exact changed_files for github workflow edits
 # - detect_changes range scope includes affected docs and site config when workflows change
 # - detect_changes range scope skips when only markdown files change
+# - detect_changes --paths keeps only candidate docs inside the paths and globs
+# - detect_changes --paths without a value returns error JSON exit 1
 # - detect_changes range scope records scannable path renames in renamed_files
 # - detect_changes range scope excludes agent directory renames from renamed_files
 # - detect_changes range scope excludes env paths from changed_files
@@ -515,5 +517,36 @@ EOF
     git_test_repo_run "bash '${DETECT_SCRIPT}' --scope staged"
     [ "$status" -eq 0 ]
     run jq -e '.status == "ok" and .skip == true' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_changes --paths keeps only candidate docs inside the paths and globs" {
+    git_test_repo_setup
+    mkdir -p "${GIT_TEST_REPO}/docs/sub" "${GIT_TEST_REPO}/notes"
+    printf '# Docs\n' > "${GIT_TEST_REPO}/docs/index.md"
+    printf '# Sub\n' > "${GIT_TEST_REPO}/docs/sub/a.md"
+    printf '# Notes\n' > "${GIT_TEST_REPO}/notes/only.md"
+    git -C "${GIT_TEST_REPO}" add .
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope all --paths docs"
+    [ "$status" -eq 0 ]
+    run jq -e '(.affected_docs | sort) == ["docs/index.md", "docs/sub/a.md"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope all --paths 'notes/*.md,docs/sub'"
+    run jq -e '(.affected_docs | sort) == ["docs/sub/a.md", "notes/only.md"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope all --paths nope"
+    run jq -e '.affected_docs == []' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope all --paths ''"
+    run jq -e '(.affected_docs | length) == 3' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_changes --paths without a value returns error JSON exit 1" {
+    git_test_repo_setup
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --paths"
+    [ "$status" -eq 1 ]
+    run jq -e '.status == "error"' <<< "${output}"
     [ "$status" -eq 0 ]
 }

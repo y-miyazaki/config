@@ -434,7 +434,7 @@ JSON object string forwarded to `loop-detect` (both scopes), which passes it to 
 
 Validation (`.github/actions/loop-detect/lib/internal/detect_env.sh`): keys match `^[A-Z_][A-Z0-9_]*$`; reserved names (`GITHUB_*`, `RUNNER_*`, `INPUT_*`, `GIT_*`, `GH_*`, `BASH_*`, `LD_*`, `SSL_*`, `CURL_*`, `*_PROXY`, `PATH`, `HOME`, `TMPDIR`, `IFS`, `NODE_OPTIONS`, `SHELL`, ...) and names already set in the environment are rejected; values must be scalars without CR or LF; entries with an empty or `null` value are skipped.
 
-Each detect script normalizes these keys at startup via `configure_detect_environment` (defaults, `./` stripping). Detect CLI stays `--scope` / `--since` only so `loop-detect` can invoke every domain script uniformly.
+Each detect script normalizes these keys at startup via `configure_detect_environment` (defaults, `./` stripping). Detect CLI stays `--scope` / `--since` for `loop-detect`, so it can invoke every domain script uniformly. The `test-gap`, `tech-debt`, `docs-updater`, and `refactor` detect scripts also accept `--paths <comma-separated paths or globs>` (matching rules: `repo_path_in_scope` in `scripts/lib/repo_paths.sh`); interactive runs use it to limit the output to a user-named scope, and `loop-detect` does not pass it.
 
 `GH_TOKEN` is **not** passed via `detect_env_json` — pass optional `secrets.GH_TOKEN` on the reusable; each job resolves App → `GH_TOKEN` → job `GITHUB_TOKEN` via `loop-resolve-push-token`.
 

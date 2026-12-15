@@ -11,11 +11,13 @@
 # - detect_test_gap emits verifier_context listing processed ledger paths when the ledger has recent entries
 # - detect_test_gap excludes skipped paths from hotspots
 # - detect_test_gap honors TEST_GAP_CHURN_MIN and TEST_GAP_CHURN_TOP
+# - detect_test_gap keeps only hotspots inside --paths paths and globs and keeps all when it is empty
 # - detect_test_gap never returns skip true
 # - detect_test_gap omits ledger entries older than the retention window
 # - detect_test_gap omits verifier_context when the ledger has no processed entries
 # - detect_test_gap output is accepted by loop-detect helper functions
 # - detect_test_gap range without --since returns error JSON exit 1
+# - detect_test_gap rejects --paths without a value
 # - detect_test_gap rejects unknown --scope
 # - detect_test_gap reports processed ledger entries within the retention window
 # - detect_test_gap treats a missing ledger file as empty
@@ -120,6 +122,30 @@ make_churn_repo() {
     [ "$status" -eq 0 ]
 }
 
+@test "detect_test_gap keeps only hotspots inside --paths paths and globs and keeps all when it is empty" {
+    make_churn_repo "src/hot.sh" 4
+    mkdir -p "${GIT_TEST_REPO}/docs"
+    local i
+    for ((i = 1; i <= 4; i++)); do
+        printf 'v%s\n' "${i}" > "${GIT_TEST_REPO}/docs/a.md"
+        git_test_repo_git add .
+        git_test_repo_git commit -q -m "chore: doc ${i}"
+    done
+    git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}' --paths src"
+    [ "$status" -eq 0 ]
+    run jq -e '[.hotspots[].path] == ["src/hot.sh"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}' --paths 'docs/**/*.md'"
+    run jq -e '[.hotspots[].path] == ["docs/a.md"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}' --paths nope"
+    run jq -e '(.hotspots | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}' --paths ''"
+    run jq -e '(.hotspots | length) == 2' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
 @test "detect_test_gap never returns skip true" {
     make_churn_repo "src/a.sh" 1
     git_test_repo_run "bash '${DETECT_SCRIPT}' --scope staged"
@@ -167,6 +193,14 @@ make_churn_repo() {
 @test "detect_test_gap range without --since returns error JSON exit 1" {
     git_test_repo_setup
     git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range"
+    [ "$status" -eq 1 ]
+    run jq -e '.status == "error"' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap rejects --paths without a value" {
+    git_test_repo_setup
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --paths"
     [ "$status" -eq 1 ]
     run jq -e '.status == "error"' <<< "${output}"
     [ "$status" -eq 0 ]

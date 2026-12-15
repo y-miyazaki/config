@@ -7,7 +7,7 @@ description: >-
   or REJECT a branch diff against stated criteria. Do not implement fixes in
   this role. Caller-supplied domain rubric (when present in the prompt) is an
   additional input, not part of this skill.
-argument-hint: "<target issue, CI failure, or review comment> [maker diff]"
+argument-hint: "<target> [maker diff]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
@@ -18,8 +18,11 @@ metadata:
 
 ## Input
 
-- Maker diff (branch vs base) and optional maker summary
-- Stated target (required): the issue, CI failure, or review comment the maker was asked to address
+| Argument | Required | Values | Default |
+| --- | --- | --- | --- |
+| `target` | Yes | The issue, CI failure, or review comment the maker was asked to address | none |
+| `maker diff` | No | Branch diff vs base, plus the maker summary when present | the working-tree branch diff vs base |
+
 - Prior REJECT JSON(s) and attempt number (optional): enables REGRESSION mode on attempt 2+
 - Optional domain rubric (caller-supplied markdown in the prompt)
 - Optional extra context (CI log excerpt, detect facts)

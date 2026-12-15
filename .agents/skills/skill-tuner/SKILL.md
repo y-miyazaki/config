@@ -7,7 +7,7 @@ description: >-
   rules, or to compare a skill with the bare model. Default is survey only (measure and report);
   edit the target skill when the request asks for changes to be made (for example improve,
   prune, apply, or tune).
-argument-hint: "<skill name or dir> <fixtures dir> [survey|apply]"
+argument-hint: "<skill name or dir> [fixtures dir] [runs <n>] [survey|apply]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
@@ -18,10 +18,12 @@ metadata:
 
 ## Input
 
-- **Target skill (required):** directory with `SKILL.md` (and optional `references/`).
-- **Fixtures (required):** directory holding `fixtures.json` and the fixture sources (when `fixtures.json` is not directly in the given directory, use `<dir>/<target skill directory basename>` if it exists; otherwise author the fixtures, step 1), in the format of [category-fixtures.md](references/category-fixtures.md). Without fixtures, or with fewer than the sizes in [category-fixtures.md](references/category-fixtures.md), author them (workflow step 1).
-- **Mode (optional):** `survey` (default) measures and reports; `apply` runs the improvement loop and edits the target skill's `SKILL.md` and `references/` only.
-- **Runs per arm (optional):** default 5; fewer than 5 gives results that cannot separate a change from noise.
+| Argument | Required | Values | Default |
+| -------- | -------- | ------ | ------- |
+| `skill name or dir` | yes      | skill name or directory with `SKILL.md` (and optional `references/`) | — |
+| `fixtures dir` | no       | directory holding `fixtures.json` and the fixture sources, in the format of [category-fixtures.md](references/category-fixtures.md); when `fixtures.json` is not directly in it, use `<dir>/<target skill directory basename>` if that exists | author the fixtures (workflow step 1) when absent or smaller than the sizes in [category-fixtures.md](references/category-fixtures.md) |
+| `runs <n>` | no       | `runs <n>`: runs per arm; fewer than 5 gives results that cannot separate a change from noise | `5` |
+| `survey\|apply` | no       | `survey` measures and reports; `apply` runs the improvement loop and edits the target skill's `SKILL.md` and `references/` only | `survey` |
 
 ## Output Specification
 

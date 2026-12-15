@@ -5,6 +5,8 @@
 
 # Use cases:
 # - parse_arguments ignores a missing tests path when tests are skipped
+# - parse_arguments sets the shared flags and collects several paths
+# - parse_arguments rejects an unknown option
 # - run_bats_tests passes --jobs and a parallel runner when one is installed
 # - parse_arguments --changed-only limits scripts and Bats suites to uncommitted git changes
 # - parse_arguments --changed-only skips scripts and tests when nothing changed
@@ -585,6 +587,18 @@ _mock_bats_env() {
     run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && WORKSPACE_ROOT='${FIXTURE_DIR}' && parse_arguments scripts/typo.sh"
     [ "$status" -ne 0 ]
     [[ $output == *"Path does not exist: scripts/typo.sh"* ]]
+}
+
+@test "parse_arguments rejects an unknown option" {
+    run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && parse_arguments --no-such-option"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Unknown option"* ]]
+}
+
+@test "parse_arguments sets the shared flags and collects several paths" {
+    run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && WORKSPACE_ROOT='$(bats_workspace_root)' && parse_arguments -q -v --skip-tests scripts/lib/common.sh scripts/lib/all.sh && echo \"q=\${QUIET} v=\${VERBOSE} skip=\${SKIP_TESTS} n=\${#SEARCH_PATHS[@]}\""
+    [ "$status" -eq 0 ]
+    [[ $output == *"q=true v=true skip=true n=2"* ]]
 }
 
 @test "parse_arguments ignores a missing tests path when tests are skipped" {

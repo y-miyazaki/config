@@ -23,7 +23,14 @@
 # - run_go_build skips packages with only test files when CHANGED_ONLY is true
 # - run_go_build builds the unfiltered patterns and fails when go list fails
 # - --changed-only exits 0 without checking when no .go file changed
-# - show_usage documents the optional directory argument
+# - show_usage documents the repeatable path argument and --quiet
+# - -q combined with -v is rejected
+# - determine_path_patterns maps directories and .go files to per-module patterns
+# - determine_path_patterns treats . and ./... as the whole module and ignores a trailing slash
+# - determine_path_patterns fails for a path outside the current directory (absolute or ..) or without a go.mod
+# - several paths are validated through one pattern per module
+# - a missing path or a non-Go file is rejected and an unknown option exits non-zero
+# - --quiet drops section banners and keeps the final result
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -275,14 +282,110 @@ teardown() {
     [ "$status" -eq 0 ]
 }
 
-@test "show_usage documents the optional directory argument" {
+@test "show_usage documents the repeatable path argument and --quiet" {
     run bash "${VALIDATE_SCRIPT}" --help
     [ "$status" -eq 0 ]
-    [[ $output == *"[options] [directory]"* ]]
+    [[ $output == *"[options] [path ...]"* ]]
+    [[ $output == *"-q, --quiet"* ]]
 }
 
 @test "determine_target_pattern does not prefix ./ to an absolute directory" {
     run bash -c "cd '${WORK_DIR}' && source '${VALIDATE_SCRIPT}' && determine_target_pattern '${WORK_DIR}/pkg dir'"
     [ "$status" -eq 0 ]
     [ "$output" = "${WORK_DIR}/pkg dir/..." ]
+}
+
+@test "--quiet drops section banners and keeps the final result" {
+    mock_shell_tool_setup
+    mock_tool_write go <<< $'#!/usr/bin/env bash\nexit 0'
+    mock_tool_write golangci-lint <<< $'#!/usr/bin/env bash\nexit 0'
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/a"
+    printf 'module m\n\ngo 1.21\n' > "${repo}/go.mod"
+    printf 'package a\n' > "${repo}/a/a.go"
+    local stub="run_changed_modules() { CHECKED_MODULES=1; echo_section BANNER; }"
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && ${stub} && main ./a ./a/a.go"
+    [[ $output == *"Starting Go code quality checks"* ]]
+    [[ $output == *"BANNER"* ]]
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && ${stub} && main -q ./a ./a/a.go"
+    [[ $output != *"Starting Go code quality checks"* ]]
+    [[ $output != *"BANNER"* ]]
+    [[ $output == *"VALIDATION_RESULT tool=go"* ]]
+}
+
+@test "a missing path or a non-Go file is rejected and an unknown option exits non-zero" {
+    run bash "${VALIDATE_SCRIPT}" "${WORK_DIR}/missing"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Target path does not exist"* ]]
+    run bash "${VALIDATE_SCRIPT}" "${WORK_DIR}/pkg dir" "${WORK_DIR}/missing"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Target path does not exist"* ]]
+    echo x > "${WORK_DIR}/notes.txt"
+    run bash "${VALIDATE_SCRIPT}" "${WORK_DIR}/notes.txt"
+    [ "$status" -ne 0 ]
+    [[ $output == *"not a directory or .go file"* ]]
+    run bash "${VALIDATE_SCRIPT}" --no-such-option
+    [ "$status" -ne 0 ]
+    [[ $output == *"Unknown option"* ]]
+}
+
+@test "determine_path_patterns fails for a path outside the current directory or without a go.mod" {
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/a"
+    printf 'package a\n' > "${repo}/a/a.go"
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns '${WORK_DIR}/pkg dir'"
+    [ "$status" -ne 0 ]
+    [[ $output == *"outside the current directory"* ]]
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns ../other a/../../x"
+    [ "$status" -ne 0 ]
+    [[ $output == *"outside the current directory"* ]]
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns a"
+    [ "$status" -ne 0 ]
+    [[ $output == *"No go.mod found above"* ]]
+}
+
+@test "determine_path_patterns maps directories and .go files to per-module patterns" {
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/cmd/a" "${repo}/nested/sub"
+    printf 'module m\n' > "${repo}/go.mod"
+    printf 'module n\n' > "${repo}/nested/go.mod"
+    printf 'package a\n' > "${repo}/cmd/a/a.go"
+    printf 'package s\n' > "${repo}/nested/sub/s.go"
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns cmd/a nested/sub/s.go nested '${repo}/cmd/a/a.go'"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'.\t./cmd/a\n.\t./cmd/a/...\nnested\t./...\nnested\t./sub' ]
+}
+
+@test "determine_path_patterns treats . and ./... as the whole module and ignores a trailing slash" {
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/cmd/a"
+    printf 'module m\n' > "${repo}/go.mod"
+    printf 'package a\n' > "${repo}/cmd/a/a.go"
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns . ./... ./"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'.\t./...' ]
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns cmd/a/"
+    [ "$output" = $'.\t./cmd/a/...' ]
+}
+
+@test "several paths are validated through one pattern per module" {
+    mock_shell_tool_setup
+    mock_tool_write go <<< $'#!/usr/bin/env bash\nexit 0'
+    mock_tool_write golangci-lint <<< $'#!/usr/bin/env bash\nexit 0'
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/a" "${repo}/nested/b"
+    printf 'module m\n' > "${repo}/go.mod"
+    printf 'module n\n' > "${repo}/nested/go.mod"
+    printf 'package a\n' > "${repo}/a/a.go"
+    printf 'package b\n' > "${repo}/nested/b/b.go"
+    run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && run_changed_modules() { CHECKED_MODULES=1; printf 'LINE [%s]\n' \"\$@\"; } && main a nested/b"
+    [ "$status" -eq 0 ]
+    [[ $output == *$'LINE [.\t./a/...]'* ]]
+    [[ $output == *$'LINE [nested\t./b/...]'* ]]
+}
+
+@test "-q combined with -v is rejected" {
+    run bash "${VALIDATE_SCRIPT}" -q -v
+    [ "$status" -ne 0 ]
+    [[ $output == *"--quiet and --verbose cannot be combined"* ]]
 }
