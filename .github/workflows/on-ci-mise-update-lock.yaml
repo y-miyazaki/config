@@ -40,7 +40,7 @@ permissions:
 
 jobs:
   mise-update-lock:
-    uses: y-miyazaki/config/.github/workflows/ci-mise-update-lock.yaml@4b132e1dd8abf381813165d36bc078e7e32aa17d # v1.12.5
+    uses: y-miyazaki/config/.github/workflows/ci-mise-update-lock.yaml@13a388ba597bab83c536452c7d38973be361230c # v1.12.5
     permissions:
       contents: read
     secrets:
