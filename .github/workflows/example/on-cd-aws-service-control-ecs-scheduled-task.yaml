@@ -46,7 +46,7 @@ permissions: {}
 
 jobs:
   control:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-scheduled-task.yaml@28ac3938c5b7cde230117225db7e139f936e94e5 # v1.12.4
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-scheduled-task.yaml@5f51bd4584fe12ca34fea0d64cf65421ccfbf14d # v1.12.5
     with:
       action: ${{ inputs.action }}
       auto_discover: false
