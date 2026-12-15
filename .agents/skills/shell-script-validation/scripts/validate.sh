@@ -1284,7 +1284,7 @@ function generate_summary_report {
 #
 #######################################
 function has_shell_shebang {
-    grep -q "^#!/.*sh" <<< "$(head -1 "$1" 2> /dev/null)"
+    grep -q "^#!/.*sh" < <(head -1 "$1" 2> /dev/null)
 }
 
 #######################################

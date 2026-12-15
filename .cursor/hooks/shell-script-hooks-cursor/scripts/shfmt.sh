@@ -64,7 +64,7 @@ function get_changed_files {
             *.sh | *.bats | *.bash) ;;
             *)
                 # Extensionless scripts count when executable with a shell shebang
-                if [[ ! -x ${path} ]] || ! grep -q '^#!/.*sh' <<< "$(head -1 "${path}" 2> /dev/null)"; then
+                if [[ ! -x ${path} ]] || ! grep -q '^#!/.*sh' < <(head -1 "${path}" 2> /dev/null); then
                     continue
                 fi
                 ;;

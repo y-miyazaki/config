@@ -134,7 +134,7 @@ function find_unpaired_go_files {
         case "${name}" in
             *_test.go | doc.go | main.go | *.pb.go | *_gen.go | zz_generated*) continue ;;
         esac
-        grep -qE '^//go:build[[:space:]]+ignore' <<< "$(head -n 20 "${path}")" && continue
+        grep -qE '^//go:build[[:space:]]+ignore' < <(head -n 20 "${path}") && continue
         grep -qxF -- "${dir}" <<< "${test_dirs}" || printf '%s\n' "${path}"
     done <<< "${changed}"
 }
