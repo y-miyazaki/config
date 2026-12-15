@@ -1,0 +1,95 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the queues."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "prefix" {
+  type        = string
+  description = "Name prefix for every queue."
+}
+
+variable "message_retention_seconds" {
+  type        = number
+  description = "How long an unprocessed message is kept."
+  default     = 345600
+}
+
+variable "max_receive_count" {
+  type        = number
+  description = "Deliveries before a message moves to the dead-letter queue."
+  default     = 5
+}
+
+resource "aws_sqs_queue" "dead_letter" {
+  name                      = "${var.prefix}-dead-letter"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+}
+
+resource "aws_sqs_queue" "invoices" {
+  name                       = "${var.prefix}-invoices"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dead_letter.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_sqs_queue" "refunds" {
+  name                       = "${var.prefix}-refunds"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dead_letter.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_sqs_queue" "payouts" {
+  name                       = "${var.prefix}-payouts"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dead_letter.arn
+    maxReceiveCount     = 5
+  })
+}
+
+output "queue_urls" {
+  value = {
+    invoices = aws_sqs_queue.invoices.url
+    refunds  = aws_sqs_queue.refunds.url
+    payouts  = aws_sqs_queue.payouts.url
+  }
+}

@@ -5,6 +5,7 @@
 - Target: `<skill path>`
 - Mode: `survey` or `apply`
 - Executor: `<model or CLI>`; runs per arm: `<N>`
+- Models: one line naming every other model that produced fixtures, proposals, or reviews (fixture author, proposer, reviewer), and the model each executor ran on; write `unknown` for a model the harness did not expose
 - Status: `measured` | `improved` | `no-change` | `failed`
 
 ## Metrics

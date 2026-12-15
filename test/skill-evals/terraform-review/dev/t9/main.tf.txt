@@ -1,0 +1,77 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the parameters."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "service" {
+  type        = string
+  description = "Service name used as the parameter path prefix."
+}
+
+variable "settings" {
+  type = map(object({
+    value       = string
+    description = string
+  }))
+  description = "Plain settings keyed by setting name; the key becomes part of the parameter path."
+  default     = {}
+}
+
+resource "aws_ssm_parameter" "setting" {
+  for_each = var.settings
+
+  name        = "/${var.service}/${each.key}"
+  type        = "String"
+  value       = each.value.value
+  description = each.value.description
+}
+
+resource "random_password" "signing_key" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "signing_key" {
+  name        = "/${var.service}/signing-key"
+  type        = "SecureString"
+  value       = random_password.signing_key.result
+  description = "HMAC key used to sign session cookies."
+}
+
+output "setting_parameter_arns" {
+  value = { for k, p in aws_ssm_parameter.setting : k => p.arn }
+}
+
+# Consumed by the bootstrap job that seeds the local secrets cache.
+output "signing_key" {
+  value     = random_password.signing_key.result
+  sensitive = true
+}

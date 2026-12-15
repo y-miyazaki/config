@@ -1,0 +1,105 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+variable "region" {
+  type    = string
+  default = "ap-southeast-2"
+}
+
+variable "function_name" {
+  type        = string
+  description = "Name of the order-sync Lambda function."
+  default     = "order-sync"
+}
+
+variable "orders_table_name" {
+  type        = string
+  description = "DynamoDB table the function reads and updates."
+}
+
+variable "package_path" {
+  type        = string
+  description = "Path to the zipped deployment package."
+}
+
+data "aws_iam_policy_document" "assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "order_sync" {
+  name               = "${var.function_name}-role"
+  assume_role_policy = data.aws_iam_policy_document.assume.json
+}
+
+data "aws_iam_policy_document" "order_sync" {
+  statement {
+    sid       = "Orders"
+    effect    = "Allow"
+    actions   = ["dynamodb:*"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "Logs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "arn:aws:logs:ap-southeast-2:418273640192:log-group:/aws/lambda/${var.function_name}:*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "order_sync" {
+  name   = "${var.function_name}-policy"
+  role   = aws_iam_role.order_sync.id
+  policy = data.aws_iam_policy_document.order_sync.json
+}
+
+resource "aws_cloudwatch_log_group" "order_sync" {
+  name              = "/aws/lambda/${var.function_name}"
+  retention_in_days = 30
+}
+
+resource "aws_lambda_function" "order_sync" {
+  function_name    = var.function_name
+  role             = aws_iam_role.order_sync.arn
+  handler          = "main.handler"
+  runtime          = "python3.12"
+  filename         = var.package_path
+  source_code_hash = filebase64sha256(var.package_path)
+  timeout          = 30
+
+  environment {
+    variables = {
+      ORDERS_TABLE = var.orders_table_name
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.order_sync]
+}
+
+output "function_arn" {
+  value = aws_lambda_function.order_sync.arn
+}

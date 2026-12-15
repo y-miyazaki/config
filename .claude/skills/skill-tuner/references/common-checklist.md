@@ -17,5 +17,5 @@
 ## Before reporting
 
 - The holdout ran once, after the loop ended.
-- The report states the run count per arm, the executor model, and the fixture bias from [category-fixtures.md](category-fixtures.md).
+- The report states the run count per arm, every model used (executor, fixture author, proposer, reviewer), and the fixture bias from [category-fixtures.md](category-fixtures.md).
 - The final diff is shown for review; nothing was committed, pushed, or merged.

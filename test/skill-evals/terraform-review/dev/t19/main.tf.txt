@@ -1,0 +1,109 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region for the order messaging resources."
+}
+
+variable "prefix" {
+  type        = string
+  description = "Name prefix for queues and topics."
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,30}$", var.prefix))
+    error_message = "prefix must be 3-31 lowercase letters, digits or hyphens."
+  }
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+moved {
+  from = aws_sqs_queue.orders
+  to   = aws_sqs_queue.order_events
+}
+
+resource "aws_sns_topic" "order_events" {
+  name              = "${var.prefix}-order-events"
+  kms_master_key_id = "alias/aws/sns"
+}
+
+resource "aws_sqs_queue" "order_events_dlq" {
+  name                      = "${var.prefix}-orders-dlq"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+}
+
+resource "aws_sqs_queue" "order_events" {
+  name                       = "${var.prefix}-orders"
+  visibility_timeout_seconds = 60
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.order_events_dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+data "aws_iam_policy_document" "order_events_queue" {
+  statement {
+    sid     = "AllowTopicDelivery"
+    effect  = "Allow"
+    actions = ["sqs:SendMessage"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["sns.amazonaws.com"]
+    }
+
+    resources = [aws_sqs_queue.order_events.arn]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_sns_topic.order_events.arn]
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "order_events" {
+  queue_url = aws_sqs_queue.order_events.id
+  policy    = data.aws_iam_policy_document.order_events_queue.json
+}
+
+resource "aws_sns_topic_subscription" "order_events" {
+  topic_arn            = aws_sns_topic.order_events.arn
+  protocol             = "sqs"
+  endpoint             = aws_sqs_queue.order_events.arn
+  raw_message_delivery = true
+}
+
+output "order_events_queue_url" {
+  description = "URL of the queue that receives order events."
+  value       = aws_sqs_queue.order_events.id
+}
+
+output "order_events_topic_arn" {
+  description = "ARN of the topic that publishes order events."
+  value       = aws_sns_topic.order_events.arn
+}

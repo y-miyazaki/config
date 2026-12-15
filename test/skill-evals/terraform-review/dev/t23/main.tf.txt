@@ -1,0 +1,111 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region for the container registries."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+locals {
+  repositories = toset(["checkout", "catalog", "payments"])
+}
+
+# The repositories used to be created with count over the list
+# ["checkout", "catalog", "payments"]. These moved blocks carry the existing
+# state entries over to the for_each keys so nothing is destroyed.
+moved {
+  from = aws_ecr_repository.service[0]
+  to   = aws_ecr_repository.service["checkout"]
+}
+
+moved {
+  from = aws_ecr_repository.service[1]
+  to   = aws_ecr_repository.service["catalog"]
+}
+
+moved {
+  from = aws_ecr_repository.service[2]
+  to   = aws_ecr_repository.service["payments"]
+}
+
+# The "billing-api" repository was created by hand before this stack existed;
+# the import block adopts it instead of creating a duplicate.
+import {
+  to = aws_ecr_repository.billing_api
+  id = "billing-api"
+}
+
+resource "aws_ecr_repository" "service" {
+  for_each = local.repositories
+
+  name                 = each.key
+  image_tag_mutability = "IMMUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+resource "aws_ecr_repository" "billing_api" {
+  name                 = "billing-api"
+  image_tag_mutability = "IMMUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+locals {
+  all_repositories = merge(
+    { for name, repo in aws_ecr_repository.service : name => repo.name },
+    { "billing-api" = aws_ecr_repository.billing_api.name },
+  )
+}
+
+resource "aws_ecr_lifecycle_policy" "expire_untagged" {
+  for_each = local.all_repositories
+
+  repository = each.value
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Expire untagged images after 14 days"
+      selection = {
+        tagStatus   = "untagged"
+        countType   = "sinceImagePushed"
+        countUnit   = "days"
+        countNumber = 14
+      }
+      action = { type = "expire" }
+    }]
+  })
+}
+
+output "repository_urls" {
+  description = "Repository URLs keyed by repository name."
+  value = merge(
+    { for name, repo in aws_ecr_repository.service : name => repo.repository_url },
+    { "billing-api" = aws_ecr_repository.billing_api.repository_url },
+  )
+}

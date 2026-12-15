@@ -1,0 +1,92 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+variable "region" {
+  type    = string
+  default = "us-west-2"
+}
+
+variable "name" {
+  type        = string
+  description = "Identifier prefix for the billing database."
+}
+
+variable "subnet_ids" {
+  type        = list(string)
+  description = "Private subnet IDs for the DB subnet group."
+}
+
+variable "app_security_group_id" {
+  type        = string
+  description = "Security group of the application tier allowed to connect."
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "VPC that hosts the database subnets."
+}
+
+variable "db_username" {
+  type        = string
+  description = "Administrative database user name."
+  default     = "billing_admin"
+}
+
+variable "db_password" {
+  type    = string
+  default = "Billing2024!"
+}
+
+resource "aws_db_subnet_group" "billing" {
+  name       = "${var.name}-billing"
+  subnet_ids = var.subnet_ids
+}
+
+resource "aws_security_group" "billing_db" {
+  name   = "${var.name}-billing-db"
+  vpc_id = var.vpc_id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [var.app_security_group_id]
+  }
+}
+
+resource "aws_db_instance" "billing" {
+  identifier                = "${var.name}-billing"
+  engine                    = "postgres"
+  engine_version            = "15.5"
+  instance_class            = "db.t4g.medium"
+  allocated_storage         = 50
+  storage_encrypted         = true
+  db_subnet_group_name      = aws_db_subnet_group.billing.name
+  vpc_security_group_ids    = [aws_security_group.billing_db.id]
+  username                  = var.db_username
+  password                  = var.db_password
+  backup_retention_period   = 14
+  deletion_protection       = true
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.name}-billing-final"
+}
+
+output "db_endpoint" {
+  value = aws_db_instance.billing.endpoint
+}
+
+output "db_connection_url" {
+  value = "postgresql://${var.db_username}:${var.db_password}@${aws_db_instance.billing.endpoint}/billing"
+}

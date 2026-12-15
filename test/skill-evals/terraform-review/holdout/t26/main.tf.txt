@@ -1,0 +1,119 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region for the partner export bucket."
+}
+
+variable "partner_account_id" {
+  type        = string
+  description = "AWS account ID of the analytics partner that reads the exports."
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.partner_account_id))
+    error_message = "partner_account_id must be a 12-digit AWS account ID."
+  }
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+resource "aws_kms_key" "exports" {
+  description             = "Encrypts customer usage exports shared with the analytics partner."
+  deletion_window_in_days = 30
+}
+
+resource "aws_s3_bucket" "exports" {
+  bucket_prefix = "partner-exports-"
+}
+
+resource "aws_s3_bucket_versioning" "exports" {
+  bucket = aws_s3_bucket.exports.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "exports" {
+  bucket = aws_s3_bucket.exports.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.exports.arn
+    }
+    bucket_key_enabled = true
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "exports" {
+  bucket                  = aws_s3_bucket.exports.id
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = true
+  restrict_public_buckets = true
+}
+
+data "aws_iam_policy_document" "partner_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${var.partner_account_id}:root"]
+    }
+  }
+}
+
+resource "aws_iam_role" "partner_reader" {
+  name               = "partner-export-reader"
+  assume_role_policy = data.aws_iam_policy_document.partner_trust.json
+}
+
+data "aws_iam_policy_document" "partner_read" {
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.exports.arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.exports.arn}/*"]
+  }
+
+  statement {
+    actions   = ["kms:Decrypt"]
+    resources = [aws_kms_key.exports.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "partner_read" {
+  name   = "read-exports"
+  role   = aws_iam_role.partner_reader.id
+  policy = data.aws_iam_policy_document.partner_read.json
+}
+
+output "partner_role_arn" {
+  description = "Role ARN the analytics partner assumes to read exports."
+  value       = aws_iam_role.partner_reader.arn
+}

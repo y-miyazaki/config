@@ -1,0 +1,102 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the application VPC."
+}
+
+variable "environment" {
+  type        = string
+  description = "Deployment environment name."
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment must be dev, staging or prod."
+  }
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "ID of the VPC that hosts the application instances."
+
+  validation {
+    condition     = can(regex("^vpc-[0-9a-f]{8,17}$", var.vpc_id))
+    error_message = "vpc_id must look like vpc-0123456789abcdef0."
+  }
+}
+
+variable "allowed_ingress_cidrs" {
+  type        = map(string)
+  description = "Office and partner CIDR blocks allowed to reach the application, keyed by label."
+
+  validation {
+    condition     = alltrue([for cidr in values(var.allowed_ingress_cidrs) : can(cidrhost(cidr, 0))])
+    error_message = "Every allowed_ingress_cidrs value must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "monitoring_cidr" {
+  type        = string
+  description = "CIDR block of the metrics collectors that scrape the node exporter."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+resource "aws_security_group" "app" {
+  name        = "${var.environment}-app"
+  description = "Application instances in ${var.environment}."
+  vpc_id      = var.vpc_id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "https" {
+  security_group_id = aws_security_group.app.id
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = each.value
+  description       = "HTTPS from ${each.key}"
+  for_each          = var.allowed_ingress_cidrs
+}
+
+resource "aws_vpc_security_group_ingress_rule" "node_exporter" {
+  security_group_id = aws_security_group.app.id
+  ip_protocol       = "tcp"
+  from_port         = 9100
+  to_port           = 9100
+  cidr_ipv4         = var.monitoring_cidr
+  description       = "Node exporter scrapes from the metrics collectors"
+}
+
+resource "aws_vpc_security_group_egress_rule" "https" {
+  security_group_id = aws_security_group.app.id
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
+  description       = "HTTPS to AWS APIs and package mirrors"
+}
+
+output "security_group_id" {
+  description = "Security group of the application instances."
+  value       = aws_security_group.app.id
+}

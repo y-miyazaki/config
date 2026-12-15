@@ -1,0 +1,130 @@
+terraform {
+  required_version = ">= 1.9.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-2"
+}
+
+variable "name" {
+  type        = string
+  description = "Name of the web ACL that protects the public load balancer."
+}
+
+variable "load_balancer_arn" {
+  type        = string
+  description = "ARN of the Application Load Balancer to protect."
+}
+
+variable "environment" {
+  type        = string
+  description = "Deployment environment: staging or production."
+
+  validation {
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "environment must be staging or production."
+  }
+}
+
+variable "rate_limit" {
+  type        = number
+  description = "Requests per client IP per 5 minutes before blocking; production needs at least 1000."
+
+  validation {
+    condition     = var.rate_limit >= 100 && (var.environment != "production" || var.rate_limit >= 1000)
+    error_message = "rate_limit must be at least 100, and at least 1000 in production."
+  }
+}
+
+locals {
+  managed_rule_groups = ["AWSManagedRulesAmazonIpReputationList", "AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"]
+}
+
+resource "aws_wafv2_web_acl" "this" {
+  name  = var.name
+  scope = "REGIONAL"
+
+  default_action {
+    allow {}
+  }
+
+  dynamic "rule" {
+    for_each = { for i, g in local.managed_rule_groups : g => i }
+    content {
+      name     = rule.key
+      priority = rule.value + 10
+      override_action {
+        none {}
+      }
+      statement {
+        managed_rule_group_statement {
+          vendor_name = "AWS"
+          name        = rule.key
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = rule.key
+        sampled_requests_enabled   = true
+      }
+    }
+  }
+
+  rule {
+    name     = "rate-limit"
+    priority = 1
+    action {
+      block {}
+    }
+    statement {
+      rate_based_statement {
+        limit              = var.rate_limit
+        aggregate_key_type = "IP"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "rate-limit"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = var.name
+    sampled_requests_enabled   = true
+  }
+}
+
+resource "aws_cloudwatch_log_group" "waf" {
+  name              = "aws-waf-logs-${var.name}"
+  retention_in_days = 90
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "this" {
+  resource_arn            = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [aws_cloudwatch_log_group.waf.arn]
+
+  redacted_fields {
+    single_header {
+      name = "authorization"
+    }
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "this" {
+  resource_arn = var.load_balancer_arn
+  web_acl_arn  = aws_wafv2_web_acl.this.arn
+}
+
+output "web_acl_arn" {
+  description = "ARN of the web ACL."
+  value       = aws_wafv2_web_acl.this.arn
+}

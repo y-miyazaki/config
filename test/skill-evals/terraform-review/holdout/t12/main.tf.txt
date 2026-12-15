@@ -1,0 +1,93 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the API."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "handler_function_name" {
+  type        = string
+  description = "Name of the existing Lambda function that serves the API."
+}
+
+data "aws_lambda_function" "handler" {
+  function_name = var.handler_function_name
+}
+
+resource "aws_api_gateway_rest_api" "status" {
+  name = "status-api"
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+}
+
+resource "aws_api_gateway_resource" "health" {
+  rest_api_id = aws_api_gateway_rest_api.status.id
+  parent_id   = aws_api_gateway_rest_api.status.root_resource_id
+  path_part   = "health"
+}
+
+resource "aws_api_gateway_method" "health_get" {
+  rest_api_id   = aws_api_gateway_rest_api.status.id
+  resource_id   = aws_api_gateway_resource.health.id
+  http_method   = "GET"
+  authorization = "AWS_IAM"
+}
+
+resource "aws_api_gateway_integration" "health_get" {
+  rest_api_id             = aws_api_gateway_rest_api.status.id
+  resource_id             = aws_api_gateway_resource.health.id
+  http_method             = aws_api_gateway_method.health_get.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = data.aws_lambda_function.handler.invoke_arn
+}
+
+resource "aws_api_gateway_deployment" "status" {
+  rest_api_id = aws_api_gateway_rest_api.status.id
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_api_gateway_stage" "live" {
+  rest_api_id   = aws_api_gateway_rest_api.status.id
+  deployment_id = aws_api_gateway_deployment.status.id
+  stage_name    = "live"
+}
+
+resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowStatusApiInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = data.aws_lambda_function.handler.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "arn:aws:execute-api:us-east-1:730512946281:${aws_api_gateway_rest_api.status.id}/*/GET/health"
+}
+
+output "invoke_url" {
+  value = "${aws_api_gateway_stage.live.invoke_url}/health"
+}

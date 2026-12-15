@@ -1,0 +1,118 @@
+terraform {
+  required_version = ">= 1.9.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the cluster."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "cluster_name" {
+  type        = string
+  description = "Name of the existing ECS cluster."
+}
+
+variable "task_definition_arn" {
+  type        = string
+  description = "Task definition revision to run."
+}
+
+variable "subnet_ids" {
+  type        = list(string)
+  description = "Private subnets for the service tasks."
+}
+
+variable "security_group_ids" {
+  type        = list(string)
+  description = "Security groups attached to the service tasks."
+}
+
+variable "min_tasks" {
+  type        = number
+  description = "Lower bound for the task count."
+  default     = 2
+
+  validation {
+    condition     = var.min_tasks >= 1
+    error_message = "min_tasks must be at least 1."
+  }
+}
+
+variable "max_tasks" {
+  type        = number
+  description = "Upper bound for the task count."
+  default     = 10
+
+  validation {
+    condition     = var.max_tasks >= var.min_tasks
+    error_message = "max_tasks must not be below min_tasks."
+  }
+}
+
+resource "aws_ecs_service" "api" {
+  name            = "api"
+  cluster         = var.cluster_name
+  task_definition = var.task_definition_arn
+  desired_count   = var.min_tasks
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = var.subnet_ids
+    security_groups  = var.security_group_ids
+    assign_public_ip = false
+  }
+
+  # desired_count is owned by the Application Auto Scaling target below after
+  # the first apply; without this, every plan would reset the scaled count.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+}
+
+resource "aws_appautoscaling_target" "api" {
+  service_namespace  = "ecs"
+  resource_id        = "service/${var.cluster_name}/${aws_ecs_service.api.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  min_capacity       = var.min_tasks
+  max_capacity       = var.max_tasks
+}
+
+resource "aws_appautoscaling_policy" "api_cpu" {
+  name               = "api-cpu-target"
+  policy_type        = "TargetTrackingScaling"
+  service_namespace  = aws_appautoscaling_target.api.service_namespace
+  resource_id        = aws_appautoscaling_target.api.resource_id
+  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
+
+  target_tracking_scaling_policy_configuration {
+    target_value = 60
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+  }
+}
+
+output "service_name" {
+  value = aws_ecs_service.api.name
+}

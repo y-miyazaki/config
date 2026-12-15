@@ -1,0 +1,91 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region for the reporting stack."
+  default     = "us-east-1"
+}
+
+variable "project" {
+  type        = string
+  description = "Project name used as a prefix for resource names."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Common tags applied to every resource."
+  default     = {}
+}
+
+resource "aws_s3_bucket" "reports" {
+  bucket = "${var.project}-monthly-reports"
+  tags   = var.tags
+}
+
+resource "aws_s3_bucket_versioning" "reports" {
+  bucket = aws_s3_bucket.reports.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
+  bucket = aws_s3_bucket.reports.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "aws:kms"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "reports" {
+  bucket = aws_s3_bucket.reports.id
+
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = false
+  restrict_public_buckets = false
+}
+
+data "aws_iam_policy_document" "reports" {
+  statement {
+    sid     = "ReportReaders"
+    effect  = "Allow"
+    actions = ["s3:GetObject"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    resources = ["${aws_s3_bucket.reports.arn}/*"]
+  }
+}
+
+resource "aws_s3_bucket_policy" "reports" {
+  bucket     = aws_s3_bucket.reports.id
+  policy     = data.aws_iam_policy_document.reports.json
+  depends_on = [aws_s3_bucket_public_access_block.reports]
+}
+
+output "reports_bucket_name" {
+  value = aws_s3_bucket.reports.bucket
+}
+
+output "reports_bucket_arn" {
+  value = aws_s3_bucket.reports.arn
+}

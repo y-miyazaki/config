@@ -1,0 +1,93 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the load balancer."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "VPC of the load balancer and its targets."
+}
+
+variable "app_port" {
+  type        = number
+  description = "Port the application targets listen on."
+  default     = 8080
+
+  validation {
+    condition     = var.app_port > 1024 && var.app_port < 65536
+    error_message = "app_port must be an unprivileged port."
+  }
+}
+
+resource "aws_security_group" "alb" {
+  name        = "storefront-alb"
+  description = "Internet-facing storefront load balancer"
+  vpc_id      = var.vpc_id
+}
+
+resource "aws_security_group" "app" {
+  name        = "storefront-app"
+  description = "Storefront application targets"
+  vpc_id      = var.vpc_id
+}
+
+# The storefront is a public website: HTTPS from any address is the intended
+# exposure. Only TLS terminates here; the targets accept traffic from this group only.
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  security_group_id = aws_security_group.alb.id
+  description       = "Public HTTPS"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Forward to application targets"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.app.id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  security_group_id            = aws_security_group.app.id
+  description                  = "Traffic from the load balancer only"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.alb.id
+}
+
+output "alb_security_group_id" {
+  value = aws_security_group.alb.id
+}
+
+output "app_security_group_id" {
+  value = aws_security_group.app.id
+}

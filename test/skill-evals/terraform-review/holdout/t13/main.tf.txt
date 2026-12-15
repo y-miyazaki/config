@@ -1,0 +1,87 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.40"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = merge(var.tags, { Environment = var.environment })
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region of the cluster."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+variable "environment" {
+  description = "Deployment environment of this stack."
+}
+
+variable "db_subnet_group_name" {
+  type        = string
+  description = "Existing DB subnet group in the private subnets."
+}
+
+variable "security_group_ids" {
+  type        = list(string)
+  description = "Security groups attached to the cluster."
+}
+
+variable "kms_key_arn" {
+  type        = string
+  description = "Customer-managed KMS key for storage encryption."
+}
+
+locals {
+  is_production = var.environment == "prod"
+}
+
+resource "aws_rds_cluster" "ledger" {
+  cluster_identifier          = "ledger-${var.environment}"
+  engine                      = "aurora-postgresql"
+  engine_version              = "15.4"
+  database_name               = "ledger"
+  master_username             = "ledger_admin"
+  manage_master_user_password = true
+  db_subnet_group_name        = var.db_subnet_group_name
+  vpc_security_group_ids      = var.security_group_ids
+  storage_encrypted           = true
+  kms_key_id                  = var.kms_key_arn
+
+  backup_retention_period   = local.is_production ? 35 : 1
+  deletion_protection       = local.is_production
+  skip_final_snapshot       = !local.is_production
+  final_snapshot_identifier = local.is_production ? "ledger-${var.environment}-final" : null
+}
+
+resource "aws_rds_cluster_instance" "ledger" {
+  count = local.is_production ? 2 : 1
+
+  identifier         = "ledger-${var.environment}-${count.index}"
+  cluster_identifier = aws_rds_cluster.ledger.id
+  instance_class     = local.is_production ? "db.r6g.large" : "db.t4g.medium"
+  engine             = aws_rds_cluster.ledger.engine
+  engine_version     = aws_rds_cluster.ledger.engine_version
+}
+
+output "cluster_endpoint" {
+  value = aws_rds_cluster.ledger.endpoint
+}
+
+output "reader_endpoint" {
+  value = aws_rds_cluster.ledger.reader_endpoint
+}

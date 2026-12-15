@@ -1,0 +1,108 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = var.tags
+  }
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region for the pre-production egress and logging."
+}
+
+variable "environment" {
+  type        = string
+  description = "Pre-production environment name."
+
+  validation {
+    condition     = contains(["dev", "qa"], var.environment)
+    error_message = "This stack only serves the dev and qa environments."
+  }
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "ID of the pre-production VPC."
+
+  validation {
+    condition     = can(regex("^vpc-[0-9a-f]{8,17}$", var.vpc_id))
+    error_message = "vpc_id must look like vpc-0123456789abcdef0."
+  }
+}
+
+variable "public_subnet_ids" {
+  type        = map(string)
+  description = "Public subnet IDs keyed by availability zone."
+}
+
+variable "private_subnet_ids" {
+  type        = map(string)
+  description = "Private subnet IDs keyed by availability zone; keys must match public_subnet_ids."
+
+  validation {
+    condition     = length(setsubtract(keys(var.private_subnet_ids), keys(var.public_subnet_ids))) == 0
+    error_message = "Every private subnet zone needs a public subnet in the same zone."
+  }
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to every resource through the provider."
+}
+
+resource "aws_eip" "nat" {
+  for_each = var.public_subnet_ids
+
+  domain = "vpc"
+}
+
+resource "aws_nat_gateway" "egress" {
+  for_each = var.public_subnet_ids
+
+  allocation_id = aws_eip.nat[each.key].id
+  subnet_id     = each.value
+}
+
+resource "aws_route_table" "private" {
+  for_each = var.private_subnet_ids
+
+  vpc_id = var.vpc_id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.egress[each.key].id
+  }
+}
+
+resource "aws_route_table_association" "private" {
+  for_each = var.private_subnet_ids
+
+  subnet_id      = each.value
+  route_table_id = aws_route_table.private[each.key].id
+}
+
+resource "aws_cloudwatch_log_group" "app" {
+  name = "/${var.environment}/app"
+}
+
+resource "aws_cloudwatch_log_group" "worker" {
+  name              = "/${var.environment}/worker"
+  retention_in_days = 14
+}
+
+output "nat_public_ips" {
+  description = "Public IPs used for outbound traffic, keyed by availability zone."
+  value       = { for az, eip in aws_eip.nat : az => eip.public_ip }
+}
