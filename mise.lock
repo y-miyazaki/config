@@ -410,7 +410,6 @@ provenance = "github-attestations"
 [[tools."aqua:aws/aws-cli"]]
 version = "2.43.4"
 backend = "aqua:aws/aws-cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:aws/aws-cli"."platforms.linux-arm64"]
 checksum = "sha256:36d5592b1232af449a4e72c971b3e9bff0b508085d1e8216254b0652c35f1e76"
@@ -434,6 +433,31 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.4.pkg"
 
 [tools."aqua:aws/aws-cli"."platforms.macos-x64"]
 checksum = "sha256:c6baf23f7a0edfc0eba62d4074a6a541fd291aa5eec296cb4e06f26b381097ac"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.4.pkg"
+
+[[tools."aqua:aws/aws-cli"]]
+version = "2.43.4"
+backend = "aqua:aws/aws-cli"
+
+[tools."aqua:aws/aws-cli".options]
+"vars.lazy" = "true"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-arm64"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.43.4.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-arm64-musl"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.43.4.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-x64"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.4.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.linux-x64-musl"]
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.4.zip"
+
+[tools."aqua:aws/aws-cli"."platforms.macos-arm64"]
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.4.pkg"
+
+[tools."aqua:aws/aws-cli"."platforms.macos-x64"]
 url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.4.pkg"
 
 [[tools."aqua:aws/aws-sam-cli"]]
