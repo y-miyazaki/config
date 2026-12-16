@@ -107,7 +107,7 @@ jobs:
       - name: Scan ECS definitions
         timeout-minutes: 5
         id: generate_matrix
-        uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@a230aa08bad16ef768caca84c5de683c5dade7cb # v1.12.8
+        uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@00b7fb5556adbebc32304961445a6b819942c6e6 # v1.12.8
         with:
           ecschedule_base_dir: ${{ inputs.ecs_scheduled_task_base_dir }}
           ecschedule_config: ${{ inputs.ecschedule_config }}
@@ -246,7 +246,7 @@ jobs:
 
       - name: Setup jsonnet
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@a230aa08bad16ef768caca84c5de683c5dade7cb # v1.12.8
+        uses: y-miyazaki/config/.github/actions/github-release-install@00b7fb5556adbebc32304961445a6b819942c6e6 # v1.12.8
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnet
