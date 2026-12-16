@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -222,5 +223,52 @@ func TestLatestEligibleErrors(t *testing.T) {
 	cancel()
 	if _, err := client.LatestEligible(ctx, "acme/vpc/aws", time.Hour); !errors.Is(err, context.Canceled) {
 		t.Errorf("canceled context error = %v, want context.Canceled", err)
+	}
+}
+
+func TestNewDefaultTimeout(t *testing.T) {
+	t.Parallel()
+
+	if got := New().http.Timeout; got != 10*time.Second {
+		t.Fatalf("New().http.Timeout = %v, want %v", got, 10*time.Second)
+	}
+}
+
+func TestLatestEligibleLookupLimits(t *testing.T) {
+	t.Parallel()
+
+	many := make([]string, 0, maxVersionLookups+5)
+	for i := range maxVersionLookups + 5 {
+		many = append(many, "1."+strconv.Itoa(i)+".0")
+	}
+	tests := []struct {
+		name        string
+		order       []string
+		minAge      time.Duration
+		want        string
+		wantErr     error
+		wantLookups int32
+	}{
+		{name: "lookups stop at the limit", order: many, minAge: time.Hour, wantErr: ErrNoEligibleVersion, wantLookups: maxVersionLookups},
+		{name: "zero age with versions needs no lookup", order: []string{"1.0.0", "2.0.0"}, minAge: 0, want: "2.0.0"},
+		{name: "negative age with versions needs no lookup", order: []string{"1.0.0"}, minAge: -time.Hour, want: "1.0.0"},
+		{name: "zero age without versions", order: nil, minAge: 0, wantErr: ErrNoEligibleVersion},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var lookups atomic.Int32
+			client := fakeRegistry(t, tt.order, map[string]string{}, &lookups)
+			got, err := client.LatestEligible(context.Background(), "acme/vpc/aws", tt.minAge)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("LatestEligible() error = %v, want %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Fatalf("LatestEligible() = %q, want %q", got, tt.want)
+			}
+			if lookups.Load() != tt.wantLookups {
+				t.Fatalf("LatestEligible() made %d lookups, want %d", lookups.Load(), tt.wantLookups)
+			}
+		})
 	}
 }

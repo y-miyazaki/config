@@ -126,6 +126,17 @@
       "extractVersionTemplate": "^govulncheck/v(?<version>.*)$"
     },
     {
+      "description": "CustomManager: Update gremlins version in workflow inputs (disabled: requires checksum update)",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "gremlins_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+      ],
+      "depNameTemplate": "go-gremlins/gremlins",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
       "description": "CustomManager: Update markdown-link-check version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
@@ -269,6 +280,7 @@
       "description": "Rules: Disable updates for tools whose workflow input pins require a checksum update (enabled is not valid inside customManagers)",
       "enabled": false,
       "matchDepNames": [
+        "go-gremlins/gremlins",
         "google/go-jsonnet",
         "rhysd/actionlint",
         "suzuki-shunsuke/ghalint",

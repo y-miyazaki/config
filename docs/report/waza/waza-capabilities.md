@@ -94,6 +94,8 @@ For this repository workflow, use these checks as default:
 - It does not auto-select an executor via CLI flag in all versions; executor is typically controlled in `eval.yaml`.
 - It does not infer missing task files when your glob pattern matches nothing.
 
+> NOTE: The skill evaluation suites (`eval.yaml` and `evals/tasks/`) are not run in CI workflows yet. Waza alone is not judged sufficient as a gate, so wiring it into CI is deferred and may be reconsidered later.
+
 Example failure pattern seen in this repo:
 
 - `no test files matched patterns: [evals/tasks/*.yaml]`

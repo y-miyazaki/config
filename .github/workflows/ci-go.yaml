@@ -30,6 +30,16 @@ on:
         description: "Logical component name (e.g. base)"
         required: true
         type: string
+      coverage_mode:
+        default: "warn"
+        description: "How coverage below coverage_threshold is handled: warn (annotation only) or fail (fail the job)"
+        required: false
+        type: string
+      coverage_threshold:
+        default: 0
+        description: "Minimum total statement coverage in percent (0-100). 0 disables the check."
+        required: false
+        type: number
       go_project_path:
         description: "Path (relative) to the Go project root (directory containing go.mod)"
         required: true
@@ -57,6 +67,8 @@ permissions:
 
 env:
   COMPONENT: ${{ inputs.component }}
+  COVERAGE_MODE: ${{ inputs.coverage_mode }}
+  COVERAGE_THRESHOLD: ${{ inputs.coverage_threshold }}
   GOLANGCI_LINT_VERSION: ${{ inputs.golangci_lint_version }}
   GOVULNCHECK_VERSION: ${{ inputs.govulncheck_version }}
   GO_PROJECT_PATH: ${{ inputs.go_project_path }}
@@ -183,6 +195,38 @@ jobs:
           go test ./... -race -count=1 -covermode=atomic -coverprofile=coverage/coverage.out
           go tool cover -func=coverage/coverage.out | tee coverage/coverage.txt
         working-directory: ${{ env.GO_PROJECT_PATH }}
+
+      - name: Check Coverage Threshold
+        shell: bash
+        working-directory: ${{ env.GO_PROJECT_PATH }}
+        run: |
+          set -euo pipefail
+          case "${COVERAGE_MODE}" in
+            warn | fail) ;;
+            *)
+              echo "::error::coverage_mode must be warn or fail: ${COVERAGE_MODE}"
+              exit 2
+              ;;
+          esac
+          if ! [[ ${COVERAGE_THRESHOLD} =~ ^[0-9]+$ ]] || ((COVERAGE_THRESHOLD > 100)); then
+            echo "::error::coverage_threshold must be an integer from 0 to 100: ${COVERAGE_THRESHOLD}"
+            exit 2
+          fi
+          if [[ ${COVERAGE_THRESHOLD} -eq 0 ]]; then
+            exit 0
+          fi
+          total="$(awk '/^total:/ {gsub("%", "", $NF); print $NF}' coverage/coverage.txt)"
+          if [[ -z ${total} ]]; then
+            echo "::error::Could not read total coverage from coverage/coverage.txt"
+            exit 1
+          fi
+          if awk -v total="${total}" -v threshold="${COVERAGE_THRESHOLD}" 'BEGIN { exit !(total + 0 < threshold + 0) }'; then
+            if [[ ${COVERAGE_MODE} == "fail" ]]; then
+              echo "::error::Total coverage ${total}% is below ${COVERAGE_THRESHOLD}%"
+              exit 1
+            fi
+            echo "::warning::Total coverage ${total}% is below ${COVERAGE_THRESHOLD}%"
+          fi
 
       - name: Upload Coverage Artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

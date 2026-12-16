@@ -180,6 +180,8 @@ jobs:
           fi
           bats --version
 
+      # NOTE: Bats has no built-in coverage or mutation measurement, so unlike ci-go (coverage_threshold) and
+      # ci-go-mutation this job cannot enforce a coverage threshold. Bats suites are judged by pass/fail only.
       - name: Exec Bats tests
         if: steps.discover.outputs.has_bats == 'true'
         shell: bash

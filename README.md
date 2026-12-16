@@ -161,7 +161,8 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `ci-markdown`                      | Markdown lint with markdownlint-cli2 and markdown-link-check                                                    |
 | `ci-shell-script`                  | shellcheck, shfmt, bash syntax and shebang checks, Bats/ShellSpec discovery                                     |
-| `ci-go`                            | Go tests, golangci-lint, and govulncheck                                                                        |
+| `ci-go`                            | Go tests, golangci-lint, govulncheck, and an optional coverage threshold (warn or fail)                         |
+| `ci-go-mutation`                   | Go mutation testing with gremlins (warn or fail on a test-efficacy threshold)                                   |
 | `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace                               |
 | `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                                 |
 | `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                                  |

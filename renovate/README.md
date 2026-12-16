@@ -232,6 +232,7 @@ Disabled managers (checksum-coupled updates) include:
 
 - `y-miyazaki/absc`
 - `y-miyazaki/arc`
+- `go-gremlins/gremlins`
 - `google/go-jsonnet`
 - `suzuki-shunsuke/tfcmt`
 - `rhysd/actionlint`

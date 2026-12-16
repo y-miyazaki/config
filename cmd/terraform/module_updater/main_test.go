@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/urfave/cli/v3"
+
 	"github.com/y-miyazaki/config/cmd/terraform/internal/registry"
+	"github.com/y-miyazaki/config/cmd/terraform/internal/updater"
 )
 
 const testModule = `module "vpc" {
@@ -168,6 +172,8 @@ func TestParseMinAge(t *testing.T) {
 		{name: "negative duration", value: "-5h", wantErr: ErrInvalidMinAge},
 		{name: "not a number", value: "xd", wantErr: ErrInvalidMinAge},
 		{name: "too many days", value: "99999d", wantErr: ErrInvalidMinAge},
+		{name: "maximum days", value: "36500d", want: 36500 * 24 * time.Hour},
+		{name: "one day over the maximum", value: "36501d", wantErr: ErrInvalidMinAge},
 		{name: "empty", value: "", wantErr: ErrInvalidMinAge},
 		{name: "garbage", value: "soon", wantErr: ErrInvalidMinAge},
 	}
@@ -186,6 +192,79 @@ func TestParseMinAge(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Fatalf("parseMinAge(%q) = %v, want %v", tt.value, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDefaultTimeout(t *testing.T) {
+	t.Parallel()
+
+	for _, f := range newApp(io.Discard, io.Discard, deps{}).Flags {
+		if df, ok := f.(*cli.DurationFlag); ok && df.Name == "timeout" {
+			if df.Value != 30*time.Minute {
+				t.Fatalf("timeout default = %v, want %v", df.Value, 30*time.Minute)
+			}
+			return
+		}
+	}
+	t.Fatal("timeout flag not found")
+}
+
+func TestCreateRunContext(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		timeout      time.Duration
+		wantDeadline bool
+	}{
+		{name: "zero disables the timeout", timeout: 0},
+		{name: "negative disables the timeout", timeout: -time.Second},
+		{name: "positive sets a deadline", timeout: time.Hour, wantDeadline: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := createRunContext(context.Background(), tt.timeout)
+			defer cancel()
+			if _, ok := ctx.Deadline(); ok != tt.wantDeadline {
+				t.Fatalf("createRunContext(%v) has deadline = %v, want %v", tt.timeout, ok, tt.wantDeadline)
+			}
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("createRunContext(%v) context already done: %v", tt.timeout, err)
+			}
+		})
+	}
+}
+
+func TestPrintSummary(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		sum  updater.Summary
+		want string
+	}{
+		{name: "empty", sum: updater.Summary{}, want: "\n📊 Update Summary\n  Total modules scanned: 0\n  Modules updated: 0\n  Modules failed: 0\n"},
+		{
+			name: "updated only",
+			sum:  updater.Summary{Total: 2, Updated: []string{"a"}},
+			want: "\n📊 Update Summary\n  Total modules scanned: 2\n  Modules updated: 1\n  Modules failed: 0\n\n✅ Updated modules:\n  - a\n",
+		},
+		{
+			name: "failed only",
+			sum:  updater.Summary{Total: 1, Failed: []string{"b"}},
+			want: "\n📊 Update Summary\n  Total modules scanned: 1\n  Modules updated: 0\n  Modules failed: 1\n\n❌ Failed to update modules:\n  - b\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var out strings.Builder
+			printSummary(&out, &tt.sum)
+			if out.String() != tt.want {
+				t.Fatalf("printSummary() = %q, want %q", out.String(), tt.want)
 			}
 		})
 	}

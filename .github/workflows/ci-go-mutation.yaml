@@ -1,0 +1,165 @@
+#######################################
+# Description:
+#   Reusable workflow: Go mutation testing
+#   Runs gremlins against the existing Go tests and checks test efficacy (killed / (killed + lived)).
+#   The tests are the normal `go test` tests; no separate mutation test files are needed.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@<commit SHA>
+#   Pass inputs via with:. No secrets are needed.
+#
+# Design Rules:
+#   - gremlins is installed from its release tarball verified by gremlins_checksum; scripts/self/ci/update_tool_checksums.sh updates the version and checksum together
+#   - mutation_mode warn reports an unmet threshold as a warning; fail fails the job
+#   - mutation_threshold (test efficacy) and mutation_mcover_threshold (mutator coverage) are percentages (0-100); 0 disables a threshold
+#   - Tool errors (any gremlins exit code other than 0, 10 and 11) always fail the job
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#######################################
+name: ci-go-mutation
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: "Logical component name (e.g. base)"
+        required: true
+        type: string
+      go_project_path:
+        description: "Path (relative) to the Go project root (directory containing go.mod)"
+        required: true
+        type: string
+      go_version:
+        default: "1.27.4"
+        description: "Go version to use for setup-go"
+        required: false
+        type: string
+      gremlins_checksum:
+        default: "9308a3f2523a19ce6938ddd12912b61f8cc45c4ef39e9d9f7560032968518de0" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/go-gremlins/gremlins/releases/download/v0.8.0/gremlins_0.8.0_linux_amd64.tar.gz" | sha256sum | awk '{print $1}'
+        description: "SHA256 checksum for gremlins release tarball"
+        required: false
+        type: string
+      gremlins_version:
+        default: "0.8.0"
+        description: "gremlins version to use"
+        required: false
+        type: string
+      mutation_mcover_threshold:
+        default: 0
+        description: "Minimum mutator coverage in percent (0-100): the share of mutants covered by tests. 0 disables the check."
+        required: false
+        type: number
+      mutation_mode:
+        default: "warn"
+        description: "How an unmet mutation_threshold is handled: warn (annotation only) or fail (fail the job)"
+        required: false
+        type: string
+      mutation_threshold:
+        default: 0
+        description: "Minimum test efficacy in percent (0-100). 0 reports only."
+        required: false
+        type: number
+
+permissions:
+  contents: read
+
+env:
+  COMPONENT: ${{ inputs.component }}
+  GO_PROJECT_PATH: ${{ inputs.go_project_path }}
+  GO_VERSION: ${{ inputs.go_version }}
+  GREMLINS_CHECKSUM: ${{ inputs.gremlins_checksum }}
+  GREMLINS_VERSION: ${{ inputs.gremlins_version }}
+  MUTATION_MCOVER_THRESHOLD: ${{ inputs.mutation_mcover_threshold }}
+  MUTATION_MODE: ${{ inputs.mutation_mode }}
+  MUTATION_THRESHOLD: ${{ inputs.mutation_threshold }}
+
+jobs:
+  mutation:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          cache: false
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Setup gremlins
+        uses: y-miyazaki/config/.github/actions/github-release-install@13a388ba597bab83c536452c7d38973be361230c # v1.12.5
+        with:
+          binary: gremlins
+          checksum: ${{ env.GREMLINS_CHECKSUM }}
+          repo: go-gremlins/gremlins
+          version: ${{ env.GREMLINS_VERSION }}
+
+      - name: Exec gremlins
+        shell: bash
+        working-directory: ${{ env.GO_PROJECT_PATH }}
+        run: |
+          set -euo pipefail
+          case "${MUTATION_MODE}" in
+            warn | fail) ;;
+            *)
+              echo "::error::mutation_mode must be warn or fail: ${MUTATION_MODE}"
+              exit 2
+              ;;
+          esac
+          if ! [[ ${MUTATION_THRESHOLD} =~ ^[0-9]+$ ]] || ((MUTATION_THRESHOLD > 100)); then
+            echo "::error::mutation_threshold must be an integer from 0 to 100: ${MUTATION_THRESHOLD}"
+            exit 2
+          fi
+          if ! [[ ${MUTATION_MCOVER_THRESHOLD} =~ ^[0-9]+$ ]] || ((MUTATION_MCOVER_THRESHOLD > 100)); then
+            echo "::error::mutation_mcover_threshold must be an integer from 0 to 100: ${MUTATION_MCOVER_THRESHOLD}"
+            exit 2
+          fi
+          mkdir -p mutation
+          set +e
+          gremlins unleash --threshold-efficacy "${MUTATION_THRESHOLD}" --threshold-mcover "${MUTATION_MCOVER_THRESHOLD}" 2>&1 \
+            | tee "mutation/gremlins-${COMPONENT}.txt"
+          rc="${PIPESTATUS[0]}"
+          set -e
+          # gremlins exit 10: efficacy below threshold; 11: mutator coverage below threshold
+          if [[ ${rc} -eq 10 || ${rc} -eq 11 ]] && [[ ${MUTATION_MODE} == "warn" ]]; then
+            echo "::warning::Mutation thresholds not met (gremlins exit ${rc}: 10 = efficacy below ${MUTATION_THRESHOLD}%, 11 = mutator coverage below ${MUTATION_MCOVER_THRESHOLD}%); see the gremlins output"
+            exit 0
+          fi
+          exit "${rc}"
+
+      - name: Upload Mutation Report Artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: ignore
+          name: mutation-${{ env.COMPONENT }}
+          path: ${{ env.GO_PROJECT_PATH }}/mutation
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@13a388ba597bab83c536452c7d38973be361230c # v1.12.5
+        with:
+          artifacts: |
+            mutation-${{ env.COMPONENT }}
+          outputs: |
+            (none)
+          params: |
+            component: ${{ env.COMPONENT }}
+            gremlins_version: ${{ env.GREMLINS_VERSION }}
+            mutation_mcover_threshold: ${{ env.MUTATION_MCOVER_THRESHOLD }}
+            mutation_mode: ${{ env.MUTATION_MODE }}
+            mutation_threshold: ${{ env.MUTATION_THRESHOLD }}
+          status: "${{ job.status }}"
+          title: "${{ format('Go mutation: {0}', env.COMPONENT) }}"

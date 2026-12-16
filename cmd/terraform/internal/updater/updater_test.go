@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -576,6 +577,17 @@ func TestDiffLines(t *testing.T) {
 		{name: "added line", a: "a\nc", b: "a\nb\nc", want: []string{"+b"}},
 		{name: "removed line", a: "a\nb\nc", b: "a\nc", want: []string{"-b"}},
 		{name: "everything differs", a: "a", b: "b", want: []string{"-a", "+b"}},
+		{name: "both empty", a: "", b: ""},
+		{name: "empty baseline", a: "", b: "x", want: []string{"-", "+x"}},
+		{name: "a is a prefix of b", a: "a", b: "a\nb", want: []string{"+b"}},
+		{name: "b is a prefix of a", a: "a\nb", b: "a", want: []string{"-b"}},
+		{name: "a is a suffix of b", a: "a", b: "x\na", want: []string{"+x"}},
+		{name: "b is a suffix of a", a: "x\na", b: "a", want: []string{"-x"}},
+		{name: "swapped lines keep the common one", a: "h\nq\nr\nt", b: "h\nr\nq\nt", want: []string{"-q", "+q"}},
+		{name: "common line inside the middle", a: "h\nx\nc\ny\nt", b: "h\nz\nc\nw\nt", want: []string{"-x", "+z", "-y", "+w"}},
+		{name: "ties remove before adding", a: "a\nb", b: "c\nd", want: []string{"-a", "-b", "+c", "+d"}},
+		{name: "shorter b tail is added", a: "x\nc", b: "y\nc\nd", want: []string{"-x", "+y", "+d"}},
+		{name: "shorter a tail is removed", a: "x\nc\nd", b: "y\nc", want: []string{"-x", "+y", "-d"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -598,6 +610,49 @@ func TestDiffLinesLargeInputFallsBack(t *testing.T) {
 	got := diffLines(strings.Join(a, "\n"), strings.Join(b, "\n"))
 	if len(got) != len(a)+len(b) {
 		t.Fatalf("diffLines() returned %d lines, want %d", len(got), len(a)+len(b))
+	}
+}
+
+// TestDiffLinesLCSLimitIsInclusive pins the fallback threshold: a middle part of
+// exactly maxLCSCells cells still uses the LCS table, which keeps the shared line.
+func TestDiffLinesLCSLimitIsInclusive(t *testing.T) {
+	t.Parallel()
+
+	const side = 2000 // side*side == maxLCSCells
+	a := []string{"s"}
+	b := make([]string, 0, side)
+	for i := 1; i < side; i++ {
+		a = append(a, "a"+strconv.Itoa(i))
+		b = append(b, "b"+strconv.Itoa(i))
+	}
+	b = append(b, "s")
+	got := diffLines(strings.Join(a, "\n"), strings.Join(b, "\n"))
+	if want := 2 * (side - 1); len(got) != want {
+		t.Fatalf("diffLines() returned %d lines, want %d", len(got), want)
+	}
+	if got[0] != "+b1" {
+		t.Fatalf("diffLines()[0] = %q, want %q", got[0], "+b1")
+	}
+}
+
+// TestDiffLinesTrimsCommonHeadAndTail pins that the shared head and tail are
+// trimmed before the size check: untrimmed, the 5001x5001 table would exceed
+// maxLCSCells and the fallback would report every line as changed.
+func TestDiffLinesTrimsCommonHeadAndTail(t *testing.T) {
+	t.Parallel()
+
+	const shared = 2500
+	var head, tail []string
+	for i := range shared {
+		head = append(head, "h"+strconv.Itoa(i))
+		tail = append(tail, "t"+strconv.Itoa(i))
+	}
+	build := func(mid string) string {
+		return strings.Join(slices.Concat(head, []string{mid}, tail), "\n")
+	}
+	got := diffLines(build("x"), build("y"))
+	if want := []string{"-x", "+y"}; !slices.Equal(got, want) {
+		t.Fatalf("diffLines() = %d lines, want %v", len(got), want)
 	}
 }
 

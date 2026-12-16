@@ -84,6 +84,8 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-go.yaml@13a388ba597bab83c536452c7d38973be361230c # v1.12.5
     with:
       component: "base"
+      coverage_mode: "warn"
+      coverage_threshold: 80
       go_project_path: "."
       go_version: ${{ needs.detect-go-version.outputs.go-version }}
     permissions:

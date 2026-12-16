@@ -344,3 +344,64 @@ func TestUpdateFileKeepsSymlink(t *testing.T) {
 		t.Errorf("target not updated:\n%s", b)
 	}
 }
+
+func TestExtractSkipsUnusableAttributes(t *testing.T) {
+	t.Parallel()
+
+	const src = `module "empty_source" {
+  source  = ""
+  version = "1.0.0"
+}
+
+module "empty_version" {
+  source  = "acme/a/aws"
+  version = ""
+}
+
+module "number_version" {
+  source  = "acme/b/aws"
+  version = 1
+}
+
+module "reference_version" {
+  source  = "acme/c/aws"
+  version = var.v
+}
+
+module "interpolated_version" {
+  source  = "acme/d/aws"
+  version = "${var.v}"
+}
+
+module "reference_source" {
+  source  = var.s
+  version = "1.0.0"
+}
+
+module "ok" {
+  source  = "acme/e/aws"
+  version = "2.0.0"
+}
+`
+	refs, err := Extract([]byte(src), "main.tf")
+	if err != nil {
+		t.Fatalf("Extract() unexpected error: %v", err)
+	}
+	want := []Ref{{Source: "acme/e/aws", Version: "2.0.0"}}
+	if !slices.Equal(refs, want) {
+		t.Fatalf("Extract() = %v, want %v", refs, want)
+	}
+}
+
+func TestUpdateReplacesEmptyLiteralVersion(t *testing.T) {
+	t.Parallel()
+
+	const src = "module \"a\" {\n  source  = \"acme/a/aws\"\n  version = \"\"\n}\n"
+	out, changed, err := Update([]byte(src), "main.tf", "acme/a/aws", "2.0.0", nil)
+	if err != nil {
+		t.Fatalf("Update() unexpected error: %v", err)
+	}
+	if changed != 1 || !strings.Contains(string(out), `version = "2.0.0"`) {
+		t.Fatalf("Update() = %d changed, %q; want 1 changed with version 2.0.0", changed, out)
+	}
+}
