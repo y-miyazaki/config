@@ -71,7 +71,7 @@ jobs:
 
       - name: Audit Extensions
         id: audit
-        uses: y-miyazaki/config/.github/actions/vscode-extensions-audit@cdefc848da69ff51d77da35ae39ff74bf8b5c07c # v1.12.8
+        uses: y-miyazaki/config/.github/actions/vscode-extensions-audit@a230aa08bad16ef768caca84c5de683c5dade7cb # v1.12.8
         with:
           config_files: ${{ inputs.config_files }}
           registry: ${{ inputs.registry }}
@@ -80,7 +80,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@cdefc848da69ff51d77da35ae39ff74bf8b5c07c # v1.12.8
+        uses: y-miyazaki/config/.github/actions/summary@a230aa08bad16ef768caca84c5de683c5dade7cb # v1.12.8
         with:
           artifacts: |
             (none)
