@@ -229,8 +229,10 @@ The `test-gap` skill (`SKILL.md`) reads `hotspots[]`, `ledger`, and `warnings[]`
 
 1. Discovers the stack and test layout from the repository
 2. Selects every under-tested target, skipping a target whose paired test file path appears in `ledger.processed[]` (a second new test file for the same target also counts) unless a new reason is stated in the PR body or an Open Rejections item from a previous run applies
-3. Adds tests that assert observable behavior (return values, side effects, error paths)
-4. Names the target, the reason, the command CI will run, and the expected result in the PR body, without claiming the tests were run
+3. Adds tests that assert observable behavior (return values, side effects, error paths), ranks targets by measured coverage when the stack has a coverage tool, and proves each test can fail with a mutation when tests can be run
+4. Lists every production change that blocks tests once under `### Required Seams` (a suggestion only; production code is never left modified — the only production edit is the temporary mutation of step 3, undone before the PR)
+5. For 6 or more targets, delegates test writing to parallel subagents and runs mutation proof, repository checks, and the review gate serially in the parent
+6. Names the target, the reason, the command CI will run, and the expected result in the PR body, without claiming the tests were run
 
 Language-specific guidance comes from the caller's `agent_maker_instructions` (Phase 1: shell scripts, the `shell-script-validation` skill, and Bats pairing), not from the skill, which keeps the skill portable. A caller may restrict the stack and the caller instructions win over the skill's stack discovery. In interactive mode there is no `Allowed paths`; the skill uses the repository's existing test directories.
 

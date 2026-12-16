@@ -11,11 +11,12 @@
 - TEST-02: Do not assert only on mocks. Mock external boundaries; assert on the unit's own behavior.
 - TEST-03: Follow the nearest existing test file's layout, helpers, and naming.
 - TEST-04: Tests are deterministic: no time-of-day, no randomness without a fixed seed, no network.
+- TEST-05: Every new test failed under a mutation of the production code it covers (mutation tool or one hand-made mutation per test), and the mutation was undone. When tests cannot be run here, or no mutation tool exists and `Allowed paths` exclude the production file, the step is skipped and the skip is stated in `## Verification`.
 
 ## Edit boundary (EDIT)
 
 - EDIT-01: Touch only `Allowed paths`.
-- EDIT-02: Never modify production code. Report a suspected production bug under `### Deferred` (apply) or in Overview (survey).
+- EDIT-02: Never leave production code modified; only the temporary mutation of TEST-05 is allowed and `git diff --name-only` shows no production file after it. Report a suspected production bug under `### Deferred` (apply) or in Overview (survey).
 - EDIT-03: Never delete, skip, comment out, or loosen an existing test or assertion.
 
 ## Honesty (HON)
