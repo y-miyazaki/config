@@ -65,7 +65,7 @@ jobs:
           github.event.workflow_run.conclusion == 'startup_failure'
         )
       )
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@39bc084a1443211385170eec303b82c02f23c58a # v1.12.7
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@772a22e93af466da55222f72ab6707ca41e80958 # v1.12.7
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |

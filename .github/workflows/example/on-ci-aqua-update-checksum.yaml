@@ -38,7 +38,7 @@ permissions:
 
 jobs:
   aqua-update-checksum:
-    uses: y-miyazaki/config/.github/workflows/ci-aqua-update-checksum.yaml@39bc084a1443211385170eec303b82c02f23c58a # v1.12.7
+    uses: y-miyazaki/config/.github/workflows/ci-aqua-update-checksum.yaml@772a22e93af466da55222f72ab6707ca41e80958 # v1.12.7
 
     permissions:
       contents: read
