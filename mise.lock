@@ -3194,6 +3194,10 @@ provenance = "github-attestations"
 version = "1.27.2"
 backend = "go:github.com/go-delve/delve/cmd/dlv"
 
+[[tools."go:github.com/go-gremlins/gremlins/cmd/gremlins"]]
+version = "0.8.0"
+backend = "go:github.com/go-gremlins/gremlins/cmd/gremlins"
+
 [[tools."go:github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen"]]
 version = "2.9.0"
 backend = "go:github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen"
