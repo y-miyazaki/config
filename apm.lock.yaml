@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.39.4
+apm_version: 0.40.0
 manifest_targets:
 - claude
 - cursor
@@ -1650,6 +1650,7 @@ dependencies:
   - .agents/skills/test-gap/eval.yaml
   - .agents/skills/test-gap/evals/tasks/test-gap-basic.yaml
   - .agents/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml
+  - .agents/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml
   - .agents/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml
   - .agents/skills/test-gap/references/category-automation-envelope.md
   - .agents/skills/test-gap/references/category-detect-scope.md
@@ -1913,6 +1914,7 @@ dependencies:
   - .claude/skills/test-gap/eval.yaml
   - .claude/skills/test-gap/evals/tasks/test-gap-basic.yaml
   - .claude/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml
+  - .claude/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml
   - .claude/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml
   - .claude/skills/test-gap/references/category-automation-envelope.md
   - .claude/skills/test-gap/references/category-detect-scope.md
@@ -2164,20 +2166,21 @@ dependencies:
     .agents/skills/tech-debt/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/tech-debt/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .agents/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/test-gap/SKILL.md: sha256:a2fe1d630708bafed4cb1c043e40d47797772d1a859ebd8e767d5a80da1efc05
+    .agents/skills/test-gap/SKILL.md: sha256:9f6c393b1c48153dcdd512c24738779e6759d4d56e10df434be9758b091c6e94
     .agents/skills/test-gap/assets/pr-body-template-survey.md: sha256:b36c4d52e9d4319a826e98db178bca810261ec0b7591c5d5d06ba6157bdcb5d0
     .agents/skills/test-gap/assets/pr-body-template.md: sha256:a3ee6f9736d4b4035b4afeb7d4a3ffe98b3ad6b0208e54eaebe45d5019cb68ca
     .agents/skills/test-gap/eval.yaml: sha256:9f74149085888e6cc3a57b05ce98ba5c0f0aa8534ed1ee81d45d71d3f68ad307
     .agents/skills/test-gap/evals/tasks/test-gap-basic.yaml: sha256:85f353c53df08cc1c473ce18b87e9302c2d2526956a5497d6ee9a268fd5d273b
-    .agents/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml: sha256:73e479aebed21464f854c46d375101168c8af6ccc3aed5f9c67cd80f823f547a
+    .agents/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml: sha256:fb911d200eab7b52a2d754455c1a40649b1cab60a7f43a48b775a1d1e64f3ce8
+    .agents/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml: sha256:d32877578533e8c84f68da6947f9e472ddd8f07d9c7010fa5ca41aa9ef721a88
     .agents/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml: sha256:4a7d13913122d86d4c65d90a09f3494804d9fb0c0f7687e3629d42ac57bc0327
     .agents/skills/test-gap/references/category-automation-envelope.md: sha256:a7c8a23076d96d8da17858d203722f3dee327c8f4bc5daa1ad6e050dc73f3866
     .agents/skills/test-gap/references/category-detect-scope.md: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
     .agents/skills/test-gap/references/category-input-schema.md: sha256:6fef1ba6816300cdeb9b5870f2405dda981c8da66d52b34a5600826b629f1044
     .agents/skills/test-gap/references/category-pr-body-links.md: sha256:2a7cf3ef9d3681299a643e8f241afdcee07a51ec3821c68d1a385bb1bd163d11
-    .agents/skills/test-gap/references/category-scope.md: sha256:489a03229eee12329bfe5f508c4d7744f8a711cb335b013bfcbd383056995532
+    .agents/skills/test-gap/references/category-scope.md: sha256:19f620b810a565d6385965c189db585e6c3c1794c0d9d70115ffea4ddcf71449
     .agents/skills/test-gap/references/common-checklist.md: sha256:5f530832be71cd8e2b9e15ecf0efd8545df49a6023219fe85042268766731b48
-    .agents/skills/test-gap/references/common-output-format.md: sha256:0fa922c07bbd156bed4afb3ecbe9e025700e11cbbc3db8f4f5a2f52c89bbd8cd
+    .agents/skills/test-gap/references/common-output-format.md: sha256:5eeb1f030f93abc11a2c5d941dbc5cfc74b71c3a62dbaf0cb003d754a1f42ec0
     .agents/skills/test-gap/references/common-troubleshooting.md: sha256:4f3b683bedee181d97522b533e4e9118d0ea5dd94c2f5132d6dd625135dc4a7e
     .agents/skills/test-gap/scripts/detect_test_gap.sh: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
     .agents/skills/test-gap/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
@@ -2420,20 +2423,21 @@ dependencies:
     .claude/skills/tech-debt/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/tech-debt/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .claude/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/test-gap/SKILL.md: sha256:a2fe1d630708bafed4cb1c043e40d47797772d1a859ebd8e767d5a80da1efc05
+    .claude/skills/test-gap/SKILL.md: sha256:9f6c393b1c48153dcdd512c24738779e6759d4d56e10df434be9758b091c6e94
     .claude/skills/test-gap/assets/pr-body-template-survey.md: sha256:b36c4d52e9d4319a826e98db178bca810261ec0b7591c5d5d06ba6157bdcb5d0
     .claude/skills/test-gap/assets/pr-body-template.md: sha256:a3ee6f9736d4b4035b4afeb7d4a3ffe98b3ad6b0208e54eaebe45d5019cb68ca
     .claude/skills/test-gap/eval.yaml: sha256:9f74149085888e6cc3a57b05ce98ba5c0f0aa8534ed1ee81d45d71d3f68ad307
     .claude/skills/test-gap/evals/tasks/test-gap-basic.yaml: sha256:85f353c53df08cc1c473ce18b87e9302c2d2526956a5497d6ee9a268fd5d273b
-    .claude/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml: sha256:73e479aebed21464f854c46d375101168c8af6ccc3aed5f9c67cd80f823f547a
+    .claude/skills/test-gap/evals/tasks/test-gap-interactive-bare-fix-applies.yaml: sha256:fb911d200eab7b52a2d754455c1a40649b1cab60a7f43a48b775a1d1e64f3ce8
+    .claude/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml: sha256:d32877578533e8c84f68da6947f9e472ddd8f07d9c7010fa5ca41aa9ef721a88
     .claude/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml: sha256:4a7d13913122d86d4c65d90a09f3494804d9fb0c0f7687e3629d42ac57bc0327
     .claude/skills/test-gap/references/category-automation-envelope.md: sha256:a7c8a23076d96d8da17858d203722f3dee327c8f4bc5daa1ad6e050dc73f3866
     .claude/skills/test-gap/references/category-detect-scope.md: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
     .claude/skills/test-gap/references/category-input-schema.md: sha256:6fef1ba6816300cdeb9b5870f2405dda981c8da66d52b34a5600826b629f1044
     .claude/skills/test-gap/references/category-pr-body-links.md: sha256:2a7cf3ef9d3681299a643e8f241afdcee07a51ec3821c68d1a385bb1bd163d11
-    .claude/skills/test-gap/references/category-scope.md: sha256:489a03229eee12329bfe5f508c4d7744f8a711cb335b013bfcbd383056995532
+    .claude/skills/test-gap/references/category-scope.md: sha256:19f620b810a565d6385965c189db585e6c3c1794c0d9d70115ffea4ddcf71449
     .claude/skills/test-gap/references/common-checklist.md: sha256:5f530832be71cd8e2b9e15ecf0efd8545df49a6023219fe85042268766731b48
-    .claude/skills/test-gap/references/common-output-format.md: sha256:0fa922c07bbd156bed4afb3ecbe9e025700e11cbbc3db8f4f5a2f52c89bbd8cd
+    .claude/skills/test-gap/references/common-output-format.md: sha256:5eeb1f030f93abc11a2c5d941dbc5cfc74b71c3a62dbaf0cb003d754a1f42ec0
     .claude/skills/test-gap/references/common-troubleshooting.md: sha256:4f3b683bedee181d97522b533e4e9118d0ea5dd94c2f5132d6dd625135dc4a7e
     .claude/skills/test-gap/scripts/detect_test_gap.sh: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
     .claude/skills/test-gap/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
@@ -2448,7 +2452,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:52bd0b6f76422ac307b6d7f2134e4d9367a8a7b2f62eff5456f4bd93252438f5
+  content_hash: sha256:3794d0ac37608c9fe964c73c30c5ef34e4dc48657a796d27bd140d77969b5b3b
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -8299,7 +8303,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:a2fe1d630708bafed4cb1c043e40d47797772d1a859ebd8e767d5a80da1efc05
+  content_hash: sha256:9f6c393b1c48153dcdd512c24738779e6759d4d56e10df434be9758b091c6e94
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/assets/pr-body-template-survey.md
@@ -8344,7 +8348,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:73e479aebed21464f854c46d375101168c8af6ccc3aed5f9c67cd80f823f547a
+  content_hash: sha256:fb911d200eab7b52a2d754455c1a40649b1cab60a7f43a48b775a1d1e64f3ce8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:d32877578533e8c84f68da6947f9e472ddd8f07d9c7010fa5ca41aa9ef721a88
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml
@@ -8398,7 +8411,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:489a03229eee12329bfe5f508c4d7744f8a711cb335b013bfcbd383056995532
+  content_hash: sha256:19f620b810a565d6385965c189db585e6c3c1794c0d9d70115ffea4ddcf71449
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/references/common-checklist.md
@@ -8416,7 +8429,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:0fa922c07bbd156bed4afb3ecbe9e025700e11cbbc3db8f4f5a2f52c89bbd8cd
+  content_hash: sha256:5eeb1f030f93abc11a2c5d941dbc5cfc74b71c3a62dbaf0cb003d754a1f42ec0
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/references/common-troubleshooting.md
@@ -13915,7 +13928,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:a2fe1d630708bafed4cb1c043e40d47797772d1a859ebd8e767d5a80da1efc05
+  content_hash: sha256:9f6c393b1c48153dcdd512c24738779e6759d4d56e10df434be9758b091c6e94
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/assets/pr-body-template-survey.md
@@ -13960,7 +13973,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:73e479aebed21464f854c46d375101168c8af6ccc3aed5f9c67cd80f823f547a
+  content_hash: sha256:fb911d200eab7b52a2d754455c1a40649b1cab60a7f43a48b775a1d1e64f3ce8
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:d32877578533e8c84f68da6947f9e472ddd8f07d9c7010fa5ca41aa9ef721a88
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml
@@ -14014,7 +14036,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:489a03229eee12329bfe5f508c4d7744f8a711cb335b013bfcbd383056995532
+  content_hash: sha256:19f620b810a565d6385965c189db585e6c3c1794c0d9d70115ffea4ddcf71449
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/references/common-checklist.md
@@ -14032,7 +14054,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:0fa922c07bbd156bed4afb3ecbe9e025700e11cbbc3db8f4f5a2f52c89bbd8cd
+  content_hash: sha256:5eeb1f030f93abc11a2c5d941dbc5cfc74b71c3a62dbaf0cb003d754a1f42ec0
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/references/common-troubleshooting.md

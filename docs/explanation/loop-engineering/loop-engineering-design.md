@@ -35,7 +35,7 @@ Referencing the design philosophy of GitHub Agentic Workflows ([official blog](h
 | **changelog**    | git log: parse conventional commits                 | Auto-generate/update CHANGELOG.md | L2 — see [Changelog Workflow](workflows/loop-changelog-workflow-design.md)                      |
 | **refactor**     | repo scan: duplication_block / oversized_unit hints | O1/O2 structural fix; open PR     | L2 — see [Refactor Workflow](workflows/loop-refactor-workflow-design.md)                        |
 | **tech-debt**    | full-repo mechanical debt sensors                   | Classify + write dated report PR  | L2 — see [Report Tech Debt Workflow](workflows/loop-tech-debt-workflow-design.md)               |
-| **test-gap**     | schedule + ledger-absent targets + git churn        | Select one target; add tests; PR  | L2 — see [Test Gap Workflow Design](workflows/loop-test-gap-workflow-design.md)                 |
+| **test-gap**     | schedule + ledger-absent targets + git churn        | Select targets; add tests; PR     | L2 — see [Test Gap Workflow Design](workflows/loop-test-gap-workflow-design.md)                 |
 
 #### CI failure repair — one package, layered responsibilities
 
@@ -209,7 +209,7 @@ For caller inputs and behavior, see [Report Tech Debt Workflow Design](workflows
 
 | Component                                                                               | Description                                                          |
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/test-gap/SKILL.md`                          | Select one under-tested target; add tests within the allowlist       |
+| `.apm/packages/repo-maintenance/.apm/skills/test-gap/SKILL.md`                          | Select under-tested targets; add tests within the allowlist          |
 | `.apm/packages/repo-maintenance/.apm/skills/test-gap/scripts/detect_test_gap.sh`        | Language-agnostic facts (`hotspots[]`, `ledger`, `verifier_context`) |
 | `.apm/packages/repo-maintenance/.apm/skills/test-gap/scripts/update_test_gap_ledger.sh` | `finalize_script` target for finalize                                |
 

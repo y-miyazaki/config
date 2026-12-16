@@ -14,7 +14,7 @@ Shared caller keys: [Loop Caller Inputs Reference](loop-caller-inputs-reference.
 
 ## Purpose
 
-Select one under-tested target, add tests for it within the allowlist, and open an L2 merge-gated PR. Missing tests do not fail CI, so no other loop detects them. The agent explores and selects the target; the detect script reports facts only.
+Select the under-tested targets, add tests for each within the allowlist, and open an L2 merge-gated PR. Missing tests do not fail CI, so no other loop detects them. The agent explores and selects the target; the detect script reports facts only.
 
 Behaviors to know:
 
@@ -133,7 +133,7 @@ Schedule: **`0 10 * * 1`**, `timezone: Etc/UTC` (Monday 10:00 UTC, weekly), plus
 | `agent_checker_skill_name`   | Checker skill package. Not set; the caller default applies.                                                                                             | `loop-verifier` (default)                                   |
 | `agent_loop_max_attempts`    | Max Agent→Verify retry cycles before finalize records failure.                                                                                          | `3`                                                         |
 | `agent_maker_effort`         | Maker reasoning effort. Only engines with an effort flag (claude) consume it.                                                                           | `medium`                                                    |
-| `agent_maker_instructions`   | Domain instructions: Phase 1 shell/Bats only, select one target, add tests, no production edits, no claim of running the tests.                         | Inline in caller workflow                                   |
+| `agent_maker_instructions`   | Domain instructions: Phase 1 shell/Bats only, select every under-tested target, add tests, no production edits, no claim of running the tests.          | Inline in caller workflow                                   |
 | `agent_maker_max_turns`      | Max maker agent turns per loop attempt (one Agent→Verify cycle).                                                                                        | `100`                                                       |
 | `agent_maker_model`          | Maker model ID.                                                                                                                                         | `claude-sonnet-5`                                           |
 | `agent_maker_skill_name`     | Skill package to invoke.                                                                                                                                | `test-gap`                                                  |
@@ -228,7 +228,7 @@ The script is a thin, language-agnostic detect. It emits facts and **never decid
 The `test-gap` skill (`SKILL.md`) reads `hotspots[]`, `ledger`, and `warnings[]` from the detect JSON. The maker:
 
 1. Discovers the stack and test layout from the repository
-2. Selects exactly one target, skipping a target whose paired test file path appears in `ledger.processed[]` (a second new test file for the same target also counts) unless a new reason is stated in the PR body or an Open Rejections item from a previous run applies
+2. Selects every under-tested target, skipping a target whose paired test file path appears in `ledger.processed[]` (a second new test file for the same target also counts) unless a new reason is stated in the PR body or an Open Rejections item from a previous run applies
 3. Adds tests that assert observable behavior (return values, side effects, error paths)
 4. Names the target, the reason, the command CI will run, and the expected result in the PR body, without claiming the tests were run
 

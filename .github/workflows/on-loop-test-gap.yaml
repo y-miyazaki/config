@@ -74,7 +74,7 @@ jobs:
       agent_loop_max_attempts: 3
       agent_maker_effort: medium
       agent_maker_instructions: |
-        Select exactly one under-tested target and add tests for it.
+        Select every under-tested target in the detect JSON and add tests for each.
         Phase 1: shell scripts with paired Bats suites only. Add or extend `.bats` files under `test/bats/` mirroring the script path.
         Follow the shell-script-validation skill's rules without running its validate script, and the Bats rules (every script needs a paired suite).
         Do not select a target whose paired test file path appears in `ledger.processed[]` (adding another new test file for that same target also counts as selecting it again) unless you can state a new reason in the PR body.
