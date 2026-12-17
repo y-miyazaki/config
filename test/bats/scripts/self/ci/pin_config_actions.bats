@@ -12,6 +12,7 @@
 # - --help documents --force-tag
 # - --pin-only pins to HEAD in one commit without creating a tag
 # - --pin-only --dry-run leaves the tree untouched
+# - --pin-only also moves the install.sh REPO_REF pin to HEAD
 # - a failing git commit aborts before anything is tagged or pushed
 # - pin changes already staged in the index are committed, not skipped
 # - unrelated staged files are not swept into the pin commit
@@ -111,6 +112,20 @@ EOF
     grep -q "example@${head_before} # v1.0.0" "${GIT_TEST_REPO}/.github/workflows/test.yaml"
     [ "$(git -C "${GIT_TEST_REPO}" rev-list --count HEAD)" -eq $((commits_before + 1)) ]
     [ "$(git -C "${GIT_TEST_REPO}" tag -l | wc -l | tr -d ' ')" -eq 1 ]
+}
+
+@test "pin_config_actions --pin-only moves the install.sh REPO_REF pin to HEAD" {
+    cat > "${GIT_TEST_REPO}/install.sh" << 'EOF2'
+readonly REPO_REF="c4ca6c4193026059c93c165fdff772bf894a1274" # v1.9.2 # pragma: allowlist secret
+EOF2
+    git_test_repo_commit "add install.sh"
+    git_test_repo_git tag v1.0.0
+    local head_before
+    head_before="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+
+    git_test_repo_run "bash '${PIN_SCRIPT}' --pin-only"
+    [ "$status" -eq 0 ]
+    grep -q "^readonly REPO_REF=\"${head_before}\" # v1.0.0" "${GIT_TEST_REPO}/install.sh"
 }
 
 @test "pin_config_actions --pin-only --dry-run leaves the tree untouched" {

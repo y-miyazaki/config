@@ -143,17 +143,17 @@ The scripts under `env/common/scripts/` run as devcontainer lifecycle commands (
 
 ## Design Decisions
 
-| Decision                                            | Rationale                                                                                                                                             |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| gitleaks in Agent hooks despite pre-commit coverage | Provides immediate feedback during AI-assisted development before commit time.                                                                        |
-| commitlint via pre-commit only (no Agent hook)      | Commit timing is identical; adding an Agent hook provides no additional coverage.                                                                     |
-| Shared lint configs in repository (not APM)         | APM distributes agent-related files only. `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml` are distributed via `install_go.sh` / `install_terraform.sh`. |
+| Decision                                            | Rationale                                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| gitleaks in Agent hooks despite pre-commit coverage | Provides immediate feedback during AI-assisted development before commit time.                                                                               |
+| commitlint via pre-commit only (no Agent hook)      | Commit timing is identical; adding an Agent hook provides no additional coverage.                                                                            |
+| Shared lint configs in repository (not APM)         | APM distributes agent-related files only. `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml` are distributed via `install.sh` (`--type go` / `--type terraform`). |
 
 ## Known Gaps and Future Direction
 
 ### Lint config drift across repositories
 
-APM distributes agent instructions and hooks but cannot distribute lint config files (`.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`) because they are not agent-specific. These files are distributed via install scripts (`install_go.sh`, `install_terraform.sh`) that consumer projects run to bootstrap shared configs.
+APM distributes agent instructions and hooks but cannot distribute lint config files (`.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`) because they are not agent-specific. These files are distributed via an install script (`install.sh`) that consumer projects run to bootstrap shared configs.
 
 **Current mitigation**: Install scripts copy configs on first setup; Renovate presets group tool version updates so all projects receive version bumps together. However, rule configuration changes (e.g., enabling a new linter) require re-running the install script or manual propagation.
 

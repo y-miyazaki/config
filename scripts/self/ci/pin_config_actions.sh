@@ -1,7 +1,8 @@
 #!/bin/bash
 #######################################
 # Description:
-#   Pin y-miyazaki/config actions and workflows to SHA refs (no @vX.Y.Z).
+#   Pin y-miyazaki/config actions and workflows to SHA refs (no @vX.Y.Z), and the
+#   REPO_REF commit that install.sh downloads from.
 #
 # Usage:
 #   bash scripts/self/ci/pin_config_actions.sh [TAG] [--dry-run] [--no-push]
@@ -162,13 +163,16 @@ function all_yaml_files {
         \( -path './.git' -o -path './apm_modules' -o -path './node_modules' \) -prune \
         -o \( -path './.github/workflows/*' -o -path './.github/actions/*' \) \
         \( -name '*.yml' -o -name '*.yaml' \) -type f -print | sort
+    # install.sh carries its own pin (REPO_REF), managed together with the YAML pins
+    [[ -f install.sh ]] && echo ./install.sh
+    return 0
 }
 
 #######################################
-# apply_pin_sha: Replace config action pins in YAML files
+# apply_pin_sha: Replace config action pins in YAML files and install.sh
 #
 # Description:
-#   Rewrites y-miyazaki/config refs to the given SHA and tag comment.
+#   Rewrites y-miyazaki/config refs and the install.sh REPO_REF to the given SHA and tag comment.
 #
 # Globals:
 #   None
@@ -193,9 +197,10 @@ function apply_pin_sha {
     shift 2
     for file in "$@"; do
         [[ -f ${file} ]] || continue
-        grep -q 'y-miyazaki/config/' "${file}" || continue
+        grep -q -e 'y-miyazaki/config/' -e 'REPO_REF=' "${file}" || continue
         SHA="${sha}" TAG="${tag}" perl -pi -e \
-            's/y-miyazaki\/config\/(.+?)\@(?:[a-fA-F0-9]+|v[0-9.]+) # v[0-9.]+/y-miyazaki\/config\/$1\@$ENV{SHA} # $ENV{TAG}/g' \
+            's/y-miyazaki\/config\/(.+?)\@(?:[a-fA-F0-9]+|v[0-9.]+) # v[0-9.]+/y-miyazaki\/config\/$1\@$ENV{SHA} # $ENV{TAG}/g;
+             s/^(readonly REPO_REF=")[a-fA-F0-9]+(" # )v[0-9.]+/$1$ENV{SHA}$2$ENV{TAG}/' \
             "${file}"
     done
 }

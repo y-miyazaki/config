@@ -330,12 +330,14 @@ Instructions are defined under each package's `.apm/instructions/` directory.
 
 This repository provides shared lint configuration files for consumer projects. These files are not distributed via APM (which handles agent-specific assets only) but via install scripts.
 
-### Install Scripts
+### Install Script
 
-| Script                 | Target             | Distributed Files                                                                                                            |
-| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `install_go.sh`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
-| `install_terraform.sh` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
+`install.sh --type go|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
+
+| `--type`    | Target             | Distributed Files                                                                                                            |
+| ----------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
+| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
 
 ### Pre-commit Config Variants
 
@@ -354,7 +356,7 @@ This repository provides shared lint configuration files for consumer projects. 
 
 ### Scope
 
-- `install_go.sh`, `install_terraform.sh`: install scripts at repository root
+- `install.sh`: install script at repository root
 - `.pre-commit-config-go.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
 - `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`: shared lint configs
 

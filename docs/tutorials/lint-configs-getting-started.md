@@ -21,19 +21,19 @@ After completing this tutorial you will have:
 For Go projects:
 
 ```bash
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_go.sh)
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go
 ```
 
 For Terraform projects:
 
 ```bash
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_terraform.sh)
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type terraform
 ```
 
 Existing files are skipped. To overwrite with the latest configs:
 
 ```bash
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_go.sh) --force
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go --force
 ```
 
 ## Step 2: Activate pre-commit Hooks

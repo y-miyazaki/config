@@ -24,7 +24,7 @@ Terraform-specific enforcement toolchain across the [harness engineering](harnes
 | terraform_tflint | Lint with project `.tflint.hcl` config         |
 | terraform_trivy  | Security scan with project `trivy.yaml` config |
 
-Distributed via `.pre-commit-config-terraform.yaml` (installed by `install_terraform.sh`). All hooks are active — they require `terraform init` to have been run for full provider-aware checks.
+Distributed via `.pre-commit-config-terraform.yaml` (installed by `install.sh --type terraform`). All hooks are active — they require `terraform init` to have been run for full provider-aware checks.
 
 ### Layer 4: CI (`ci-aws-terraform.yaml`)
 
@@ -64,7 +64,7 @@ Layers 1–2 apply only when development is AI-assisted. For manual development,
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Terraform pre-commit hooks require `terraform init` | Full provider-aware checks need initialized plugins. Projects run `terraform init` + `tflint --init` during setup.                      |
 | tflint in Agent Hooks without `terraform init`      | Basic rules (naming, syntax, best practices) work without provider plugins. Provides immediate feedback during AI-assisted development. |
-| Separate `.pre-commit-config-terraform.yaml`        | Distributed via `install_terraform.sh`. All hooks active — unlike the base config which comments them out.                              |
+| Separate `.pre-commit-config-terraform.yaml`        | Distributed via `install.sh --type terraform`. All hooks active — unlike the base config which comments them out.                       |
 
 ## Known Gaps
 

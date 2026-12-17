@@ -129,16 +129,16 @@ Shared lint configuration files (`.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, 
 
 ```sh
 # Go projects
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_go.sh)
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go
 
 # Terraform projects
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_terraform.sh)
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type terraform
 ```
 
 Existing files are not overwritten. To force overwrite with the latest configs:
 
 ```sh
-bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install_go.sh) --force
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go --force
 ```
 
 ## GitHub Actions
