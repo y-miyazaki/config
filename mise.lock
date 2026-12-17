@@ -1335,15 +1335,8 @@ url = "https://github.com/goreleaser/goreleaser/releases/download/v2.20.5/gorele
 provenance = "github-attestations"
 
 [[tools."aqua:grpc/grpc-go/protoc-gen-go-grpc"]]
-version = "1.85.0"
+version = "1.85.1"
 backend = "aqua:grpc/grpc-go/protoc-gen-go-grpc"
-
-[[tools."aqua:grpc/grpc-go/protoc-gen-go-grpc"]]
-version = "1.85.0"
-backend = "aqua:grpc/grpc-go/protoc-gen-go-grpc"
-
-[tools."aqua:grpc/grpc-go/protoc-gen-go-grpc".options]
-"vars.lazy" = "true"
 
 [[tools."aqua:hashicorp/terraform"]]
 version = "1.17.2"
