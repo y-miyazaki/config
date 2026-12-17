@@ -79,7 +79,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@03d90e8cc706870bd58cefc7a4e01d82495087e3 # v1.12.9
+    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@ac25abe120a3ffb16f9f53764d957805fe6835e5 # v1.12.9
     with:
       component: "terraform"
       coverage_mode: "warn"
