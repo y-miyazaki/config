@@ -43,7 +43,7 @@ Behaviors to know:
 ## Out of scope
 
 - Running the tests inside the loop job (see [Verification and CI failure handling](#verification-and-ci-failure-handling))
-- Editing or deleting existing tests, or editing production code (a suspected production bug goes under `### Deferred` in the PR body)
+- Editing or deleting existing tests, or editing production code (a suspected production bug is reported in the PR body Overview; the target goes under `### Deferred` only when no behavior is left to test)
 - GitHub Issue creation
 - L1 log-only observation phase (**L2 from start**)
 - Mutation testing and coverage-threshold enforcement
@@ -229,7 +229,7 @@ The `test-gap` skill (`SKILL.md`) reads `hotspots[]`, `ledger`, and `warnings[]`
 
 1. Discovers the stack and test layout from the repository
 2. Selects every under-tested target, skipping a target whose paired test file path appears in `ledger.processed[]` (a second new test file for the same target also counts) unless a new reason is stated in the PR body or an Open Rejections item from a previous run applies
-3. Adds tests that assert observable behavior (return values, side effects, error paths), ranks targets by measured coverage when the stack has a coverage tool, and proves each test can fail with a mutation when tests can be run
+3. Derives the expected behavior from spec sources (docs, comments, callers, existing tests) rather than from tracing the implementation, writes tests with literal expected values that assert observable behavior (return values, side effects, error paths), reports code whose behavior contradicts its spec as a suspected bug instead of pinning it, labels tests that only characterize observed behavior, ranks targets by measured coverage when the stack has a coverage tool, and proves each test can fail with a mutation when tests can be run
 4. Lists every production change that blocks tests once under `### Required Seams` (a suggestion only; production code is never left modified — the only production edit is the temporary mutation of step 3, undone before the PR)
 5. For 6 or more targets, delegates test writing to parallel subagents and runs mutation proof, repository checks, and the review gate serially in the parent
 6. Names the target, the reason, the command CI will run, and the expected result in the PR body, without claiming the tests were run
@@ -243,7 +243,7 @@ The Checker cannot run tests, cannot see CI, and does not receive the Maker's re
 - **APPROVE** when all of the following hold:
   1. Changes are limited to Bats test files and Bats support files under `test/bats/` and touch no denylist path
   2. No existing test is deleted, skipped, commented out, or loosened
-  3. Each added test asserts observable behavior of the target; no test can pass regardless of the implementation
+  3. Each added test asserts observable behavior of the target with a literal or hand-derived expected value (not one recomputed with the target's own logic); no test can pass regardless of the implementation
   4. The added tests correspond to a target that actually lacked tests (a missing unit or a missing paired suite)
   5. The added or changed test files do not belong to a target whose paired test path is listed in the ledger section of the verifier context, unless the diff itself shows a new reason (for example the production file changed since)
   6. Added test files contain no comment or string claiming the tests were run or passed

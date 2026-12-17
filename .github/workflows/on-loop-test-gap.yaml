@@ -50,7 +50,7 @@ jobs:
         ALL of the following must be true:
         1. Changes are limited to Bats test files and Bats support files under `test/bats/` and touch no denylist path
         2. No existing test is deleted, skipped, commented out, or loosened (no weakened assertion)
-        3. Each added test asserts observable behavior of the target (return value, side effect, error path); no test can pass regardless of the implementation
+        3. Each added test asserts observable behavior of the target (return value, side effect, error path) with a literal or hand-derived expected value, not one recomputed with the target's own logic; no test can pass regardless of the implementation
         4. The added tests correspond to a target that actually lacked tests (a missing unit or a missing paired suite)
         5. The added or changed test files do not belong to a target whose paired test path is listed in the ledger section of the verifier context, unless the diff itself shows a new reason (for example the production file changed since)
         6. Added test files contain no comment or string claiming the tests were run or passed
