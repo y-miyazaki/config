@@ -348,7 +348,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:9b4cfc2e80e2c3d59d0fba450759a4745656475498152600d37fad7c867cc4a5
+  content_hash: sha256:f01c92c7ce6fc2feeb0fee559c10bbdd34c6cd73a2bfa4310dee891940f6a3dc
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -14390,15 +14390,6 @@ deployments:
   content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
 - kind: uri
   target: mcp
-  value: context7
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:d693f50757dd3a7353c4bbacbf26c4afacc54569b16a4872be3afdd5e53e2eba
-- kind: uri
-  target: mcp
   value: fetch
   runtime: claude
   scope: project
@@ -14436,7 +14427,7 @@ mcp_configs:
     transport: stdio
     args:
     - -y
-    - '@upstash/context7-mcp@4.9.8'
+    - '@upstash/context7-mcp@4.9.9'
     registry: false
     command: npx
   fetch:
@@ -14458,7 +14449,6 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
-  - context7
   - fetch
   - github
 mcp_config_provenance:
