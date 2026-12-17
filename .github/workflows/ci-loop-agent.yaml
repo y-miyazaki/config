@@ -86,7 +86,7 @@ on:
         type: string
       agent_edit_denylist:
         default: ""
-        description: "Comma-separated path denylist for the maker and checker (L2/L3); empty applies the loop-execute platform default"
+        description: "Comma-separated path denylist for the maker and checker (L2/L3), added to the loop-execute platform default denylist (secrets, private keys, agent CLI config)"
         required: false
         type: string
       agent_engine:

@@ -7,7 +7,7 @@
 # - manual targets JSON is accepted when valid and rejected when not
 # - auto_discover decodes base64 candidates and applies exclude/include patterns
 # - candidates that are not a JSON array of {item, match, label} are rejected
-# - malformed, non-array or non-string patterns are ignored (with a warning for a non-array)
+# - non-array patterns (bare string, malformed JSON) fail closed; non-string elements are ignored; empty arrays are allowed
 # - empty targets emit targets=[] without failure
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -66,8 +66,8 @@ CANDIDATES='[{"item":"queue-a","match":["queue-a"],"label":"queue-a"},{"item":"q
     grep -q '^\["queue-a","queue-b-dev"\]$' "${GITHUB_OUTPUT}"
 }
 
-@test "auto-discover ignores malformed pattern JSON" {
-    run_discovered "${CANDIDATES}" 'not-json' 'not-json'
+@test "auto-discover accepts empty pattern arrays" {
+    run_discovered "${CANDIDATES}" '[]' '[]'
     [ "$status" -eq 0 ]
     grep -q '^\["queue-a","queue-b-dev"\]$' "${GITHUB_OUTPUT}"
 }
@@ -121,9 +121,23 @@ CANDIDATES='[{"item":"queue-a","match":["queue-a"],"label":"queue-a"},{"item":"q
     grep -q '^\["queue-a","queue-b-dev"\]$' "${GITHUB_OUTPUT}"
 }
 
-@test "auto-discover warns on malformed pattern JSON" {
+@test "auto-discover rejects a bare-string exclude pattern" {
+    run_discovered "${CANDIDATES}" 'queue-a'
+    [ "$status" -eq 1 ]
+    [[ $output == *"exclude_patterns is not a JSON array"* ]]
+    run grep -q "^targets=" "${GITHUB_OUTPUT}"
+    [ "$status" -ne 0 ]
+}
+
+@test "auto-discover rejects an include pattern that is not an array" {
+    run_discovered "${CANDIDATES}" '[]' '"queue-a"'
+    [ "$status" -eq 1 ]
+    [[ $output == *"include_patterns is not a JSON array"* ]]
+}
+
+@test "auto-discover rejects malformed exclude JSON" {
     run_discovered "${CANDIDATES}" 'not-json'
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 1 ]
     [[ $output == *"exclude_patterns is not a JSON array"* ]]
 }
 

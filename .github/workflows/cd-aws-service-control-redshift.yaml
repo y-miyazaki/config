@@ -42,12 +42,12 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: "JSON array of patterns to exclude from auto-discovery (partial match on cluster identifier) ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on cluster identifier) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:
         default: "[]"
-        description: "JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       wait_for_stable:
@@ -149,8 +149,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     concurrency:
-      group: redshift-control-${{ inputs.environment }}-${{ matrix.cluster }}-${{ inputs.action }}
       cancel-in-progress: false
+      group: redshift-control-${{ inputs.environment }}-${{ matrix.cluster }}
+      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:
@@ -200,7 +201,7 @@ jobs:
             echo "🛑 Pausing Redshift cluster: $CLUSTER"
             ERR=$(aws redshift pause-cluster --cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "is in paused state|already.*paused|InvalidClusterStateFault|cannot be paused"; then
+              if grep -qiE "is in paused state|already.*paused|InvalidClusterStateFault|cannot be paused" <<< "$ERR"; then
                 echo "ℹ️ Redshift cluster cannot be paused or is already paused (ignoring): $ERR"
               else
                 echo "$ERR"
@@ -227,7 +228,7 @@ jobs:
             echo "▶️  Resuming Redshift cluster: $CLUSTER"
             ERR=$(aws redshift resume-cluster --cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "is in available state|already.*available|InvalidClusterStateFault|cannot be resumed"; then
+              if grep -qiE "is in available state|already.*available|InvalidClusterStateFault|cannot be resumed" <<< "$ERR"; then
                 echo "ℹ️ Redshift cluster cannot be resumed or is already available (ignoring): $ERR"
               else
                 echo "$ERR"

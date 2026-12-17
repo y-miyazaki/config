@@ -84,7 +84,7 @@ jobs:
       agent_checker_max_turns: 100
       agent_checker_model: claude-sonnet-5-5
       agent_edit_allowlist: "**"
-      agent_edit_denylist: "**/.env,**/credentials*,**/secrets*,.github/workflows/**"
+      agent_edit_denylist: ".github/workflows/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3
@@ -155,7 +155,7 @@ jobs:
       agent_checker_max_turns: 100
       agent_checker_model: claude-sonnet-5-5
       agent_edit_allowlist: "**"
-      agent_edit_denylist: "**/.env,**/credentials*,**/secrets*,.github/workflows/**"
+      agent_edit_denylist: ".github/workflows/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3

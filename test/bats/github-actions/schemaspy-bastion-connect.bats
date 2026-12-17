@@ -26,6 +26,9 @@ setup() {
     : > "${GITHUB_OUTPUT}"
     export BASTION_INSTANCE_ID=""
     export BASTION_TAG_NAME="*bastion*"
+    export SESSION_MANAGER_PLUGIN_VERSION="1.2.896.0"
+    printf '#!/usr/bin/env bash\ncase " $* " in *" --fingerprint"*) echo "pub:u:256:19:2C4D4AFF6F6757EE:::::::"; echo "fpr:::::::::7959637124CE093AD501D47A2C4D4AFF6F6757EE:" ;; esac\nexit 0\n' > "${MOCK_DIR}/gpg" # pragma: allowlist secret
+    chmod +x "${MOCK_DIR}/gpg"
 
     cat > "${MOCK_DIR}/curl" << 'EOF'
 #!/usr/bin/env bash

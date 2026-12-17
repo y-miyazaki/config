@@ -39,6 +39,7 @@ function prs_list_open {
     local include_bots_csv="$2"
     local github_token="$3"
     local prs_json pr_line pr_state verdict
+    local list_limit=200
 
     OPEN_PRS_JSON=()
     if [[ ${DETECT_PR_ENABLED} != "true" && -z ${DETECT_PR_NUMBER:-} ]]; then
@@ -76,10 +77,13 @@ function prs_list_open {
         return 0
     fi
 
-    if ! prs_json="$(gh pr list --state open --limit 50 --json \
+    if ! prs_json="$(gh pr list --state open --limit "${list_limit}" --json \
         number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels 2> /dev/null)"; then
         echo "::warning::loop-detect/prs: gh pr list failed; no pull requests were scanned this run"
         prs_json='[]'
+    fi
+    if [[ $(jq 'length' <<< "${prs_json}") -ge ${list_limit} ]]; then
+        echo "::warning::loop-detect/prs: ${list_limit} open pull requests listed (the cap); older ones are not scanned this run"
     fi
 
     while IFS= read -r pr_line; do

@@ -17,7 +17,7 @@
 #   AGENT_BRANCH_PREFIX - Caller agent_branch_prefix
 #   AGENT_BUNDLE_DIR - Directory holding branch.bundle (may be missing)
 #   AGENT_EDIT_ALLOWLIST - Comma-separated glob allowlist (empty: no allowlist)
-#   AGENT_EDIT_DENYLIST - Comma-separated glob denylist (empty: platform default)
+#   AGENT_EDIT_DENYLIST - Comma-separated glob denylist (merged with the platform default)
 #   AGENT_MAKER_SKILL_NAME - Caller agent_maker_skill_name
 #   AGENT_RESULT - Agent job result (success, failure, ...)
 #   BASE_BRANCH - Base branch the bundle excludes (parse_target base_branch)

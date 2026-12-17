@@ -149,6 +149,32 @@ pr_json_with_labels() {
     [[ $output == *"gh pr list failed"* ]]
 }
 
+@test "prs_list_open warns when the open PR list reaches the cap" {
+    local mock_bin="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${mock_bin}"
+    printf '#!/bin/bash\njq -nc "[range(200) | {number: ., isCrossRepository: true}]"\n' > "${mock_bin}/gh"
+    chmod +x "${mock_bin}/gh"
+    run env PATH="${mock_bin}:${PATH}" DETECT_PR_ENABLED=true bash -c '
+        set -euo pipefail
+        source "'"$(bats_workspace_root)"'/.github/actions/loop-detect/lib/internal/_init.sh"
+        prs_list_open "" "" "tok"
+    '
+    [[ $output == *"200 open pull requests listed"* ]]
+}
+
+@test "prs_list_open does not warn below the cap" {
+    local mock_bin="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${mock_bin}"
+    printf '#!/bin/bash\necho "[]"\n' > "${mock_bin}/gh"
+    chmod +x "${mock_bin}/gh"
+    run env PATH="${mock_bin}:${PATH}" DETECT_PR_ENABLED=true bash -c '
+        set -euo pipefail
+        source "'"$(bats_workspace_root)"'/.github/actions/loop-detect/lib/internal/_init.sh"
+        prs_list_open "" "" "tok"
+    '
+    [[ $output != *"open pull requests listed"* ]]
+}
+
 @test "prs_list_open fails when gh missing and detect_pr_enabled is true" {
     local repo_root empty_bin
 

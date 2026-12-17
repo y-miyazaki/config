@@ -52,12 +52,12 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: "JSON array of patterns to exclude from auto-discovery (partial match on cluster or service name) ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on cluster or service name) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:
         default: "[]"
-        description: "JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       services:
@@ -245,8 +245,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     concurrency:
-      group: ecs-control-${{ inputs.environment }}-${{ matrix.service.cluster }}-${{ matrix.service.service }}-${{ inputs.action }}
       cancel-in-progress: false
+      group: ecs-control-${{ inputs.environment }}-${{ matrix.service.cluster }}-${{ matrix.service.service }}
+      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:
@@ -340,7 +341,7 @@ jobs:
                 --service "$SERVICE" \
                 --desired-count 0 2>&1) || RC=$?
               if [ "${RC:-0}" -ne 0 ]; then
-                if echo "$ERR" | grep -qiE "No updates are to be performed|already|no change|ClusterNotFoundException|ServiceNotFoundException"; then
+                if grep -qiE "No updates are to be performed|already|no change|ClusterNotFoundException|ServiceNotFoundException" <<< "$ERR"; then
                   echo "ℹ️ ECS service already at desired state or not found (ignoring): $ERR"
                 else
                   echo "$ERR"
@@ -387,7 +388,7 @@ jobs:
                 --service "$SERVICE" \
                 --desired-count "$DESIRED_COUNT" 2>&1) || RC=$?
               if [ "${RC:-0}" -ne 0 ]; then
-                if echo "$ERR" | grep -qiE "No updates are to be performed|already|no change|ClusterNotFoundException|ServiceNotFoundException"; then
+                if grep -qiE "No updates are to be performed|already|no change|ClusterNotFoundException|ServiceNotFoundException" <<< "$ERR"; then
                   echo "ℹ️ ECS service already at desired state or not found (ignoring): $ERR"
                 else
                   echo "$ERR"

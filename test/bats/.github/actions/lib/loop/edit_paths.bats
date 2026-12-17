@@ -23,7 +23,9 @@
 # - edit_paths_list_diff_paths fails with 2 on a path that is not valid UTF-8
 # - edit_paths_list_diff_paths fails with 1 when git diff fails
 
-# - edit_paths_apply_platform_denylist_default preserves a caller denylist
+# - edit_paths_apply_platform_denylist_default merges the platform default with the caller denylist
+# - platform default denylist blocks secrets, private keys and executable agent config
+# - platform default denylist leaves ordinary files and instruction content editable
 
 bats_require_minimum_version 1.5.0
 
@@ -137,19 +139,46 @@ setup() {
 @test "edit_paths_apply_platform_denylist_default fills empty AGENT_EDIT_DENYLIST" {
     unset AGENT_EDIT_DENYLIST
     edit_paths_apply_platform_denylist_default
-    [[ ${AGENT_EDIT_DENYLIST} == *".env"* ]]
-    [[ ${AGENT_EDIT_DENYLIST} == *"credentials*"* ]]
-    [[ ${AGENT_EDIT_DENYLIST} == *"secrets*"* ]]
-    # A reusable workflow must not assume a caller's directory layout: domain
-    # paths belong in that repository's own caller denylist.
+    [[ ${AGENT_EDIT_DENYLIST} == "${DEFAULT_EXECUTE_DENYLIST}" ]]
+    # Domain paths belong in the repository's own caller denylist.
     [[ ${AGENT_EDIT_DENYLIST} != *"migration"* ]]
     [[ ${AGENT_EDIT_DENYLIST} != *"infrastructure"* ]]
 }
 
-@test "edit_paths_apply_platform_denylist_default preserves caller denylist" {
+@test "edit_paths_apply_platform_denylist_default merges the platform default with the caller denylist" {
     AGENT_EDIT_DENYLIST="custom/**"
     edit_paths_apply_platform_denylist_default
-    [[ ${AGENT_EDIT_DENYLIST} == "custom/**" ]]
+    [[ ${AGENT_EDIT_DENYLIST} == "${DEFAULT_EXECUTE_DENYLIST},custom/**" ]]
+    run edit_paths_collect_denylist_violations $'custom/a.txt\n.mcp.json\nsrc/ok.txt'
+    [[ ${output} == *"custom/a.txt"* && ${output} == *".mcp.json"* && ${output} != *"src/ok.txt"* ]]
+}
+
+@test "platform default denylist blocks secrets, private keys and executable agent config" {
+    local path
+    edit_paths_apply_platform_denylist_default
+    for path in .env .env.local app/.env.production credentials credentials.json credentials/aws.json \
+        config/secrets/prod.yaml secrets.yaml docs/secrets-policy.md id_rsa home/id_rsa.pub id_ed25519 \
+        certs/server.pem tls/private.key store.p12 store.pfx \
+        .claude/settings.json .claude/settings.local.json .mcp.json pkg/.mcp.json .github/mcp.json \
+        .github/hooks/pre.json .claude/hooks/a/scripts/x.sh .cursor/hooks/x.sh .github/copilot/settings.json .cursor/hooks.json .cursor/cli.json \
+        .cursor/mcp.json .codex/config.toml .codex/hooks.json .claude .cursor .github .github/copilot; do
+        run edit_paths_collect_denylist_violations "${path}"
+        [[ ${output} == *"${path}"* ]] || {
+            echo "not blocked: ${path}"; return 1
+        }
+    done
+}
+
+@test "platform default denylist leaves ordinary files and instruction content editable" {
+    local path
+    edit_paths_apply_platform_denylist_default
+    for path in README.md src/main.go docs/environment.md CLAUDE.md AGENTS.md .claude/skills/x/SKILL.md \
+        .claude/rules/a.md .github/workflows/ci.yaml .claude/hooks-notes.md .github/mcp-notes.md .cursor/rules/a.mdc keys.txt monkey.txt; do
+        run edit_paths_collect_denylist_violations "${path}"
+        [[ -z ${output} ]] || {
+            echo "blocked: ${path}"; return 1
+        }
+    done
 }
 
 @test "edit_paths_collect_denylist_violations ignores the legacy DENYLIST name" {

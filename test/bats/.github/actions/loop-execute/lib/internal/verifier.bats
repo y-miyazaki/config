@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2030,SC2031,SC2034,SC2154
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154,SC2329
 
 # Tests for .github/actions/loop-execute/lib/internal/verifier.sh
 
@@ -22,6 +22,9 @@
 # - verifier_run rejects a rename away from a denylisted path
 # - verifier_run rejects a rename away from a denylisted non-ASCII path
 # - verifier_run rejects and blocks a changed path with unsafe characters
+# - verifier_run rejects and blocks when the checker changed the working tree or HEAD
+# - verifier_run rejects when the checker writes into GITHUB_WORKSPACE, a directory other than the worktree
+# - verifier_run keeps the checker verdict when the checker left the tree untouched
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -368,6 +371,127 @@ EOF
     [ -f "${attempt_dir}/denylist_blocked" ]
     grep -q 'unsafe characters' "${attempt_dir}/reason"
     [[ ${output} == *"::error::Branch diff lists an unsafe path"* ]]
+}
+
+# Repo with one committed change on top of main; stubs the checker session.
+_verifier_checker_fixture() {
+    local remote="${BATS_TEST_TMPDIR}/remote-checker" work="${BATS_TEST_TMPDIR}/work-checker"
+
+    bats_git_fresh_repo "${remote}"
+    bats_git_cmd -C "${remote}" checkout -q -b main
+    printf 'base\n' > "${remote}/a.txt"
+    bats_git_commit "${remote}" "init"
+    bats_git_cmd clone -q "${remote}" "${work}"
+    bats_git_local_identity "${work}"
+    printf 'change\n' > "${work}/b.txt"
+    bats_git_commit "${work}" "change"
+
+    WORKTREE_PATH="${work}"
+    BASE_BRANCH="main"
+    AGENT_EDIT_DENYLIST=""
+    AGENT_CHECKER_INSTRUCTIONS="criteria"
+    AGENT_MAKER_SKILL_NAME="maker"
+    function verifier_skill_write_slash { :; }
+    function verifier_skill_write_input { :; }
+}
+
+@test "verifier_run rejects and blocks when the checker changed the working tree or HEAD" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-mutate"
+
+    _verifier_checker_fixture
+    function agent_run_capture {
+        printf 'x\n' > "${WORKTREE_PATH}/untracked.txt"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ ${status} -eq 0 ]]
+    [[ "$(cat "${attempt_dir}/verdict")" == "REJECT" ]]
+    [[ "$(cat "${attempt_dir}/denylist_blocked")" == "true" ]]
+    [[ "$(cat "${attempt_dir}/checker_tampered")" == "true" ]]
+    grep -q 'Checker changed HEAD or the working tree' "${attempt_dir}/reason"
+    [[ -f "${WORKTREE_PATH}/untracked.txt" ]]
+
+    function agent_run_capture {
+        bats_git_commit "${WORKTREE_PATH}" "checker commit"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+    rm -rf "${attempt_dir}"
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ "$(cat "${attempt_dir}/verdict")" == "REJECT" ]]
+    [[ "$(cat "${attempt_dir}/denylist_blocked")" == "true" ]]
+}
+
+@test "verifier_run rejects when the checker edits a file that was already dirty in GITHUB_WORKSPACE" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-dirty"
+
+    _verifier_checker_fixture
+    GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/workspace-dirty"
+    bats_git_fresh_repo "${GITHUB_WORKSPACE}"
+    printf 'x\n' > "${GITHUB_WORKSPACE}/x.txt"
+    bats_git_commit "${GITHUB_WORKSPACE}" "init"
+    printf 'maker\n' > "${GITHUB_WORKSPACE}/x.txt"
+    function agent_run_capture {
+        printf 'checker\n' > "${GITHUB_WORKSPACE}/x.txt"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ ${status} -eq 0 ]]
+    [[ "$(cat "${attempt_dir}/verdict")" == "REJECT" ]]
+    [[ "$(cat "${attempt_dir}/checker_tampered")" == "true" ]]
+}
+
+@test "verifier_run keeps the verdict when GITHUB_WORKSPACE was already dirty and the checker left it alone" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-dirty-clean"
+
+    _verifier_checker_fixture
+    GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/workspace-dirty-clean"
+    bats_git_fresh_repo "${GITHUB_WORKSPACE}"
+    printf 'x\n' > "${GITHUB_WORKSPACE}/x.txt"
+    bats_git_commit "${GITHUB_WORKSPACE}" "init"
+    printf 'maker\n' > "${GITHUB_WORKSPACE}/x.txt"
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ ${status} -eq 0 ]]
+    [[ "$(cat "${attempt_dir}/verdict")" == "APPROVE" ]]
+    [[ ! -f "${attempt_dir}/checker_tampered" || "$(cat "${attempt_dir}/checker_tampered")" != "true" ]]
+}
+
+@test "verifier_run rejects when the checker writes into GITHUB_WORKSPACE, a directory other than the worktree" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-workspace"
+
+    _verifier_checker_fixture
+    GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/workspace-checkout"
+    bats_git_fresh_repo "${GITHUB_WORKSPACE}"
+    printf 'x\n' > "${GITHUB_WORKSPACE}/x.txt"
+    bats_git_commit "${GITHUB_WORKSPACE}" "init"
+    function agent_run_capture {
+        printf 'y\n' > "${GITHUB_WORKSPACE}/stray.txt"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ ${status} -eq 0 ]]
+    [[ "$(cat "${attempt_dir}/verdict")" == "REJECT" ]]
+    [[ "$(cat "${attempt_dir}/checker_tampered")" == "true" ]]
+}
+
+@test "verifier_run keeps the checker verdict when the checker left the tree untouched" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-clean"
+
+    _verifier_checker_fixture
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [[ ${status} -eq 0 ]]
+    [[ "$(cat "${attempt_dir}/verdict")" == "APPROVE" ]]
+    [[ ! -f "${attempt_dir}/denylist_blocked" ]]
 }
 
 @test "verifier_write_additional_context prints short context inline and nothing when empty" {

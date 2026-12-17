@@ -10,6 +10,7 @@
 #   - action must be start or stop
 #   - auto_discover reads base64 candidates [{"item":<target>,"match":[<string>...],"label":"<log text>"}]
 #     and keeps the items that pass EXCLUDE_PATTERNS / INCLUDE_PATTERNS (substring match on any "match" string)
+#   - EXCLUDE_PATTERNS / INCLUDE_PATTERNS must be JSON arrays; any other value fails closed (never ignored)
 #   - manual mode uses MANUAL_TARGETS_JSON
 #   - empty targets emit targets=[] without failing
 #
@@ -115,7 +116,7 @@ function check_service_control_inputs {
 #   Per-candidate log lines on stdout
 #
 # Returns:
-#   0; 1 when the candidates are not a JSON array of {item, match, label}
+#   0; 1 when the candidates are not a JSON array of {item, match, label} or a pattern input is not a JSON array
 #######################################
 function filter_candidates {
     local exclude_json
@@ -126,8 +127,8 @@ function filter_candidates {
         echo "❌ Error: discovered candidates are not a JSON array of {item, match, label}" >&2
         return 1
     fi
-    exclude_json=$(normalize_patterns "${EXCLUDE_PATTERNS:-[]}" exclude_patterns)
-    include_json=$(normalize_patterns "${INCLUDE_PATTERNS:-[]}" include_patterns)
+    exclude_json=$(normalize_patterns "${EXCLUDE_PATTERNS:-[]}" exclude_patterns) || return 1
+    include_json=$(normalize_patterns "${INCLUDE_PATTERNS:-[]}" include_patterns) || return 1
 
     # One jq pass decides every candidate: exclude first, then include; logs and kept items come back together
     result=$(printf '%s' "$1" | jq -c --argjson exclude "${exclude_json}" --argjson include "${include_json}" '
@@ -150,18 +151,18 @@ function filter_candidates {
 #
 # Arguments:
 #   $1 - patterns value
-#   $2 - input name for the warning
+#   $2 - input name for the error
 #
 # Outputs:
-#   Compact JSON array of the non-empty string elements; "[]" with a warning on stderr when the value is not a JSON array
+#   Compact JSON array of the non-empty string elements; an error on stderr when the value is not a JSON array
 #
 # Returns:
-#   0
+#   0; 1 when the value is not a JSON array (fail closed: ignoring a bad exclude list would stop everything)
 #######################################
 function normalize_patterns {
     if ! printf '%s' "$1" | jq -ce 'if type == "array" then [.[] | strings | select(. != "")] else error end' 2> /dev/null; then
-        echo "⚠️  Warning: $2 is not a JSON array; ignoring it" >&2
-        echo '[]'
+        echo "❌ Error: $2 is not a JSON array" >&2
+        return 1
     fi
 }
 

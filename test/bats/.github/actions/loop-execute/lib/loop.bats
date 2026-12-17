@@ -4,6 +4,7 @@
 # Tests for .github/actions/loop-execute/lib/loop.sh helpers
 #
 # Use cases:
+# - run_bounded_loop stops after a checker tampers with the tree and never approves a later attempt
 # - parse_outcome_override_from_agent_output detects bold Outcome watch
 # - parse_outcome_override_from_agent_output detects plain Outcome deferred
 # - parse_outcome_override_from_agent_output detects no actionable failures
@@ -195,6 +196,31 @@ prepare_no_change_loop() {
     function maker_build_agent_prompt { printf 'prompt'; }
     function maker_harvest_workspace_into_worktree { return 0; }
     function maker_commit_worktree_if_needed { return 1; }
+}
+
+@test "run_bounded_loop stops after a checker tampers with the tree and never approves a later attempt" {
+    prepare_no_change_loop 3
+    VERIFIER_CALLS=0
+    function agent_run_capture { : > "$1"; }
+    function maker_commit_worktree_if_needed { return 0; }
+    function promote_has_changes_after_attempt { :; }
+    function verifier_run {
+        VERIFIER_CALLS=$((VERIFIER_CALLS + 1))
+        if [[ ${VERIFIER_CALLS} -eq 1 ]]; then
+            printf 'REJECT\n' > "$1/verdict"
+            printf 'Checker changed HEAD or the working tree\n' > "$1/reason"
+            printf 'true\n' > "$1/denylist_blocked"
+            printf 'true\n' > "$1/checker_tampered"
+        else
+            printf 'APPROVE\n' > "$1/verdict"
+            printf 'ok\n' > "$1/reason"
+        fi
+    }
+
+    run_bounded_loop > /dev/null
+    [ "${VERIFIER_CALLS}" -eq 1 ]
+    [ "${VERDICT}" = "REJECT" ]
+    [ "${DENYLIST_BLOCKED}" = "true" ]
 }
 
 @test "run_bounded_loop keeps the override empty when the maker exits zero with no diff" {

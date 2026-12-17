@@ -815,7 +815,7 @@ dependencies:
     .agents/skills/github-pr-revise/references/category-pr-body-links.md: sha256:0f316b769a72095fdc2c912544040e5730cdaeffb5a1c21e0587a414b89ecacb
     .agents/skills/github-pr-revise/references/common-checklist.md: sha256:7ef8d43d4da3aeea15f89ecd3fe3fe8f8eb7c2653f3368de8f559b8990ffb699
     .agents/skills/github-pr-revise/references/common-output-format.md: sha256:4bb8d1d6eb265df37f02011612160a8a002ede5203cfc490764fc60428563bdf
-    .agents/skills/github-pr-revise/scripts/detect_pr_revise.sh: sha256:d37d08954e01e9136f912f1b2eba69ac00debce3befbcc24786aa6bb3ea937b0
+    .agents/skills/github-pr-revise/scripts/detect_pr_revise.sh: sha256:a7c59825e9da1f4b453a1816906632c0df88461e5145bd02973ad2602bb20bf5
     .agents/skills/github-pr-revise/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-pr-revise/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/github-pr-revise/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -948,7 +948,7 @@ dependencies:
     .claude/skills/github-pr-revise/references/category-pr-body-links.md: sha256:0f316b769a72095fdc2c912544040e5730cdaeffb5a1c21e0587a414b89ecacb
     .claude/skills/github-pr-revise/references/common-checklist.md: sha256:7ef8d43d4da3aeea15f89ecd3fe3fe8f8eb7c2653f3368de8f559b8990ffb699
     .claude/skills/github-pr-revise/references/common-output-format.md: sha256:4bb8d1d6eb265df37f02011612160a8a002ede5203cfc490764fc60428563bdf
-    .claude/skills/github-pr-revise/scripts/detect_pr_revise.sh: sha256:d37d08954e01e9136f912f1b2eba69ac00debce3befbcc24786aa6bb3ea937b0
+    .claude/skills/github-pr-revise/scripts/detect_pr_revise.sh: sha256:a7c59825e9da1f4b453a1816906632c0df88461e5145bd02973ad2602bb20bf5
     .claude/skills/github-pr-revise/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-pr-revise/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/github-pr-revise/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -960,7 +960,7 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:0c60e1d7bf7281587793f612831a255fecb4a2a05a5921a09fefe401f881f6f5
+  content_hash: sha256:e76e25fc9b3a37226edf03670a0ac6ece018e53374c1f2b8cc3d6d5e9eb6895a
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -1995,7 +1995,7 @@ dependencies:
     .agents/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .agents/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .agents/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:44df93e55e59d5e42cfe9f7064e3d8623b3e344ebd930112c089c599c7243b83
+    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
     .agents/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2089,7 +2089,7 @@ dependencies:
     .agents/skills/refactor/references/common-output-format-automation.md: sha256:4495d78f1e0560fd7e40e47de5d7b214e1fa8aa62d96ac575ecc22791818a299
     .agents/skills/refactor/references/common-output-format.md: sha256:32d0d4097aacbcd49d588f213bffb4a57508f0009c9d93eb6b90149b679b8270
     .agents/skills/refactor/references/common-troubleshooting.md: sha256:0b7cfc72c6443f527e9192695516ad10d604fc70e525fd05d33ca6dc59f73019
-    .agents/skills/refactor/scripts/detect_refactor.sh: sha256:7b7ed7a95c7595fab8c751096b3fabd5f3db914755b5b86fd09a9dec9e273bf1
+    .agents/skills/refactor/scripts/detect_refactor.sh: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
     .agents/skills/refactor/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/refactor/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/refactor/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2252,7 +2252,7 @@ dependencies:
     .claude/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .claude/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .claude/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:44df93e55e59d5e42cfe9f7064e3d8623b3e344ebd930112c089c599c7243b83
+    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
     .claude/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2346,7 +2346,7 @@ dependencies:
     .claude/skills/refactor/references/common-output-format-automation.md: sha256:4495d78f1e0560fd7e40e47de5d7b214e1fa8aa62d96ac575ecc22791818a299
     .claude/skills/refactor/references/common-output-format.md: sha256:32d0d4097aacbcd49d588f213bffb4a57508f0009c9d93eb6b90149b679b8270
     .claude/skills/refactor/references/common-troubleshooting.md: sha256:0b7cfc72c6443f527e9192695516ad10d604fc70e525fd05d33ca6dc59f73019
-    .claude/skills/refactor/scripts/detect_refactor.sh: sha256:7b7ed7a95c7595fab8c751096b3fabd5f3db914755b5b86fd09a9dec9e273bf1
+    .claude/skills/refactor/scripts/detect_refactor.sh: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
     .claude/skills/refactor/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/refactor/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/refactor/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2452,7 +2452,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:c26f71480693268c45b541693705cba172032533ad63c2a4ddf0f94cec9414dd
+  content_hash: sha256:d51a8455225b6d63ce31706655f4df75caf797da3a31257cd2ac4e1d3d4791f2
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -3740,7 +3740,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:44df93e55e59d5e42cfe9f7064e3d8623b3e344ebd930112c089c599c7243b83
+  content_hash: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
 - kind: project-relative
   target: claude
   value: .claude/skills/ci-sweeper/scripts/lib/all.sh
@@ -5945,7 +5945,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:d37d08954e01e9136f912f1b2eba69ac00debce3befbcc24786aa6bb3ea937b0
+  content_hash: sha256:a7c59825e9da1f4b453a1816906632c0df88461e5145bd02973ad2602bb20bf5
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-revise/scripts/lib/all.sh
@@ -7142,7 +7142,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:7b7ed7a95c7595fab8c751096b3fabd5f3db914755b5b86fd09a9dec9e273bf1
+  content_hash: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
 - kind: project-relative
   target: claude
   value: .claude/skills/refactor/scripts/lib/all.sh
@@ -9365,7 +9365,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:44df93e55e59d5e42cfe9f7064e3d8623b3e344ebd930112c089c599c7243b83
+  content_hash: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
 - kind: project-relative
   target: cursor
   value: .agents/skills/ci-sweeper/scripts/lib/all.sh
@@ -11570,7 +11570,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:d37d08954e01e9136f912f1b2eba69ac00debce3befbcc24786aa6bb3ea937b0
+  content_hash: sha256:a7c59825e9da1f4b453a1816906632c0df88461e5145bd02973ad2602bb20bf5
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-revise/scripts/lib/all.sh
@@ -12767,7 +12767,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:7b7ed7a95c7595fab8c751096b3fabd5f3db914755b5b86fd09a9dec9e273bf1
+  content_hash: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
 - kind: project-relative
   target: cursor
   value: .agents/skills/refactor/scripts/lib/all.sh

@@ -42,12 +42,12 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: "JSON array of patterns to exclude from auto-discovery (partial match on cluster identifier) ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on cluster identifier) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:
         default: "[]"
-        description: "JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       wait_for_stable:
@@ -149,8 +149,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     concurrency:
-      group: rds-control-${{ inputs.environment }}-${{ matrix.cluster }}-${{ inputs.action }}
       cancel-in-progress: false
+      group: rds-control-${{ inputs.environment }}-${{ matrix.cluster }}
+      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:
@@ -199,7 +200,7 @@ jobs:
             echo "🛑 Stopping RDS cluster: $CLUSTER"
             ERR=$(aws rds stop-db-cluster --db-cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "is in stopped state|already.*stopped|InvalidDBClusterStateFault"; then
+              if grep -qiE "is in stopped state|already.*stopped|InvalidDBClusterStateFault" <<< "$ERR"; then
                 echo "ℹ️ RDS cluster is already stopped (ignoring): $ERR"
               else
                 echo "$ERR"
@@ -225,7 +226,7 @@ jobs:
             echo "▶️  Starting RDS cluster: $CLUSTER"
             ERR=$(aws rds start-db-cluster --db-cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "is in available state|already.*available|InvalidDBClusterStateFault"; then
+              if grep -qiE "is in available state|already.*available|InvalidDBClusterStateFault" <<< "$ERR"; then
                 echo "ℹ️ RDS cluster is already available (ignoring): $ERR"
               else
                 echo "$ERR"

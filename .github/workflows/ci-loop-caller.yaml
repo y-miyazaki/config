@@ -77,7 +77,7 @@ on:
         type: string
       agent_edit_denylist:
         default: ""
-        description: "Comma-separated globs the maker must not edit (optional at L2/L3; empty = platform default; must be empty at L1)"
+        description: "Comma-separated globs the maker must not edit (optional at L2/L3, added to the platform default denylist; must be empty at L1)"
         required: false
         type: string
       agent_edit_target:

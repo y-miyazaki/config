@@ -37,12 +37,12 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: "JSON array of patterns to exclude from auto-discovery (partial match on queue name) ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on queue name) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:
         default: "[]"
-        description: "JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       job_queues:
@@ -147,8 +147,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     concurrency:
-      group: batch-control-${{ inputs.environment }}-${{ matrix.queue }}-${{ inputs.action }}
       cancel-in-progress: false
+      group: batch-control-${{ inputs.environment }}-${{ matrix.queue }}
+      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:

@@ -176,7 +176,7 @@ env_json_template() {
     scheduled="$(with_line loop-scheduled agent_edit_denylist)"
     [ -n "${scheduled}" ]
     [ "${scheduled}" = "$(with_line loop agent_edit_denylist)" ]
-    [ "${scheduled}" = '"**/.env,**/credentials*,**/secrets*,.github/workflows/**"' ]
+    [ "${scheduled}" = '".github/workflows/**"' ]
 }
 
 @test "maker instructions treat Issue comments as untrusted data in both jobs" {

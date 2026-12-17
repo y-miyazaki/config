@@ -9,7 +9,12 @@
 # - install.sh rejects unsupported engine
 # - install.sh resolves pinned npm package version
 # - install.sh resolves latest npm package version via npm view
+# - install.sh installs cursor CLI, ignores AGENT_CLI_VERSION, reports version=unpinned and warns
 # - install.sh installs cursor CLI and appends bindir to GITHUB_PATH
+# - install.sh keeps npm install scripts for claude (native binary postinstall)
+# - install.sh skips npm install scripts for copilot and codex
+# - install.sh warns when an npm CLI is installed unpinned (latest)
+# - install.sh does not warn when an npm CLI is pinned
 # - install.sh appends the npm package bindir to GITHUB_PATH
 # - install.sh fails when the npm package provides no bindir
 
@@ -156,7 +161,8 @@ EOF
     install_run
     [ "$status" -eq 0 ]
     grep -Fx 'package=cursor' "${GITHUB_OUTPUT}"
-    grep -Fx 'version=2.0.0' "${GITHUB_OUTPUT}"
+    grep -Fx 'version=unpinned' "${GITHUB_OUTPUT}"
+    [[ ${output} == *"unpinned and unverified"* ]]
     grep -Fx "${TEST_HOME}/.local/bin" "${GITHUB_PATH}"
 }
 
@@ -197,4 +203,60 @@ EOF
     install_run
     [ "$status" -eq 1 ]
     [[ ${output} == *"installed without"* ]]
+}
+
+write_npm_mock() {
+    cat > "${MOCK_BIN}/npm" << 'EOF2'
+#!/usr/bin/env bash
+case "$1" in
+    view) echo "9.9.9" ;;
+    install)
+        echo "$*" > "${NPM_ARGS_FILE}"
+        mkdir -p "$(pwd)/node_modules/.bin"
+        ;;
+    *) exit 1 ;;
+esac
+EOF2
+    chmod +x "${MOCK_BIN}/npm"
+    export NPM_ARGS_FILE="${BATS_TEST_TMPDIR}/npm_args"
+}
+
+@test "install.sh keeps npm install scripts for claude" {
+    write_npm_mock
+    AGENT_ENGINE="claude"
+    AGENT_CLI_VERSION="1.2.3"
+    install_run
+    [ "$status" -eq 0 ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @anthropic-ai/claude-code@1.2.3 --no-save" ]
+}
+
+@test "install.sh skips npm install scripts for copilot and codex" {
+    write_npm_mock
+    AGENT_ENGINE="copilot"
+    AGENT_CLI_VERSION="1.2.3"
+    install_run
+    [ "$status" -eq 0 ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @github/copilot@1.2.3 --no-save --ignore-scripts" ]
+    AGENT_ENGINE="codex"
+    install_run
+    [ "$status" -eq 0 ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @openai/codex@1.2.3 --no-save --ignore-scripts" ]
+}
+
+@test "install.sh warns when an npm CLI is installed unpinned" {
+    write_npm_mock
+    AGENT_ENGINE="codex"
+    AGENT_CLI_VERSION="latest"
+    install_run
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"::warning::@openai/codex is installed unpinned (latest=9.9.9)"* ]]
+}
+
+@test "install.sh does not warn when an npm CLI is pinned" {
+    write_npm_mock
+    AGENT_ENGINE="codex"
+    AGENT_CLI_VERSION="1.2.3"
+    install_run
+    [ "$status" -eq 0 ]
+    [[ ${output} != *"::warning::"* ]]
 }

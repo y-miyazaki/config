@@ -10,6 +10,7 @@
 #
 # Design Rules:
 #   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
+#   - plan=true saves the plan to a file and apply applies that file, so the applied changes are the ones the plan step printed; plan=false applies with --auto-approve
 #
 # Dependencies:
 #   None
@@ -139,14 +140,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -var-file=terraform."${ENVIRONMENT}".tfvars
+          terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -out="${RUNNER_TEMP}/tfplan" -var-file=terraform."${ENVIRONMENT}".tfvars
 
       - name: Exec Terraform apply
         id: apply
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir="${TERRAFORM_PATH}" apply --auto-approve -var-file=terraform."${ENVIRONMENT}".tfvars
+          if [ "${PLAN}" = "true" ]; then
+            terraform -chdir="${TERRAFORM_PATH}" apply "${RUNNER_TEMP}/tfplan"
+          else
+            terraform -chdir="${TERRAFORM_PATH}" apply --auto-approve -var-file=terraform."${ENVIRONMENT}".tfvars
+          fi
 
       - name: Summary
         if: always()

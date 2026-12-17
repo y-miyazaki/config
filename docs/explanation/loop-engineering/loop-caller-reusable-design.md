@@ -199,30 +199,30 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 
 #### Platform (branch, budget, finalize)
 
-| Input                        | Type    | Required | Default                                              | Maps to                                               |
-| ---------------------------- | ------- | -------- | ---------------------------------------------------- | ----------------------------------------------------- |
-| `agent_edit_allowlist`       | string  | yes      | —                                                    | `loop-detect` → execute                               |
-| `detect_branch_match`        | string  | no       | `""`                                                 | `loop-detect` (`detect_branch_match`)                 |
-| `detect_branch_match_mode`   | string  | no       | `glob`                                               | `loop-detect` (`detect_branch_match_mode`)            |
-| `state_branch`               | string  | yes      | —                                                    | `loop-detect` (`state_branch`)                        |
-| `budget_max_runs_per_day`    | number  | no       | omitted                                              | `loop-detect`                                         |
-| `budget_max_tokens_per_day`  | number  | no       | omitted                                              | `loop-detect`                                         |
-| `agent_edit_denylist`        | string  | no       | `""` (platform default in `loop-execute` when empty) | `ci-loop-agent` execute only                          |
-| `detect_script`              | string  | yes      | —                                                    | `loop-detect`                                         |
-| `delivery`                   | string  | yes      | —                                                    | `loop-detect`                                         |
-| `agent_edit_target`          | string  | yes      | —                                                    | `loop-detect` → `## Constraints`                      |
-| `agent_checker_path_pattern` | string  | no       | `""`                                                 | execute (direct input)                                |
-| `loop_name`                  | string  | yes      | —                                                    | detect, execute, record-skip, concurrency group       |
-| `detect_max_targets`         | number  | no       | `3`                                                  | `loop-detect`                                         |
-| `agent_unchanged_verdict`    | string  | no       | `REJECT`                                             | execute (direct input)                                |
-| `pr_body`                    | string  | no       | `""`                                                 | execute finalize (direct input)                       |
-| `detect_pr_denylist`         | string  | no       | `""` (branch scope applies `draft,label:no-loop`)    | `loop-detect`                                         |
-| `detect_pr_bot_allowlist`    | string  | no       | `""`                                                 | `loop-detect`                                         |
-| `pr_title`                   | string  | no       | `""`                                                 | execute (direct input)                                |
-| `agent_maker_instructions`   | string  | no       | `""`                                                 | `loop-detect`                                         |
-| `detect_pr_enabled`          | boolean | no       | `false`                                              | `loop-detect` (`detect_pr_enabled`)                   |
-| `state_file`                 | string  | no       | `""`                                                 | `loop-detect`                                         |
-| _(token via secrets)_        | —       | —        | —                                                    | Resolve in-job: App → `GH_TOKEN` → job `GITHUB_TOKEN` |
+| Input                        | Type    | Required | Default                                                   | Maps to                                               |
+| ---------------------------- | ------- | -------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| `agent_edit_allowlist`       | string  | yes      | —                                                         | `loop-detect` → execute                               |
+| `detect_branch_match`        | string  | no       | `""`                                                      | `loop-detect` (`detect_branch_match`)                 |
+| `detect_branch_match_mode`   | string  | no       | `glob`                                                    | `loop-detect` (`detect_branch_match_mode`)            |
+| `state_branch`               | string  | yes      | —                                                         | `loop-detect` (`state_branch`)                        |
+| `budget_max_runs_per_day`    | number  | no       | omitted                                                   | `loop-detect`                                         |
+| `budget_max_tokens_per_day`  | number  | no       | omitted                                                   | `loop-detect`                                         |
+| `agent_edit_denylist`        | string  | no       | `""` (merged with the platform default in `loop-execute`) | `ci-loop-agent` execute only                          |
+| `detect_script`              | string  | yes      | —                                                         | `loop-detect`                                         |
+| `delivery`                   | string  | yes      | —                                                         | `loop-detect`                                         |
+| `agent_edit_target`          | string  | yes      | —                                                         | `loop-detect` → `## Constraints`                      |
+| `agent_checker_path_pattern` | string  | no       | `""`                                                      | execute (direct input)                                |
+| `loop_name`                  | string  | yes      | —                                                         | detect, execute, record-skip, concurrency group       |
+| `detect_max_targets`         | number  | no       | `3`                                                       | `loop-detect`                                         |
+| `agent_unchanged_verdict`    | string  | no       | `REJECT`                                                  | execute (direct input)                                |
+| `pr_body`                    | string  | no       | `""`                                                      | execute finalize (direct input)                       |
+| `detect_pr_denylist`         | string  | no       | `""` (branch scope applies `draft,label:no-loop`)         | `loop-detect`                                         |
+| `detect_pr_bot_allowlist`    | string  | no       | `""`                                                      | `loop-detect`                                         |
+| `pr_title`                   | string  | no       | `""`                                                      | execute (direct input)                                |
+| `agent_maker_instructions`   | string  | no       | `""`                                                      | `loop-detect`                                         |
+| `detect_pr_enabled`          | boolean | no       | `false`                                                   | `loop-detect` (`detect_pr_enabled`)                   |
+| `state_file`                 | string  | no       | `""`                                                      | `loop-detect`                                         |
+| _(token via secrets)_        | —       | —        | —                                                         | Resolve in-job: App → `GH_TOKEN` → job `GITHUB_TOKEN` |
 
 #### Domain detect environment (`detect_env_json`)
 

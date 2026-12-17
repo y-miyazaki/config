@@ -23,6 +23,7 @@
 # - detect_refactor.sh returns error JSON for invalid range scope
 # - detect_refactor.sh keeps only scan files inside --paths paths and globs
 # - detect_refactor.sh returns error JSON when --paths has no value
+# - detect_refactor.sh skips secret and private key files, including root-level ones
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -562,5 +563,25 @@ EOF
     git_test_repo_run "bash '${TARGET_SCRIPT}' --paths"
     [ "$status" -eq 1 ]
     run jq -e '.status == "error"' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh skips secret and private key files, including root-level ones" {
+    local f i
+    mkdir -p "${GIT_TEST_REPO}/config"
+    for f in .env.local id_rsa server.pem config/credentials.json normal.sh; do
+        {
+            echo '#!/bin/bash'
+            for i in $(seq 1 20); do
+                echo "echo unique_line_${i}"
+            done
+        } > "${GIT_TEST_REPO}/${f}"
+    done
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add files"
+
+    git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all"
+    [ "$status" -eq 0 ]
+    run jq -e '[.hints[].path] | unique == ["normal.sh"]' <<< "${output}"
     [ "$status" -eq 0 ]
 }

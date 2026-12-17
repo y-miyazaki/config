@@ -67,7 +67,7 @@ jobs:
       agent_checker_model: claude-sonnet-5-5
       agent_checker_path_pattern: 'docs/report/tech-debt/[0-9]{4}-[0-9]{2}-[0-9]{2}\.md'
       agent_edit_allowlist: docs/report/tech-debt/**/*.md,docs/**/*.md,package.json,go.mod
-      agent_edit_denylist: "**/.env,**/credentials*,**/secrets*,src/**,.github/**"
+      agent_edit_denylist: "src/**,.github/**"
       agent_edit_target: report
       agent_engine: claude
       agent_loop_max_attempts: 3

@@ -9,9 +9,11 @@
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Session Manager plugin: versioned download (input session_manager_plugin_version), installed only after its GPG signature verifies against the pinned AWS signer key in lib/internal/session-manager-plugin.gpg
 #
 # Dependencies:
 #   - AWS CLI with credentials from the calling job
+#   - gpg, curl, sudo dpkg (ubuntu x86_64 runner)
 #
 # References:
 #   - docs/explanation/github-workflows-design.md
@@ -28,6 +30,10 @@ inputs:
     default: "*bastion*"
     description: "EC2 Name tag filter for auto-detection"
     required: false
+  session_manager_plugin_version:
+    default: "1.2.896.0"
+    description: "Session Manager plugin version (versioned download, GPG-verified against the pinned AWS signer key)"
+    required: false
 
 outputs:
   bastion_id:
@@ -43,4 +49,5 @@ runs:
       env:
         BASTION_INSTANCE_ID: ${{ inputs.bastion_instance_id }}
         BASTION_TAG_NAME: ${{ inputs.bastion_tag_name }}
+        SESSION_MANAGER_PLUGIN_VERSION: ${{ inputs.session_manager_plugin_version }}
       run: bash "${GITHUB_ACTION_PATH}/lib/connect.sh"

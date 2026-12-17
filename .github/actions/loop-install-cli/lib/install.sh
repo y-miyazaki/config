@@ -8,6 +8,11 @@
 #
 # Design Rules:
 #   - Cursor uses curl installer; other engines use npm install
+#   - npm engines other than claude install with --ignore-scripts: @github/copilot and @openai/codex
+#     ship no install scripts (platform binaries come from optionalDependencies), while
+#     @anthropic-ai/claude-code needs its postinstall (install.cjs) to link the native binary
+#   - latest is accepted but warned as unpinned; pin AGENT_CLI_VERSION to an exact version
+#   - Cursor installs are never version-pinned, so the version output is "unpinned"
 #   - Unsupported AGENT_ENGINE values fail with a clear error
 #
 # Output:
@@ -72,6 +77,12 @@ function check_engine {
 function install_cursor_cli {
     local bindir
 
+    # NOTE: AGENT_CLI_VERSION is ignored here and the download is not verified. The installer script
+    # embeds a versioned URL (downloads.cursor.com/lab/<version>/<os>/<arch>/agent-cli-package.tar.gz),
+    # but Cursor publishes no checksum or signature for it, and the installer script itself changes
+    # with every release, so there is nothing to pin against. Pinning would need Cursor to publish
+    # checksums (or a signed manifest) for the tarball.
+    echo "::warning::Cursor CLI is installed unpinned and unverified (no published version/checksum)"
     # Official Cursor installer; trusted vendor endpoint in CI only.
     # nosemgrep: bash.curl.security.curl-pipe-bash.curl-pipe-bash
     curl https://cursor.com/install -fsS | bash
@@ -91,6 +102,8 @@ function install_cursor_cli {
 # install_npm_package: Install resolved npm package and register its bindir
 #
 # Globals:
+#   AGENT_CLI_VERSION - Requested version (latest triggers an unpinned warning)
+#   AGENT_ENGINE - Engine slug (claude keeps npm install scripts, others skip them)
 #   GITHUB_PATH - Workflow PATH file appended with the package bindir (optional)
 #   PATH - Prepended with the package bindir
 #   PKG - npm package name
@@ -108,8 +121,16 @@ function install_cursor_cli {
 #######################################
 function install_npm_package {
     local bindir
+    local -a npm_flags=(--no-save)
 
-    npm install "${PKG}@${RESOLVED}" --no-save
+    # Only claude needs its postinstall (links the native binary); see Design Rules.
+    if [[ ${AGENT_ENGINE} != "claude" ]]; then
+        npm_flags+=(--ignore-scripts)
+    fi
+    if [[ ${AGENT_CLI_VERSION} == "latest" ]]; then
+        echo "::warning::${PKG} is installed unpinned (latest=${RESOLVED}); set agent_cli_version to an exact version"
+    fi
+    npm install "${PKG}@${RESOLVED}" "${npm_flags[@]}"
     # The loop runs the CLI from the isolated worktree, where a local
     # node_modules is not resolvable. Register the bindir like the cursor
     # installer does so the binary is reachable by name from any directory.
@@ -156,6 +177,7 @@ function resolve_engine_package {
 
 #######################################
 # resolve_package_version: Resolve AGENT_CLI_VERSION to concrete version string
+# (cursor is never version-pinned, so RESOLVED is "unpinned" there)
 #
 # Globals:
 #   AGENT_ENGINE - Engine slug
@@ -175,7 +197,7 @@ function resolve_engine_package {
 #######################################
 function resolve_package_version {
     if [[ ${AGENT_ENGINE} == "cursor" ]]; then
-        RESOLVED="${AGENT_CLI_VERSION}"
+        RESOLVED="unpinned"
         return 0
     fi
     if [[ ${AGENT_CLI_VERSION} == "latest" ]]; then

@@ -10,7 +10,10 @@
 # Design Rules:
 # - Allowlist and denylist checks run before the LLM checker
 # - Glob patterns follow gitwildmatch-style path rules (** crosses /)
-# - Empty AGENT_EDIT_DENYLIST is coerced to the platform default at loop start
+# - The platform default denylist is merged with the caller's AGENT_EDIT_DENYLIST at loop start
+#   (a caller can add entries, never remove them); it also covers files that make an agent CLI
+#   execute code or grant tools (hooks, MCP servers, permission settings), so a maker cannot
+#   change what the checker loads. The denylist is checked before the checker starts
 # - Changed paths come from edit_paths_list_diff_paths (-z, core.quotePath=false): git's
 #   default quoting of non-ASCII names would let them slip past the globs
 # - Pattern lists are split by text_split_csv (lib/loop/text.sh)
@@ -25,10 +28,20 @@ fi
 # unsafe in any repository: a reusable workflow must not assume a caller's
 # directory layout, so domain paths (migrations, infrastructure, source trees)
 # belong in that repository's own caller `agent_edit_denylist:` instead.
-DEFAULT_EXECUTE_DENYLIST='**/.env,**/credentials*,**/secrets*'
+# Groups: secrets (.env*, credentials*/secrets* files and directories, private
+# keys), then agent CLI config that executes code or grants tools: claude
+# (.claude/settings*.json, .claude/hooks/, .mcp.json), copilot (.github/hooks, .github/mcp.json,
+# .github/copilot/settings.json), cursor (.cursor/hooks.json, .cursor/hooks/, cli.json, mcp.json),
+# codex (.codex/). Instruction content (CLAUDE.md, AGENTS.md, skills) stays editable.
+# Judgement: `credentials*` / `secrets*` match any file name starting so, such as
+# docs/secrets-policy.md; that over-block is accepted (fail closed).
+DEFAULT_EXECUTE_DENYLIST='**/.env*,**/credentials*,**/credentials/**,**/secrets*,**/secrets/**,'
+DEFAULT_EXECUTE_DENYLIST+='**/*.key,**/*.p12,**/*.pem,**/*.pfx,**/id_dsa*,**/id_ecdsa*,**/id_ed25519*,**/id_rsa*,'
+DEFAULT_EXECUTE_DENYLIST+='**/.claude,**/.claude/hooks/**,**/.claude/settings*.json,**/.codex/**,**/.cursor,**/.cursor/cli.json,**/.cursor/hooks.json,**/.cursor/hooks/**,**/.cursor/mcp.json,'
+DEFAULT_EXECUTE_DENYLIST+='**/.github,**/.github/copilot,**/.github/copilot/settings.json,**/.github/hooks/**,**/.github/mcp.json,**/.mcp.json'
 
 #######################################
-# edit_paths_apply_platform_denylist_default: Use platform denylist when caller omits one
+# edit_paths_apply_platform_denylist_default: Merge the platform denylist with the caller's
 #
 # Globals:
 #   AGENT_EDIT_DENYLIST - Comma-separated glob denylist (read/write)
@@ -44,9 +57,7 @@ DEFAULT_EXECUTE_DENYLIST='**/.env,**/credentials*,**/secrets*'
 #
 #######################################
 function edit_paths_apply_platform_denylist_default {
-    if [[ -z ${AGENT_EDIT_DENYLIST:-} ]]; then
-        AGENT_EDIT_DENYLIST="${DEFAULT_EXECUTE_DENYLIST}"
-    fi
+    AGENT_EDIT_DENYLIST="${DEFAULT_EXECUTE_DENYLIST}${AGENT_EDIT_DENYLIST:+,${AGENT_EDIT_DENYLIST}}"
 }
 
 #######################################

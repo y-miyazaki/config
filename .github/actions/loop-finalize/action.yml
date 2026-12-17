@@ -39,7 +39,7 @@ inputs:
     required: false
   agent_edit_denylist:
     default: ""
-    description: "Comma-separated glob denylist re-checked against the agent branch before the push (empty: platform default)"
+    description: "Comma-separated glob denylist re-checked against the agent branch before the push (added to the platform default)"
     required: false
   agent_engine:
     default: ""

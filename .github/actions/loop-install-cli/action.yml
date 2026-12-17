@@ -8,6 +8,7 @@
 #   Called by: loop-execute and loop-agent-once, through the sibling script lib/install.sh
 #
 # Design Rules:
+#   - npm engines except claude install with --ignore-scripts; cursor is installed unpinned and unverified (see lib/install.sh NOTE)
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #
 # Dependencies:
@@ -24,7 +25,7 @@ description: "Install an AI agent CLI (claude/copilot/codex/cursor) once for sub
 inputs:
   agent_cli_version:
     default: "latest"
-    description: "CLI package version"
+    description: "CLI package version (exact version recommended; latest installs unpinned; ignored by cursor, whose installer is unpinned)"
     required: false
   agent_engine:
     description: "AI engine (claude | copilot | codex | cursor)"

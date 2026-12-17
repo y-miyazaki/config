@@ -133,7 +133,7 @@ jobs:
       budget_max_runs_per_day: 20
       budget_max_tokens_per_day: 1000000
       delivery: pr_review
-      detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":"{0}","PR_NUMBER":"{1}"}}', inputs.force, inputs.pr_number) || '{}' }}
+      detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":{0},"PR_NUMBER":{1}}}', toJSON(format('{0}', inputs.force)), toJSON(format('{0}', inputs.pr_number))) || '{}' }}
       detect_pr_denylist: draft,label:no-loop,label:loop-automation
       detect_script: .agents/skills/github-pr-review/scripts/detect_pr_review.sh
       finalize_script: .agents/skills/github-pr-review/scripts/render_review.sh

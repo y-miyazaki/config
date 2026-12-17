@@ -147,6 +147,8 @@ function apply_state_patch {
 # carry_extra_paths_begin: Save the extra paths of the local state commit before a retry reset
 #
 # Description:
+#   An extra path whose local blob equals the local commit's parent (the local side did not change it)
+#   is not carried, so the remote version stands.
 #   An extra path that is unchanged on the remote since the local commit's parent is carried as is.
 #   One that a rival changed is carried only as a merge: both versions must be JSON objects, and
 #   objects merge key by key (a ledger keyed by run ID or path). A key that both sides set to
@@ -177,6 +179,12 @@ function carry_extra_paths_begin {
         remote_blob="$(git rev-parse --verify --quiet "origin/${PUSH_BRANCH}:${path}" 2> /dev/null || true)"
         if git cat-file -e "HEAD:${path}" 2> /dev/null; then
             git show "HEAD:${path}" > "${save_dir}/${index}"
+            # An unchanged local copy carries nothing: the rival's version (or the base) stands
+            if [[ -n ${base_blob} && $(git rev-parse "HEAD:${path}") == "${base_blob}" ]]; then
+                rm -f "${save_dir}/${index}"
+                index=$((index + 1))
+                continue
+            fi
         fi
         if [[ ${base_blob} != "${remote_blob}" ]]; then
             if [[ -z ${remote_blob} || ! -f "${save_dir}/${index}" ]]; then
@@ -360,7 +368,8 @@ function check_state_file_path {
 #   None
 #
 # Returns:
-#   Exits 0 when there is nothing to commit or push succeeds
+#   Exits 0 when there is nothing to commit, push succeeds, or a ruleset-blocked push is skipped (STATE_PR_SKIP);
+#   1 when a raced push cannot be replayed under STATE_PR_SKIP
 #
 #######################################
 function commit_and_push_state {
@@ -404,15 +413,12 @@ function commit_and_push_state {
     fi
     echo "${push_err}" >&2
 
+    local raced="false"
     if push_race_is_error "${push_err}"; then
+        raced="true"
         if retry_state_write; then
             return 0
         fi
-    fi
-
-    if [[ ${STATE_PR_SKIP} == "true" ]]; then
-        echo "::warning::Direct push blocked; skipping state PR (state_pr_skip=true)."
-        return 0
     fi
 
     # The state-only PR is not the landed path. Advance mode is reached only by
@@ -423,11 +429,21 @@ function commit_and_push_state {
         exit 1
     fi
 
+    if [[ ${STATE_PR_SKIP} == "true" ]]; then
+        # A push that lost its race and could not be replayed is not a ruleset block: the state was never written.
+        if [[ ${raced} == "true" ]]; then
+            echo "::error::State push to ${PUSH_BRANCH} failed after a push race; state was not written (state_pr_skip=true)."
+            return 1
+        fi
+        echo "::warning::Direct push blocked; skipping state PR (state_pr_skip=true)."
+        return 0
+    fi
+
     open_state_pr_fallback
 }
 
 #######################################
-# load_state_tmp: Fetch branches and load state JSON into STATE_TMP
+# load_state_tmp: Fetch branches and load state JSON into STATE_TMP (a missing or empty file loads as an empty state; an invalid one exits 1)
 #
 # Globals:
 #   STATE_TMP - Set to temp file path with loaded JSON
@@ -455,8 +471,15 @@ function load_state_tmp {
         echo '{"targets":{}}' > "${STATE_TMP}"
     fi
 
-    if ! jq -e '.targets' "${STATE_TMP}" > /dev/null 2>&1; then
-        echo '{"targets":{}}' > "${STATE_TMP}"
+    # A non-empty file that is not a JSON object with an object .targets is corrupt: replacing it
+    # would wipe every target's cursor, so fail closed. An object that lacks .targets gets an empty one.
+    if ! jq -e 'type == "object" and ((.targets // {}) | type == "object")' "${STATE_TMP}" > /dev/null 2>&1; then
+        echo "::error::State file ${STATE_FILE} on ${READ_BRANCH} is not a JSON object with an object .targets; refusing to overwrite it."
+        exit 1
+    fi
+    if ! jq -e '.targets | type == "object"' "${STATE_TMP}" > /dev/null 2>&1; then
+        jq '.targets = {}' "${STATE_TMP}" > "${STATE_TMP}.next"
+        mv "${STATE_TMP}.next" "${STATE_TMP}"
     fi
 
     if git show-ref --verify --quiet "refs/remotes/origin/${PUSH_BRANCH}"; then

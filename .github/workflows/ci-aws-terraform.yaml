@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Reusable workflow: Terraform CI (lint, plan)
-#   Runs terraform fmt, validate, tflint, and terraform plan. Trivy/SBOM: use ci-security.
+#   Runs terraform fmt, validate, tflint, and terraform plan; apply (deploy=true) is a separate job. Trivy/SBOM: use ci-security.
 #
 # Usage:
 #   Call from a workflow job:
@@ -10,6 +10,8 @@
 #
 # Design Rules:
 #   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
+#   - plan does not wait for lint; apply needs lint and plan, and applies the saved plan artifact (retention 1 day, may contain secrets)
+#   - The plan artifact may contain secrets and is readable by anyone who can read the repository's workflow runs; do not use deploy=true from a public repository
 #
 # Dependencies:
 #   None
@@ -97,6 +99,7 @@ env:
   DEPLOY: ${{ inputs.deploy }}
   ENVIRONMENT: ${{ inputs.environment }}
   MODULES_PATH: ${{ inputs.modules_path }}
+  PLAN_ARTIFACT: terraform-plan-${{ inputs.environment }}-${{ inputs.component }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_NUMBER: ${{ github.event.number }}
   TERRAFORM_PATH: ${{ inputs.terraform_path }}
@@ -439,13 +442,120 @@ jobs:
           set -euo pipefail
           terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -var-file="${TFVARS_FILE}"
 
-      - name: Exec Terraform apply (Push) (deploy=true)
+      - name: Exec Terraform plan (Push) (deploy=true)
         if: ${{ github.event_name != 'pull_request' && env.DEPLOY == 'true' }}
+        id: plan-deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -out="${RUNNER_TEMP}/tfplan" -var-file="${TFVARS_FILE}"
+
+      # The saved plan can contain secrets: keep it for one day only; the apply job consumes it after lint passes.
+      - name: Upload Terraform plan
+        if: ${{ github.event_name != 'pull_request' && env.DEPLOY == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: ${{ env.PLAN_ARTIFACT }}
+          path: ${{ runner.temp }}/tfplan
+          retention-days: 1
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@20694f21b02aafe2b5f1985133006b7ac984d1d7 # v1.12.9
+        with:
+          artifacts: |
+            ${{ github.event_name != 'pull_request' && env.DEPLOY == 'true' && env.PLAN_ARTIFACT || '(none)' }}
+          outputs: |
+            (none)
+          params: |
+            component: ${{ env.COMPONENT }}
+            environment: ${{ env.ENVIRONMENT }}
+            terraform_path: ${{ env.TERRAFORM_PATH }}
+            deploy: ${{ env.DEPLOY }}
+          status: "${{ job.status }}"
+          title: "${{ format('Terraform CI: {0}', env.COMPONENT) }}"
+
+  apply:
+    if: ${{ github.actor != 'dependabot[bot]' && github.event_name != 'pull_request' && inputs.deploy }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    needs: [init, lint, plan]
+    environment:
+      name: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+
+      - name: Setup Terraform with cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016
+          echo 'plugin_cache_dir="$HOME/.terraform.d/plugin-cache"' >~/.terraformrc
+          mkdir --parents ~/.terraform.d/plugin-cache
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Restore Cache Terraform plugin cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.init.outputs.tf_plugin_cache_key }}
+          path: |
+            ~/.terraform.d/plugin-cache
+
+      - name: Restore Cache Terraform init
+        id: restore-terraform-init
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.init.outputs.tf_init_cache_key }}
+          path: |
+            ${{ env.TERRAFORM_PATH }}/.terraform
+            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
+
+      - name: Exec Terraform init
+        id: init
+        env:
+          INIT_CACHE_HIT: ${{ steps.restore-terraform-init.outputs.cache-hit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          providers_dir="${TERRAFORM_PATH}/.terraform/providers"
+          if [ "${INIT_CACHE_HIT}" = "true" ] \
+            && [ -n "$(find -L "${providers_dir}" -type f -name 'terraform-provider-*' -print -quit 2>/dev/null)" ] \
+            && [ -z "$(find "${providers_dir}" -xtype l -print -quit 2>/dev/null)" ]; then
+            echo "Cache hit - skipping Terraform init for ${COMPONENT}"
+          else
+            echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
+            terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config="${TFBACKEND_FILE}"
+          fi
+
+      - name: Download Terraform plan
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.PLAN_ARTIFACT }}
+          path: ${{ runner.temp }}
+
+      - name: Exec Terraform apply (Push) (deploy=true)
         id: apply
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir="${TERRAFORM_PATH}" apply --auto-approve -var-file="${TFVARS_FILE}"
+          terraform -chdir="${TERRAFORM_PATH}" apply "${RUNNER_TEMP}/tfplan"
 
       - name: Summary
         if: always()
@@ -461,4 +571,4 @@ jobs:
             terraform_path: ${{ env.TERRAFORM_PATH }}
             deploy: ${{ env.DEPLOY }}
           status: "${{ job.status }}"
-          title: "${{ format('Terraform CI: {0}', env.COMPONENT) }}"
+          title: "${{ format('Terraform CI apply: {0}', env.COMPONENT) }}"

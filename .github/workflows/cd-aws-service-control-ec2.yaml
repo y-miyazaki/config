@@ -37,12 +37,12 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: "JSON array of patterns to exclude from auto-discovery (partial match on instance ID or Name tag) ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on instance ID or Name tag) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:
         default: "[]"
-        description: "JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ['pattern1', 'pattern2']"
+        description: 'JSON array of patterns to include in auto-discovery (partial match). If empty, all are included ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       instances:
@@ -153,8 +153,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     concurrency:
-      group: ec2-control-${{ inputs.environment }}-${{ matrix.instance }}-${{ inputs.action }}
       cancel-in-progress: false
+      group: ec2-control-${{ inputs.environment }}-${{ matrix.instance }}
+      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:
@@ -203,7 +204,7 @@ jobs:
             echo "🛑 Stopping EC2 instance: $INSTANCE_ID"
             ERR=$(aws ec2 stop-instances --instance-ids "$INSTANCE_ID" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "already.*stopped|InvalidInstanceID\.NotFound"; then
+              if grep -qiE "already.*stopped|InvalidInstanceID\.NotFound" <<< "$ERR"; then
                 echo "ℹ️ EC2 instance is already stopped or not found (ignoring): $ERR"
               else
                 echo "$ERR"
@@ -229,7 +230,7 @@ jobs:
             echo "▶️  Starting EC2 instance: $INSTANCE_ID"
             ERR=$(aws ec2 start-instances --instance-ids "$INSTANCE_ID" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if echo "$ERR" | grep -qiE "already.*running|InvalidInstanceID\.NotFound"; then
+              if grep -qiE "already.*running|InvalidInstanceID\.NotFound" <<< "$ERR"; then
                 echo "ℹ️ EC2 instance is already running or not found (ignoring): $ERR"
               else
                 echo "$ERR"

@@ -358,6 +358,53 @@ EOF
     [ "$status" -eq 0 ]
 }
 
+@test "detect_pr_revise counts only the loop's own eyes reaction as a claim" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/bin/bash
+if [[ "$1" == "api" && "$2" == "user" ]]; then
+    printf '%s\n' 'loopuser'
+    exit 0
+fi
+if [[ "$*" == *"issues/comments/101/reactions"* ]]; then
+    printf '%s\n' '[{"id":7,"content":"eyes","user":{"login":"loop[bot]","type":"Bot"}}]'
+    exit 0
+fi
+if [[ "$*" == *"issues/comments/102/reactions"* ]]; then
+    printf '%s\n' '[{"id":8,"content":"eyes","user":{"login":"stranger","type":"User"}},{"id":9,"content":"+1","user":{"login":"loop[bot]","type":"Bot"}}]'
+    exit 0
+fi
+if [[ "$*" == *"issues/comments/103/reactions"* ]]; then
+    exit 1
+fi
+if [[ "$*" == *"issues/comments/104/reactions"* ]]; then
+    printf '%s\n' '[{"id":10,"content":"eyes","user":{"login":"loopuser","type":"User"}}]'
+    exit 0
+fi
+if [[ "$1" == "api" && "$*" == *"issues/77/comments"* ]]; then
+    printf '%s\n' '[{"id":101,"body":"@loop bot-claimed","user":{"login":"m","type":"User"},"author_association":"MEMBER","reactions":{"eyes":1}},{"id":102,"body":"@loop human-eyes","user":{"login":"m","type":"User"},"author_association":"MEMBER","reactions":{"eyes":1}},{"id":103,"body":"@loop api-error","user":{"login":"m","type":"User"},"author_association":"MEMBER","reactions":{"eyes":2}},{"id":104,"body":"@loop pat-claimed","user":{"login":"m","type":"User"},"author_association":"MEMBER","reactions":{"eyes":1}}]'
+    exit 0
+fi
+if [[ "$1" == "api" && "$*" == *"pulls/77/comments"* ]]; then
+    printf '%s\n' '[]'
+    exit 0
+fi
+printf 'unexpected gh: %s\n' "$*" >&2
+exit 1
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+    export PATH
+    run env PR_NUMBER=77 PR_MENTION='@loop' PR_COMMENT_BODY='@loop human-eyes' \
+        PR_ACTOR_TYPE=User GITHUB_EVENT_NAME=issue_comment \
+        GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=token \
+        bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    run jq -e '.skip == false and ([.result.comments[].comment_id] | sort) == [102]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
 @test "detect_pr_revise gathers open comments via mocked gh api" {
     MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
     mkdir -p "${MOCK_BIN}"

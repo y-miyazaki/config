@@ -4,11 +4,17 @@
 #   Install Session Manager plugin and resolve EC2 bastion instance ID.
 #
 # Usage:
-#   BASTION_INSTANCE_ID=i-123 BASTION_TAG_NAME='*bastion*' bash lib/connect.sh
+#   BASTION_INSTANCE_ID=i-123 BASTION_TAG_NAME='*bastion*' \
+#     SESSION_MANAGER_PLUGIN_VERSION=1.2.896.0 bash lib/connect.sh
 #
 # Design Rules:
 #   - Use explicit bastion instance ID when provided
 #   - Auto-detect running instance by Name tag when ID is empty
+#   - Install the Session Manager plugin from a versioned URL, never "latest", and
+#     only after its .deb.sig verifies against the AWS signer key pinned in
+#     lib/internal/session-manager-plugin.gpg (fingerprint checked too)
+#   - NOTE: AWS publishes no checksum, only a GPG signature; the key and fingerprint come
+#     from https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-linux-verify-signature.html
 #
 # Output:
 #   bastion_id on GITHUB_OUTPUT
@@ -22,10 +28,72 @@ umask 027
 export LC_ALL=C.UTF-8
 
 #######################################
+# Global variables
+#######################################
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Primary key fingerprint of the AWS Session Manager plugin signer key.
+readonly SESSION_MANAGER_PLUGIN_FINGERPRINT="7959637124CE093AD501D47A2C4D4AFF6F6757EE" # pragma: allowlist secret
+
+#######################################
+# install_session_manager_plugin: Install the pinned Session Manager plugin after GPG verification
+#
+# Globals:
+#   SCRIPT_DIR - Directory of this script (locates the pinned signer key)
+#   SESSION_MANAGER_PLUGIN_FINGERPRINT - Expected primary key fingerprint
+#   SESSION_MANAGER_PLUGIN_VERSION - Plugin version to install (required)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Progress and errors on STDOUT/STDERR
+#
+# Returns:
+#   Non-zero when the version is invalid, a download fails, the key fingerprint
+#   differs, or the signature does not verify (nothing is installed then)
+#
+#######################################
+function install_session_manager_plugin {
+    local base_url=""
+    local fingerprint=""
+    local gnupg_home=""
+    local plugin_deb=""
+
+    if ! [[ ${SESSION_MANAGER_PLUGIN_VERSION:-} =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+        echo "Error: invalid session_manager_plugin_version: ${SESSION_MANAGER_PLUGIN_VERSION:-<empty>}" >&2
+        return 1
+    fi
+    base_url="https://s3.amazonaws.com/session-manager-downloads/plugin/${SESSION_MANAGER_PLUGIN_VERSION}/ubuntu_64bit"
+
+    echo "Installing AWS Session Manager plugin ${SESSION_MANAGER_PLUGIN_VERSION}..."
+    gnupg_home="$(mktemp -d "${TMPDIR:-/tmp}/session-manager-plugin-gnupg.XXXXXX")"
+    plugin_deb="${gnupg_home}/session-manager-plugin.deb"
+    trap 'rm -rf "${gnupg_home:-}"' RETURN
+    chmod 700 "${gnupg_home}"
+
+    curl -fsSL "${base_url}/session-manager-plugin.deb" -o "${plugin_deb}" || return 1
+    curl -fsSL "${base_url}/session-manager-plugin.deb.sig" -o "${plugin_deb}.sig" || return 1
+
+    # A keyring holding only the pinned key means a good signature can only come from AWS.
+    GNUPGHOME="${gnupg_home}" gpg --batch --quiet --import "${SCRIPT_DIR}/internal/session-manager-plugin.gpg" || return 1
+    fingerprint="$(GNUPGHOME="${gnupg_home}" gpg --batch --with-colons --fingerprint | awk -F: '$1 == "pub" {pubs++} $1 == "fpr" {fprs++; if (fprs == 1) fp = $10} END {if (pubs == 1 && fprs == 1) print fp}')"
+    if [[ ${fingerprint} != "${SESSION_MANAGER_PLUGIN_FINGERPRINT}" ]]; then
+        echo "Error: Session Manager plugin signer key fingerprint mismatch: ${fingerprint:-<none>}" >&2
+        return 1
+    fi
+    if ! GNUPGHOME="${gnupg_home}" gpg --batch --verify "${plugin_deb}.sig" "${plugin_deb}"; then
+        echo "Error: Session Manager plugin signature verification failed; not installing" >&2
+        return 1
+    fi
+
+    sudo dpkg -i "${plugin_deb}"
+}
+
+#######################################
 # setup_bastion_connection: Resolve bastion and verify SSM connectivity
 #
 # Globals:
-#   BASTION_INSTANCE_ID, BASTION_TAG_NAME, GITHUB_OUTPUT
+#   BASTION_INSTANCE_ID, BASTION_TAG_NAME, GITHUB_OUTPUT, SESSION_MANAGER_PLUGIN_VERSION
 #
 # Arguments:
 #   None
@@ -40,17 +108,10 @@ export LC_ALL=C.UTF-8
 function setup_bastion_connection {
     local bastion_id=""
     local instance_count=""
-    local plugin_deb=""
 
     echo "Setting up EC2 Bastion connection via AWS Systems Manager Session Manager"
 
-    echo "Installing AWS Session Manager plugin..."
-    plugin_deb="$(mktemp /tmp/session-manager-plugin.XXXXXX.deb)"
-    trap 'rm -f "${plugin_deb:-}"' EXIT
-    curl -fsSL "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" -o "${plugin_deb}"
-    sudo dpkg -i "${plugin_deb}"
-    rm -f "${plugin_deb}"
-    trap - EXIT
+    install_session_manager_plugin
 
     if [[ -n ${BASTION_INSTANCE_ID} ]]; then
         if ! [[ ${BASTION_INSTANCE_ID} =~ ^i-[0-9a-f]+$ ]]; then
@@ -96,5 +157,5 @@ function setup_bastion_connection {
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
-    setup_bastion_connection || exit $?
+    setup_bastion_connection
 fi

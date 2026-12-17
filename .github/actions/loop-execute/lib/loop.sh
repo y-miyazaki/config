@@ -322,6 +322,12 @@ function run_bounded_loop {
         else
             DENYLIST_BLOCKED="false"
         fi
+        if [[ -f ${attempt_dir}/checker_tampered ]]; then
+            # The checker changed the tree; no later attempt may build on it or approve it.
+            echo "Verdict: ${VERDICT} — ${REASON}"
+            echo "::endgroup::"
+            break
+        fi
         echo "Verdict: ${VERDICT} — ${REASON}"
         if [[ ${VERDICT} == "REJECT" && -f ${attempt_dir}/reject-files ]]; then
             echo "Reject files: $(tr '\n' ',' < "${attempt_dir}/reject-files" | sed 's/,$//')"

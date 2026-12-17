@@ -38,5 +38,14 @@ setup() {
 @test "detect_env_json fixes PR_MENTION to @loop" {
     run grep -n "detect_env_json:" "${WF}"
     [ "$status" -eq 0 ]
-    [[ ${output} == *"'@loop') }}"* ]]
+    [[ ${output} == *'"PR_MENTION":"@loop"'* ]]
+}
+
+@test "detect_env_json builds PR_NUMBER and the pr-review inputs through toJSON" {
+    run grep -n "detect_env_json:" "${WF}"
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"\"PR_NUMBER\":{0}"*"toJSON(format('{0}', "* ]]
+    run grep -n "detect_env_json:" "${BATS_TEST_DIRNAME}/../../../.github/workflows/on-loop-github-pr-review.yaml"
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"toJSON(format('{0}', inputs.force))"*"toJSON(format('{0}', inputs.pr_number))"* ]]
 }

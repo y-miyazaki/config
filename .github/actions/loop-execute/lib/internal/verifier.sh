@@ -204,7 +204,7 @@ function verifier_run {
     local attempt_committed="$3"
     local changed_files violations diff_stat attempt_diff_stat criteria
     local prompt_file output_file json_blob open_rejections_text
-    local summary old_pwd="${PWD}"
+    local summary old_pwd="${PWD}" tree_before tree_after
 
     mkdir -p "${attempt_dir}"
     cd "${WORKTREE_PATH}" || return 1
@@ -368,8 +368,25 @@ function verifier_run {
     USAGE_ROLE="checker"
     WORKING_DIRECTORY="${WORKTREE_PATH}"
     export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
+    # Read-only is enforced per engine only for claude; compare the tree so it
+    # holds for every engine.
+    tree_before="$(verifier_tree_state)"
     if ! agent_run_capture "${output_file}" "false"; then
         echo "::warning::Checker agent exited non-zero"
+    fi
+    tree_after="$(verifier_tree_state)"
+    if [[ ${tree_before} != "${tree_after}" ]]; then
+        rejections_record_structured "${attempt_dir}" "${attempt_num}" "" \
+            "Checker modified the working tree" \
+            "Re-run the attempt; the checker must stay read-only" \
+            "Checker changed HEAD or the working tree; refusing to approve"
+        echo "::error::Checker changed HEAD or the working tree; the attempt is a failure"
+        # The tree is no longer what the maker produced, so it must not reach a
+        # remote; checker_tampered makes loop.sh stop instead of starting another attempt.
+        printf 'true\n' > "${attempt_dir}/denylist_blocked"
+        printf 'true\n' > "${attempt_dir}/checker_tampered"
+        cd "${old_pwd}" || return 1
+        return 0
     fi
 
     verifier_parse_output "${output_file}"
@@ -395,6 +412,61 @@ function verifier_run {
         printf '%s\n' "${reason}" > "${attempt_dir}/reason"
     fi
     cd "${old_pwd}" || return 1
+}
+
+#######################################
+# verifier_tree_content: Print HEAD and a content hash of one working tree
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Directory inside a git work tree
+#
+# Outputs:
+#   HEAD sha and the tree object of every tracked and untracked file (excluding
+#   .loop/ and ignored files), built in a temporary index, to stdout. Content,
+#   not git status, so a second edit of an already-dirty file changes the output
+#
+# Returns:
+#   0 always
+#
+#######################################
+function verifier_tree_content {
+    local dir="$1"
+    local index=""
+
+    git -C "${dir}" rev-parse HEAD 2> /dev/null || true
+    index="$(mktemp)"
+    GIT_INDEX_FILE="${index}" git -C "${dir}" read-tree HEAD 2> /dev/null || true
+    GIT_INDEX_FILE="${index}" git -C "${dir}" add -A -- . ':!.loop/' 2> /dev/null || true
+    GIT_INDEX_FILE="${index}" git -C "${dir}" write-tree 2> /dev/null || true
+    rm -f "${index}"
+}
+
+#######################################
+# verifier_tree_state: Print HEAD and the working-tree content hash of the current directory
+#
+# Globals:
+#   GITHUB_WORKSPACE - Default checkout (optional)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   HEAD sha and content hash (see verifier_tree_content) of the current
+#   directory, then the same for GITHUB_WORKSPACE when it is another directory
+#   (cursor and other engines may write the default checkout), to stdout
+#
+# Returns:
+#   0 always
+#
+#######################################
+function verifier_tree_state {
+    verifier_tree_content "."
+    if [[ -n ${GITHUB_WORKSPACE:-} && -d ${GITHUB_WORKSPACE} && ! ${GITHUB_WORKSPACE} -ef . ]]; then
+        verifier_tree_content "${GITHUB_WORKSPACE}"
+    fi
 }
 
 #######################################

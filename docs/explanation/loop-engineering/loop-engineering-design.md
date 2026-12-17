@@ -532,15 +532,14 @@ For L2 and above where auto-fixes are performed, branch isolation is mandatory. 
 
 MCP connectors and file modifications follow the principle of least privilege.
 
-```yaml
-# Path denylist (shared across all loops)
-path_denylist:
-  - "**/.env"
-  - "**/credentials*"
-  - "**/secrets*"
-# Domain paths (migrations, infrastructure, source trees) belong in each
-# repository's own caller `denylist:`, not in the shared platform default.
-```
+The platform default denylist is defined once, as `DEFAULT_EXECUTE_DENYLIST` in `.github/actions/lib/loop/edit_paths.sh`, and always applies: a caller's `agent_edit_denylist` is merged with it, so a caller adds repository paths (migrations, infrastructure, source trees) and can never remove an entry. It covers:
+
+- secrets: `.env*`, `credentials*` and `secrets*` files and directories, private keys (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `id_dsa*`);
+- agent CLI configuration that executes code or grants tools: `.claude/settings*.json`, `.claude/hooks/**`, `.mcp.json`, `.github/mcp.json`, `.github/hooks/**`, `.github/copilot/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/**`, `.cursor/cli.json`, `.cursor/mcp.json`, `.codex/**`.
+
+Judgement calls: `credentials*` and `secrets*` match any file name that starts so (`docs/secrets-policy.md`), an accepted fail-closed over-block. Instruction content (`CLAUDE.md`, `AGENTS.md`, `.claude/skills/**`, rules) is not on the list. Hook directories (`.claude/hooks/`, `.cursor/hooks/`, `.github/hooks/`) are on the list because the denied settings files execute the scripts in them; a hook script kept elsewhere stays the caller's job. The portable `detect_refactor.sh` skill script cannot source the platform library and keeps a hand-aligned scan-exclusion list of the same intent.
+
+**Checker and agent configuration.** The checker runs in the maker's worktree with the project's agent configuration loaded (`claude --setting-sources project` with `enableAllProjectMcpServers`, `copilot --allow-all-tools`, `cursor --approve-mcps`, codex MCP servers rendered from `.mcp.json`), while it holds the agent token. A maker steered by untrusted input could otherwise commit a hook or MCP server that the checker then executes. The design is: the maker can never change those files (denylist above, which also names the `.claude` and `.cursor` directories themselves so a symlink in their place is refused), and `verifier_run` evaluates the denylist against the maker's branch diff before the checker process starts, so a denylisted change never reaches the checker. Configuration already on the base branch is trusted content and is loaded as before. The same list is re-checked by `loop-finalize` before any push. The checker's read-only rule holds for every engine: `verifier_run` records HEAD and a content hash of the working tree (tracked and untracked files, excluding `.loop/`, so a second edit of an already-dirty file is seen too) before and after the session, and the snapshot also covers `GITHUB_WORKSPACE` when it is another directory (cursor and other engines may write the default checkout). A difference is a failed run, not a retry: `verifier_run` writes REJECT, `denylist_blocked` and `checker_tampered`, and `loop.sh` stops without another attempt (a later attempt would commit the checker's edits as maker work and could approve them), so nothing is delivered. This matches a denylist hit, which also blocks delivery; the tree is not silently restored.
 
 Per-tier permissions:
 
@@ -557,7 +556,7 @@ Per-tier permissions:
 1. **Shared workflow concurrency**: Scheduled and `workflow_run` `on-loop-*.yaml` callers and `on-loop-state-promote.yaml` share `loop-state-<state_branch>` so detect sees fresh state before execute; entity-event callers key the group per Issue / PR for responsiveness. The `schedule` runs of `on-loop-github-issue-autofix` and `on-loop-github-issue-triage` also use `loop-state-main`, so scheduled autofix and triage serialize with each other. Autofix runs from the schedule and from the Webhook use different concurrency groups but the same per-Issue state key, so the pending state blocks the second run only after the first run has written it (not yet confirmed on GitHub)
 2. **State file separation**: Each loop has its own JSON state file (`.loop/state-<loop_name>.json`); metadata commits land on `state_branch`, not fix-PR heads
 3. **Role separation**: Loops share platform actions but use distinct `loop_name`, budgets, and detect scripts — autonomy level (`L1`–`L3`) is per caller, not per loop category
-4. **Unified denylist**: All loops share the same path denylist defaults
+4. **Unified denylist**: All loops share the one platform default denylist, merged with each caller's own entries
 5. **Aggregated budget management**: Token consumption across loops is aggregated in `.loop/loop-run-log.md` against `.loop/loop-budget.json`
 
 **Evolution:** Loops act on integration branches and PR heads via `target_matrix` and caller `with:` inputs (`detect_branch_match`, `detect_pr_enabled`, `level`). See [Multi-Branch Loops Design](multi-branch-loops-design.md) and [Loop Caller Workflows Design](loop-caller-workflows-design.md).

@@ -11,6 +11,8 @@
 # - state_pr_skip warns and exits cleanly when direct push is blocked
 # - an empty STATE_BRANCH fails without consulting gh repo view
 # - opens auto-merge state PR when direct push is blocked
+# - an invalid state file fails the run instead of reading as no pending state matched
+# - a valid state file with no pending state for the PR exits cleanly
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -253,4 +255,52 @@ setup() {
         GITHUB_RUN_ATTEMPT='1'
     [ "$status" -eq 0 ]
     [[ $output == *"state_pr_skip=true"* ]]
+}
+
+@test "run.sh with state_pr_skip fails when every replay loses the race" {
+    state_promote_mock_gh
+    state_promote_race_setup 10
+
+    state_promote_run \
+        GITHUB_TOKEN='test-token' \
+        MERGED='false' \
+        PR_NUMBER='42' \
+        STATE_PR_SKIP='true' \
+        STATE_BRANCH='main' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='1' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -ne 0 ]
+    [[ $output == *"state was not written"* ]]
+}
+
+@test "run.sh fails when a state file on the branch is not valid JSON" {
+    printf '%s\n' 'not json' > "${STATE_PROMOTE_WORK}/.loop/state-test.json"
+    git -C "${STATE_PROMOTE_WORK}" commit -q -am "test: corrupt state"
+    git -C "${STATE_PROMOTE_WORK}" push -q origin main
+
+    state_promote_run \
+        GITHUB_TOKEN='test-token' \
+        MERGED='true' \
+        PR_NUMBER='42' \
+        STATE_BRANCH='main' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='7' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 1 ]
+    [[ $output == *"::error::Cannot read pending state from .loop/state-test.json on main"* ]]
+    [[ $output != *"No pending state matched"* ]]
+}
+
+@test "run.sh exits cleanly when no pending state matches the PR number" {
+    state_promote_run \
+        GITHUB_TOKEN='test-token' \
+        MERGED='true' \
+        PR_NUMBER='999' \
+        STATE_BRANCH='main' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='8' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 0 ]
+    [[ $output == *"No pending state matched PR #999"* ]]
 }

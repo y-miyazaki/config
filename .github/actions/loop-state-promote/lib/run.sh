@@ -166,7 +166,8 @@ function check_state_push_branch {
 #
 # Returns:
 #   0 when pushed, skipped or handed to the state PR fallback; PUSH_RACE_RETRY_STATUS when the push
-#   lost a race and attempts remain (the caller replays the update on the latest state)
+#   lost a race and attempts remain (the caller replays the update on the latest state);
+#   1 when the push lost a race, no attempts remain and state_pr_skip is true (the state was not written)
 #
 #######################################
 function commit_changed_state_files {
@@ -195,6 +196,11 @@ function commit_changed_state_files {
     fi
 
     if [[ ${STATE_PR_SKIP} == "true" ]]; then
+        # A push that lost its race and could not be replayed is not a ruleset block: the state was never written.
+        if push_race_is_error "${push_err}"; then
+            echo "::error::State push to ${push_branch} failed after a push race; state was not written (state_pr_skip=true)." >&2
+            return 1
+        fi
         echo "::warning::Direct push blocked; skipping state PR (state_pr_skip=true)."
         return 0
     fi
@@ -275,7 +281,7 @@ function open_state_pr_fallback {
 #
 # Returns:
 #   0 when there is nothing to push on this branch or the update landed; PUSH_RACE_RETRY_STATUS when
-#   the push lost a race and attempts remain
+#   the push lost a race and attempts remain; 1 when a state file on the branch is not valid state JSON
 #
 #######################################
 function process_state_push_branch {
@@ -283,7 +289,7 @@ function process_state_push_branch {
     local -a changed_files=()
     local -a state_files=()
     local -a target_keys=()
-    local now state_file state_tmp target_key
+    local now state_file state_tmp target_key target_list
 
     STATE_BRANCH="${push_branch}"
     check_state_push_branch || exit 1
@@ -304,10 +310,16 @@ function process_state_push_branch {
             continue
         fi
 
-        mapfile -t target_keys < <(
+        # Captured first: a process substitution would hide an invalid state file as "no match".
+        if ! target_list="$(
             git show "origin/${STATE_BRANCH}:${state_file}" \
                 | jq -r --argjson pr "${PR_NUMBER}" '.targets // {} | to_entries[] | select(.value.pending.pr == $pr) | .key'
-        )
+        )"; then
+            echo "::error::Cannot read pending state from ${state_file} on ${STATE_BRANCH}; the file is not valid state JSON."
+            return 1
+        fi
+        mapfile -t target_keys <<< "${target_list}"
+        [[ -n ${target_list} ]] || target_keys=()
         if [[ ${#target_keys[@]} -eq 0 ]]; then
             continue
         fi

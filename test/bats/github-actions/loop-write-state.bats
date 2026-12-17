@@ -23,7 +23,10 @@
 # - write_state_clear_pending clears pending without advancing last_sha
 # - refuses PR fallback for advance + pr_pushed when push is blocked
 # - opens the state PR fallback for advance + pr_created (the refusal keys on pr_pushed only)
-# - state_pr_skip warns when direct push is blocked
+# - state_pr_skip warns when direct push is blocked, but fails when a raced push cannot be replayed
+#   and still refuses advance + pr_pushed
+# - a FINALIZE_COMMIT_PATHS file the local commit did not change is not carried over a rival's version
+# - load_state_tmp defaults only a missing or empty state file; an invalid one exits 1 and a missing .targets is added
 # - push_race_is_error matches fetch first / non-fast-forward and rejects remote rejected
 # - write_state retries a raced push (non-fast-forward) and keeps both targets
 # - write_state gives up after WRITE_STATE_MAX_RETRIES and opens the state PR fallback
@@ -960,6 +963,122 @@ setup() {
     [ "$status" -eq 1 ]
     [[ $output == *"unsafe state path: ../outside.json"* ]]
     rm -f "${STATE_TMP}"
+}
+
+@test "load_state_tmp defaults a missing file, adds .targets to an object without it, and fails closed on invalid content" {
+    state_write_source_helpers
+    cd "${STATE_WRITE_WORK}"
+    READ_BRANCH="main"
+    PUSH_BRANCH="main"
+    STATE_FILE=".loop/state-test.json"
+    printf '%s\n' '{"other":1}' > .loop/state-test.json
+    git commit -q -am "test: no targets"
+    git push -q origin main
+    load_state_tmp
+    [ "$(jq -c . "${STATE_TMP}")" = '{"other":1,"targets":{}}' ]
+    local bad
+    for bad in 'not json' '{"targets":[1]}' '[]'; do
+        printf '%s\n' "${bad}" > .loop/state-test.json
+        git commit -q -am "test: corrupt"
+        git push -q origin main
+        run load_state_tmp
+        [ "$status" -eq 1 ]
+        [[ $output == *"::error::State file .loop/state-test.json on main"* ]]
+    done
+}
+
+@test "run.sh fails and pushes nothing when the state file on the branch is corrupt" {
+    printf '%s\n' 'not json' > "${STATE_WRITE_WORK}/.loop/state-test.json"
+    state_write_seed
+    state_write_run \
+        GITHUB_TOKEN='test-token' \
+        STATE_FILE='.loop/state-test.json' \
+        STATE_BRANCH='main' \
+        TARGET_KEY='integration:main' \
+        WRITE_TARGET_STATE='true' \
+        OUTCOME='pr_created' \
+        SHA='abcdefghi' \
+        OPEN_REJECTIONS='[]' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='30' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 1 ]
+    run git -C "${STATE_WRITE_BARE}" show main:.loop/state-test.json
+    [ "$output" = 'not json' ]
+}
+
+@test "run.sh with state_pr_skip fails when a raced push cannot be replayed" {
+    state_write_race_setup 10
+    state_write_run \
+        GITHUB_TOKEN='test-token' \
+        STATE_FILE='.loop/state-test.json' \
+        STATE_BRANCH='main' \
+        TARGET_KEY='integration:main' \
+        WRITE_TARGET_STATE='true' \
+        OUTCOME='pr_created' \
+        SHA='abcdefghi' \
+        OPEN_REJECTIONS='[]' \
+        STATE_PR_SKIP='true' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='31' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 1 ]
+    [[ $output == *"::error::State push to main failed after a push race; state was not written"* ]]
+}
+
+@test "run.sh with state_pr_skip still refuses advance pr_pushed when direct push is blocked" {
+    state_write_block_push
+    state_write_run \
+        GITHUB_TOKEN='test-token' \
+        STATE_FILE='.loop/state-test.json' \
+        STATE_BRANCH='main' \
+        TARGET_KEY='integration:main' \
+        WRITE_TARGET_STATE='true' \
+        STATE_WRITE_MODE='advance' \
+        OUTCOME='pr_pushed' \
+        SHA='abcdefghi' \
+        OPEN_REJECTIONS='[]' \
+        STATE_PR_SKIP='true' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='32' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 1 ]
+    [[ $output == *"state PR fallback refused: advance mode with pr_pushed outcome."* ]]
+    [[ $output != *"skipping state PR"* ]]
+}
+
+@test "write_state does not carry an unchanged FINALIZE_COMMIT_PATHS file over a rival's version" {
+    state_write_mock_gh
+    printf '%s\n' '{"entries":["base"]}' > "${STATE_WRITE_WORK}/.loop/state-test-ledger.json"
+    git -C "${STATE_WRITE_WORK}" add .loop/state-test-ledger.json
+    git -C "${STATE_WRITE_WORK}" commit -q -m "test: ledger base"
+    git -C "${STATE_WRITE_WORK}" push -q origin main
+    state_write_race_setup 1 add_ledger
+    # The rival rewrites the ledger during the race; the local run leaves it untouched.
+    printf '%s\n' '{"entries":["rival2"]}' > "${BATS_TEST_TMPDIR}/rival.json"
+    sed -i "s|^git -c user.name=rival|cp '${BATS_TEST_TMPDIR}/rival.json' .loop/state-test-ledger.json; git add -A; git -c user.name=rival|" \
+        "${STATE_WRITE_WORK}/.git/hooks/post-commit"
+    state_write_run \
+        PATH="${PATH}" \
+        FINALIZE_COMMIT_PATHS='.loop/state-test-ledger.json' \
+        GITHUB_TOKEN='test-token' \
+        STATE_FILE='.loop/state-test.json' \
+        STATE_BRANCH='main' \
+        TARGET_KEY='integration:main' \
+        WRITE_TARGET_STATE='true' \
+        STATE_WRITE_MODE='advance' \
+        OUTCOME='pr_created' \
+        SHA='abcdefghi' \
+        OPEN_REJECTIONS='[]' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='33' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 0 ]
+    [[ $output == *"Push race detected"* ]]
+    [[ $output != *"not overwriting it"* ]]
+    [[ $output != *"State PR queued for auto-merge"* ]]
+    run git -C "${STATE_WRITE_BARE}" show main:.loop/state-test-ledger.json
+    [ "$output" = '{"entries":["rival2"]}' ]
 }
 
 @test "load_state_tmp reads the state branch only and never the checked-out copy" {

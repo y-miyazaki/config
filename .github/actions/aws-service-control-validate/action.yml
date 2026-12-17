@@ -33,11 +33,11 @@ inputs:
     required: false
   exclude_patterns:
     default: "[]"
-    description: "JSON array of substrings; discovered candidates matching any are dropped"
+    description: "JSON array of substrings; discovered candidates matching any are dropped (a non-array value fails the run)"
     required: false
   include_patterns:
     default: "[]"
-    description: "JSON array of substrings; when non-empty a discovered candidate must match one"
+    description: "JSON array of substrings; when non-empty a discovered candidate must match one (a non-array value fails the run)"
     required: false
   input_field_name:
     description: "Input field name for JSON validation errors (e.g. instances, job_queues)"
