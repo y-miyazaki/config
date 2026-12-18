@@ -3106,43 +3106,50 @@ url_api = "https://api.github.com/repos/DeusData/codebase-memory-mcp/releases/as
 provenance = "github-attestations"
 
 [[tools."github:microsoft/apm"]]
-version = "0.40.0"
+version = "0.40.1"
 backend = "github:microsoft/apm"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64"]
-checksum = "sha256:28bc86e3738e58862111ed68c117d834b4daf100a543fe28d3c393e4f9a4edd2"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299843"
+checksum = "sha256:e093056b23af145e2145fb61dee8175f2ef7fd03ab5532eef9bb082efefb612b"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069436"
 
 [tools."github:microsoft/apm"."platforms.linux-arm64-musl"]
-checksum = "sha256:28bc86e3738e58862111ed68c117d834b4daf100a543fe28d3c393e4f9a4edd2"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299843"
+checksum = "sha256:e093056b23af145e2145fb61dee8175f2ef7fd03ab5532eef9bb082efefb612b"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069436"
 
 [tools."github:microsoft/apm"."platforms.linux-x64"]
-checksum = "sha256:9472ebbb9a813c7ff365969574d5440d1813c5fe107e25bb41829f60bdf064d6"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299835"
+checksum = "sha256:f5b5004087630ac5be6b038c53cf701861c51312c0c39f478840f439c683a9a7"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069426"
 
 [tools."github:microsoft/apm"."platforms.linux-x64-musl"]
-checksum = "sha256:9472ebbb9a813c7ff365969574d5440d1813c5fe107e25bb41829f60bdf064d6"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299835"
+checksum = "sha256:f5b5004087630ac5be6b038c53cf701861c51312c0c39f478840f439c683a9a7"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069426"
 
 [tools."github:microsoft/apm"."platforms.macos-arm64"]
-checksum = "sha256:32ad89d2aa177c533b3b1cec7e56600e134949986183a825a4ed6ea03930a9ce"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299846"
+checksum = "sha256:bd0e49c80de5753f036526f0a49a414ee93d8b9edb58f116c8c15494ec80e61d"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069433"
 
 [tools."github:microsoft/apm"."platforms.macos-x64"]
-checksum = "sha256:9cf8a9ae8f12c604f6a8d4af72ffa79631aa0431bd6a88a88ff673efb84dd434"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-darwin-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299851"
+checksum = "sha256:d6efe0d84fab8c175a25aac7f2b578abea64768143c755b45281f865ca536938"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-darwin-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069427"
 
 [tools."github:microsoft/apm"."platforms.windows-x64"]
-checksum = "sha256:53fcc3a560e16f13da2c215ebb3d2c04dfdfa63d286efaef48e80527b58bbe4e"
-url = "https://github.com/microsoft/apm/releases/download/v0.40.0/apm-windows-x86_64.zip"
-url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/849299849"
+checksum = "sha256:9b9fee4b559f7814ef9050c7b14c766e27e3b9a581f1678c28b1730ac764ca4a"
+checksum_source = "mise-versions"
+url = "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/861069434"
 
 [[tools."github:microsoft/waza"]]
 version = "0.42.4"
