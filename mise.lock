@@ -1964,45 +1964,73 @@ backend = "aqua:protocolbuffers/protobuf/protoc"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-arm64"]
 checksum = "sha256:65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-aarch_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947834"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-arm64-musl"]
 checksum = "sha256:65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-aarch_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947834"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-x64"]
 checksum = "sha256:afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-x86_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947927"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-x64-musl"]
 checksum = "sha256:afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-x86_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947927"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.macos-arm64"]
 checksum = "sha256:72926acc267c6da43ae81b8d1ba099c700a6a453d517e44ee12980f05cd59be5"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-osx-aarch_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947962"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.macos-x64"]
 checksum = "sha256:2ae4e1a0ca71e5739b744671869cce9fde774191d49da2fe88a945c2f8429cea"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-osx-x86_64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855947989"
 
 [tools."aqua:protocolbuffers/protobuf/protoc"."platforms.windows-x64"]
 checksum = "sha256:52c6d9c7e3172f1b4fdd4fe4701f6f743acd95a0cb8cbc8d780cf540ce98ec54"
-checksum_source = "mise-versions"
 url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-win64.zip"
 url_api = "https://api.github.com/repos/protocolbuffers/protobuf/releases/assets/855948032"
+
+[[tools."aqua:protocolbuffers/protobuf/protoc"]]
+version = "37.0"
+backend = "aqua:protocolbuffers/protobuf/protoc"
+
+[tools."aqua:protocolbuffers/protobuf/protoc".options]
+"vars.lazy" = "true"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-arm64"]
+checksum = "sha256:65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-aarch_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-arm64-musl"]
+checksum = "sha256:65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-aarch_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-x64"]
+checksum = "sha256:afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-x86_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.linux-x64-musl"]
+checksum = "sha256:afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-linux-x86_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.macos-arm64"]
+checksum = "sha256:72926acc267c6da43ae81b8d1ba099c700a6a453d517e44ee12980f05cd59be5"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-osx-aarch_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.macos-x64"]
+checksum = "sha256:2ae4e1a0ca71e5739b744671869cce9fde774191d49da2fe88a945c2f8429cea"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-osx-x86_64.zip"
+
+[tools."aqua:protocolbuffers/protobuf/protoc"."platforms.windows-x64"]
+checksum = "sha256:52c6d9c7e3172f1b4fdd4fe4701f6f743acd95a0cb8cbc8d780cf540ce98ec54"
+url = "https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-win64.zip"
 
 [[tools."aqua:rhysd/actionlint"]]
 version = "1.7.12"
