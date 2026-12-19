@@ -79,7 +79,7 @@ jobs:
 
   go-ci:
     needs: detect-go-version
-    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@606e74c57c04d72f4de069918bbd4ff77a206280 # v1.12.12
+    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@f9349e173ee7838df2b30dc507573d4ea72c02ab # v1.12.12
     with:
       component: "base"
       coverage_mode: "warn"

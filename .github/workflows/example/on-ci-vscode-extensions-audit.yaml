@@ -49,7 +49,7 @@ permissions:
 
 jobs:
   audit-vscode:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@606e74c57c04d72f4de069918bbd4ff77a206280 # v1.12.12
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@f9349e173ee7838df2b30dc507573d4ea72c02ab # v1.12.12
 
     permissions:
       contents: read
@@ -62,7 +62,7 @@ jobs:
   # Cursor installs extensions from Open VSX, so it needs its own registry and job.
   # Uncomment and adjust the path.
   # audit-cursor:
-  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@606e74c57c04d72f4de069918bbd4ff77a206280 # v1.12.12
+  #   uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@f9349e173ee7838df2b30dc507573d4ea72c02ab # v1.12.12
   #
   #   permissions:
   #     contents: read
