@@ -207,7 +207,7 @@ Each group rule sets:
 - Uses `custom.regex` managers
 - Targets workflow files under `.github/workflows/*.yml` and `.github/workflows/*.yaml`
 - Targets `env/common/Dockerfile` for mise version ARG
-- Detects tool version inputs such as `terraform_version`, `go_version`, `golangci_lint_version`, `mise_version`, etc.
+- Detects tool version inputs such as `terraform_version`, `go_version`, `golangci_lint_version`, `mise_version`, `renovate_version`, etc.
 
 ### Labels and Automerge
 

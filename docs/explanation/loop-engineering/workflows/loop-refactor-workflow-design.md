@@ -147,6 +147,7 @@ Schedule: **`0 10 * * 0`** (Sunday 10:00 UTC, weekly), plus `workflow_dispatch` 
 | `detect_pr_enabled`          | Enumerate open PR heads. Refactor loop uses integration branches only.                                            | `false`                                                                                          |
 | `agent_maker_skill_name`     | Skill package to invoke.                                                                                          | `refactor`                                                                                       |
 | `agent_tool_allowlist`       | Tool permission rules for the maker                                                                               | `git remote get-url`, `validate.sh` of github-actions, go, markdown, and shell-script validation |
+| `agent_tool_denylist`        | Tool rules denied to the maker; the caller blocks edits to the skills whose `validate.sh` it may run              | `Edit(.claude/skills/**)`                                                                        |
 
 ### Domain detect environment (`detect_env_json`)
 

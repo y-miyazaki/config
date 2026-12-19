@@ -107,6 +107,9 @@ jobs:
         Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
+      # The allowed validate.sh scripts live under .claude/skills and run edited-tree state; the maker must not rewrite them before running them
+      agent_tool_denylist: |
+        Edit(.claude/skills/**)
       agent_unchanged_verdict: REJECT
       budget_max_runs_per_day: 10
       budget_max_tokens_per_day: 1000000
@@ -177,6 +180,9 @@ jobs:
         Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
+      # The allowed validate.sh scripts live under .claude/skills and run edited-tree state; the maker must not rewrite them before running them
+      agent_tool_denylist: |
+        Edit(.claude/skills/**)
       agent_unchanged_verdict: REJECT
       budget_max_runs_per_day: 10
       budget_max_tokens_per_day: 1000000

@@ -29,6 +29,7 @@
 # - reusable agent_tool_allowlist descriptions state host allow rules are not applied
 # - detect_items is an optional branch-caller boolean (default false) that reaches loop-detect as DETECT_ITEMS
 # - target_scope defaults to branch, reaches loop-detect, and every on-loop caller that sets it sets entity
+# - every on-loop caller that allows a skill validate.sh denies the maker Edit on .claude/skills
 # - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
 
 bats_require_minimum_version 1.5.0
@@ -1541,5 +1542,13 @@ PY
     for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
         value="$(awk '/^      target_scope:/ {print $2; exit}' "${wf}")"
         [[ -z ${value} || ${value} == "entity" ]]
+    done
+}
+
+@test "every on-loop caller that allows a skill validate.sh denies Edit on .claude/skills in each job" {
+    local wf
+    for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        grep -q 'Bash(bash .claude/skills/' "${wf}" || continue
+        [ "$(grep -c 'Edit(.claude/skills/\*\*)' "${wf}")" -eq "$(grep -c 'agent_tool_allowlist: |' "${wf}")" ]
     done
 }
