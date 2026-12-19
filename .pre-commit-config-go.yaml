@@ -151,7 +151,7 @@ repos:
   # For Renovate
   # --------------------------------------------------------------
   - repo: https://github.com/renovatebot/pre-commit-hooks
-    rev: cbf1498ebd4514c2f2d82aed116804b92701808d # frozen: 45.30.3 # pragma: allowlist secret
+    rev: 71639dfa34711d2de2aac8ef42f529b140177290 # frozen: 45.30.6 # pragma: allowlist secret
     hooks:
       - id: renovate-config-validator
         # The hook default only matches renovate.json(c|5) / .renovaterc; also cover shared presets under renovate/.
