@@ -281,6 +281,7 @@ PyPI (`datasource: pypi`):
 - Uses `custom.regex` managers
 - Targets `.pre-commit-config.yaml` and its variants `.pre-commit-config-*.yaml` (for example `-go`, `-terraform`)
 - Detects `rev:` values for each remote repository hook
+- `pre-commit/pre-commit-hooks` also matches the frozen form `rev: <sha> # frozen: vX.Y.Z` (SHA pin; end the line with `# pragma: allowlist secret` or the `detect-secrets` hook flags the SHA); the other tools match the tag form only
 
 ### Labels and Automerge
 
