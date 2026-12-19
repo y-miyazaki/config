@@ -207,7 +207,7 @@ jobs:
       - name: Detect SARIF Upload Support
         id: detect
         if: env.TRIVY_IMAGE_SCAN == 'true'
-        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@f9349e173ee7838df2b30dc507573d4ea72c02ab # v1.12.12
+        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@ca4de6c3dfd808a603dd09d3cf2881b8bf9f335a # v1.12.12
 
       - name: Upload Trivy image SARIF to GitHub Security
         if: always() && env.TRIVY_IMAGE_SCAN == 'true' && steps.detect.outputs.supported == 'true' && hashFiles('security/trivy-image.sarif') != ''
@@ -236,7 +236,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@f9349e173ee7838df2b30dc507573d4ea72c02ab # v1.12.12
+        uses: y-miyazaki/config/.github/actions/summary@ca4de6c3dfd808a603dd09d3cf2881b8bf9f335a # v1.12.12
         with:
           artifacts: |
             trivy-image-${{ env.COMPONENT }}
