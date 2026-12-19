@@ -32,13 +32,16 @@ fi
 # keys), then agent CLI config that executes code or grants tools: claude
 # (.claude/settings*.json, .claude/hooks/, .mcp.json), copilot (.github/hooks, .github/mcp.json,
 # .github/copilot/settings.json), cursor (.cursor/hooks.json, .cursor/hooks/, cli.json, mcp.json),
-# codex (.codex/). Instruction content (CLAUDE.md, AGENTS.md, skills) stays editable.
+# codex (.codex/), kiro (.kiro/hooks/, .kiro/settings/), then files a developer machine runs on its
+# own: git hooks (.husky/, .pre-commit-config*.yaml) and VS Code auto tasks (.vscode/tasks.json,
+# .vscode/settings.json). Instruction content (CLAUDE.md, AGENTS.md, skills) stays editable.
 # Judgement: `credentials*` / `secrets*` match any file name starting so, such as
 # docs/secrets-policy.md; that over-block is accepted (fail closed).
 DEFAULT_EXECUTE_DENYLIST='**/.env*,**/credentials*,**/credentials/**,**/secrets*,**/secrets/**,'
 DEFAULT_EXECUTE_DENYLIST+='**/*.key,**/*.p12,**/*.pem,**/*.pfx,**/id_dsa*,**/id_ecdsa*,**/id_ed25519*,**/id_rsa*,'
 DEFAULT_EXECUTE_DENYLIST+='**/.claude,**/.claude/hooks/**,**/.claude/settings*.json,**/.codex/**,**/.cursor,**/.cursor/cli.json,**/.cursor/hooks.json,**/.cursor/hooks/**,**/.cursor/mcp.json,'
-DEFAULT_EXECUTE_DENYLIST+='**/.github,**/.github/copilot,**/.github/copilot/settings.json,**/.github/hooks/**,**/.github/mcp.json,**/.mcp.json'
+DEFAULT_EXECUTE_DENYLIST+='**/.github,**/.github/copilot,**/.github/copilot/settings.json,**/.github/hooks/**,**/.github/mcp.json,**/.mcp.json,'
+DEFAULT_EXECUTE_DENYLIST+='**/.husky,**/.husky/**,**/.kiro/hooks,**/.kiro/hooks/**,**/.kiro/settings,**/.kiro/settings/**,**/.pre-commit-config*.yaml,**/.vscode/settings.json,**/.vscode/tasks.json'
 
 #######################################
 # edit_paths_apply_platform_denylist_default: Merge the platform denylist with the caller's

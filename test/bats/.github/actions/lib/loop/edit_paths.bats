@@ -161,7 +161,9 @@ setup() {
         certs/server.pem tls/private.key store.p12 store.pfx \
         .claude/settings.json .claude/settings.local.json .mcp.json pkg/.mcp.json .github/mcp.json \
         .github/hooks/pre.json .claude/hooks/a/scripts/x.sh .cursor/hooks/x.sh .github/copilot/settings.json .cursor/hooks.json .cursor/cli.json \
-        .cursor/mcp.json .codex/config.toml .codex/hooks.json .claude .cursor .github .github/copilot; do
+        .cursor/mcp.json .codex/config.toml .codex/hooks.json .claude .cursor .github .github/copilot \
+        .husky .kiro/hooks .kiro/settings .husky/pre-commit .kiro/hooks/a.json .kiro/settings/mcp.json .pre-commit-config.yaml \
+        pkg/.pre-commit-config-go.yaml .vscode/settings.json .vscode/tasks.json; do
         run edit_paths_collect_denylist_violations "${path}"
         [[ ${output} == *"${path}"* ]] || {
             echo "not blocked: ${path}"; return 1
@@ -173,7 +175,8 @@ setup() {
     local path
     edit_paths_apply_platform_denylist_default
     for path in README.md src/main.go docs/environment.md CLAUDE.md AGENTS.md .claude/skills/x/SKILL.md \
-        .claude/rules/a.md .github/workflows/ci.yaml .claude/hooks-notes.md .github/mcp-notes.md .cursor/rules/a.mdc keys.txt monkey.txt; do
+        .claude/rules/a.md .github/workflows/ci.yaml .claude/hooks-notes.md .github/mcp-notes.md .cursor/rules/a.mdc keys.txt monkey.txt \
+        .kiro/steering/a.md .vscode/extensions.json .pre-commit-config-notes.md; do
         run edit_paths_collect_denylist_violations "${path}"
         [[ -z ${output} ]] || {
             echo "blocked: ${path}"; return 1

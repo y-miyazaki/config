@@ -536,7 +536,8 @@ MCP connectors and file modifications follow the principle of least privilege.
 The platform default denylist is defined once, as `DEFAULT_EXECUTE_DENYLIST` in `.github/actions/lib/loop/edit_paths.sh`, and always applies: a caller's `agent_edit_denylist` is merged with it, so a caller adds repository paths (migrations, infrastructure, source trees) and can never remove an entry. It covers:
 
 - secrets: `.env*`, `credentials*` and `secrets*` files and directories, private keys (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `id_dsa*`);
-- agent CLI configuration that executes code or grants tools: `.claude/settings*.json`, `.claude/hooks/**`, `.mcp.json`, `.github/mcp.json`, `.github/hooks/**`, `.github/copilot/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/**`, `.cursor/cli.json`, `.cursor/mcp.json`, `.codex/**`.
+- agent CLI configuration that executes code or grants tools: `.claude/settings*.json`, `.claude/hooks/**`, `.mcp.json`, `.github/mcp.json`, `.github/hooks/**`, `.github/copilot/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/**`, `.cursor/cli.json`, `.cursor/mcp.json`, `.codex/**`, `.kiro/hooks/**`, `.kiro/settings/**`;
+- files a developer machine runs on its own: `.husky/**`, `.pre-commit-config*.yaml`, `.vscode/tasks.json`, `.vscode/settings.json`.
 
 Judgement calls: `credentials*` and `secrets*` match any file name that starts so (`docs/secrets-policy.md`), an accepted fail-closed over-block. Instruction content (`CLAUDE.md`, `AGENTS.md`, `.claude/skills/**`, rules) is not on the list. Hook directories (`.claude/hooks/`, `.cursor/hooks/`, `.github/hooks/`) are on the list because the denied settings files execute the scripts in them; a hook script kept elsewhere stays the caller's job. The portable `detect_refactor.sh` skill script cannot source the platform library and keeps a hand-aligned scan-exclusion list of the same intent.
 
