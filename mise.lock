@@ -3292,7 +3292,6 @@ backend = "pipx:yamllint"
 [[tools.pnpm]]
 version = "11.29.1"
 backend = "aqua:pnpm/pnpm"
-unsupported_platforms = ["macos-x64"]
 
 [tools.pnpm."platforms.linux-arm64"]
 checksum = "sha256:4988b2d417f9548155812b19ea01b596196646715057edc1d7c79008a3a554d4"
@@ -3301,6 +3300,8 @@ url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/862034285"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.linux-arm64-musl"]
+checksum = "sha256:4988b2d417f9548155812b19ea01b596196646715057edc1d7c79008a3a554d4"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.29.1/pnpm-linux-arm64.tar.gz"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.linux-x64"]
