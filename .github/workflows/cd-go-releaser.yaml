@@ -124,7 +124,7 @@ jobs:
           echo "✅ Version format is valid: $VERSION"
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@f56716b70541a7ff9c44e49e7545f78b6a43bf9f # v1.12.11
+        uses: y-miyazaki/config/.github/actions/git-auth@dd7345046c7a0b997d1e65f68e0b09cc25ceaa4a # v1.12.11
         with:
           github_token: ${{ github.token }}
           operation: configure
@@ -153,7 +153,7 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@f56716b70541a7ff9c44e49e7545f78b6a43bf9f # v1.12.11
+        uses: y-miyazaki/config/.github/actions/git-auth@dd7345046c7a0b997d1e65f68e0b09cc25ceaa4a # v1.12.11
         with:
           github_token: ${{ github.token }}
           operation: clear
@@ -224,7 +224,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@f56716b70541a7ff9c44e49e7545f78b6a43bf9f # v1.12.11
+        uses: y-miyazaki/config/.github/actions/summary@dd7345046c7a0b997d1e65f68e0b09cc25ceaa4a # v1.12.11
         with:
           artifacts: |
             goreleaser-dist-${{ env.COMPONENT }}-${{ steps.check-tag.outputs.version }}
