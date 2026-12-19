@@ -63,7 +63,7 @@ permissions:
 
 jobs:
   github-actions-workflow-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-github-actions-workflow.yaml@20694f21b02aafe2b5f1985133006b7ac984d1d7 # v1.12.9
+    uses: y-miyazaki/config/.github/workflows/ci-github-actions-workflow.yaml@da5810926249dd137a97397ec161faeda7cf0d39 # v1.12.10
 
     permissions:
       contents: read
