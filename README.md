@@ -151,6 +151,8 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@main
 ```
 
+> **Note:** `@main` follows every change on `main`. For production use, pin the commit SHA with a version comment (`@<commit SHA> # v1.x.y`).
+
 For production usage, pin a commit SHA instead of a branch.
 
 Files named `on-*.yaml` are this repository's own triggers (push, schedule, and so on) and are not meant to be called from other repositories.
@@ -170,6 +172,7 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 | `ci-github-actions-workflow`       | Workflow lint and security checks with actionlint, ghalint, and zizmor                                          |
 | `ci-sast`                          | Static application security testing with CodeQL and Semgrep                                                     |
 | `ci-security`                      | Trivy filesystem scan, CycloneDX SBOM generation, and PR dependency review                                      |
+| `ci-renovate-validate`             | `renovate-config-validator --strict` on Renovate configs and shared presets                                     |
 | `ci-apm-audit`                     | `apm install` with the pinned APM CLI, then `apm audit`                                                         |
 | `ci-vscode-extensions-audit`       | Scan pinned VS Code extensions from `devcontainer.json` and `.vscode/extensions.json`                           |
 | `ci-claude-plugins-update-pins`    | Update pinned Claude Code plugin marketplaces (commit SHA plus tag) in the listed files and open a pull request |
@@ -213,6 +216,8 @@ Shared dependency update policy presets in `renovate/`. Add to your `.github/ren
   "extends": ["github>y-miyazaki/config//renovate/default"]
 }
 ```
+
+> **Note:** Without a ref the preset follows `main`, so a change there alters your Renovate behavior (including automerge) on the next run. Pin it with a tag: `github>y-miyazaki/config//renovate/default#v1.x.y`.
 
 ### What `renovate/default.json` does
 

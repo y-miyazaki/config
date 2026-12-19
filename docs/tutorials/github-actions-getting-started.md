@@ -30,6 +30,8 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@main
 ```
 
+> **Note:** `@main` follows every change on `main`. For production use, pin the commit SHA with a version comment (`@<commit SHA> # v1.x.y`).
+
 ## Step 2: Pin to a Commit SHA
 
 For production usage, replace `@main` with a specific commit SHA:

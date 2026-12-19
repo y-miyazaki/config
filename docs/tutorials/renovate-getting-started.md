@@ -23,6 +23,8 @@ Create `.github/renovate.json`:
 }
 ```
 
+> **Note:** Without a ref the preset follows `main`, so a change there alters your Renovate behavior (including automerge) on the next run. Pin it with a tag: `github>y-miyazaki/config//renovate/default#v1.x.y`.
+
 ## Step 2: Add Project-Specific Overrides (Optional)
 
 Add overrides after the shared preset:

@@ -109,7 +109,7 @@ jobs:
         | ----------------------------------- | ----------------------------------------------- |
         | on-ci-apm-audit              | (apm install/audit; run affected CI checks)     |
         | on-ci-github-actions-workflow  | github-actions-validation                       |
-        | on-ci-go                       | go-validation                                   |
+        | on-ci-go                       | go-validation (read only: no validate.sh run)   |
         | on-ci-shell-script             | shell-script-validation                         |
         | on-ci-markdown, on-cd-mkdocs    | markdown-validation                             |
         | on-ci-apm-update-lock          | (minimal lockfile edit; run affected CI checks) |
@@ -130,7 +130,6 @@ jobs:
         Bash(gh run view:*)
         Bash(git remote get-url:*)
         Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
-        Bash(bash .claude/skills/go-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
       agent_unchanged_verdict: REJECT

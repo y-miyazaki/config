@@ -133,7 +133,6 @@ jobs:
         Bash(gh pr view:*)
         Bash(gh pr diff:*)
         Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
-        Bash(bash .claude/skills/go-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
         Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
       agent_unchanged_verdict: REJECT

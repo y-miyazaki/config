@@ -9,7 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - NOTE: kayac/ecspresso forwards to a mutable tag; Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell
+#   - NOTE: both run after AWS credentials are configured, so the SHA pin does not fix what they execute; kept for now
 #
 # Dependencies:
 #   None

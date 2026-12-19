@@ -1,0 +1,80 @@
+#######################################
+# Description:
+#   Reusable workflow: Renovate config validation
+#   Runs renovate-config-validator --strict on Renovate config files and shared presets.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-renovate-validate.yaml@<commit SHA>
+#   Pass inputs via with: (config_files, node_version, renovate_version); no secrets are needed.
+#
+# Design Rules:
+#   - Empty config_files validates the default Renovate config locations only; pass presets (for example renovate/*.json) explicitly
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: ci-renovate-validate
+
+on:
+  workflow_call:
+    inputs:
+      config_files:
+        default: ""
+        description: "Space-separated Renovate config files to validate (e.g. .github/renovate.json renovate/default.json). If empty, the default config locations are validated"
+        required: false
+        type: string
+      node_version:
+        default: "24.18.1"
+        description: "Node.js version for the renovate install"
+        required: false
+        type: string
+      renovate_version:
+        default: "45.41.4"
+        description: "renovate npm package version"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CONFIG_FILES: ${{ inputs.config_files }}
+  NODE_VERSION: ${{ inputs.node_version }}
+  RENOVATE_VERSION: ${{ inputs.renovate_version }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install renovate
+        run: npm install -g "renovate@${RENOVATE_VERSION}" # zizmor: ignore[adhoc-packages]
+
+      - name: Exec renovate-config-validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          # shellcheck disable=SC2206
+          files=(${CONFIG_FILES}) # word splitting and globbing are intended
+          if [ -n "${CONFIG_FILES}" ] && [ "${#files[@]}" -eq 0 ]; then
+            echo "❌ Error: config_files matched no file: ${CONFIG_FILES}"
+            exit 1
+          fi
+          renovate-config-validator --strict "${files[@]}"

@@ -168,7 +168,10 @@ env_json_template() {
     list="$(block_value loop-scheduled agent_tool_allowlist)"
     [ "${list}" = "$(block_value loop agent_tool_allowlist)" ]
     grep -q 'Bash(gh issue view:\*)' <<< "${list}"
-    [ "$(grep -c 'validate.sh:\*)' <<< "${list}")" -eq 4 ]
+    [ "$(grep -c 'validate.sh:\*)' <<< "${list}")" -eq 3 ]
+    # go-validation runs go test on edited code; autofix reads untrusted Issue text, so it is not allowed
+    run grep -q 'go-validation' <<< "${list}"
+    [ "${status}" -ne 0 ]
 }
 
 @test "both jobs carry the same agent_edit_denylist with platform defaults and workflow files" {

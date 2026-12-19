@@ -130,6 +130,8 @@ function install_npm_package {
     if [[ ${AGENT_CLI_VERSION} == "latest" ]]; then
         echo "::warning::${PKG} is installed unpinned (latest=${RESOLVED}); set agent_cli_version to an exact version"
     fi
+    # NOTE: npm is kept (not pnpm): the version is exact but there is no lockfile, so transitive dependencies and
+    # the tarball hash are not pinned. A pnpm move needs a committed lockfile per CLI; revisit when one exists.
     npm install "${PKG}@${RESOLVED}" "${npm_flags[@]}"
     # The loop runs the CLI from the isolated worktree, where a local
     # node_modules is not resolvable. Register the bindir like the cursor

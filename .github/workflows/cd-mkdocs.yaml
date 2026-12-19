@@ -84,6 +84,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # NOTE: the default "mkdocs-material" is unpinned and the output is published to Pages. Pass pinned
+          # specs (e.g. "mkdocs-material==9.x.y") via pip_packages; hashes are not verified (no lockfile).
           # shellcheck disable=SC2086
           pip install --quiet ${PIP_PACKAGES}
 

@@ -19,9 +19,3 @@ rules:
       - on-loop-github-issue-autofix.yaml
       - on-loop-github-issue-triage.yaml
       - on-loop-github-pr-revise.yaml
-
-  # Ignore cache-poisoning in Go release workflow
-  # Go module/build cache doesn't affect release artifacts produced by goreleaser
-  cache-poisoning:
-    ignore:
-      - cd-go-releaser.yaml

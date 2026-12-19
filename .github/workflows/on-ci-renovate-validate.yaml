@@ -1,0 +1,49 @@
+#######################################
+# Description:
+#   CI workflow: Renovate config validation on push/PR
+#
+# Usage:
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - docs/reference/specification.md
+#######################################
+name: on-ci-renovate-validate
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - ".github/renovate.json"
+      - "renovate/**"
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - ".github/renovate.json"
+      - "renovate/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  renovate-validate-ci:
+    uses: y-miyazaki/config/.github/workflows/ci-renovate-validate.yaml@efdec894d1f66b643208c3027586a60bd0d31d0a # v1.12.10
+    with:
+      config_files: ".github/renovate.json renovate/*.json"
+    permissions:
+      contents: read
