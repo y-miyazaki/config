@@ -12,6 +12,8 @@
 #   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
 #   - plan does not wait for lint; apply needs lint and plan, and applies the saved plan artifact (retention 1 day, may contain secrets)
 #   - The plan artifact may contain secrets and is readable by anyone who can read the repository's workflow runs; do not use deploy=true from a public repository
+#   - NOTE: accepted: the plan artifact is not encrypted and tfcmt posts the full plan to the PR comment. Why: Terraform deploys from a public repository are out of scope; mark secret variables and outputs sensitive = true. Revisit: when public-repository use is supported
+#   - NOTE: accepted: pull_request jobs use the same AWS_IAM_ROLE_ARN as apply. Why: limit them with the IAM trust policy sub condition (pull_request and environment); a separate read-only plan role is not a common setup. Revisit: when consumers ask for a plan-only role
 #
 # Dependencies:
 #   None

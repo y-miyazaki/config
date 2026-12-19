@@ -352,12 +352,12 @@
       "platformAutomerge": false
     },
     {
-      "description": "Rules: TEMPORARILY STOPPED - hashicorp/* updates (HashiCorp repository compromise 2026-12-05, HCSEC-2026-64). Remove this rule after signing key rotation is complete. See renovate/README.md",
+      "description": "Rules: NOTE: accepted: hashicorp/* updates are stopped. Why: HashiCorp repository compromise 2026-12-05 (HCSEC-2026-64); new releases cannot be trusted until the signing keys are rotated. Revisit: when HashiCorp announces the rotation is complete and new releases are verified (then remove this rule). See renovate/README.md",
       "enabled": false,
       "matchPackageNames": ["hashicorp/**", "aqua:hashicorp/**"]
     },
     {
-      "description": "Rules: TEMPORARILY STOPPED - Terraform lock file maintenance (it can refresh provider versions within constraints). Remove together with the hashicorp/* rule above. See renovate/README.md",
+      "description": "Rules: NOTE: accepted: Terraform lock file maintenance is stopped because it can refresh provider versions within constraints. Why: same cause as the hashicorp/* rule above. Revisit: remove together with that rule. See renovate/README.md",
       "enabled": false,
       "matchManagers": ["terraform"],
       "matchUpdateTypes": ["lockFileMaintenance"]

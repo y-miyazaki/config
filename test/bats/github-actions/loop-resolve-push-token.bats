@@ -5,6 +5,7 @@ bats_require_minimum_version 1.5.0
 # Tests for .github/actions/loop-resolve-push-token/lib/resolve.sh
 #
 # Use cases:
+# - the App token permissions come from inputs: read by default, no workflows permission
 # - prefers App token over INPUT_GITHUB_TOKEN and GITHUB_TOKEN
 # - falls back to INPUT_GITHUB_TOKEN when App token is empty and App is not configured
 # - falls back to GITHUB_TOKEN when both optional tokens are empty and App is not configured
@@ -26,8 +27,22 @@ setup() {
     export GITHUB_TOKEN="actions-default-token"
 }
 
-@test "action.yml requests workflows permission for workflow file pushes" {
-    grep -q 'permission-workflows: write' "${ACTION_YML}"
+@test "action.yml defaults to read-only permissions and no workflows permission" {
+    run python3 -c '
+import re, sys
+s = open(sys.argv[1]).read()
+for name, want in (("contents", "read"), ("issues", "read"), ("pull_requests", "read"), ("workflows", "")):
+    m = re.search(r"  permission_%s:\n    default: (.*)\n" % name, s)
+    assert m and m.group(1).strip("\"") == want, name
+' "${ACTION_YML}"
+    [ "$status" -eq 0 ]
+}
+
+@test "action.yml never hardcodes write permissions; each permission comes from an input" {
+    run ! grep -E '^[[:space:]]*permission-[a-z-]+: (read|write)$' "${ACTION_YML}"
+    for name in contents issues pull-requests workflows; do
+        grep -q "permission-${name}: \${{ inputs.permission_${name//-/_} }}" "${ACTION_YML}"
+    done
 }
 
 @test "action.yml passes github.token as GITHUB_TOKEN for composite step fallback" {

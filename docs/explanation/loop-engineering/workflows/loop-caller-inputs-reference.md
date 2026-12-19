@@ -48,6 +48,8 @@ Per [GitHub reusable workflow docs](https://docs.github.com/en/actions/how-tos/r
 
 Token minting is **per job** via `loop-resolve-push-token` (same-job step output only), and only in the detect, record-skip, and finalize jobs: the agent jobs use the read-only `github.token` and never see `BOT_APP_*` or `GH_TOKEN`. Do not pass resolved tokens across jobs via `needs.*.outputs`. Design rationale: [GitHub token resolution](../loop-caller-reusable-design.md#github-token-resolution). Do not declare `workflow_call` secret `GITHUB_TOKEN` / `github_token` (reserved names).
 
+The App token carries only the permissions the job requests through the `loop-resolve-push-token` inputs `permission_contents`, `permission_issues` and `permission_pull_requests` (`read` or `write`, default `read`) and `permission_workflows` (default empty = none; `write` only on the finalize jobs that push allowlisted workflow changes). The job `permissions:` block does not limit an App token.
+
 Callers remap local names explicitly. Optional `with: environment:` lets reusable jobs bind an environment for environment-scoped secrets named like the callee expects (`BOT_APP_*`). Callers cannot set `environment:` on a job that `uses:` a reusable.
 
 When App credentials live only in that environment, every job that mints a token (`detect`, `finalize`, `record-skip`; the agent jobs use the read-only `github.token`) must set `environment:` so `BOT_APP_*` resolve. Without it, mint is skipped and attribution falls back to `github-actions[bot]`. Remapping `MAINTENANCE_BOT_*` from the caller job cannot read environment-scoped values.

@@ -23,7 +23,7 @@
       "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {
-      "description": "CustomManager: Update APM CLI version in workflow inputs",
+      "description": "CustomManager: Update APM CLI version in workflow inputs (disabled: requires checksum update)",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
       "matchStrings": [
@@ -292,6 +292,7 @@
       "matchDepNames": [
         "go-gremlins/gremlins",
         "google/go-jsonnet",
+        "microsoft/apm",
         "rhysd/actionlint",
         "suzuki-shunsuke/ghalint",
         "suzuki-shunsuke/tfcmt",

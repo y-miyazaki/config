@@ -9,8 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   - NOTE: kayac/ecspresso forwards to a mutable tag; Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell
-#   - NOTE: both run after AWS credentials are configured, so the SHA pin does not fix what they execute; kept for now
+#   - NOTE: accepted: kayac/ecspresso forwards to a mutable tag, and Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell. Both run after AWS credentials are configured, so the SHA pin does not fix what they execute. Why: no verifiable release asset is used today. Revisit: when both tools install through github-release-install with a checksum
+#   - NOTE: accepted: the verify job on pull_request uses the same AWS_IAM_ROLE_ARN as deploy. Why: limit it with the IAM trust policy sub condition (pull_request and environment); a separate read-only role is not a common setup. Revisit: when consumers ask for a read-only role
 #
 # Dependencies:
 #   None

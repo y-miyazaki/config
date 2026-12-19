@@ -77,11 +77,11 @@ function check_engine {
 function install_cursor_cli {
     local bindir
 
-    # NOTE: AGENT_CLI_VERSION is ignored here and the download is not verified. The installer script
-    # embeds a versioned URL (downloads.cursor.com/lab/<version>/<os>/<arch>/agent-cli-package.tar.gz),
-    # but Cursor publishes no checksum or signature for it, and the installer script itself changes
-    # with every release, so there is nothing to pin against. Pinning would need Cursor to publish
-    # checksums (or a signed manifest) for the tarball.
+    # NOTE: accepted: AGENT_CLI_VERSION is ignored here and the download is not verified.
+    # Why: the installer script embeds a versioned URL (downloads.cursor.com/lab/<version>/<os>/<arch>/agent-cli-package.tar.gz),
+    # but Cursor publishes no checksum or signature for it, and the installer script itself changes with every release,
+    # so there is nothing to pin against.
+    # Revisit: when Cursor publishes checksums (or a signed manifest) for the tarball.
     echo "::warning::Cursor CLI is installed unpinned and unverified (no published version/checksum)"
     # Official Cursor installer; trusted vendor endpoint in CI only.
     # nosemgrep: bash.curl.security.curl-pipe-bash.curl-pipe-bash
@@ -130,8 +130,10 @@ function install_npm_package {
     if [[ ${AGENT_CLI_VERSION} == "latest" ]]; then
         echo "::warning::${PKG} is installed unpinned (latest=${RESOLVED}); set agent_cli_version to an exact version"
     fi
-    # NOTE: npm is kept (not pnpm): the version is exact but there is no lockfile, so transitive dependencies and
-    # the tarball hash are not pinned. A pnpm move needs a committed lockfile per CLI; revisit when one exists.
+    # NOTE: accepted: npm is kept (not pnpm); the version is exact but there is no lockfile, so transitive dependencies and
+    # the tarball hash are not pinned.
+    # Why: a pnpm move needs a committed lockfile per CLI.
+    # Revisit: when a lockfile per CLI exists.
     npm install "${PKG}@${RESOLVED}" "${npm_flags[@]}"
     # The loop runs the CLI from the isolated worktree, where a local
     # node_modules is not resolvable. Register the bindir like the cursor

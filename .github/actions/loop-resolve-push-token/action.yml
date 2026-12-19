@@ -10,6 +10,7 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - Fail closed when the App is configured but minting the token fails
+#   - Least privilege: the App token carries only the permission_* inputs (read by default, workflows none); the job permissions block does not limit it
 #
 # Dependencies:
 #   - Optional bot_app_private_key
@@ -33,6 +34,22 @@ inputs:
     default: ""
     description: "Optional explicit GitHub token (PAT or override); defaults to GITHUB_TOKEN when empty"
     required: false
+  permission_contents:
+    default: read
+    description: "App token contents permission (read or write). The job permissions block does not limit an App token, so request only what the job needs"
+    required: false
+  permission_issues:
+    default: read
+    description: "App token issues permission (read or write)"
+    required: false
+  permission_pull_requests:
+    default: read
+    description: "App token pull-requests permission (read or write)"
+    required: false
+  permission_workflows:
+    default: ""
+    description: "App token workflows permission (write only for jobs that push .github/workflows changes); empty requests none"
+    required: false
 
 outputs:
   github_token:
@@ -49,10 +66,10 @@ runs:
       uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
       with:
         client-id: ${{ inputs.bot_app_client_id }}
-        permission-contents: write
-        permission-issues: write
-        permission-pull-requests: write
-        permission-workflows: write
+        permission-contents: ${{ inputs.permission_contents }}
+        permission-issues: ${{ inputs.permission_issues }}
+        permission-pull-requests: ${{ inputs.permission_pull_requests }}
+        permission-workflows: ${{ inputs.permission_workflows }}
         private-key: ${{ inputs.bot_app_private_key }}
 
     - name: Resolve GitHub Token

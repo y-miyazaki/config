@@ -22,9 +22,15 @@ name: ci-apm-audit
 on:
   workflow_call:
     inputs:
+      apm_checksum:
+        default: "f5b5004087630ac5be6b038c53cf701861c51312c0c39f478840f439c683a9a7" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/microsoft/apm/releases/download/v0.40.1/apm-linux-x86_64.tar.gz" | sha256sum | awk '{print $1}'
+        description: "SHA256 checksum for apm-linux-x86_64.tar.gz of apm_version; change it together with apm_version"
+        required: false
+        type: string
       apm_version:
         default: "v0.40.1"
-        description: "APM CLI version to use"
+        description: "APM CLI release tag to use (exact vX.Y.Z; change it together with apm_checksum, which the download is verified against)"
         required: false
         type: string
       check_drift:
@@ -66,14 +72,14 @@ jobs:
           persist-credentials: false
 
       - name: Install APM CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Official APM installer from Microsoft; download to a file first (no curl | sh).
-          installer="$(mktemp "${RUNNER_TEMP}/apm-install.XXXXXX")"
-          curl -fsSL -o "${installer}" https://aka.ms/apm-unix
-          sh "${installer}" "@${APM_VERSION}"
-          rm -f "${installer}"
+        uses: y-miyazaki/config/.github/actions/github-release-install@ca4de6c3dfd808a603dd09d3cf2881b8bf9f335a # v1.12.12
+        with:
+          asset_pattern: "apm-linux-x86_64.tar.gz"
+          binary: apm
+          checksum: ${{ inputs.apm_checksum }}
+          extract_dir: apm-linux-x86_64
+          repo: microsoft/apm
+          version: ${{ inputs.apm_version }}
 
       - name: Install APM packages
         shell: bash

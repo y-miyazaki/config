@@ -322,6 +322,13 @@ function run_bounded_loop {
         else
             DENYLIST_BLOCKED="false"
         fi
+        if [[ ${DENYLIST_BLOCKED} == "true" ]]; then
+            # The denylisted files stay in the worktree, so a retry would run the
+            # maker on top of them (for example a planted .mcp.json). Stop here.
+            echo "Verdict: ${VERDICT} — ${REASON}"
+            echo "::endgroup::"
+            break
+        fi
         if [[ -f ${attempt_dir}/checker_tampered ]]; then
             # The checker changed the tree; no later attempt may build on it or approve it.
             echo "Verdict: ${VERDICT} — ${REASON}"

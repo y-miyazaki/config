@@ -226,3 +226,4 @@ Paired Bats when behavior changes (TEST-00): workflow files under `test/bats/git
 - Keep `permissions` least-privilege; document `zizmor: ignore[...]` only with justification.
 - Do not place real tokens in workflow examples or comments.
 - Mask or redact sensitive values in failure messages and logs before persistence.
+- Security decisions (boundary violation, unverifiable, accepted risk) follow [Security decisions](../../CLAUDE.md#security-decisions-must) in the root `CLAUDE.md`.

@@ -219,7 +219,7 @@ Each group rule sets:
 
 Enabled managers include:
 
-- `microsoft/apm` (`apm_version` workflow input; grouped with mise `github:microsoft/apm`)
+- `microsoft/apm` (mise `github:microsoft/apm`; the `apm_version` workflow input is checksum-coupled and disabled)
 - `jdx/mise` (workflow input + Dockerfile ARG)
 - `kayac/ecspresso`
 - `Songmu/ecschedule`
@@ -240,6 +240,7 @@ Disabled managers (checksum-coupled updates) include:
 - `y-miyazaki/arc`
 - `go-gremlins/gremlins`
 - `google/go-jsonnet`
+- `microsoft/apm` (the mise `github:microsoft/apm` entry still updates; bump `apm_version` and `apm_checksum` in `ci-apm-audit` and `ci-apm-update-lock` by hand)
 - `suzuki-shunsuke/tfcmt`
 - `rhysd/actionlint`
 - `suzuki-shunsuke/ghalint`

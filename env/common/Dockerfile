@@ -68,10 +68,10 @@ RUN case "${TARGETARCH}" in arm64 | aarch64) MISE_ARCH=arm64 ;; *) MISE_ARCH=x64
 #--------------------------------------------------------------
 # AWS environment
 #--------------------------------------------------------------
-# NOTE: The Session Manager plugin is installed from the "latest" URL without a version pin or checksum check.
-# AWS documents only the "latest" download URL and publishes no checksum or versioned URL for the .deb, so the package
-# cannot be pinned or verified here without an out-of-band value that would go stale. It is a development container only;
-# when AWS documents a versioned URL with a checksum, pin the version and verify it with sha256sum -c.
+# NOTE: accepted: the Session Manager plugin is installed from the "latest" URL without a version pin or checksum check.
+# Why: AWS documents only the "latest" download URL and publishes no checksum or versioned URL for the .deb, so it cannot be
+# pinned or verified here without an out-of-band value that would go stale; this is a development container only.
+# Revisit: when AWS documents a versioned URL with a checksum (then pin the version and verify it with sha256sum -c).
 # Install Session Manager Plugin: choose package path by TARGETARCH
 RUN if [ "${TARGETARCH}" = "arm64" ] || [ "${TARGETARCH}" = "aarch64" ]; then \
     SSM_ARCH=arm64; \

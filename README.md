@@ -25,15 +25,17 @@ This repository is a shared configuration distribution source. No application co
 ### Install
 
 ```sh
-apm install y-miyazaki/config --target copilot
+apm install y-miyazaki/config#<commit SHA> --target copilot # v1.x.y
 ```
+
+> **Note:** Packages that include hooks run commands on your machine. Always pin a ref (`#<commit SHA>`, with the release in a comment as `# v1.x.y`) instead of installing the default branch, review the hooks before the first install, and commit the lock file so later installs use `apm install --frozen`.
 
 Other targets:
 
 ```sh
-apm install y-miyazaki/config --target claude
-apm install y-miyazaki/config --target cursor
-apm install y-miyazaki/config --target all
+apm install y-miyazaki/config#<commit SHA> --target claude # v1.x.y
+apm install y-miyazaki/config#<commit SHA> --target cursor # v1.x.y
+apm install y-miyazaki/config#<commit SHA> --target all # v1.x.y
 ```
 
 For existing projects with `apm.yml`:
@@ -98,29 +100,31 @@ For detailed package contents (MCP servers, hooks, skills, instructions), see th
 
 ### Individual Packages
 
+Pin each package to a commit SHA (`# v1.x.y` in a comment records the release).
+
 ```sh
-apm install y-miyazaki/config/.apm/packages/common
-apm install y-miyazaki/config/.apm/packages/repo-maintenance
-apm install y-miyazaki/config/.apm/packages/github
-apm install y-miyazaki/config/.apm/packages/github-actions
-apm install y-miyazaki/config/.apm/packages/loop
-apm install y-miyazaki/config/.apm/packages/aws
-apm install y-miyazaki/config/.apm/packages/terraform
-apm install y-miyazaki/config/.apm/packages/terraform-aws
-apm install y-miyazaki/config/.apm/packages/go
-apm install y-miyazaki/config/.apm/packages/shell-script
-apm install y-miyazaki/config/.apm/packages/common-hooks-claude
-apm install y-miyazaki/config/.apm/packages/common-hooks-copilot
-apm install y-miyazaki/config/.apm/packages/common-hooks-cursor
-apm install y-miyazaki/config/.apm/packages/go-hooks-claude
-apm install y-miyazaki/config/.apm/packages/go-hooks-copilot
-apm install y-miyazaki/config/.apm/packages/go-hooks-cursor
-apm install y-miyazaki/config/.apm/packages/terraform-hooks-claude
-apm install y-miyazaki/config/.apm/packages/terraform-hooks-copilot
-apm install y-miyazaki/config/.apm/packages/terraform-hooks-cursor
-apm install y-miyazaki/config/.apm/packages/shell-script-hooks-claude
-apm install y-miyazaki/config/.apm/packages/shell-script-hooks-copilot
-apm install y-miyazaki/config/.apm/packages/shell-script-hooks-cursor
+apm install y-miyazaki/config/.apm/packages/common#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/repo-maintenance#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/github#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/github-actions#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/loop#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/aws#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/terraform#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/terraform-aws#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/go#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/shell-script#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/common-hooks-claude#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/common-hooks-copilot#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/common-hooks-cursor#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/go-hooks-claude#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/go-hooks-copilot#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/go-hooks-cursor#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/terraform-hooks-claude#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/terraform-hooks-copilot#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/terraform-hooks-cursor#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/shell-script-hooks-claude#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/shell-script-hooks-copilot#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/shell-script-hooks-cursor#<commit SHA>
 ```
 
 ## Lint Configs

@@ -192,26 +192,15 @@ jobs:
 
       - name: Setup ShellSpec
         if: steps.discover.outputs.has_shellspec == 'true'
-        shell: bash
-        env:
-          SHELLSPEC_CHECKSUM: ${{ env.SHELLSPEC_CHECKSUM }}
-          SHELLSPEC_VERSION: ${{ env.SHELLSPEC_VERSION }}
-        run: |
-          set -euo pipefail
-          if command -v shellspec >/dev/null 2>&1; then
-            shellspec --version
-            exit 0
-          fi
-          asset="shellspec-dist.tar.gz"
-          url="https://github.com/shellspec/shellspec/releases/download/${SHELLSPEC_VERSION}/${asset}"
-          curl -sSLo "/tmp/${asset}" "${url}"
-          echo "${SHELLSPEC_CHECKSUM}  /tmp/${asset}" | sha256sum -c -
-          mkdir -p "${HOME}/.local/lib" "${HOME}/.local/bin"
-          tar -xzf "/tmp/${asset}" -C "${HOME}/.local/lib"
-          ln -sfn "${HOME}/.local/lib/shellspec/shellspec" "${HOME}/.local/bin/shellspec"
-          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
-          export PATH="${HOME}/.local/bin:${PATH}"
-          shellspec --version
+        uses: y-miyazaki/config/.github/actions/github-release-install@ca4de6c3dfd808a603dd09d3cf2881b8bf9f335a # v1.12.12
+        with:
+          add_v_prefix: "false"
+          asset_pattern: "shellspec-dist.tar.gz"
+          binary: shellspec
+          checksum: ${{ env.SHELLSPEC_CHECKSUM }}
+          extract_dir: shellspec
+          repo: shellspec/shellspec
+          version: ${{ env.SHELLSPEC_VERSION }}
 
       - name: Exec ShellSpec tests
         if: steps.discover.outputs.has_shellspec == 'true'

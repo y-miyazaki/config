@@ -5,11 +5,12 @@
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/github-release-install@<commit SHA>
-#   Called by: ci-aws-terraform.yaml, ci-aws-ecs.yaml, ci-shell-script.yaml, ci-github-actions-workflow.yaml, cd-aws-ecs.yaml, cd-aws-resources.yaml, cd-aws-batch-schedules.yaml
+#   Called by: ci-apm-audit.yaml, ci-apm-update-lock.yaml, ci-aws-terraform.yaml, ci-aws-ecs.yaml, ci-shell-script.yaml, ci-github-actions-workflow.yaml, cd-aws-ecs.yaml, cd-aws-resources.yaml, cd-aws-batch-schedules.yaml
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - Checksum is required; an unverified download must fail
+#   - extract_dir keeps the whole .tar.gz archive for tools that need files next to the binary (apm, shellspec)
 #
 # Dependencies:
 #   - Required inputs repo, version, binary, checksum
@@ -23,6 +24,10 @@ name: "Install GitHub Release"
 description: "Download and install a binary from a GitHub release with caching and checksum verification"
 
 inputs:
+  add_v_prefix:
+    description: "Prefix the release tag with 'v' in the download URL when it has none (default: true); set false for repositories whose tags have no 'v'"
+    required: false
+    default: "true"
   asset_pattern:
     description: "Asset filename pattern. Use {binary}, {version} as placeholders (e.g., {binary}_{version}_linux_amd64.tar.gz)"
     required: false
@@ -33,6 +38,10 @@ inputs:
   checksum:
     description: "SHA256 checksum of the release asset"
     required: true
+  extract_dir:
+    description: "Directory inside an archive that holds the binary. When set, the whole archive is extracted to RUNNER_TEMP/<binary>-dist and <that dir>/<extract_dir> is added to PATH (for tools that need files next to the binary); when empty, the binary is moved to the bin dir"
+    required: false
+    default: ""
   repo:
     description: "GitHub repository in format owner/repo (e.g., rhysd/actionlint)"
     required: true
@@ -78,6 +87,7 @@ runs:
       id: asset
       shell: bash
       env:
+        ADD_V_PREFIX: ${{ inputs.add_v_prefix }}
         ASSET_PATTERN: ${{ inputs.asset_pattern }}
         BINARY: ${{ inputs.binary }}
         STRIP_V_PREFIX: ${{ inputs.strip_v_prefix }}
@@ -97,7 +107,7 @@ runs:
 
         # Ensure version has 'v' prefix for download URL
         DL_VERSION="${VERSION}"
-        if [[ "${DL_VERSION}" != v* ]]; then
+        if [[ "${ADD_V_PREFIX}" == "true" && "${DL_VERSION}" != v* ]]; then
           DL_VERSION="v${DL_VERSION}"
         fi
 
@@ -128,11 +138,33 @@ runs:
         BIN_DIR: ${{ steps.setup.outputs.bin_dir }}
         CHECKSUM: ${{ inputs.checksum }}
         DL_DIR: ${{ steps.setup.outputs.dl_dir }}
-      run: |
+        EXTRACT_DIR: ${{ inputs.extract_dir }}
+        RUNNER_TEMP: ${{ runner.temp }}
+      run: | # zizmor: ignore[github-env]
         set -euo pipefail
 
         echo "Verifying checksum..."
         echo "${CHECKSUM}  ${DL_DIR}/${ASSET}" | sha256sum -c -
+
+        # extract_dir: keep the whole archive, because the binary needs the files next to it
+        if [[ -n "${EXTRACT_DIR}" ]]; then
+          if [[ "${EXTRACT_DIR}" == /* || "${EXTRACT_DIR}" == *..* ]]; then
+            echo "::error::extract_dir must be a relative path without '..', got: ${EXTRACT_DIR}" >&2
+            exit 1
+          fi
+          if [[ "${ASSET}" != *.tar.gz && "${ASSET}" != *.tgz ]]; then
+            echo "::error::extract_dir supports .tar.gz and .tgz assets only, got: ${ASSET}" >&2
+            exit 1
+          fi
+          DIST_DIR="${RUNNER_TEMP}/${BINARY}-dist"
+          rm -rf "${DIST_DIR}"
+          mkdir -p "${DIST_DIR}"
+          tar -xzf "${DL_DIR}/${ASSET}" -C "${DIST_DIR}"
+          chmod +x "${DIST_DIR}/${EXTRACT_DIR}/${BINARY}"
+          echo "${DIST_DIR}/${EXTRACT_DIR}" >> "$GITHUB_PATH"
+          echo "Installed ${BINARY} to ${DIST_DIR}/${EXTRACT_DIR}"
+          exit 0
+        fi
 
         # Determine extraction method based on file extension
         if [[ "${ASSET}" == *.tar.gz || "${ASSET}" == *.tgz ]]; then

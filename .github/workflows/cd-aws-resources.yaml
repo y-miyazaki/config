@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - NOTE: accepted: the resource list artifact (retention 30 days) is readable by anyone who can read the repository's workflow runs. Why: running this from a public repository is out of scope. Revisit: when public-repository use is supported
 #
 # Dependencies:
 #   None

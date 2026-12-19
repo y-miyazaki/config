@@ -359,6 +359,8 @@ jobs:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           github_token: ${{ secrets.GH_TOKEN }}
+          permission_contents: write
+          permission_issues: write
 
       # GitHub drops a job output that contains a secret value, and a failed
       # write leaves no message file; either way the agent's text is lost.
@@ -588,6 +590,10 @@ jobs:
           bot_app_client_id: ${{ secrets.BOT_APP_CLIENT_ID }}
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           github_token: ${{ secrets.GH_TOKEN }}
+          permission_contents: write
+          permission_issues: write
+          permission_pull_requests: write
+          permission_workflows: write
 
       # continue-on-error: a missing bundle (for example a finalize-l2-only
       # re-run) leaves agent_bundle_dir without branch.bundle; loop-finalize

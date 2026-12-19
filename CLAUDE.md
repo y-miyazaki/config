@@ -56,6 +56,20 @@ Code review is requested by the review-gate `Stop` hook (not a tool to skip): it
 
 `AGENTS.md` is a generic agent constitution meant to be reused across repositories. Do not write repo-specific names in it (paths, skill names, tool names, hook lists, sync targets); put those in this file or the nearest `CLAUDE.md`.
 
+## Security decisions (MUST)
+
+Applies to every file in this repository (workflows, actions, scripts, Dockerfiles, lint configs). Put every decision that affects security into exactly one class and apply that class's response. Do not decide case by case: the response follows from the class.
+
+| Class              | Applies when                                                                                                                                       | Response                                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boundary violation | An agent or untrusted input crosses a boundary: a denylisted path, a tampered tree, an unsafe path name, untrusted text reaching an execution path | Stop the run at once. No retry (a retry starts on top of the violating tree), nothing reaches a remote, the reason is recorded (Design Invariant 8)                  |
+| Unverifiable       | A fact, checksum, signature, token or value cannot be read or checked, or its value is unknown                                                     | Fail closed: refuse or skip with a reason. Never fall back silently to a weaker path; an exception is written in the design doc and in the action or workflow header |
+| Accepted risk      | The risk cannot be fixed here, or fixing it costs more than the risk                                                                               | Keep it and write `NOTE: accepted: <risk>. Why: <reason>. Revisit: <condition>` under Design Rules in the file header. A risk that is not written down is a defect   |
+
+- An ordinary quality or scope failure (checker REJECT, allowlist miss) is not a security decision and keeps its retry.
+- A new check names its class in the change. A class is never weakened (boundary violation to retry, fail closed to fallback) without changing this table and [Design Invariant 12](docs/explanation/loop-engineering/loop-engineering-design.md#design-invariants) in the same change.
+- Every new boundary check adds a Bats case proving the run stops; every new fail-closed check adds one proving it refuses.
+
 ## Conventions
 
 | Topic           | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

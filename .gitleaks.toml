@@ -24,8 +24,9 @@ description = "global allow lists"
 paths = [
     '''gitleaks\.toml''',
     '''(?:^|/)sops/[^/]+\.enc\.yaml$''',
-    # NOTE: tfvars are skipped on purpose (they hold environment values, not secrets, and would flag constantly);
-    # a secret committed in a tfvars file is therefore not detected. Revisit if secrets ever land there.
+    # NOTE: accepted: tfvars are skipped, so a secret committed in a tfvars file is not detected.
+    # Why: they hold environment values, not secrets, and would flag constantly.
+    # Revisit: if secrets ever land there.
     '''(?:^|/)terraform\..*\.tfvars$''',
     '''(?:^|/)\.terraform(?:/.*)?$''',
     '''(?i)\.(?:bmp|gif|jpe?g|png|svg|tiff?)$''',
