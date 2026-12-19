@@ -102,15 +102,6 @@ jobs:
           path: |
             ~/.terraform.d/plugin-cache
 
-      - name: Cache Terraform init
-        id: restore-terraform-init
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: terraform-init-${{ env.ENVIRONMENT }}-${{ env.COMPONENT }}-${{ runner.os }}-${{ hashFiles(format('{0}/terraform.{1}.tfbackend', env.TERRAFORM_PATH, env.ENVIRONMENT), format('{0}/.terraform.lock.hcl', env.TERRAFORM_PATH), format('{0}/**/*.tf', env.TERRAFORM_PATH), 'modules/**/*.tf') }}
-          path: |
-            ${{ env.TERRAFORM_PATH }}/.terraform
-            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
-
       - name: Setup AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -119,20 +110,11 @@ jobs:
 
       - name: Exec Terraform init
         id: init
-        env:
-          INIT_CACHE_HIT: ${{ steps.restore-terraform-init.outputs.cache-hit }}
         shell: bash
         run: |
           set -euo pipefail
-          providers_dir="${TERRAFORM_PATH}/.terraform/providers"
-          if [ "${INIT_CACHE_HIT}" = "true" ] \
-            && [ -n "$(find -L "${providers_dir}" -type f -name 'terraform-provider-*' -print -quit 2>/dev/null)" ] \
-            && [ -z "$(find "${providers_dir}" -xtype l -print -quit 2>/dev/null)" ]; then
-            echo "Cache hit - skipping Terraform init for ${COMPONENT}"
-          else
-            echo "Cache miss or incomplete providers - initializing Terraform for ${COMPONENT}"
-            terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config=terraform."${ENVIRONMENT}".tfbackend
-          fi
+          # The provider cache speeds this up; .terraform and the lock file are never restored from a cache
+          terraform -chdir="${TERRAFORM_PATH}" init -lockfile=readonly -reconfigure -backend-config=terraform."${ENVIRONMENT}".tfbackend
 
       - name: Exec Terraform plan
         if: ${{ env.PLAN == 'true' }}

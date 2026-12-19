@@ -180,7 +180,6 @@ jobs:
           key: ${{ steps.compute-init-cache-key.outputs.key }}
           path: |
             ${{ env.TERRAFORM_PATH }}/.terraform
-            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
 
       - name: Exec Terraform init
         id: init
@@ -240,7 +239,6 @@ jobs:
           key: ${{ needs.init.outputs.tf_init_cache_key }}
           path: |
             ${{ env.TERRAFORM_PATH }}/.terraform
-            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
 
       - name: Setup TFLint plugin cache
         shell: bash
@@ -390,7 +388,6 @@ jobs:
           key: ${{ needs.init.outputs.tf_init_cache_key }}
           path: |
             ${{ env.TERRAFORM_PATH }}/.terraform
-            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
 
       - name: Exec Terraform init
         id: init
@@ -523,7 +520,6 @@ jobs:
           key: ${{ needs.init.outputs.tf_init_cache_key }}
           path: |
             ${{ env.TERRAFORM_PATH }}/.terraform
-            ${{ env.TERRAFORM_PATH }}/.terraform.lock.hcl
 
       - name: Exec Terraform init
         id: init

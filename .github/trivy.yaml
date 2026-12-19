@@ -1,0 +1,55 @@
+---
+# Repository-specific Trivy config for this repository's CI (ci-security trivy_config).
+# The root trivy.yaml is the neutral copy that install.sh distributes; keep the shared settings
+# (format, severity, scanners, misconfiguration) in step with it and put only this repository's
+# exclusions here. env/ stays skipped until env/common/Dockerfile findings are fixed.
+#--------------------------------------------------------------
+# Report Options
+#--------------------------------------------------------------
+# Same as '--format'
+# Default is 'table'
+format: table
+
+# Same as '--severity'
+# Default is all severities
+severity:
+  - HIGH
+  - CRITICAL
+
+#--------------------------------------------------------------
+# Scan Options
+#--------------------------------------------------------------
+scan:
+  scanners:
+    - misconfig
+    - secret
+    - vuln
+  # Same as '--skip-dirs'
+  # Default is empty
+  skip-dirs:
+    - ".copilot/"
+    - ".git/"
+    - ".serena/"
+    - "env/"
+    - "output"
+    - "test/"
+    - "tmp/"
+    - "**/.terraform/**/*"
+  # Same as '--skip-files'
+  # Default is empty
+  skip-files:
+    - nodejs/Dockerfile
+    - "**/.gitleaks.toml"
+
+#--------------------------------------------------------------
+# Misconfiguration Options
+#--------------------------------------------------------------
+misconfiguration:
+  terraform:
+    exclude-downloaded-modules: true
+    # vars:
+    #   - terraform.dev.tfvars
+    #   - terraform.stg.tfvars
+    #   - terraform.prd.tfvars
+    #   - terraform.root.tfvars
+    #   - terraform.audit.tfvars

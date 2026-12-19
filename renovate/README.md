@@ -35,7 +35,7 @@ This section defines the intended update policy first, independent from implemen
 - Python packages (`poetry`, `pip_requirements`, `pipenv`): automerge library `patch` only.
 - Terraform (`terraform`, `terraform-version`): do not automerge.
 - tflint plugins (`terraform-linters/tflint-ruleset-aws`): do not automerge.
-- Shared safe update types (`lockFileMaintenance`, `digest`, `pin`): automerge allowed unless explicitly overridden by a stricter rule.
+- Shared safe update type (`pin`): automerge allowed unless explicitly overridden by a stricter rule. `digest`, `lockFileMaintenance` and `replacement` are reviewed manually.
 
 ### Labeling Policy by Dependency Category
 
@@ -188,9 +188,15 @@ Each group rule sets:
 - `commitMessagePrefix`: `renovate(<tool>):`
 - `addLabels`: tool-specific label
 
+### Platform Automerge (prerequisite)
+
+- The preset sets `platformAutomerge: false`: Renovate merges an automerge PR itself, after its own status checks pass. This works without any branch protection.
+- A repository that wants GitHub's native auto-merge sets `"platformAutomerge": true` in its own Renovate config. Do this only when the target branch has required status checks (a ruleset or branch protection): GitHub auto-merge merges as soon as the required checks pass, and with none configured it merges immediately.
+- This repository sets `platformAutomerge: true` in `.github/renovate.json`.
+
 ### Safe Update Types (cross-cutting)
 
-- `lockFileMaintenance`, `digest`, and `pin` are marked as safe for automerge
+- Only `pin` is marked as safe for automerge (the global `minimumReleaseAge` still applies); `digest`, `lockFileMaintenance`, and `replacement` are not, because Renovate cannot age `lockFileMaintenance` and a `digest` or `replacement` changes what runs without a reviewed release
 - Label with `automerge`
 - Note: Docker `digest`/`pin` is explicitly overridden to no automerge by a later rule
 

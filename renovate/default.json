@@ -23,6 +23,7 @@
   "labels": ["dependencies"],
   "minimumReleaseAge": "7 days",
   "osvVulnerabilityAlerts": true,
+  "platformAutomerge": false,
   "vulnerabilityAlerts": {
     "addLabels": ["security"]
   },
@@ -47,8 +48,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(aqua):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Add aqua label for all aqua-registry updates (label-only, automerge is overridden by minor/patch rule below)",
@@ -64,8 +64,7 @@
       "matchUpdateTypes": ["minor", "patch"],
       "commitMessagePrefix": "renovate(aqua):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Update Dockerfile base images",
@@ -90,8 +89,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(github-actions-official):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Add go label for all Go module updates (label-only, automerge is overridden by patch rule below)",
@@ -109,8 +107,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(go):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Update Go toolchain major/minor requires review",
@@ -136,8 +133,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(npm):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Add python label for all Python package updates (label-only, automerge is overridden by patch rule below)",
@@ -153,8 +149,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(python):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Update Terraform",
@@ -205,8 +200,7 @@
       "matchUpdateTypes": ["patch"],
       "commitMessagePrefix": "renovate(mise):",
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Disable automerge and lockfile updates for mise npm packages (minimumReleaseAge not enforced for mise npm packages; lockfile is updated by on-ci-mise-update-lock workflow)",
@@ -345,20 +339,13 @@
       "addLabels": ["apm"]
     },
     {
-      "description": "Rules: Safe automerge only for lockfile/digest/pin/replacement updates",
-      "matchUpdateTypes": [
-        "digest",
-        "lockFileMaintenance",
-        "pin",
-        "replacement"
-      ],
+      "description": "Rules: Safe automerge only for pin updates (range to exact version; the global minimumReleaseAge still applies). digest, lockFileMaintenance and replacement need review: Renovate cannot age lockFileMaintenance, and a digest or replacement changes what runs without a reviewed release",
+      "matchUpdateTypes": ["pin"],
       "addLabels": ["automerge"],
-      "automerge": true,
-      "minimumReleaseAge": null,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
-      "description": "Rules: Dockerfile digest/pin updates require manual review (overrides the general digest/pin automerge rule above)",
+      "description": "Rules: Dockerfile digest/pin updates require manual review (overrides the general pin automerge rule above)",
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchUpdateTypes": ["digest", "pin"],
       "automerge": false,

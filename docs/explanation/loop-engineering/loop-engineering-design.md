@@ -414,6 +414,7 @@ Checker design principles:
 
 - Generic checker behavior comes from the caller-supplied checker skill (`agent_checker_skill_name`; default `loop-verifier`). Domain APPROVE/REJECT rules stay in caller `agent_checker_instructions` — not in the checker skill.
 - Default stance is "reject" (look for reasons to reject, not to approve)
+- The checker never reads the maker's instruction files as instructions. `loop-execute` runs it in a separate worktree where every path the maker changed under the trusted list (`CHECKER_TRUSTED_PATHS_DEFAULT` in `lib/internal/checker_tree.sh`: `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.cursor/`, `.kiro/`, `.codex/`, `.apm/`, `apm_modules/`, and similar) is restored to its `origin/<base>` version, or removed when the base has none. The maker's changes to those paths stay in the branch and reach the checker as data in `.loop/trusted-paths.diff`. A trusted directory the maker replaced with a symlink is restored too (the list names the bare directories, and symlinks on a restored path are removed first), and a checker skill resolved inside the maker worktree is read from the checker tree instead. A new instruction location is one more entry in that list. The tree cannot be built: the attempt is a REJECT, never an unreviewed approval
 - Prompt must include CI test output and lint results as mandatory inputs
 - Use a model that is more powerful than, or from a different family than, the implementation agent
 - `/goal` stop condition evaluation is also performed with a fresh model (not the same model as the maker)

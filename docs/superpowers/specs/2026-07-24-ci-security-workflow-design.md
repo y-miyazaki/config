@@ -139,7 +139,7 @@ jobs:
 | `dependency-review` | `ci-security` (`dependency-review` job, PR only) | Blocks on `fail-on-severity: high`                                                                                           |
 | Trivy SARIF         | `ci-security` (`trivy` job)                      | Security tab + separate gate step (`ignore-unfixed: false`; blocks on HIGH/CRITICAL including unfixed)                       |
 | CodeQL + Semgrep    | `ci-sast`                                        | Semgrep `--error`; CodeQL via GitHub defaults                                                                                |
-| Trivy image scan    | `cd-aws-go-registry` after ECR push              | Blocks on HIGH/CRITICAL fixable CVEs only (`ignore-unfixed: true`; base-image CVEs without a vendor fix do not block deploy) |
+| Trivy image scan    | `cd-aws-go-registry` before ECR push             | Blocks on HIGH/CRITICAL fixable CVEs only (`ignore-unfixed: true`; base-image CVEs without a vendor fix do not block deploy) |
 
 **Note:** Image scan runs after push to ECR; the job fails before downstream deploy callers proceed, but the image tag already exists in the registry. Use `trivy_image_scan: false` to disable for bootstrap repos.
 

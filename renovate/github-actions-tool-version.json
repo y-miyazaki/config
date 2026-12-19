@@ -304,8 +304,7 @@
       "matchFileNames": [".github/workflows/**", ".github/actions/**"],
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Rules: Automerge custom regex manager dependencies (Dockerfile)",
@@ -313,8 +312,7 @@
       "matchFileNames": ["env/common/Dockerfile"],
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     }
   ]
 }

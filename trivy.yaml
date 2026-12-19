@@ -23,18 +23,11 @@ scan:
   # Same as '--skip-dirs'
   # Default is empty
   skip-dirs:
-    - ".copilot/"
     - ".git/"
-    - ".serena/"
-    - "env/"
-    - "output"
-    - "test/"
-    - "tmp/"
     - "**/.terraform/**/*"
   # Same as '--skip-files'
   # Default is empty
   skip-files:
-    - nodejs/Dockerfile
     - "**/.gitleaks.toml"
 
 #--------------------------------------------------------------

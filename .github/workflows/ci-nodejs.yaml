@@ -55,8 +55,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  pull-requests: write
 
 env:
   AUDIT_LEVEL: ${{ inputs.audit_level }}
@@ -185,8 +183,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
-      pull-requests: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
@@ -237,8 +233,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
-      pull-requests: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
@@ -308,8 +302,6 @@ jobs:
       WORKSPACE_PATH: ${{ matrix.workspace_path }}
     permissions:
       contents: read
-      id-token: write
-      pull-requests: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}

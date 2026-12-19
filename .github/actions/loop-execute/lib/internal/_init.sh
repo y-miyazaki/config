@@ -24,6 +24,8 @@ LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${LIB_DIR}/../../../lib/loop/_all.sh"
 # shellcheck source=./check_agent_report.sh disable=SC1091
 source "${LIB_DIR}/check_agent_report.sh"
+# shellcheck source=./checker_tree.sh disable=SC1091
+source "${LIB_DIR}/checker_tree.sh"
 # shellcheck source=./common.sh disable=SC1091
 source "${LIB_DIR}/common.sh"
 # shellcheck source=./maker.sh disable=SC1091

@@ -117,8 +117,7 @@
       ],
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     }
   ]
 }

@@ -58,6 +58,7 @@ on:
       - ".semgrepignore"
       - ".trivyignore"
       - "nodejs/**"
+      - ".github/trivy.yaml"
       - "trivy.yaml"
       - "trivy-secrets.yaml"
   push:
@@ -91,6 +92,7 @@ on:
       - ".semgrepignore"
       - ".trivyignore"
       - "nodejs/**"
+      - ".github/trivy.yaml"
       - "trivy.yaml"
       - "trivy-secrets.yaml"
   schedule:
@@ -121,6 +123,8 @@ jobs:
 
   security:
     uses: y-miyazaki/config/.github/workflows/ci-security.yaml@20694f21b02aafe2b5f1985133006b7ac984d1d7 # v1.12.9
+    with:
+      trivy_config: .github/trivy.yaml
     permissions:
       contents: read
       pull-requests: write
