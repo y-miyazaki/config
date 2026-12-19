@@ -38,6 +38,11 @@ if [[ ! -t 0 ]]; then
     HOOK_STDIN_DATA=$(cat)
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/self/hooks/lib/bats_suites.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/bats_suites.sh"
+
 BATS_SUITE_ROOT="${BATS_SUITE_ROOT:-test/bats}"
 
 #######################################
@@ -66,8 +71,8 @@ function find_unpaired {
             mapfile -t suites < <(grep -rlE --include='*.bats' "^# Tests for ${escaped}([[:space:]]|$)" "${BATS_SUITE_ROOT}" 2> /dev/null || true)
         fi
         # Package hook scripts are shared by several targets: their suites name them with a glob (go-hooks-*)
-        if [[ ${#suites[@]} -eq 0 && ${path} == .apm/packages/*/.apm/hooks/scripts/* && -d ${BATS_SUITE_ROOT} ]]; then
-            mapfile -t suites < <(grep -rlE --include='*.bats' "^# Tests for \.apm/packages/[^ ]*/\.apm/hooks/scripts/${escaped##*/}([[:space:]]|$)" "${BATS_SUITE_ROOT}" 2> /dev/null || true)
+        if [[ ${#suites[@]} -eq 0 ]]; then
+            mapfile -t suites < <(find_hook_glob_suites "${path}")
         fi
         if [[ ${#suites[@]} -eq 0 ]]; then
             printf '%s: no suite has a "# Tests for %s" header\n' "${path}" "${path}"

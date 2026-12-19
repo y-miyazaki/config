@@ -10,6 +10,7 @@
 # - find_unpaired skips generated copies and test files
 # - main blocks once for an unpaired script and passes on the same set afterwards
 # - find_unpaired skips skill script copies but pairs package source scripts and glob-named hook suites
+# - find_unpaired uses the glob-header fallback only when no exact header names the script
 # - main clears the seen state once nothing is unpaired
 # - main stays silent when nothing is unpaired or stop_hook_active is true
 
@@ -104,4 +105,17 @@ _run() {
     _run "source '${HOOK_SCRIPT}' </dev/null && find_unpaired .apm/packages/p/.apm/skills/s/scripts/own.sh .apm/packages/h-claude/.apm/hooks/scripts/g.sh"
     [[ $output == *'own.sh: no suite'* ]]
     [[ $output == *'g.sh: suite not changed'* ]]
+}
+
+@test "find_unpaired uses the glob-header fallback only when no exact header names the script" {
+    mkdir -p "${REPO}/.apm/packages/h-claude/.apm/hooks/scripts"
+    printf ':\n' > "${REPO}/.apm/packages/h-claude/.apm/hooks/scripts/e.sh"
+    printf '#!/usr/bin/env bats\n# Tests for .apm/packages/h-claude/.apm/hooks/scripts/e.sh\n' > "${REPO}/test/bats/scripts/exact.bats"
+    printf '#!/usr/bin/env bats\n# Tests for .apm/packages/h-*/.apm/hooks/scripts/e.sh\n' > "${REPO}/test/bats/scripts/glob.bats"
+    git -C "${REPO}" add -A
+    git -C "${REPO}" commit -q -m exact
+    printf '# c\n' >> "${REPO}/.apm/packages/h-claude/.apm/hooks/scripts/e.sh"
+    printf '# c\n' >> "${REPO}/test/bats/scripts/exact.bats"
+    _run "source '${HOOK_SCRIPT}' </dev/null && find_unpaired .apm/packages/h-claude/.apm/hooks/scripts/e.sh"
+    [ -z "$output" ]
 }

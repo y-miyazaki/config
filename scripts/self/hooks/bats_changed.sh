@@ -16,6 +16,8 @@
 #   - Changed files come from git (working tree, index, untracked); a changed *.bats runs itself.
 #   - A changed *.sh/*.bash maps to every suite whose header line is "# Tests for <repo-relative path>"
 #     (no fixed test directory layout is assumed).
+#   - A changed package hook script (.apm/packages/*/.apm/hooks/scripts/*) also maps to suites whose header names it
+#     with a glob (for example go-hooks-*); the lookup lives in lib/bats_suites.sh, shared with bats_pairing.sh.
 #   - Exit 0 silently when bats/jq is missing, nothing changed, or no suite maps.
 #   - Never re-block while stop_hook_active is true (avoids endless stop loops).
 #   - Runs suites in parallel when parallel or rush is installed (BATS_JOBS overrides, 1 = serial).
@@ -36,6 +38,11 @@ HOOK_STDIN_DATA=""
 if [[ ! -t 0 ]]; then
     HOOK_STDIN_DATA=$(cat)
 fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/self/hooks/lib/bats_suites.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/bats_suites.sh"
 
 BATS_SUITE_ROOT="${BATS_SUITE_ROOT:-test/bats}"
 
@@ -147,6 +154,7 @@ function resolve_bats_suites {
             [[ -d $BATS_SUITE_ROOT ]] || continue
             escaped=$(printf '%s' "$path" | sed 's/[][\.*^$+?(){}|]/\\&/g')
             grep -rlE --include='*.bats' "^# Tests for ${escaped}([[:space:]]|$)" "$BATS_SUITE_ROOT" 2> /dev/null || true
+            find_hook_glob_suites "$path"
             # A shared library is exercised by suites of other scripts: add suites that name it
             if [[ $path == scripts/lib/*.sh ]]; then
                 grep -rlF --include='*.bats' "lib/${path##*/}" "$BATS_SUITE_ROOT" 2> /dev/null || true

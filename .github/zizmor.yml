@@ -20,18 +20,6 @@ rules:
       - on-loop-github-issue-triage.yaml
       - on-loop-github-pr-revise.yaml
 
-  # Ignore github-env warning in github-release-install composite action
-  # This is intentional for setting up PATH
-  github-env:
-    ignore:
-      - action.yml
-
-  # Ignore template-injection for docker context
-  # The context comes from trusted workflow step output, not external input
-  template-injection:
-    ignore:
-      - cd-aws-go-registry.yaml
-
   # Ignore cache-poisoning in Go release workflow
   # Go module/build cache doesn't affect release artifacts produced by goreleaser
   cache-poisoning:

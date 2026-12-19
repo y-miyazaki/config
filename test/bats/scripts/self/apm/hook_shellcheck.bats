@@ -1,11 +1,13 @@
 #!/usr/bin/env bats
 
 # Tests for .apm/packages/shell-script-hooks-*/.apm/hooks/scripts/shellcheck.sh
+# Tests for .apm/packages/shell-script-hooks-*/.apm/hooks/scripts/shfmt.sh
 #
 # Use cases:
-# - a changed .sh file is checked
+# - a changed .sh file is checked, with `--` before the file list
 # - a changed executable extensionless file with a shell shebang is checked
 # - a changed non-executable extensionless file or a non-shell shebang is not checked
+# - shfmt gets `--` before the file list
 # - every agent package ships the same shellcheck.sh and shfmt.sh
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -48,7 +50,7 @@ run_hook() {
     printf '#!/bin/bash\necho hi\n' > "${REPO}/tools/deploy"
     chmod +x "${REPO}/tools/deploy"
     run_hook
-    [[ ${output} == *'SHELLCHECK: -x tools/deploy'* ]]
+    [[ ${output} == *'SHELLCHECK: -x -- tools/deploy'* ]]
 }
 
 @test "a changed non-executable extensionless file or a non-shell shebang is not checked" {
@@ -63,7 +65,7 @@ run_hook() {
 @test "a changed sh file is checked" {
     printf '#!/bin/bash\necho hi\n' > "${REPO}/lib.sh"
     run_hook
-    [[ ${output} == *'SHELLCHECK: -x lib.sh'* ]]
+    [[ ${output} == *'SHELLCHECK: -x -- lib.sh'* ]]
 }
 
 @test "every agent package ships the same shellcheck.sh and shfmt.sh" {
@@ -73,4 +75,12 @@ run_hook() {
             cmp "${ROOT}/.apm/packages/shell-script-hooks-claude/.apm/hooks/scripts/${script}" "${ROOT}/.apm/packages/shell-script-hooks-${agent}/.apm/hooks/scripts/${script}"
         done
     done
+}
+
+@test "shfmt gets -- before the file list" {
+    printf '#!/bin/bash\necho "SHFMT: $*"\nexit 1\n' > "${BATS_TEST_TMPDIR}/bin/shfmt"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/shfmt"
+    printf '#!/bin/bash\necho hi\n' > "${REPO}/lib.sh"
+    run bash -c "cd '${REPO}' && PATH='${BATS_TEST_TMPDIR}/bin':\$PATH bash '${HOOK%shellcheck.sh}shfmt.sh' <<< '${STOP_JSON}'"
+    [[ ${output} == *'SHFMT: -w -s -i 4 -ci -bn -sr -- lib.sh'* ]]
 }

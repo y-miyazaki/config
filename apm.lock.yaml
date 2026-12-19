@@ -365,18 +365,18 @@ dependencies:
   - .claude/hooks/common-hooks-claude/scripts/review_gate.sh
   - .claude/hooks/common-hooks-claude/scripts/zizmor.sh
   deployed_file_hashes:
-    .claude/hooks/common-hooks-claude/scripts/actionlint.sh: sha256:fb6f05a00be9e65a67da9c5b5bbfe94e2b6fc731087774b7064284e528b9e4c5
+    .claude/hooks/common-hooks-claude/scripts/actionlint.sh: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
     .claude/hooks/common-hooks-claude/scripts/ghalint.sh: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
-    .claude/hooks/common-hooks-claude/scripts/gitleaks.sh: sha256:4014fa8fc26aed9589f74723bd14c0bc6904e6efc618fe9321f361ece05489a6
+    .claude/hooks/common-hooks-claude/scripts/gitleaks.sh: sha256:7b16bad02fa8d8ee190fb9200504c271d69efaf32659a640cb4614f0b6f22264
     .claude/hooks/common-hooks-claude/scripts/gitleaks_prompt.sh: sha256:9c77a5a930cb68072f832ea2779133014d216e45285ce25e617ca0a2075f51f6
-    .claude/hooks/common-hooks-claude/scripts/markdown_link_check.sh: sha256:137e256340841e8c8427178af034a8a37e1e12ec59c9b4dd00fcccc4e7ef59d2
+    .claude/hooks/common-hooks-claude/scripts/markdown_link_check.sh: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
     .claude/hooks/common-hooks-claude/scripts/markdownlint_cli2.sh: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
-    .claude/hooks/common-hooks-claude/scripts/prettier.sh: sha256:60b4c413fd698277f79681b136eb49755f2a88a9a8e0e16077f84e547a82d24b
+    .claude/hooks/common-hooks-claude/scripts/prettier.sh: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
     .claude/hooks/common-hooks-claude/scripts/review_gate.sh: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
     .claude/hooks/common-hooks-claude/scripts/zizmor.sh: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
   source: local
   local_path: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:75ba9b053e32703d841fa165ee2fba2fe2992f4f166396e8f858b2443087db80
+  content_hash: sha256:db97bdab5449d3764f66410408649fa0fd17d4e4610b805711d97fcbe16489cf
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -395,18 +395,18 @@ dependencies:
   - .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh
   - .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh
   deployed_file_hashes:
-    .cursor/hooks/common-hooks-cursor/scripts/actionlint.sh: sha256:fb6f05a00be9e65a67da9c5b5bbfe94e2b6fc731087774b7064284e528b9e4c5
+    .cursor/hooks/common-hooks-cursor/scripts/actionlint.sh: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
     .cursor/hooks/common-hooks-cursor/scripts/ghalint.sh: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
-    .cursor/hooks/common-hooks-cursor/scripts/gitleaks.sh: sha256:4014fa8fc26aed9589f74723bd14c0bc6904e6efc618fe9321f361ece05489a6
+    .cursor/hooks/common-hooks-cursor/scripts/gitleaks.sh: sha256:7b16bad02fa8d8ee190fb9200504c271d69efaf32659a640cb4614f0b6f22264
     .cursor/hooks/common-hooks-cursor/scripts/gitleaks_prompt.sh: sha256:9c77a5a930cb68072f832ea2779133014d216e45285ce25e617ca0a2075f51f6
-    .cursor/hooks/common-hooks-cursor/scripts/markdown_link_check.sh: sha256:137e256340841e8c8427178af034a8a37e1e12ec59c9b4dd00fcccc4e7ef59d2
+    .cursor/hooks/common-hooks-cursor/scripts/markdown_link_check.sh: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
     .cursor/hooks/common-hooks-cursor/scripts/markdownlint_cli2.sh: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
-    .cursor/hooks/common-hooks-cursor/scripts/prettier.sh: sha256:60b4c413fd698277f79681b136eb49755f2a88a9a8e0e16077f84e547a82d24b
+    .cursor/hooks/common-hooks-cursor/scripts/prettier.sh: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
     .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
     .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
   source: local
   local_path: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:dc71d98e4f9ac7f29a16e953c95be90851dcc6c357231d1b0b7c18dfda68a27b
+  content_hash: sha256:e22bcd004b395801d1af8919a9ea96eb126ca1ca0f258c206dc149e190c3baf7
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -2672,11 +2672,11 @@ dependencies:
   - .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh
   - .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh
   deployed_file_hashes:
-    .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh: sha256:01a353c977909f388c021717213b4031bade1dd41898145ef528779bff29cff9
-    .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh: sha256:2ba742c9f7ef94d41c5e8e29a10e7040b4cfd49eff5b40f1834e57418fe7d12f
+    .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
+    .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
   source: local
   local_path: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:f211e0c40a1f7fbca61ec176f849afd0b457fe94706b6cd2c332e04266a0fc2a
+  content_hash: sha256:aa70ed2011163ea043f61c5aec8228f8be6a14ddc192f6ff96de6289a538f51c
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -2688,11 +2688,11 @@ dependencies:
   - .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh
   - .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh
   deployed_file_hashes:
-    .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh: sha256:01a353c977909f388c021717213b4031bade1dd41898145ef528779bff29cff9
-    .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh: sha256:2ba742c9f7ef94d41c5e8e29a10e7040b4cfd49eff5b40f1834e57418fe7d12f
+    .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
+    .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
   source: local
   local_path: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:7b529f233ba1af945dcb9379530bcc72540c3bfe635e6db715c8be4430cd8c48
+  content_hash: sha256:ad305b5f4640d8a3a02e7abd33cfc147e340e178d90448566979e583bc7377ff
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -2714,7 +2714,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:fb6f05a00be9e65a67da9c5b5bbfe94e2b6fc731087774b7064284e528b9e4c5
+  content_hash: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/ghalint.sh
@@ -2732,7 +2732,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:4014fa8fc26aed9589f74723bd14c0bc6904e6efc618fe9321f361ece05489a6
+  content_hash: sha256:7b16bad02fa8d8ee190fb9200504c271d69efaf32659a640cb4614f0b6f22264
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/gitleaks_prompt.sh
@@ -2750,7 +2750,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:137e256340841e8c8427178af034a8a37e1e12ec59c9b4dd00fcccc4e7ef59d2
+  content_hash: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/markdownlint_cli2.sh
@@ -2768,7 +2768,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:60b4c413fd698277f79681b136eb49755f2a88a9a8e0e16077f84e547a82d24b
+  content_hash: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/review_gate.sh
@@ -2813,7 +2813,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-claude
   active_owner: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:01a353c977909f388c021717213b4031bade1dd41898145ef528779bff29cff9
+  content_hash: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
 - kind: project-relative
   target: claude
   value: .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh
@@ -2822,7 +2822,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-claude
   active_owner: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:2ba742c9f7ef94d41c5e8e29a10e7040b4cfd49eff5b40f1834e57418fe7d12f
+  content_hash: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
 - kind: project-relative
   target: claude
   value: .claude/rules/agent-skills.md
@@ -14180,7 +14180,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:fb6f05a00be9e65a67da9c5b5bbfe94e2b6fc731087774b7064284e528b9e4c5
+  content_hash: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/ghalint.sh
@@ -14198,7 +14198,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:4014fa8fc26aed9589f74723bd14c0bc6904e6efc618fe9321f361ece05489a6
+  content_hash: sha256:7b16bad02fa8d8ee190fb9200504c271d69efaf32659a640cb4614f0b6f22264
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/gitleaks_prompt.sh
@@ -14216,7 +14216,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:137e256340841e8c8427178af034a8a37e1e12ec59c9b4dd00fcccc4e7ef59d2
+  content_hash: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/markdownlint_cli2.sh
@@ -14234,7 +14234,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:60b4c413fd698277f79681b136eb49755f2a88a9a8e0e16077f84e547a82d24b
+  content_hash: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh
@@ -14279,7 +14279,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-cursor
   active_owner: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:01a353c977909f388c021717213b4031bade1dd41898145ef528779bff29cff9
+  content_hash: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh
@@ -14288,7 +14288,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-cursor
   active_owner: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:2ba742c9f7ef94d41c5e8e29a10e7040b4cfd49eff5b40f1834e57418fe7d12f
+  content_hash: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
 - kind: project-relative
   target: cursor
   value: .cursor/rules/agent-skills.mdc
@@ -14390,6 +14390,24 @@ deployments:
   content_hash: sha256:0d19b99ba2dbbec3bf12165d391e43d6f65a513058141962cce385cb507456a4
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ad8dc701abc2ad967eab4dfa4ce2c3c882e41babfc57ed90e30b72c3bbad1761
+- kind: uri
+  target: mcp
+  value: fetch
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ee56d4e8fd67de088091f5e6b311d515af13ec39dbeb373f3bc47b885a65d65d
+- kind: uri
+  target: mcp
   value: github
   runtime: claude
   scope: project
@@ -14440,6 +14458,8 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
+  - fetch
   - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common

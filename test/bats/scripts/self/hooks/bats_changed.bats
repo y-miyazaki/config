@@ -7,6 +7,7 @@
 # - resolve_bats_suites maps a script to suites by their "# Tests for" header, including trailing text
 # - resolve_bats_suites returns a changed .bats file itself and ignores unmapped scripts
 # - resolve_bats_suites matches the path literally, not as a regex
+# - resolve_bats_suites maps a package hook script to suites whose header names it with a glob
 # - report_failure emits Claude Code Stop block JSON
 # - main blocks when a mapped suite fails and stays silent when it passes
 # - resolve_runner_bin keeps the runner name unless it is a mise shim
@@ -120,6 +121,13 @@ _write_suite() {
     run bash -c "cd '${REPO}' && source '${HOOK_SCRIPT}' </dev/null && resolve_bats_suites scripts/lib/aws.sh"
     [ "$status" -eq 0 ]
     [ "$output" = "test/bats/other/user.bats" ]
+}
+
+@test "resolve_bats_suites maps a package hook script to suites whose header names it with a glob" {
+    _write_suite "other/hook.bats" ".apm/packages/foo-hooks-*/.apm/hooks/scripts/tool.sh" "true"
+    run bash -c "cd '${REPO}' && source '${HOOK_SCRIPT}' </dev/null && resolve_bats_suites .apm/packages/foo-hooks-claude/.apm/hooks/scripts/tool.sh .apm/packages/foo-hooks-claude/.apm/hooks/scripts/other.sh"
+    [ "$status" -eq 0 ]
+    [ "$output" = "test/bats/other/hook.bats" ]
 }
 
 @test "main keeps a failed suite pending and re-runs it on the next stop until it passes" {

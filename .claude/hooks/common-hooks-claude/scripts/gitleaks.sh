@@ -503,8 +503,8 @@ function main {
     local file=""
     for file in "${files[@]}"; do
         [[ -f $file ]] || continue
-        mkdir -p "${scan_dir}/$(dirname "$file")"
-        cp "$file" "${scan_dir}/${file}"
+        mkdir -p "${scan_dir}/$(dirname -- "$file")"
+        cp -- "$file" "${scan_dir}/${file}"
     done
 
     local result=""

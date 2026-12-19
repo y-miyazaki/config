@@ -9,6 +9,7 @@
 # - report_failure emits PostToolUse additionalContext for Claude Code
 # - report_failure emits exit 2 + stderr for Cursor afterFileEdit
 # - main skips silently when no prettier-supported file changed
+# - main passes `--` before the file list so a dash-leading name is not read as an option
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -51,6 +52,15 @@ teardown() {
     run bash "${PKG_ROOT}/common-hooks-claude/.apm/hooks/scripts/prettier.sh" < /dev/null
     [ "$status" -eq 0 ]
     [ -z "${output}" ]
+}
+
+@test "main passes -- before the file list to prettier" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    printf '#!/bin/bash\necho "PRETTIER: $*" >&2\nexit 1\n' > "${BATS_TEST_TMPDIR}/bin/prettier"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/prettier"
+    printf 'a: 1\n' > a.yaml
+    run bash -c 'PATH="$1:$PATH" bash "$2" < /dev/null 2>&1' _ "${BATS_TEST_TMPDIR}/bin" "${PKG_ROOT}/common-hooks-claude/.apm/hooks/scripts/prettier.sh"
+    [[ ${output} == *'PRETTIER: --write --ignore-unknown -- a.yaml'* ]]
 }
 
 @test "report_failure emits additionalContext for Claude Code PostToolUse" {
