@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   schemaspy:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-schemaspy.yaml@efdec894d1f66b643208c3027586a60bd0d31d0a # v1.12.10
+    uses: y-miyazaki/config/.github/workflows/cd-aws-schemaspy.yaml@f56716b70541a7ff9c44e49e7545f78b6a43bf9f # v1.12.11
     with:
       db_type: pgsql11
       environment: dev
