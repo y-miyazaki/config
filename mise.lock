@@ -1335,11 +1335,11 @@ url = "https://github.com/goreleaser/goreleaser/releases/download/v2.20.6/gorele
 provenance = "github-attestations"
 
 [[tools."aqua:grpc/grpc-go/protoc-gen-go-grpc"]]
-version = "1.85.1"
+version = "1.86.0"
 backend = "aqua:grpc/grpc-go/protoc-gen-go-grpc"
 
 [[tools."aqua:grpc/grpc-go/protoc-gen-go-grpc"]]
-version = "1.85.1"
+version = "1.86.0"
 backend = "aqua:grpc/grpc-go/protoc-gen-go-grpc"
 
 [tools."aqua:grpc/grpc-go/protoc-gen-go-grpc".options]
