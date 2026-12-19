@@ -30,6 +30,7 @@
 # - detect_items is an optional branch-caller boolean (default false) that reaches loop-detect as DETECT_ITEMS
 # - target_scope defaults to branch, reaches loop-detect, and every on-loop caller that sets it sets entity
 # - every on-loop caller that allows a skill validate.sh denies the maker Edit on .claude/skills
+# - callers that read untrusted text allow no repository script
 # - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
 
 bats_require_minimum_version 1.5.0
@@ -1246,9 +1247,6 @@ Bash(gh api -X GET:*)
 Bash(gh run list:*)
 Bash(gh run view:*)
 Bash(git remote get-url:*)
-Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
 EOF
             ;;
         github-issue-autofix)
@@ -1257,9 +1255,6 @@ Bash(gh api -X GET:*)
 Bash(gh issue view:*)
 Bash(gh pr list:*)
 Bash(gh pr view:*)
-Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
 EOF
             ;;
         github-pr-revise)
@@ -1267,9 +1262,6 @@ EOF
 Bash(gh api -X GET:*)
 Bash(gh pr view:*)
 Bash(gh pr diff:*)
-Bash(bash .claude/skills/github-actions-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/markdown-validation/scripts/validate.sh:*)
-Bash(bash .claude/skills/shell-script-validation/scripts/validate.sh:*)
 EOF
             ;;
         github-pr-review)
@@ -1309,25 +1301,32 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     done
 }
 
-@test "callers that run validation scripts pin the script form in maker instructions" {
-    local name wf block rules line
-    local sentence="Run a validation skill's script from the repository root by this exact form: \`bash .claude/skills/<skill>/scripts/validate.sh [path]\` (other forms such as cd into the skill directory or an absolute path are denied in CI)."
-    for name in refactor ci-sweeper github-issue-autofix github-pr-revise; do
+@test "callers that read untrusted text allow no repository script and say so in maker instructions" {
+    local name wf
+    for name in ci-sweeper github-issue-autofix github-pr-revise; do
         wf="${ROOT}/.github/workflows/on-loop-${name}.yaml"
-        block="$(triage_block "${wf}" agent_maker_instructions)"
-        if ! grep -qF "${sentence}" <<< "${block}"; then
-            echo "${name}: maker instructions lack the validation script form sentence" >&2
+        run ! grep -qF 'Bash(bash .claude/skills/' "${wf}"
+        grep -qF 'Do not run validation scripts or tests' "${wf}"
+    done
+}
+
+@test "callers that run validation scripts pin the script form in maker instructions" {
+    local name=refactor wf block rules line
+    local sentence="Run a validation skill's script from the repository root by this exact form: \`bash .claude/skills/<skill>/scripts/validate.sh [path]\` (other forms such as cd into the skill directory or an absolute path are denied in CI)."
+    wf="${ROOT}/.github/workflows/on-loop-${name}.yaml"
+    block="$(triage_block "${wf}" agent_maker_instructions)"
+    if ! grep -qF "${sentence}" <<< "${block}"; then
+        echo "${name}: maker instructions lack the validation script form sentence" >&2
+        return 1
+    fi
+    rules="$(triage_block "${wf}" agent_tool_allowlist | grep -F 'validate.sh')"
+    [ -n "${rules}" ]
+    while IFS= read -r line; do
+        if [[ ${line} != 'Bash(bash .claude/skills/'* ]]; then
+            echo "${name}: validation rule not in pinned form: ${line}" >&2
             return 1
         fi
-        rules="$(triage_block "${wf}" agent_tool_allowlist | grep -F 'validate.sh')"
-        [ -n "${rules}" ]
-        while IFS= read -r line; do
-            if [[ ${line} != 'Bash(bash .claude/skills/'* ]]; then
-                echo "${name}: validation rule not in pinned form: ${line}" >&2
-                return 1
-            fi
-        done <<< "${rules}"
-    done
+    done <<< "${rules}"
 }
 
 @test "no caller allowlist repeats the platform read baseline or a platform deny rule" {

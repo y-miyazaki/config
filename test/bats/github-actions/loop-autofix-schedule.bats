@@ -151,7 +151,7 @@ env_json_template() {
     [ -n "${instr}" ]
     grep -q 'Fixes #' <<< "${instr}"
     grep -q 'Do not call repository_dispatch' <<< "${instr}"
-    grep -q 'bash .claude/skills/<skill>/scripts/validate.sh \[path\]' <<< "${instr}"
+    grep -q 'Do not run validation scripts or tests' <<< "${instr}"
     run grep -qi 'do not edit' <<< "${instr}"
     [ "$status" -ne 0 ]
     [ "${instr}" = "$(block_value loop agent_maker_instructions)" ]
@@ -163,14 +163,13 @@ env_json_template() {
     [ "$status" -ne 0 ]
 }
 
-@test "both jobs share the same tool allowlist including the validate.sh lines" {
+@test "both jobs share the same tool allowlist and allow no repository script" {
     local list
     list="$(block_value loop-scheduled agent_tool_allowlist)"
     [ "${list}" = "$(block_value loop agent_tool_allowlist)" ]
     grep -q 'Bash(gh issue view:\*)' <<< "${list}"
-    [ "$(grep -c 'validate.sh:\*)' <<< "${list}")" -eq 3 ]
-    # go-validation runs go test on edited code; autofix reads untrusted Issue text, so it is not allowed
-    run grep -q 'go-validation' <<< "${list}"
+    # autofix reads untrusted Issue text, so no script or test run is allowed
+    run grep -q 'validate.sh' <<< "${list}"
     [ "${status}" -ne 0 ]
 }
 
