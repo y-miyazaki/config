@@ -4,7 +4,7 @@
 # Tests for .apm/packages/repo-maintenance/.apm/skills/ci-sweeper/scripts/detect_ci_failures.sh
 
 # Use cases:
-# - sanitize_log_excerpt redacts sk keys, Slack tokens, URL userinfo, JSON key values and fine-grained PATs, and keeps benign text
+# - sanitize_log_excerpt redacts sk keys, Slack tokens, URL userinfo, JSON key values, fine-grained PATs, STS access keys and secret access keys, and keeps benign text
 # - append_ignored records ledger skip reason
 # - configure_detect_environment defaults ledger to .loop/state-ci-sweeper-run-ledger.json
 # - classify_failure_type treats normal runner label as regression
@@ -529,6 +529,10 @@ EOF
     [[ $output != *"abcDEF1234567890"* && $output != *"hunter2secret"* && $output == *'"name": "x"'* ]] # pragma: allowlist secret
     run sanitize_log_excerpt 'pat github_pat_11ABCDEFG0123456789abcdef end'                             # gitleaks:allow # pragma: allowlist secret
     [ "$output" = "pat [REDACTED] end" ]                                                                # pragma: allowlist secret
+    run sanitize_log_excerpt 'sts ASIAABCDEFGHIJKLMNOP end'                                             # gitleaks:allow # pragma: allowlist secret
+    [ "$output" = "sts [REDACTED] end" ]
+    run sanitize_log_excerpt 'AWS_SECRET_ACCESS_KEY=FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE end' # gitleaks:allow # pragma: allowlist secret
+    [[ $output != *"FAKEFAKEFAKE"* ]]
     text='risk-assessment-for-the-quarterly-report task-list-of-things failed at step 3'
     run sanitize_log_excerpt "${text}"
     [ "$output" = "${text}" ]

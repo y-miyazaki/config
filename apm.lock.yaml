@@ -1995,7 +1995,7 @@ dependencies:
     .agents/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .agents/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .agents/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
+    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
     .agents/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2252,7 +2252,7 @@ dependencies:
     .claude/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .claude/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .claude/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
+    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
     .claude/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2452,7 +2452,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:d51a8455225b6d63ce31706655f4df75caf797da3a31257cd2ac4e1d3d4791f2
+  content_hash: sha256:446a22013e7c66051ba2ff59384caa127ebe89432aa94553d6530c342583fad0
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -3740,7 +3740,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
+  content_hash: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
 - kind: project-relative
   target: claude
   value: .claude/skills/ci-sweeper/scripts/lib/all.sh
@@ -9365,7 +9365,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:e53426753a87e71236232b3b6bb8b76acfead0570f34d9970e4e1a0ce608cd31
+  content_hash: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
 - kind: project-relative
   target: cursor
   value: .agents/skills/ci-sweeper/scripts/lib/all.sh

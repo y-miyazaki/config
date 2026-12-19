@@ -40,6 +40,15 @@ setup() {
     export SECRETS_MANAGER_SECRET_ID=""
 }
 
+@test "setup_schemaspy_parameters rejects a credential with a carriage return without writing GITHUB_ENV" {
+    export USE_SSM=false USE_SECRETS_MANAGER=false DB_HOST_INPUT=db.example DB_PORT_INPUT=5432 DB_NAME_INPUT=appdb DB_USERNAME_INPUT=dbuser DB_TYPE=pgsql ENVIRONMENT=dev
+    export DB_PASSWORD_INPUT=$'pass\rINJECTED=1'
+    run bash -c 'source "'"${SETUP_LIB}"'"; setup_schemaspy_parameters'
+    [ "$status" -eq 1 ]
+    [[ $output == *"carriage returns"* ]]
+    [ ! -s "${GITHUB_ENV}" ]
+}
+
 @test "setup_schemaspy_parameters rejects a credential with a newline without writing GITHUB_ENV" {
     export USE_SSM=false USE_SECRETS_MANAGER=false DB_HOST_INPUT=db.example DB_PORT_INPUT=5432 DB_NAME_INPUT=appdb DB_USERNAME_INPUT=dbuser DB_TYPE=pgsql ENVIRONMENT=dev
     export DB_PASSWORD_INPUT=$'pass\nINJECTED=1'

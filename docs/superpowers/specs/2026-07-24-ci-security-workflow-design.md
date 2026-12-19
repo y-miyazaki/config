@@ -141,7 +141,7 @@ jobs:
 | CodeQL + Semgrep    | `ci-sast`                                        | Semgrep `--error`; CodeQL via GitHub defaults                                                                                |
 | Trivy image scan    | `cd-aws-go-registry` before ECR push             | Blocks on HIGH/CRITICAL fixable CVEs only (`ignore-unfixed: true`; base-image CVEs without a vendor fix do not block deploy) |
 
-**Note:** Image scan runs after push to ECR; the job fails before downstream deploy callers proceed, but the image tag already exists in the registry. Use `trivy_image_scan: false` to disable for bootstrap repos.
+**Note:** Image scan runs before the push to ECR: the image is built locally and scanned, and the push step is skipped when the scan fails, so no failing image reaches the registry. Only the first platform of `platform` is scanned (`--load` needs one platform). Use `trivy_image_scan: false` to disable for bootstrap repos.
 
 ## Verification
 

@@ -42,11 +42,11 @@ function redact_sensitive_text {
     text=$(sed -E 's/Authorization:[[:space:]]*[^\"]+/Authorization: [REDACTED]/gi' <<< "${text}")
     text=$(sed -E 's/gh[pousr]_[A-Za-z0-9_]{20,}/[REDACTED]/g' <<< "${text}")
     text=$(sed -E 's/github_pat_[A-Za-z0-9_]{20,}/[REDACTED]/g' <<< "${text}")
-    text=$(sed -E 's/AKIA[0-9A-Z]{16}/[REDACTED]/g' <<< "${text}")
+    text=$(sed -E 's/(AKIA|ASIA)[0-9A-Z]{16}/[REDACTED]/g' <<< "${text}")
     # sk- keys (sk-ant-api03-..., sk-proj-..., sk-...); the boundary keeps words such as "risk-assessment-..." intact
     text=$(sed -E 's/(^|[^A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}/\1[REDACTED]/g' <<< "${text}")
     text=$(sed -E 's/xox[abposr]-[A-Za-z0-9-]{10,}/[REDACTED]/g' <<< "${text}")
     text=$(sed -E 's#(https?://)[^/[:space:]:@]+:[^/[:space:]@]+@#\1[REDACTED]@#g' <<< "${text}")
-    text=$(sed -E 's/(password|secret|token|api[_-]?key)\"?[[:space:]]*[:=][[:space:]]*\"?[^[:space:]\"]+/\1=[REDACTED]/gi' <<< "${text}")
+    text=$(sed -E 's/(password|secret|secret[_-]?access[_-]?key|token|api[_-]?key)\"?[[:space:]]*[:=][[:space:]]*\"?[^[:space:]\"]+/\1=[REDACTED]/gi' <<< "${text}")
     printf '%s' "${text}"
 }

@@ -391,9 +391,14 @@ function verifier_run {
     # holds for every engine.
     tree_before="$(verifier_tree_state)"
     checker_before="$(verifier_tree_content "${checker_dir}")"
+    # The engine CLI starts in its cwd (WORKING_DIRECTORY only reaches MCP setup), so move into the
+    # checker tree for the run; the maker worktree stays where the tamper check reads it
+    [[ ${output_file} == /* ]] || output_file="${PWD}/${output_file}"
+    cd "${checker_dir}" || return 1
     if ! agent_run_capture "${output_file}" "false"; then
         echo "::warning::Checker agent exited non-zero"
     fi
+    cd "${WORKTREE_PATH}" || return 1
     tree_after="$(verifier_tree_state)"
     checker_after="$(verifier_tree_content "${checker_dir}")"
     checker_tree_remove "${WORKTREE_PATH}" "${checker_dir}"

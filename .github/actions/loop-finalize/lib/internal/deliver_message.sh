@@ -369,7 +369,7 @@ function deliver_message_send {
     local dir="${LOOP_MESSAGE_DIR:-}"
     local marker="<!-- ${LOOP_NAME:-}:v1 -->"
     local labels_file="${dir}/message_labels.json"
-    local text="" fallback="" number meta_block out_file rc link_ref comments_json
+    local text="" fallback="" number meta_block out_file rc link_ref comments_file=""
 
     case "${delivery}" in
         issue_create)
@@ -459,22 +459,24 @@ function deliver_message_send {
         rc=0
         deliver_message_post_issue_comment "${number}" "${out_file}" || rc=$?
     else
-        comments_json="$(deliver_message_redact_comments "${dir}/review.json")"
+        # The comments go in by file: one argv string is capped at 128 KiB and many inline comments exceed it
+        comments_file="$(mktemp)"
+        deliver_message_redact_comments "${dir}/review.json" > "${comments_file}"
         jq -c \
-            --argjson comments "${comments_json}" \
+            --slurpfile comments "${comments_file}" \
             --arg body "$(deliver_message_build_body "${text}" "${marker}" "${meta_block}")" \
             --arg fallback "${fallback}" \
             --arg fallback_body "$(deliver_message_build_body "${fallback}" "${marker}" "${meta_block}")" \
             '{
                 body: $body,
-                comments: $comments,
+                comments: $comments[0],
                 fallback_body: (if $fallback == "" then "" else $fallback_body end)
             } + (if (.commit_id // "") != "" then {commit_id: .commit_id} else {} end)' \
             "${dir}/review.json" > "${out_file}"
         rc=0
         deliver_message_post_pr_review "${number}" "${out_file}" || rc=$?
     fi
-    rm -f "${out_file}"
+    rm -f "${out_file}" "${comments_file}"
     return "${rc}"
 }
 

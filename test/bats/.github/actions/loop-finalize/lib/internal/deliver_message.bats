@@ -365,6 +365,14 @@ count_of() {
     [ "$(grep -c '^outcome=' "${GITHUB_OUTPUT}")" -eq 0 ]
 }
 
+@test "posts a review whose inline comments together exceed one argv string" {
+    use_pr_review
+    write_review "$(jq -nc '{body: "Summary", commit_id: "abc123", comments: [range(8) | {path: "a.sh", line: 3, side: "RIGHT", body: ("x" * 20000)}]}')"
+    run deliver_message_send
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.comments | length' "${BATS_TEST_TMPDIR}/gh.input.1")" -eq 8 ]
+}
+
 @test "posts allowlisted labels in one POST and warns on the rest" {
     printf 'text\n' > "${LOOP_MESSAGE_DIR}/message.md"
     printf '{"add":["bug","autofix"],"remove":null}' > "${LOOP_MESSAGE_DIR}/message_labels.json"

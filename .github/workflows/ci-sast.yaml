@@ -138,7 +138,9 @@ jobs:
             --text-output=security/semgrep.txt \
             .
           # Gate on the report of the scan above instead of scanning twice with --error
-          if [ "$(jq '.results | length' security/semgrep.json)" -gt 0 ]; then
+          # The count is read first so a jq failure stops the step instead of reading as "no findings"
+          count="$(jq '.results | length' security/semgrep.json)"
+          if [ "${count}" -gt 0 ]; then
             echo "::error::Semgrep reported findings"
             exit 1
           fi

@@ -145,8 +145,8 @@ function setup_schemaspy_parameters {
     # Check before add-mask: a newline would run as a runner command on stdout and start a new GITHUB_ENV or GITHUB_OUTPUT entry
     local db_value
     for db_value in "${DB_USER}" "${DB_PASSWORD}" "${DB_HOST}" "${DB_PORT}" "${DB_NAME}"; do
-        if [[ ${db_value} == *$'\n'* ]]; then
-            echo "Error: DB connection values must not contain newlines" >&2
+        if [[ ${db_value} == *$'\n'* || ${db_value} == *$'\r'* ]]; then
+            echo "Error: DB connection values must not contain newlines or carriage returns" >&2
             return 1
         fi
     done

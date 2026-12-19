@@ -49,9 +49,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
-  checks: write
   contents: read
-  pull-requests: write
 
 jobs:
   shell-script-ci:

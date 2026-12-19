@@ -18,8 +18,8 @@
 #######################################
 
 # Bare directory names are listed too, so a directory replaced by a symlink is caught
-CHECKER_TRUSTED_PATHS_DEFAULT='**/AGENTS.md,**/CLAUDE.md,**/GEMINI.md,.agents,.agents/**,.apm,.apm/**,.claude,.claude/**,.codex,.codex/**,'
-CHECKER_TRUSTED_PATHS_DEFAULT+='.cursor,.cursor/**,.gemini,.gemini/**,.github/agents/**,.github/copilot-instructions.md,.github/instructions/**,'
+CHECKER_TRUSTED_PATHS_DEFAULT='**/AGENTS.md,**/AGENTS.override.md,**/CLAUDE.local.md,**/CLAUDE.md,**/GEMINI.md,.agents,.agents/**,.apm,.apm/**,.claude,.claude/**,.codex,.codex/**,'
+CHECKER_TRUSTED_PATHS_DEFAULT+='.cursor,.cursor/**,.cursorrules,.gemini,.gemini/**,.github/agents/**,.github/copilot-instructions.md,.github/instructions/**,'
 CHECKER_TRUSTED_PATHS_DEFAULT+='.github/prompts/**,.kiro,.kiro/**,.mcp.json,.vscode,.vscode/**,.windsurf,.windsurf/**,apm_modules,apm_modules/**'
 
 #######################################
@@ -94,6 +94,28 @@ function checker_tree_prepare {
 }
 
 #######################################
+# checker_tree_remove: Remove the checker worktree
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Maker worktree
+#   $2 - Checker worktree path
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always
+#######################################
+function checker_tree_remove {
+    git -C "$1" worktree remove --force "$2" > /dev/null 2>&1 || true
+    git -C "$1" worktree prune > /dev/null 2>&1 || true
+    return 0
+}
+
+#######################################
 # checker_tree_unlink: Remove symlinks on a path (itself and its parents) so a restore cannot write through them
 #
 # Globals:
@@ -122,27 +144,5 @@ function checker_tree_unlink {
             rm -f -- "${dir}/${cur}" || return 1
         fi
     done
-    return 0
-}
-
-#######################################
-# checker_tree_remove: Remove the checker worktree
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Maker worktree
-#   $2 - Checker worktree path
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 always
-#######################################
-function checker_tree_remove {
-    git -C "$1" worktree remove --force "$2" > /dev/null 2>&1 || true
-    git -C "$1" worktree prune > /dev/null 2>&1 || true
     return 0
 }

@@ -98,6 +98,14 @@ setup() {
     [ "$status" -eq 0 ]
     [[ $output == *"[REDACTED]"* ]]
     [[ $output != *"AKIAABCDEFGHIJKLMNOP"* ]] # pragma: allowlist secret gitleaks:allow
+
+    # Temporary STS keys start with ASIA; the secret access key follows its variable name
+    run redact_sensitive_text 'ASIAABCDEFGHIJKLMNOP'                                             # pragma: allowlist secret gitleaks:allow
+    [[ $output != *"ASIAABCDEFGHIJKLMNOP"* ]]                                                    # pragma: allowlist secret gitleaks:allow
+    run redact_sensitive_text 'aws_secret_access_key = FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE' # pragma: allowlist secret gitleaks:allow
+    [[ $output != *"FAKEFAKEFAKE"* ]]
+    run redact_sensitive_text 'AWS_SECRET_ACCESS_KEY=FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE' # pragma: allowlist secret gitleaks:allow
+    [[ $output != *"FAKEFAKEFAKE"* ]]
 }
 
 @test "redact_sensitive_text redacts key=value secrets regardless of separator" {

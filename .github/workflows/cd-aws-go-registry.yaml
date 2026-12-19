@@ -160,12 +160,13 @@ jobs:
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # The image is scanned before it is pushed; --load needs one platform, so the scan covers the first platform of the input
+      # The image is scanned before it is pushed; --load needs one platform, so the scan covers the first platform of the input.
+      # The build cache is local to this job (no cross-run cache: a poisoned cache must not reach a pushed image)
       - name: Exec Build Docker image for scan
         if: env.TRIVY_IMAGE_SCAN == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          cache-from: type=gha,scope=${{ env.COMPONENT }}
+          cache-to: type=local,dest=${{ runner.temp }}/buildx-cache,mode=max
           context: ${{ steps.meta.outputs.docker_context }}
           file: ${{ steps.meta.outputs.dockerfile_path }}
           load: true
@@ -226,8 +227,7 @@ jobs:
       - name: Exec Build and Push Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          cache-from: type=gha,scope=${{ env.COMPONENT }}
-          cache-to: type=gha,mode=max,scope=${{ env.COMPONENT }}
+          cache-from: ${{ env.TRIVY_IMAGE_SCAN == 'true' && format('type=local,src={0}/buildx-cache', runner.temp) || '' }}
           context: ${{ steps.meta.outputs.docker_context }}
           file: ${{ steps.meta.outputs.dockerfile_path }}
           platforms: ${{ steps.meta.outputs.platforms }}

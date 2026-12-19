@@ -145,7 +145,10 @@ jobs:
             "${SCAN_REF}" || echo "::warning::SBOM generation failed; continuing with the gating scan"
           trivy convert --format table security/trivy-fs.json
           # Same condition as trivy's --exit-code: any vulnerability, misconfiguration, secret or license finding
-          if jq -e '[.Results[]? | (.Vulnerabilities // [], .Misconfigurations // [], .Secrets // [], .Licenses // [])[]] | length > 0' security/trivy-fs.json > /dev/null; then
+          # The count is read first so a jq failure stops the step instead of reading as "no findings"
+          count="$(jq '[.Results[]? | (.Vulnerabilities // [], .Misconfigurations // [], .Secrets // [], .Licenses // [])[]] | length' security/trivy-fs.json)"
+          if [ "${count}" -gt 0 ]; then
+            echo "::error::Trivy reported ${count} finding(s)"
             exit 1
           fi
 
