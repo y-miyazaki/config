@@ -335,7 +335,7 @@ For the automatic job `GITHUB_TOKEN`, effective scopes **are** that job's `permi
 | `finalize-l1`           | issue side effects         | `contents: write`, `issues: write`                                                        |
 | `agent-l1` / `agent-l2` | none (reads only)          | `contents: read`, `issues: read`, `pull-requests: read` (+ `actions: read` on `agent-l2`) |
 
-App tokens and explicit PATs carry **their own** scopes; receiving-job `permissions:` do not reduce those passed tokens. `loop-resolve-push-token` therefore mints the App token with only the `permission_*` inputs each job passes (`read` by default; `workflows: write` only on the finalize jobs, which push allowlisted workflow changes).
+App tokens and explicit PATs carry **their own** scopes; receiving-job `permissions:` do not reduce those passed tokens. `loop-resolve-push-token` therefore mints the App token with only the `permission_*` inputs each job passes (`read` by default; `workflows: write` only on `finalize-l2`, which pushes allowlisted workflow changes).
 
 **Naming**
 

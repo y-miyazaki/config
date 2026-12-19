@@ -93,7 +93,7 @@ jobs:
       agent_checker_max_turns: 100
       agent_checker_model: claude-sonnet-5-5
       agent_checker_path_pattern: '[[:alnum:]_.-]+/[^[:space:],)]+\.(md|ya?ml|sh|go|toml|json)'
-      agent_edit_allowlist: ".apm/packages/**,.github/**,docs/**/*.md,renovate/**,scripts/**,test/**,apm.yml,mise.toml,mkdocs.yml,README.md"
+      agent_edit_allowlist: ".apm/packages/**,docs/**/*.md,renovate/**,scripts/**,test/**,apm.yml,mise.toml,mkdocs.yml,README.md"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3
@@ -108,7 +108,7 @@ jobs:
         | Failed workflow (hint)              | Domain skill to invoke                          |
         | ----------------------------------- | ----------------------------------------------- |
         | on-ci-apm-audit              | (apm install/audit; CI re-checks)     |
-        | on-ci-github-actions-workflow  | github-actions-validation                       |
+        | on-ci-github-actions-workflow  | (workflow files are outside the allowlist; classify Watch) |
         | on-ci-go                       | go-validation (run by CI, not the maker)        |
         | on-ci-shell-script             | shell-script-validation                         |
         | on-ci-markdown, on-cd-mkdocs    | markdown-validation                             |
