@@ -58,7 +58,7 @@ permissions:
 
 jobs:
   terraform-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-terraform.yaml@da5810926249dd137a97397ec161faeda7cf0d39 # v1.12.10
+    uses: y-miyazaki/config/.github/workflows/ci-terraform.yaml@03fc67e38682219914633d5de17a1d2d46ed837e # v1.12.10
     with:
       modules_path: modules
       recursive: true
