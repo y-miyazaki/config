@@ -79,7 +79,7 @@ if_branch() {
     local perms
     perms="$(job_block loop | awk '/^    permissions:/ {f=1; next} f && /^    [a-z]/ {exit} f' | sed 's/^ *//')"
     [ "${perms}" = "$(printf '%s\n' \
-        'actions: write' \
+        'actions: read' \
         'contents: write' \
         'copilot-requests: write # zizmor: ignore[excessive-permissions]' \
         'issues: write' \

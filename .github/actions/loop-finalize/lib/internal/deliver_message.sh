@@ -304,6 +304,35 @@ function deliver_message_post_pr_review {
 }
 
 #######################################
+# deliver_message_redact_comments: Print the inline comments of a review file with each body redacted
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Review file {comments?}
+#
+# Outputs:
+#   The comments array as compact JSON on stdout ([] when absent)
+#
+# Returns:
+#   0
+#######################################
+function deliver_message_redact_comments {
+    local review_file="$1"
+    local comments count i body
+
+    comments="$(jq -c '.comments // []' "${review_file}")"
+    count="$(jq 'length' <<< "${comments}")"
+    for ((i = 0; i < count; i++)); do
+        body="$(jq -r --argjson i "${i}" '.[$i].body // "" | if type == "string" then . else "" end' <<< "${comments}")"
+        [[ -n ${body} ]] || continue
+        comments="$(jq -c --argjson i "${i}" --arg b "$(redact_sensitive_text "${body}")" '.[$i].body = $b' <<< "${comments}")"
+    done
+    printf '%s' "${comments}"
+}
+
+#######################################
 # deliver_message_send: Deliver message.md or review.json, with labels, as one GitHub write
 #
 # Globals:
@@ -340,7 +369,7 @@ function deliver_message_send {
     local dir="${LOOP_MESSAGE_DIR:-}"
     local marker="<!-- ${LOOP_NAME:-}:v1 -->"
     local labels_file="${dir}/message_labels.json"
-    local text="" fallback="" number meta_block out_file rc link_ref
+    local text="" fallback="" number meta_block out_file rc link_ref comments_json
 
     case "${delivery}" in
         issue_create)
@@ -378,6 +407,14 @@ function deliver_message_send {
     text="${text%"${text##*[![:space:]]}"}"
     fallback="${fallback#"${fallback%%[![:space:]]*}"}"
     fallback="${fallback%"${fallback##*[![:space:]]}"}"
+
+    # Agent text goes to a public Issue or PR; redact secrets first, as render_pr_body does
+    if [[ -n ${text} ]]; then
+        text="$(redact_sensitive_text "${text}")"
+    fi
+    if [[ -n ${fallback} ]]; then
+        fallback="$(redact_sensitive_text "${fallback}")"
+    fi
 
     if [[ -n ${text} ]]; then
         link_ref="$(deliver_message_link_ref "${dir}")"
@@ -422,13 +459,15 @@ function deliver_message_send {
         rc=0
         deliver_message_post_issue_comment "${number}" "${out_file}" || rc=$?
     else
+        comments_json="$(deliver_message_redact_comments "${dir}/review.json")"
         jq -c \
+            --argjson comments "${comments_json}" \
             --arg body "$(deliver_message_build_body "${text}" "${marker}" "${meta_block}")" \
             --arg fallback "${fallback}" \
             --arg fallback_body "$(deliver_message_build_body "${fallback}" "${marker}" "${meta_block}")" \
             '{
                 body: $body,
-                comments: (.comments // []),
+                comments: $comments,
                 fallback_body: (if $fallback == "" then "" else $fallback_body end)
             } + (if (.commit_id // "") != "" then {commit_id: .commit_id} else {} end)' \
             "${dir}/review.json" > "${out_file}"

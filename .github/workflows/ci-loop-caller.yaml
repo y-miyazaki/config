@@ -317,7 +317,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: ${{ inputs.target_scope == 'entity' && 10 || 30 }}
     permissions:
-      actions: write
+      actions: read
       contents: read
       issues: read
       pull-requests: read

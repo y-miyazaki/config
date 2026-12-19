@@ -137,11 +137,11 @@ jobs:
             --sarif-output=security/semgrep.sarif \
             --text-output=security/semgrep.txt \
             .
-          semgrep scan \
-            --config "${SEMGREP_CONFIG}" \
-            --error \
-            --text \
-            .
+          # Gate on the report of the scan above instead of scanning twice with --error
+          if [ "$(jq '.results | length' security/semgrep.json)" -gt 0 ]; then
+            echo "::error::Semgrep reported findings"
+            exit 1
+          fi
 
       - name: Print Semgrep findings
         if: always()

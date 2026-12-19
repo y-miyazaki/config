@@ -183,7 +183,7 @@ Each matrix cell = one `max_runs_per_day` consumption. Cap enumeration in `loop-
 
 | Job         | Typical permissions                                                                                              |
 | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| detect      | `contents: read`, `actions: write` (upload artifact); profile may add `actions: read`, `pull-requests: read`     |
+| detect      | `contents: read`, `actions: read`; profile may add `pull-requests: read`                                         |
 | execute     | `actions: read` (download artifact), `contents: write`, `pull-requests: write` (L2/L3 finalize), engine-specific |
 | record-skip | `contents: write`, `pull-requests: write` (run-log PR fallback on protected branches)                            |
 | finalize    | Runs inside `ci-loop-agent`; inherits caller `execute` job permissions                                           |

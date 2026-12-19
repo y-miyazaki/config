@@ -161,6 +161,7 @@ When a loop step records failure metadata for run logs or action outputs:
 2. **MUST** record via shared `lib/loop/failure_record.sh` (`failure_record_write`).
 3. **MUST** export to `GITHUB_OUTPUT` via shared `lib/loop/export_failure_diag.sh` — do not add per-action export duplicates.
 4. **MUST NOT** write raw `git push`, `gh`, or CLI stderr to committed logs without redaction.
+5. **MUST** pass agent-written text through `redact_sensitive_text` before it is posted to an Issue or PR (comment, review body, inline comment, `fallback_body`, Issue title and body). `deliver_message.sh` and `deliver_issue_create.sh` do; a new delivery path does the same.
 
 ---
 

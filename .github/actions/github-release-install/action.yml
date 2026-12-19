@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Composite action: install a binary from a GitHub release
-#   Downloads the release asset, verifies its checksum, caches the binary for later runs, and adds it to PATH via GITHUB_PATH.
+#   Downloads the release asset, caches the asset, verifies its checksum on every run, and adds it to PATH via GITHUB_PATH.
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/github-release-install@<commit SHA>
@@ -46,7 +46,7 @@ inputs:
 
 outputs:
   cache-hit:
-    description: "Whether the binary was restored from cache"
+    description: "Whether the release asset was restored from cache"
     value: ${{ steps.cache.outputs.cache-hit }}
 
 runs:
@@ -56,29 +56,30 @@ runs:
       id: setup
       shell: bash
       env:
+        BINARY: ${{ inputs.binary }}
         RUNNER_TEMP: ${{ runner.temp }}
       run: | # zizmor: ignore[github-env]
         BIN_DIR="${RUNNER_TEMP}/bin"
         mkdir -p "${BIN_DIR}"
         echo "${BIN_DIR}" >> "$GITHUB_PATH"
         echo "bin_dir=${BIN_DIR}" >> "$GITHUB_OUTPUT"
+        DL_DIR="${RUNNER_TEMP}/release-asset/${BINARY}"
+        mkdir -p "${DL_DIR}"
+        echo "dl_dir=${DL_DIR}" >> "$GITHUB_OUTPUT"
 
-    - name: Cache binary
+    - name: Cache release asset
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        key: ${{ inputs.binary }}-${{ runner.os }}-${{ inputs.version }}-${{ inputs.checksum }}
-        path: ${{ steps.setup.outputs.bin_dir }}/${{ inputs.binary }}
+        key: ${{ inputs.binary }}-${{ runner.os }}-${{ inputs.version }}-${{ inputs.checksum }}-asset
+        path: ${{ steps.setup.outputs.dl_dir }}
 
-    - name: Download and install
-      if: steps.cache.outputs.cache-hit != 'true'
+    - name: Resolve asset
+      id: asset
       shell: bash
       env:
         ASSET_PATTERN: ${{ inputs.asset_pattern }}
         BINARY: ${{ inputs.binary }}
-        BIN_DIR: ${{ steps.setup.outputs.bin_dir }}
-        CHECKSUM: ${{ inputs.checksum }}
-        REPO: ${{ inputs.repo }}
         STRIP_V_PREFIX: ${{ inputs.strip_v_prefix }}
         VERSION: ${{ inputs.version }}
       run: |
@@ -100,41 +101,54 @@ runs:
           DL_VERSION="v${DL_VERSION}"
         fi
 
-        DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${DL_VERSION}/${ASSET}"
+        echo "asset=${ASSET}" >> "$GITHUB_OUTPUT"
+        echo "dl_version=${DL_VERSION}" >> "$GITHUB_OUTPUT"
 
-        echo "Downloading ${BINARY} ${VERSION} from ${REPO}..."
+    - name: Download release asset
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ASSET: ${{ steps.asset.outputs.asset }}
+        BINARY: ${{ inputs.binary }}
+        DL_DIR: ${{ steps.setup.outputs.dl_dir }}
+        DL_VERSION: ${{ steps.asset.outputs.dl_version }}
+        REPO: ${{ inputs.repo }}
+      run: |
+        set -euo pipefail
+        echo "Downloading ${BINARY} ${DL_VERSION} from ${REPO}..."
         echo "Asset: ${ASSET}"
+        curl -sSLo "${DL_DIR}/${ASSET}" "https://github.com/${REPO}/releases/download/${DL_VERSION}/${ASSET}"
+
+    # Runs on a cache hit too: the cached asset is verified before every use
+    - name: Verify and install
+      shell: bash
+      env:
+        ASSET: ${{ steps.asset.outputs.asset }}
+        BINARY: ${{ inputs.binary }}
+        BIN_DIR: ${{ steps.setup.outputs.bin_dir }}
+        CHECKSUM: ${{ inputs.checksum }}
+        DL_DIR: ${{ steps.setup.outputs.dl_dir }}
+      run: |
+        set -euo pipefail
+
+        echo "Verifying checksum..."
+        echo "${CHECKSUM}  ${DL_DIR}/${ASSET}" | sha256sum -c -
 
         # Determine extraction method based on file extension
         if [[ "${ASSET}" == *.tar.gz || "${ASSET}" == *.tgz ]]; then
-          # Download and extract tar.gz
-          curl -sSLo "/tmp/${BINARY}.tar.gz" "${DOWNLOAD_URL}"
-          echo "Verifying checksum..."
-          echo "${CHECKSUM}  /tmp/${BINARY}.tar.gz" | sha256sum -c -
           echo "Extracting tar.gz..."
-          tar -xzf "/tmp/${BINARY}.tar.gz" -C /tmp
+          tar -xzf "${DL_DIR}/${ASSET}" -C /tmp
           mv "/tmp/${BINARY}" "${BIN_DIR}/"
         elif [[ "${ASSET}" == *.tar.xz ]]; then
-          # Download and extract tar.xz
-          curl -sSLo "/tmp/${BINARY}.tar.xz" "${DOWNLOAD_URL}"
-          echo "Verifying checksum..."
-          echo "${CHECKSUM}  /tmp/${BINARY}.tar.xz" | sha256sum -c -
           echo "Extracting tar.xz..."
-          tar -xJf "/tmp/${BINARY}.tar.xz" -C /tmp
+          tar -xJf "${DL_DIR}/${ASSET}" -C /tmp
           mv "/tmp/${BINARY}" "${BIN_DIR}/"
         elif [[ "${ASSET}" == *.zip ]]; then
-          # Download and extract zip
-          curl -sSLo "/tmp/${BINARY}.zip" "${DOWNLOAD_URL}"
-          echo "Verifying checksum..."
-          echo "${CHECKSUM}  /tmp/${BINARY}.zip" | sha256sum -c -
           echo "Extracting zip..."
-          unzip -q "/tmp/${BINARY}.zip" -d /tmp
+          unzip -q "${DL_DIR}/${ASSET}" -d /tmp
           mv "/tmp/${BINARY}" "${BIN_DIR}/"
         else
-          # Download binary directly
-          curl -sSLo "${BIN_DIR}/${BINARY}" "${DOWNLOAD_URL}"
-          echo "Verifying checksum..."
-          echo "${CHECKSUM}  ${BIN_DIR}/${BINARY}" | sha256sum -c -
+          cp "${DL_DIR}/${ASSET}" "${BIN_DIR}/${BINARY}"
         fi
 
         chmod +x "${BIN_DIR}/${BINARY}"

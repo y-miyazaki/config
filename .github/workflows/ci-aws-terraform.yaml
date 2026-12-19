@@ -204,8 +204,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     needs: init
-    environment:
-      name: ${{ inputs.environment }}
     permissions:
       contents: read
     steps:

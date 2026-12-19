@@ -58,7 +58,7 @@ jobs:
   loop:
     if: github.event_name != 'schedule' && (github.event_name != 'issues' || github.event.label.name == 'autofix')
     permissions:
-      actions: write
+      actions: read
       contents: write
       copilot-requests: write # zizmor: ignore[excessive-permissions]
       issues: write
@@ -129,7 +129,7 @@ jobs:
   loop-scheduled:
     if: github.event_name == 'schedule'
     permissions:
-      actions: write
+      actions: read
       contents: write
       copilot-requests: write # zizmor: ignore[excessive-permissions]
       issues: write

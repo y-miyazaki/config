@@ -86,7 +86,7 @@ concurrency:
   queue: max
 
 permissions:
-  actions: write
+  actions: read
   contents: write
   copilot-requests: write # zizmor: ignore[excessive-permissions]
   pull-requests: write
@@ -277,20 +277,16 @@ All branch/PR loops use **`ci-loop-caller.yaml`**. The reusable `detect` job dec
 
 | Job           | Permissions                                                                         |
 | ------------- | ----------------------------------------------------------------------------------- |
-| `detect`      | `actions: write`, `contents: read`, `issues: read`, `pull-requests: read`           |
+| `detect`      | `actions: read`, `contents: read`, `issues: read`, `pull-requests: read`            |
 | `ack-trigger` | `issues: write`, `pull-requests: write` when `trigger_comment_ack` (pr-revise only) |
 | `execute`     | execute baseline (`actions: read`, `contents: write`, `pull-requests: write`, …)    |
 | `record-skip` | `contents: write`, `pull-requests: write`                                           |
 
-Thin caller workflow `permissions` = **execute baseline** plus **`actions: write`** so the reusable `detect` job can upload handoff artifacts. Reusable workflows cannot escalate beyond the caller grant.
+Thin caller workflow `permissions` = **execute baseline** plus **`actions: read`**. The `detect` job uploads handoff artifacts with the Actions runtime token, which needs no `actions: write`; `actions: read` lets detect scripts list workflow runs. Reusable workflows cannot escalate beyond the caller grant.
 
 PR enumeration (`gh pr list`), open PR heads (`detect_pr_enabled`), and Actions API scans (`gh run list` in ci-sweeper) all use the same detect token scope today. Split reusable profiles (`ci-loop-caller-pr-scan`, `ci-loop-caller-full-github`) were removed as duplicate YAML.
 
 Reference PR-watch callers (both set `detect_pr_enabled: true`): `.github/workflows/on-loop-ci-sweeper.yaml` and `.github/workflows/on-loop-github-pr-revise.yaml`.
-
-#### ci-monitor profile (not implemented)
-
-Reserved for a future loop that needs **`actions: read` only** on detect (no `actions: write`). Would require a separate reusable workflow if that least-privilege split becomes necessary.
 
 ### Credentials (via `secrets:`)
 

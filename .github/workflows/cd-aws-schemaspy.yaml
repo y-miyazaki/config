@@ -316,7 +316,11 @@ jobs:
           curl -fSL -o jdbc-redshift.jar "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/${JDBC_VERSION_REDSHIFT}/redshift-jdbc42-${JDBC_VERSION_REDSHIFT}.jar"
           curl -fSL -o jdbc-aws-sdk-core.jar "https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-core/${AWS_SDK_CORE_VERSION}/aws-java-sdk-core-${AWS_SDK_CORE_VERSION}.jar"
 
-          # Verify SHA-256 of every downloaded JAR before it is cached or executed
+      - name: Verify SchemaSpy and JDBC Driver checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Verify SHA-256 of every JAR on every run, so a cache hit is checked before the JARs execute
           sha256sum --strict -c - <<EOF_CHECKSUMS
           ${SCHEMASPY_CHECKSUM}  schemaspy.jar
           ${JDBC_CHECKSUM_MYSQL}  jdbc-mysql.jar

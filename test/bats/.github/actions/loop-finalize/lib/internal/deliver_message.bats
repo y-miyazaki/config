@@ -27,6 +27,7 @@
 # - deliver_issue_create_validate_input rejects a missing file, a malformed array, and a non-numeric limit
 # - deliver_issue_create_run lives in deliver_issue_create.sh and is loaded by deliver_message.sh; these tests cover it through deliver_message_send
 # - deliver_issue_create_sanitize_body defuses HTML comments and mentions; the marker cannot be forged
+# - deliver_issue_create_run redacts tokens in the Issue title and body
 # - deliver_issue_create_run stops at the first failed create and reports the issues already created
 
 bats_require_minimum_version 1.5.0
@@ -414,6 +415,16 @@ count_of() {
     [ -z "$(ls -A "${tmp_dir}")" ]
 }
 
+@test "redacts tokens in the posted issue comment" {
+    local token="ghp_abcdefghijklmnopqrstuvwxyz0123456789" # pragma: allowlist secret
+    printf 'Found %s in config.\n' "${token}" > "${LOOP_MESSAGE_DIR}/message.md"
+    run deliver_message_send
+    [ "$status" -eq 0 ]
+    body="$(cat "${BATS_TEST_TMPDIR}/gh.body.1")"
+    [[ ${body} != *"${token}"* ]]
+    [[ ${body} == *"Found [REDACTED] in config."* ]]
+}
+
 @test "redacts tokens in the recorded failure message" {
     local token="ghp_abcdefghijklmnopqrstuvwxyz0123456789" # pragma: allowlist secret
     printf 'text\n' > "${LOOP_MESSAGE_DIR}/message.md"
@@ -426,6 +437,23 @@ count_of() {
     [[ ${message} != *"${token}"* ]]
     [[ ${message} == *"[REDACTED]"* ]]
     [[ ${message} == *"HTTP 401"* ]]
+}
+
+@test "redacts tokens in the review body, inline comments and the fallback_body" {
+    local token="ghp_abcdefghijklmnopqrstuvwxyz0123456789" # pragma: allowlist secret
+    use_pr_review
+    write_review "$(jq -nc --arg t "${token}" '{body: ("Summary " + $t), commit_id: "abc123", comments: [{path: "a.sh", line: 3, side: "RIGHT", body: ("fix " + $t)}], fallback_body: ("Fallback " + $t)}')"
+    export GH_MOCK_REVIEW_RC="1 0"
+    export GH_MOCK_REVIEW_ERR="gh: Unprocessable Entity (HTTP 422)"
+    run deliver_message_send
+    [ "$status" -eq 0 ]
+    first="$(jq -r '.body' "${BATS_TEST_TMPDIR}/gh.input.1")"
+    [[ ${first} != *"${token}"* ]]
+    [[ ${first} == *"Summary [REDACTED]"* ]]
+    [ "$(jq -r '.comments[0].body' "${BATS_TEST_TMPDIR}/gh.input.1")" = "fix [REDACTED]" ]
+    second="$(jq -r '.body' "${BATS_TEST_TMPDIR}/gh.input.2")"
+    [[ ${second} != *"${token}"* ]]
+    [[ ${second} == *"Fallback [REDACTED]"* ]]
 }
 
 @test "retries once with fallback_body and no comments on HTTP 422" {
@@ -634,6 +662,18 @@ marker_for() {
     [ "$(sed -n 1p <<< "${body}")" = "$(marker_for n1)" ]
     [[ ${body} == *"body n1"* ]]
     [[ ${body} == *"| verdict | APPROVE |"* ]]
+}
+
+@test "deliver_issue_create_run redacts tokens in the title and the body" {
+    local token="ghp_abcdefghijklmnopqrstuvwxyz0123456789" # pragma: allowlist secret
+    use_issue_create
+    write_issues "$(jq -nc --arg t "${token}" '[{title:("leak " + $t), body:("key " + $t), fingerprint:"fp1"}]')"
+    run deliver_message_send
+    [ "$status" -eq 0 ]
+    body="$(cat "${BATS_TEST_TMPDIR}/gh.body.3")"
+    [[ ${body} != *"${token}"* ]]
+    [[ ${body} == *"key [REDACTED]"* ]]
+    [[ "$(gh_log)" != *"${token}"* ]]
 }
 
 @test "deliver_issue_create_run removes duplicates before applying the limit" {

@@ -392,10 +392,10 @@ An empty `detect_script` on `ci-loop-caller.yaml` (or `loop-detect`) makes `loop
 
 See [Loop Caller Reusable Workflow Design — Detect permissions](../loop-caller-reusable-design.md#detect-permissions). Branch/PR thin callers and entity-event callers both `uses:` **`ci-loop-caller.yaml`**; entity-event callers set `target_scope: entity`. Both scopes use one job-permission set, and every `on-loop-*` caller grants at least what the reusable's jobs declare (`test/bats/github-actions/loop-caller-parity.bats` pins it).
 
-| Job / scope                             | Permissions                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| `ci-loop-caller` `detect` (both scopes) | `actions: write`, `contents: read`, `issues: read`, `pull-requests: read` |
-| Thin caller workflow                    | execute baseline + `actions: write`                                       |
+| Job / scope                             | Permissions                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `ci-loop-caller` `detect` (both scopes) | `actions: read`, `contents: read`, `issues: read`, `pull-requests: read` |
+| Thin caller workflow                    | execute baseline + `actions: read`                                       |
 
 Loop behavior (git-only vs `detect_pr_enabled` vs `gh run list`) is selected by caller `with:` (`detect_script`, `detect_pr_enabled`, `detect_env_json`) — not by choosing a different reusable workflow file.
 

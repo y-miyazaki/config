@@ -153,7 +153,7 @@ function deliver_issue_create_run {
     for pick in "${picks[@]}"; do
         i="${pick%%$'\t'*}"
         hash="${pick#*$'\t'}"
-        title="$(jq -r --argjson i "${i}" '.[$i].title' "${file}")"
+        title="$(redact_sensitive_text "$(jq -r --argjson i "${i}" '.[$i].title' "${file}")")"
         body_file="$(mktemp)"
         {
             printf '<!-- %s:fp:%s -->\n' "${loop_name}" "${hash}"
@@ -183,7 +183,7 @@ function deliver_issue_create_run {
 # deliver_issue_create_sanitize_body: Defuse text an agent could use to forge markers or notify people
 #
 # Description:
-#   Every HTML comment opener becomes "&lt;!--" (so no marker, including the loop's own
+#   Secrets are redacted first (the Issue is public). Every HTML comment opener becomes "&lt;!--" (so no marker, including the loop's own
 #   fp marker, can be forged or hidden in the body) and a zero-width space follows every
 #   "@" that starts a mention (so no user or team is notified).
 #
@@ -209,6 +209,7 @@ function deliver_issue_create_sanitize_body {
     local body="$2"
 
     body="${body//<!--/&lt;!--}"
+    body="$(redact_sensitive_text "${body}")"
     sed -E "s/@([A-Za-z0-9_])/@${zwsp}\\1/g" <<< "${body}"
 }
 

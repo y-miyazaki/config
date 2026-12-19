@@ -12,7 +12,7 @@
 #   None
 #
 # Dependencies:
-#   None
+#   - Secrets: CODECOV_TOKEN (optional, Codecov upload for private repositories)
 #
 # References:
 #   None
@@ -22,10 +22,6 @@ name: ci-go
 on:
   workflow_call:
     inputs:
-      codecov_token:
-        description: "Codecov token for private repositories (optional for public repos). If provided, the token will be used to upload coverage."
-        required: false
-        type: string
       component:
         description: "Logical component name (e.g. base)"
         required: true
@@ -59,6 +55,10 @@ on:
         description: "govulncheck version to use"
         required: false
         type: string
+    secrets:
+      CODECOV_TOKEN:
+        description: "Codecov token for private repositories (optional for public repos). If provided, the token will be used to upload coverage."
+        required: false
 
 permissions:
   contents: read
@@ -143,8 +143,6 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    env:
-      CODECOV_TOKEN: ${{ inputs.codecov_token }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -248,13 +246,20 @@ jobs:
             });
             return data.private ? 'true' : 'false';
 
+      - name: Check Codecov token
+        id: codecov_token
+        shell: bash
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: echo "present=$([[ -n ${CODECOV_TOKEN} ]] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
+
       - name: Upload to Codecov
-        if: ${{ (steps.repo_visibility.outputs.result != 'true') || (env.CODECOV_TOKEN != '') }}
+        if: ${{ (steps.repo_visibility.outputs.result != 'true') || (steps.codecov_token.outputs.present == 'true') }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           fail_ci_if_error: false
           files: ${{ env.GO_PROJECT_PATH }}/coverage/coverage.out
-          token: ${{ env.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }}
           use_oidc: true
 
       - name: Summary

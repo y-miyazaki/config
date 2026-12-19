@@ -5,7 +5,7 @@ bats_require_minimum_version 1.5.0
 # Tests for env/common/scripts/install_extension.sh
 #
 # Use cases:
-# - installs gh-aw and the pinned gh-actions-lock when both are missing, and honours GH_ACTIONS_LOCK_VERSION
+# - installs the pinned gh-aw and gh-actions-lock when both are missing, and honours GH_AW_VERSION and GH_ACTIONS_LOCK_VERSION
 # - skips extensions that gh already lists
 # - warns once per failed install and still exits 0
 # - is silent without gh
@@ -48,11 +48,18 @@ EOF
     grep -qx "extension install github/gh-actions-lock --pin v9.9.9" "${CALL_LOG}"
 }
 
+@test "honours GH_AW_VERSION" {
+    write_gh_mock "" 0
+    run env PATH="${MOCK_BIN}:${PATH}" GH_AW_VERSION=v9.9.9 bash "${SCRIPT}"
+    [ "$status" -eq 0 ]
+    grep -qx "extension install github/gh-aw --pin v9.9.9" "${CALL_LOG}"
+}
+
 @test "installs gh-aw and the pinned gh-actions-lock when both are missing" {
     write_gh_mock "" 0
     run env PATH="${MOCK_BIN}:${PATH}" bash "${SCRIPT}"
     [ "$status" -eq 0 ]
-    grep -qx "extension install github/gh-aw" "${CALL_LOG}"
+    grep -qx "extension install github/gh-aw --pin v1.5.0" "${CALL_LOG}"
     grep -qx "extension install github/gh-actions-lock --pin v0.5.1" "${CALL_LOG}"
 }
 

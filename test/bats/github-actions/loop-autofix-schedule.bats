@@ -52,7 +52,7 @@ with_line() {
 }
 
 EXPECTED_PERMS="$(printf '%s\n' \
-    'actions: write' \
+    'actions: read' \
     'contents: write' \
     'copilot-requests: write # zizmor: ignore[excessive-permissions]' \
     'issues: write' \

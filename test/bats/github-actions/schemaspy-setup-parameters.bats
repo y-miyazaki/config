@@ -5,6 +5,8 @@
 # Use cases:
 # - rejects multiple credential sources enabled
 # - direct credential mode writes DB and artifact outputs
+# - rejects a credential with a newline before writing GITHUB_ENV
+# - rejects a database name with a newline before writing GITHUB_OUTPUT
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -36,6 +38,24 @@ setup() {
     export JSON_KEY_USERNAME="username"
     export PARAMETER_STORE_NAME=""
     export SECRETS_MANAGER_SECRET_ID=""
+}
+
+@test "setup_schemaspy_parameters rejects a credential with a newline without writing GITHUB_ENV" {
+    export USE_SSM=false USE_SECRETS_MANAGER=false DB_HOST_INPUT=db.example DB_PORT_INPUT=5432 DB_NAME_INPUT=appdb DB_USERNAME_INPUT=dbuser DB_TYPE=pgsql ENVIRONMENT=dev
+    export DB_PASSWORD_INPUT=$'pass\nINJECTED=1'
+    run bash -c 'source "'"${SETUP_LIB}"'"; setup_schemaspy_parameters'
+    [ "$status" -eq 1 ]
+    [[ $output == *"must not contain newlines"* ]]
+    [ ! -s "${GITHUB_ENV}" ]
+}
+
+@test "setup_schemaspy_parameters rejects a database name with a newline without writing GITHUB_OUTPUT" {
+    export USE_SSM=false USE_SECRETS_MANAGER=false DB_HOST_INPUT=db.example DB_PORT_INPUT=5432 DB_USERNAME_INPUT=dbuser DB_PASSWORD_INPUT=dbpass DB_TYPE=pgsql ENVIRONMENT=dev
+    export DB_NAME_INPUT=$'appdb\nartifact_name=evil'
+    run bash -c 'source "'"${SETUP_LIB}"'"; setup_schemaspy_parameters'
+    [ "$status" -eq 1 ]
+    [[ $output == *"must not contain newlines"* ]]
+    [ ! -s "${GITHUB_OUTPUT}" ]
 }
 
 @test "setup_schemaspy_parameters rejects multiple credential sources" {

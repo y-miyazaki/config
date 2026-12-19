@@ -142,12 +142,20 @@ function setup_schemaspy_parameters {
         DB_PASSWORD="${DB_PASSWORD_INPUT}"
     fi
 
+    # Check before add-mask: a newline would run as a runner command on stdout and start a new GITHUB_ENV or GITHUB_OUTPUT entry
+    local db_value
+    for db_value in "${DB_USER}" "${DB_PASSWORD}" "${DB_HOST}" "${DB_PORT}" "${DB_NAME}"; do
+        if [[ ${db_value} == *$'\n'* ]]; then
+            echo "Error: DB connection values must not contain newlines" >&2
+            return 1
+        fi
+    done
+    echo "::add-mask::${DB_USER}"
+    echo "::add-mask::${DB_PASSWORD}"
     {
         echo "DB_USER=${DB_USER}"
         echo "DB_PASSWORD=${DB_PASSWORD}"
     } >> "$GITHUB_ENV"
-    echo "::add-mask::${DB_USER}"
-    echo "::add-mask::${DB_PASSWORD}"
 
     artifact_base="schemaspy-${DB_TYPE}-${DB_NAME}-${ENVIRONMENT}"
     artifact_name="${artifact_base}.zip"

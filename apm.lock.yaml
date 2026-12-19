@@ -1061,15 +1061,15 @@ dependencies:
     .agents/skills/github-actions-review/evals/tasks/github-actions-review-specific-check.yaml: sha256:3c7de308e98a608bb4dc539f0f2c2a14acd5435de35522ec2c8901c6e06b33a5
     .agents/skills/github-actions-review/evals/tasks/github-actions-review-structured-output.yaml: sha256:5178b92374c922a25969a1e9bc1179c00b3ed427b2fde3da9d411298bdc724bb
     .agents/skills/github-actions-review/evals/tasks/github-actions-review-trigger-negative.yaml: sha256:7dcf918f7fc8bdefbb17221190c563f8bbce7aa08f810b5b23742ba734c59db1
-    .agents/skills/github-actions-review/references/category-anti-patterns.md: sha256:afbc403dde3976cd41bf7bdb539440435746f4887ca31255fe7a88f166ae7b19
-    .agents/skills/github-actions-review/references/category-best-practices.md: sha256:8c6760d74b84109e9fe7001bdfb208d02b9c798d83cb16c45358a37794a8c07f
+    .agents/skills/github-actions-review/references/category-anti-patterns.md: sha256:a9c2902876a699ac1a34a58d1d5332da32e9b6a99abc3e3501102565664e8998
+    .agents/skills/github-actions-review/references/category-best-practices.md: sha256:fd2bb5e48af616e25efeead49471796405ce0e832c663513712e3f8a763e33b9
     .agents/skills/github-actions-review/references/category-error-handling.md: sha256:4c735a76e02cf9e4a4d5569dd02eeb5d69f37a9858c547df8368ec98432ad777
     .agents/skills/github-actions-review/references/category-global.md: sha256:10a6f5010c4ec87ebfde91533bd298bd3fc42c599608c6223f16993fc7891121
     .agents/skills/github-actions-review/references/category-ordering.md: sha256:605594c5ac701761a6fbf2a4199b65e260a3728b8502216768dcff500ffc758b
-    .agents/skills/github-actions-review/references/category-performance.md: sha256:60da7d439654444faa2feb826a5b54c84769fb5ce46fdc22ebb44d2048bc03a9
-    .agents/skills/github-actions-review/references/category-security.md: sha256:81768379bdf6e9cf932e4029e19ba40d203c47e6a8074f4a77fb6d3e5000a830
+    .agents/skills/github-actions-review/references/category-performance.md: sha256:6375b5ad46b02b593d17ab0f69a9bcf5daedbe020840ed5e1f5b790029b9414f
+    .agents/skills/github-actions-review/references/category-security.md: sha256:e05db1013c56b443ddb1d67df8635601cae9c4931b67b6d43f206d1270c3fdab
     .agents/skills/github-actions-review/references/category-tool-integration.md: sha256:892c068222d4713c07dad0f81d6fcf385d1c63bf40b9829bd24cc9bf19df5f8d
-    .agents/skills/github-actions-review/references/common-checklist.md: sha256:083366a508bcf291ec478a8b09070fce532adf073a50056f378c17e4196d5c5d
+    .agents/skills/github-actions-review/references/common-checklist.md: sha256:a1e973ce3cfb42143bfd5ec9c218ee0683a26dc164631df936a77f6395777bcd
     .agents/skills/github-actions-review/references/common-output-format.md: sha256:99cd023b75edde6f50e5cd2046f126c533eeaf90d08ea140c95f0d1e0dfef012
     .agents/skills/github-actions-review/references/common-troubleshooting.md: sha256:c578d953bb44ddce01bfd9e97a135bc35c03181b40896f2ca61a5992532d5ab6
     .agents/skills/github-actions-validation/SKILL.md: sha256:1fb089c0f006d44ebd4ac9b44cb5d26066f186d4eea5ec26ad97cae4b77cc5be
@@ -1094,7 +1094,7 @@ dependencies:
     .agents/skills/github-actions-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .agents/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
     .agents/skills/github-actions-validation/scripts/validate.sh: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
-    .claude/rules/github-actions-workflow.md: sha256:638410af8a999b48be76ac5a887343b853c8e3bdffc8242b82a61f33e6272178
+    .claude/rules/github-actions-workflow.md: sha256:6ebb870615f02006d7fb8c9d2a0ed5eb1d534742dad20de5c3c188c964e0f2f8
     .claude/skills/github-actions-review/SKILL.md: sha256:c679dd8d4af3db055695c578077732822c591659565564db5c4d65941b04edca
     .claude/skills/github-actions-review/eval.yaml: sha256:332dc19bd9f6b814d1cc0dc4d5077aa872d1277e9d12354d8196673c92b47b4b
     .claude/skills/github-actions-review/evals/tasks/github-actions-review-basic.yaml: sha256:e796f016b75ddd23b5bb29bf44c0824d161cc7b0374f3987b06d61b7a188bce2
@@ -1102,15 +1102,15 @@ dependencies:
     .claude/skills/github-actions-review/evals/tasks/github-actions-review-specific-check.yaml: sha256:3c7de308e98a608bb4dc539f0f2c2a14acd5435de35522ec2c8901c6e06b33a5
     .claude/skills/github-actions-review/evals/tasks/github-actions-review-structured-output.yaml: sha256:5178b92374c922a25969a1e9bc1179c00b3ed427b2fde3da9d411298bdc724bb
     .claude/skills/github-actions-review/evals/tasks/github-actions-review-trigger-negative.yaml: sha256:7dcf918f7fc8bdefbb17221190c563f8bbce7aa08f810b5b23742ba734c59db1
-    .claude/skills/github-actions-review/references/category-anti-patterns.md: sha256:afbc403dde3976cd41bf7bdb539440435746f4887ca31255fe7a88f166ae7b19
-    .claude/skills/github-actions-review/references/category-best-practices.md: sha256:8c6760d74b84109e9fe7001bdfb208d02b9c798d83cb16c45358a37794a8c07f
+    .claude/skills/github-actions-review/references/category-anti-patterns.md: sha256:a9c2902876a699ac1a34a58d1d5332da32e9b6a99abc3e3501102565664e8998
+    .claude/skills/github-actions-review/references/category-best-practices.md: sha256:fd2bb5e48af616e25efeead49471796405ce0e832c663513712e3f8a763e33b9
     .claude/skills/github-actions-review/references/category-error-handling.md: sha256:4c735a76e02cf9e4a4d5569dd02eeb5d69f37a9858c547df8368ec98432ad777
     .claude/skills/github-actions-review/references/category-global.md: sha256:10a6f5010c4ec87ebfde91533bd298bd3fc42c599608c6223f16993fc7891121
     .claude/skills/github-actions-review/references/category-ordering.md: sha256:605594c5ac701761a6fbf2a4199b65e260a3728b8502216768dcff500ffc758b
-    .claude/skills/github-actions-review/references/category-performance.md: sha256:60da7d439654444faa2feb826a5b54c84769fb5ce46fdc22ebb44d2048bc03a9
-    .claude/skills/github-actions-review/references/category-security.md: sha256:81768379bdf6e9cf932e4029e19ba40d203c47e6a8074f4a77fb6d3e5000a830
+    .claude/skills/github-actions-review/references/category-performance.md: sha256:6375b5ad46b02b593d17ab0f69a9bcf5daedbe020840ed5e1f5b790029b9414f
+    .claude/skills/github-actions-review/references/category-security.md: sha256:e05db1013c56b443ddb1d67df8635601cae9c4931b67b6d43f206d1270c3fdab
     .claude/skills/github-actions-review/references/category-tool-integration.md: sha256:892c068222d4713c07dad0f81d6fcf385d1c63bf40b9829bd24cc9bf19df5f8d
-    .claude/skills/github-actions-review/references/common-checklist.md: sha256:083366a508bcf291ec478a8b09070fce532adf073a50056f378c17e4196d5c5d
+    .claude/skills/github-actions-review/references/common-checklist.md: sha256:a1e973ce3cfb42143bfd5ec9c218ee0683a26dc164631df936a77f6395777bcd
     .claude/skills/github-actions-review/references/common-output-format.md: sha256:99cd023b75edde6f50e5cd2046f126c533eeaf90d08ea140c95f0d1e0dfef012
     .claude/skills/github-actions-review/references/common-troubleshooting.md: sha256:c578d953bb44ddce01bfd9e97a135bc35c03181b40896f2ca61a5992532d5ab6
     .claude/skills/github-actions-validation/SKILL.md: sha256:1fb089c0f006d44ebd4ac9b44cb5d26066f186d4eea5ec26ad97cae4b77cc5be
@@ -1135,10 +1135,10 @@ dependencies:
     .claude/skills/github-actions-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .claude/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
     .claude/skills/github-actions-validation/scripts/validate.sh: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
-    .cursor/rules/github-actions-workflow.mdc: sha256:ad2dd2df64b7db9a9765f86af9be0df84f0ed5b90c7b1de114681b2bef00a137
+    .cursor/rules/github-actions-workflow.mdc: sha256:ba4eba3a22ff29769b49bda36f89db00537f83249feb0c25fe6091aa0a3e80d1
   source: local
   local_path: ./.apm/packages/github-actions
-  content_hash: sha256:4a7c2eeb4c01524c5dc61edc3b1c0c127b7112625d286eee871196152f3c150a
+  content_hash: sha256:57529549694aa6288255f179026d9848ceec3df4b0c2d0fd766cec70f0f171e0
   declared_license: Apache-2.0
 - repo_url: _local/go
   name: config-go
@@ -2867,7 +2867,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:638410af8a999b48be76ac5a887343b853c8e3bdffc8242b82a61f33e6272178
+  content_hash: sha256:6ebb870615f02006d7fb8c9d2a0ed5eb1d534742dad20de5c3c188c964e0f2f8
 - kind: project-relative
   target: claude
   value: .claude/rules/go-test.md
@@ -4487,7 +4487,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:afbc403dde3976cd41bf7bdb539440435746f4887ca31255fe7a88f166ae7b19
+  content_hash: sha256:a9c2902876a699ac1a34a58d1d5332da32e9b6a99abc3e3501102565664e8998
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review/references/category-best-practices.md
@@ -4496,7 +4496,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:8c6760d74b84109e9fe7001bdfb208d02b9c798d83cb16c45358a37794a8c07f
+  content_hash: sha256:fd2bb5e48af616e25efeead49471796405ce0e832c663513712e3f8a763e33b9
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review/references/category-error-handling.md
@@ -4532,7 +4532,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:60da7d439654444faa2feb826a5b54c84769fb5ce46fdc22ebb44d2048bc03a9
+  content_hash: sha256:6375b5ad46b02b593d17ab0f69a9bcf5daedbe020840ed5e1f5b790029b9414f
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review/references/category-security.md
@@ -4541,7 +4541,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:81768379bdf6e9cf932e4029e19ba40d203c47e6a8074f4a77fb6d3e5000a830
+  content_hash: sha256:e05db1013c56b443ddb1d67df8635601cae9c4931b67b6d43f206d1270c3fdab
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review/references/category-tool-integration.md
@@ -4559,7 +4559,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:083366a508bcf291ec478a8b09070fce532adf073a50056f378c17e4196d5c5d
+  content_hash: sha256:a1e973ce3cfb42143bfd5ec9c218ee0683a26dc164631df936a77f6395777bcd
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review/references/common-output-format.md
@@ -10112,7 +10112,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:afbc403dde3976cd41bf7bdb539440435746f4887ca31255fe7a88f166ae7b19
+  content_hash: sha256:a9c2902876a699ac1a34a58d1d5332da32e9b6a99abc3e3501102565664e8998
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review/references/category-best-practices.md
@@ -10121,7 +10121,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:8c6760d74b84109e9fe7001bdfb208d02b9c798d83cb16c45358a37794a8c07f
+  content_hash: sha256:fd2bb5e48af616e25efeead49471796405ce0e832c663513712e3f8a763e33b9
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review/references/category-error-handling.md
@@ -10157,7 +10157,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:60da7d439654444faa2feb826a5b54c84769fb5ce46fdc22ebb44d2048bc03a9
+  content_hash: sha256:6375b5ad46b02b593d17ab0f69a9bcf5daedbe020840ed5e1f5b790029b9414f
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review/references/category-security.md
@@ -10166,7 +10166,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:81768379bdf6e9cf932e4029e19ba40d203c47e6a8074f4a77fb6d3e5000a830
+  content_hash: sha256:e05db1013c56b443ddb1d67df8635601cae9c4931b67b6d43f206d1270c3fdab
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review/references/category-tool-integration.md
@@ -10184,7 +10184,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:083366a508bcf291ec478a8b09070fce532adf073a50056f378c17e4196d5c5d
+  content_hash: sha256:a1e973ce3cfb42143bfd5ec9c218ee0683a26dc164631df936a77f6395777bcd
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review/references/common-output-format.md
@@ -14333,7 +14333,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:ad2dd2df64b7db9a9765f86af9be0df84f0ed5b90c7b1de114681b2bef00a137
+  content_hash: sha256:ba4eba3a22ff29769b49bda36f89db00537f83249feb0c25fe6091aa0a3e80d1
 - kind: project-relative
   target: cursor
   value: .cursor/rules/go-test.mdc

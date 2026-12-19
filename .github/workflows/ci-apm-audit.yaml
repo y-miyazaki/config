@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Reusable workflow: APM install and audit
-#   Installs the pinned APM CLI, runs apm install, and validates with apm audit.
+#   Installs the pinned APM CLI, runs apm install --frozen (lockfile must match), and validates with apm audit.
 #
 # Usage:
 #   Call from a workflow job:
@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apm install
+          apm install --frozen
 
       - name: Baseline checks
         shell: bash

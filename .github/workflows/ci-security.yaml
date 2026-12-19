@@ -126,14 +126,16 @@ jobs:
       - name: Exec Trivy scans
         run: |
           set -euo pipefail
+          # One scan; the SARIF report and the gating table are converted from its JSON
           trivy fs \
             --config "${TRIVY_CONFIG}" \
             --exit-code 0 \
-            --format sarif \
-            --output security/trivy-fs.sarif \
+            --format json \
+            --output security/trivy-fs.json \
             --scanners "license,misconfig,secret,vuln" \
             --severity "HIGH,CRITICAL" \
             "${SCAN_REF}"
+          trivy convert --format sarif --output security/trivy-fs.sarif security/trivy-fs.json
           # SBOM is generated before the gating scan so it exists when HIGH/CRITICAL findings fail the job
           trivy fs \
             --config "${TRIVY_CONFIG}" \
@@ -141,13 +143,11 @@ jobs:
             --format cyclonedx \
             --output "security/sbom-${ARTIFACT_PREFIX}.json" \
             "${SCAN_REF}" || echo "::warning::SBOM generation failed; continuing with the gating scan"
-          trivy fs \
-            --config "${TRIVY_CONFIG}" \
-            --exit-code 1 \
-            --format table \
-            --scanners "license,misconfig,secret,vuln" \
-            --severity "HIGH,CRITICAL" \
-            "${SCAN_REF}"
+          trivy convert --format table security/trivy-fs.json
+          # Same condition as trivy's --exit-code: any vulnerability, misconfiguration, secret or license finding
+          if jq -e '[.Results[]? | (.Vulnerabilities // [], .Misconfigurations // [], .Secrets // [], .Licenses // [])[]] | length > 0' security/trivy-fs.json > /dev/null; then
+            exit 1
+          fi
 
       - name: Upload Trivy SARIF to GitHub Security
         if: always() && steps.detect.outputs.supported == 'true' && hashFiles('security/trivy-fs.sarif') != ''

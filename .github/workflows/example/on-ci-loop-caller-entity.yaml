@@ -50,7 +50,7 @@ jobs:
         contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.issue.author_association)
       )
     permissions:
-      actions: write
+      actions: read
       contents: write
       copilot-requests: write # zizmor: ignore[excessive-permissions]
       issues: write
