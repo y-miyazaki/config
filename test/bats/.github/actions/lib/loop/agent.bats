@@ -29,7 +29,7 @@ source "${_bats_support}/support/common.bash"
 # Fixed values copied from the plan, not derived from agent.sh, so a drift in
 # CLAUDE_PLATFORM_*_RULES fails these tests.
 EXPECTED_ALLOW_BASELINE='Bash(git diff:*) Bash(git log:*) Bash(git show:*) Bash(git status:*)'
-EXPECTED_DENY_RULES='Bash(curl:*) Bash(env:*) Bash(gh api *--method*) Bash(gh api *-X DELETE*) Bash(gh api *-X PATCH*) Bash(gh api *-X POST*) Bash(gh api *-X PUT*) Bash(gh issue close:*) Bash(gh issue comment:*) Bash(gh issue create:*) Bash(gh issue delete:*) Bash(gh issue edit:*) Bash(gh label create:*) Bash(gh label delete:*) Bash(gh label edit:*) Bash(gh pr close:*) Bash(gh pr comment:*) Bash(gh pr create:*) Bash(gh pr edit:*) Bash(gh pr merge:*) Bash(gh pr review:*) Bash(gh release create:*) Bash(gh release delete:*) Bash(gh release edit:*) Bash(gh release upload:*) Bash(gh run cancel:*) Bash(gh run rerun:*) Bash(gh secret:*) Bash(gh variable:*) Bash(gh workflow run:*) Bash(git diff *--output*) Bash(git log *--output*) Bash(git push:*) Bash(git show *--output*) Bash(printenv:*) Bash(sudo:*) Bash(wget:*)'
+EXPECTED_DENY_RULES='Bash(curl:*) Bash(env:*) Bash(gh api *--method*) Bash(gh api *-X DELETE*) Bash(gh api *-X PATCH*) Bash(gh api *-X POST*) Bash(gh api *-X PUT*) Bash(gh api *-X delete*) Bash(gh api *-X patch*) Bash(gh api *-X post*) Bash(gh api *-X put*) Bash(gh api *-XDELETE*) Bash(gh api *-XPATCH*) Bash(gh api *-XPOST*) Bash(gh api *-XPUT*) Bash(gh issue close:*) Bash(gh issue comment:*) Bash(gh issue create:*) Bash(gh issue delete:*) Bash(gh issue edit:*) Bash(gh label create:*) Bash(gh label delete:*) Bash(gh label edit:*) Bash(gh pr close:*) Bash(gh pr comment:*) Bash(gh pr create:*) Bash(gh pr edit:*) Bash(gh pr merge:*) Bash(gh pr review:*) Bash(gh release create:*) Bash(gh release delete:*) Bash(gh release edit:*) Bash(gh release upload:*) Bash(gh run cancel:*) Bash(gh run rerun:*) Bash(gh secret:*) Bash(gh variable:*) Bash(gh workflow run:*) Bash(git diff *--output*) Bash(git log *--output*) Bash(git push:*) Bash(git show *--output*) Bash(printenv:*) Bash(sudo:*) Bash(wget:*)'
 
 setup() {
     bats_source_rel ".github/actions/lib/loop/_all.sh"
@@ -131,6 +131,20 @@ STUB
     done
 }
 
+@test "platform deny rules block gh api write methods in every spelling and after a GET" {
+    local cmd
+
+    for cmd in 'gh api -X GET repos/o/r/issues -X POST' 'gh api -XPOST repos/o/r/issues' \
+        'gh api -X post repos/o/r/issues' 'gh api -X GET repos/o/r --method POST' \
+        'gh api -X GET repos/o/r -XDELETE' 'gh api repos/o/r -X put'; do
+        run _deny_rule_matching "${cmd}"
+        [ "${status}" -eq 0 ] || {
+            echo "no deny rule matches: ${cmd}" >&2
+            return 1
+        }
+    done
+}
+
 @test "platform deny rules do not cover the read-only gh rules callers declare" {
     local read_rule cmd deny_rule pattern
 
@@ -170,7 +184,7 @@ STUB
     local rule
 
     [ "${#CLAUDE_PLATFORM_ALLOW_RULES[@]}" -eq 4 ]
-    [ "${#CLAUDE_PLATFORM_DENY_RULES[@]}" -eq 37 ]
+    [ "${#CLAUDE_PLATFORM_DENY_RULES[@]}" -eq 45 ]
     for rule in "${CLAUDE_PLATFORM_ALLOW_RULES[@]}" "${CLAUDE_PLATFORM_DENY_RULES[@]}"; do
         case "${rule}" in
             *.agents/* | *.claude/* | *.apm/* | *scripts/* | *skills/*)
