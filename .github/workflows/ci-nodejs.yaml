@@ -93,13 +93,13 @@ jobs:
 
           has_package_json_below() {
             local dir="$1"
-            find "$dir" -name package.json -type f \
+            [[ -n $(find "$dir" -name package.json -type f \
               ! -path '*/node_modules/*' \
               ! -path '*/node_modules.bak/*' \
               ! -path '*/dist/*' \
               ! -path '*/build/*' \
               ! -path '*/.git/*' \
-              -print -quit | grep -q .
+              -print -quit) ]]
           }
 
           add_workspace() {
@@ -205,6 +205,17 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Cache npm and pnpm stores
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles(format('{0}/**/package-lock.json', env.WORKSPACE_PATH), format('{0}/**/pnpm-lock.yaml', env.WORKSPACE_PATH)) }}
+          path: |
+            ~/.cache/node/corepack
+            ~/.local/share/pnpm/store
+            ~/.npm
+          restore-keys: |
+            nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
+
       - name: Enable Corepack
         shell: bash
         run: corepack enable
@@ -245,6 +256,17 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache npm and pnpm stores
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles(format('{0}/**/package-lock.json', env.WORKSPACE_PATH), format('{0}/**/pnpm-lock.yaml', env.WORKSPACE_PATH)) }}
+          path: |
+            ~/.cache/node/corepack
+            ~/.local/share/pnpm/store
+            ~/.npm
+          restore-keys: |
+            nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
 
       - name: Enable Corepack
         shell: bash
@@ -302,6 +324,17 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache npm and pnpm stores
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles(format('{0}/**/package-lock.json', env.WORKSPACE_PATH), format('{0}/**/pnpm-lock.yaml', env.WORKSPACE_PATH)) }}
+          path: |
+            ~/.cache/node/corepack
+            ~/.local/share/pnpm/store
+            ~/.npm
+          restore-keys: |
+            nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
 
       - name: Enable Corepack
         shell: bash
