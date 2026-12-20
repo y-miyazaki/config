@@ -41,7 +41,7 @@ permissions:
 
 jobs:
   apm-update-lock:
-    uses: y-miyazaki/config/.github/workflows/ci-apm-update-lock.yaml@32a6ee0cc0cd6e15164f785adb124895d4b073ee # v1.12.15
+    uses: y-miyazaki/config/.github/workflows/ci-apm-update-lock.yaml@62fb65e73dca2fd536176b5a6b0b4bdb955bf07e # v1.12.15
     permissions:
       contents: read
     secrets:
