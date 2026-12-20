@@ -168,24 +168,12 @@ When a loop step records failure metadata for run logs or action outputs:
 
 ## Anti-patterns
 
-| Anti-pattern                                                      | Why                                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------- |
-| `uses: ...@main` or `@v1.x` for config components                 | Unreproducible; policy violation                         |
-| `uses: ./.github/actions/...` inside a composite step             | Broken in consumer repos                                 |
-| `uses: ./.github/actions/...` in `ci-*` / `cd-*` workflows        | Distribution break — use remote SHA; bump pin on release |
-| Nested `uses:` between config composites                          | Transitive pin drift                                     |
-| `${GITHUB_WORKSPACE}/.github/actions/.../lib/run.sh` in workflows | Consumers lack that path                                 |
-| `${GITHUB_ACTION_PATH}/../../lib/...` from action `run:` steps    | Wrong depth — use `../lib/...` from action root          |
-| Shared logic in a composite's `lib/` instead of `actions/lib/`    | Couples actions; blocks reuse                            |
-| Consumer-specific paths in reusables/actions                      | Breaks portability                                       |
-| Consumer-tuned `inputs.*.default` paths/globs/excludes in `ci-*`  | Couples distribution to one repo layout                  |
-| Hardcoded discovery/prune lists in reusable `run:` steps          | Callers cannot override without forking                  |
-| `secrets: inherit` on reusable callers                            | Blocks secret name remapping                             |
-| Credentials via `with:` on reusable workflows                     | Wrong channel                                            |
-| Action → action via `env.*` from prior action `GITHUB_ENV`        | Hidden contract — use `steps.<id>.outputs.*`             |
-| Force-push over `to.branch` on `pr_push`                          | Drops commits from earlier serialized runs               |
-| `cancel-in-progress: true` on pr-revise concurrency               | Kills in-flight work; use queue + merge landing          |
-| Assigning a global inside a function called via `$(...)`          | The subshell drops the assignment                        |
+The rules above (Pins, Composition, Path resolution, secrets, portability) and the `pr_push` table below own the policy violations. These two are not stated elsewhere:
+
+| Anti-pattern                                               | Why                                          |
+| ---------------------------------------------------------- | -------------------------------------------- |
+| Action → action via `env.*` from prior action `GITHUB_ENV` | Hidden contract — use `steps.<id>.outputs.*` |
+| Assigning a global inside a function called via `$(...)`   | The subshell drops the assignment            |
 
 ---
 
@@ -193,19 +181,19 @@ When a loop step records failure metadata for run logs or action outputs:
 
 Design background: [PR Revise Workflow Design](../../docs/explanation/loop-engineering/workflows/loop-github-pr-revise-workflow-design.md#concurrency-and-pr_push-landing).
 
-| Rule                  | Requirement                                                                                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Same-PR serialize     | `on-loop-github-pr-revise.yaml` **MUST** keep `concurrency.group` keyed by PR number with `cancel-in-progress: false` and `queue: max`                                                                                                           |
-| No last-run-only      | **MUST NOT** cancel in-flight revise runs or force-push agent tips over `to.branch` to keep only the newest run                                                                                                                                  |
-| `pr_push` merge       | `loop-finalize` **MUST** land via merge of the agent branch into the latest `to.branch` (`lib/push_target.sh`); conflicts and non-fast-forward pushes **MUST** fail closed                                                                       |
-| Full clone            | Jobs that finalize with `pr_push` **MUST** checkout with `fetch-depth: 0` so merge can reach the latest `origin/to.branch`                                                                                                                       |
-| Pin release           | Changing `loop-finalize` `pr_push` behavior reaches `ci-loop-agent.yaml` only through the maintainer's SHA pin bump after release (`on-*` callers use the remote refs too, per Pins); merged action code alone does not change dogfood execution |
-| Landing contract      | `push_target.sh` checks out `origin/to.branch` in a separate worktree (`lib/loop/target_tree.sh`), merges `origin/agent` with `--no-ff`, pushes without force, with explicit auth, an agent≠to guard, and fail-closed errors                     |
-| `pr_create` untouched | Changes to `pr_push` landing **MUST NOT** alter the `pr_create` create-PR path                                                                                                                                                                   |
+| Rule                  | Requirement                                                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same-PR serialize     | `on-loop-github-pr-revise.yaml` **MUST** keep `concurrency.group` keyed by PR number with `cancel-in-progress: false` and `queue: max`                                                                                       |
+| No last-run-only      | **MUST NOT** cancel in-flight revise runs or force-push agent tips over `to.branch` to keep only the newest run                                                                                                              |
+| `pr_push` merge       | `loop-finalize` **MUST** land via merge of the agent branch into the latest `to.branch` (`lib/push_target.sh`); conflicts and non-fast-forward pushes **MUST** fail closed                                                   |
+| Full clone            | Jobs that finalize with `pr_push` **MUST** checkout with `fetch-depth: 0` so merge can reach the latest `origin/to.branch`                                                                                                   |
+| Pin release           | Merged `loop-finalize` `pr_push` changes reach dogfood execution only through the maintainer's pin bump (see Pins, Release)                                                                                                  |
+| Landing contract      | `push_target.sh` checks out `origin/to.branch` in a separate worktree (`lib/loop/target_tree.sh`), merges `origin/agent` with `--no-ff`, pushes without force, with explicit auth, an agent≠to guard, and fail-closed errors |
+| `pr_create` untouched | Changes to `pr_push` landing **MUST NOT** alter the `pr_create` create-PR path                                                                                                                                               |
 
 ## Loop judgements (MUST)
 
-Changing what decides whether a loop run proceeds, is skipped, or how an outcome is counted follows [Loop judgements go through the gate](../actions/CLAUDE.md#loop-judgements-go-through-the-gate-must), which also owns the shared name validators and the state-branch read rule. Job `if` in `on-loop-*.yaml` holds only static, cheap self-retrigger and abuse filters (bot sender, event type, label name, and an author association or mention check that is a strict subset of what the gate refuses); the gate owns every run admission decision, and repository visibility is never a trust signal.
+Run admission, outcome counting, the shared name validators and the state-branch read rule are owned by [Loop judgements go through the gate](../actions/CLAUDE.md#loop-judgements-go-through-the-gate-must), including what a job `if` in `on-loop-*.yaml` may hold.
 
 ## Loops that read untrusted text (MUST)
 
@@ -222,7 +210,6 @@ Applies to `on-loop-*.yaml` callers whose input includes Issue, PR comment, or C
 - A commit that lands on a PR head (`pr_push` merge commit) **MUST NOT** carry `[skip ci]`. Only state, ledger, and run-log commits on `state_branch` do.
 - A step that is not critical (for example Enable Auto-Merge) and runs before `Write State` **MUST** handle its own failure (warn and continue). A failure there would skip `Write State` and lose the pending PR cursor.
 - A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) **MUST** check out `inputs.state_branch` on `pull_request*` events (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`), so PR-controlled code never runs with that token. The read-only agent jobs keep the event ref. `test/bats/github-actions/loop-caller-parity.bats` pins the list.
-- Shared name validators and where state data is read from: see [Loop judgements go through the gate](../actions/CLAUDE.md#loop-judgements-go-through-the-gate-must). Do not restate them here.
 
 ## Verification
 
@@ -235,5 +222,5 @@ Paired Bats when behavior changes (TEST-00): workflow files under `test/bats/git
 - Reference secrets only via `${{ secrets.NAME }}` or `${{ github.token }}`; never echo tokens.
 - Keep `permissions` least-privilege; document `zizmor: ignore[...]` only with justification.
 - Do not place real tokens in workflow examples or comments.
-- Mask or redact sensitive values in failure messages and logs before persistence.
+- Redact sensitive values before persistence (see Failure diagnostics).
 - Security decisions (boundary violation, unverifiable, accepted risk) follow [Security decisions](../../CLAUDE.md#security-decisions-must) in the root `CLAUDE.md`.
