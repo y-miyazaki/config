@@ -3,12 +3,20 @@
 This document defines a future-facing workflow for maintaining `.golangci.yaml`.
 It is a policy for how to update, review, and validate linter configuration, not a changelog of past edits.
 
+## History
+
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | Added the official changelog as an authoritative reference and a changelog review step (Stage 1). Added clean-up rules for `_vN` replacement linters, deprecated settings keys, and renamed sub-analyzers (Stage 3), based on golangci-lint v2.12.0-v2.16.0 changelog entries (gomodguard_v2, exhaustruct_v5, exhaustive option renames, govet modernize renames). Verified the CLI reference lists `config verify`. Unverified: whether `help linters --json` remains supported (the CLI reference documents `--json` only on `golangci-lint linters`; the configuration file docs still use `help linters --json`) |
+| 2026-05-24 | 初版作成 (date taken from the git history of this file)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
 ## Scope
 
 - Target file: `.golangci.yaml`
 - Authoritative references:
   - https://golangci-lint.run/docs/configuration/file/
   - https://golangci-lint.run/docs/linters/configuration/
+  - https://golangci-lint.run/docs/product/changelog/
 
 ## Principles
 
@@ -32,6 +40,7 @@ It is a policy for how to update, review, and validate linter configuration, not
 
 - Pull the local authoritative list from the installed binary.
 - Confirm deprecated status from the same source.
+- Read the official changelog for every version between the old and the new one. Minor releases also rename settings keys and sub-analyzers without adding or removing a linter, and the linter list does not show those changes.
 
 ### Stage 2: Edit
 
@@ -46,6 +55,9 @@ It is a policy for how to update, review, and validate linter configuration, not
   - `linters.enable`
   - `linters.settings`
 - Mark deprecated linters in `linters.enable` with `(Deprecated)`.
+- When a linter is replaced by a versioned successor (for example `exhaustruct` -> `exhaustruct_v5` in v2.13.0, `wsl` -> `wsl_v5` in v2.2.0), move its settings to the successor's new configuration format instead of copying keys as-is.
+- Replace deprecated settings keys even when they still partially work (for example the `exhaustive` key renames in v2.15.0).
+- Update renamed or removed sub-analyzer names, including commented-out entries kept for traceability (for example govet `modernize` in v2.13.0: `fmtappendf` removed, `waitgroup` renamed to `waitgroupgo`).
 
 ## Decision Rules
 

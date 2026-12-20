@@ -8,12 +8,13 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 
 ## History
 
-| 日付       | 内容                                                                                                                                                                                                                                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-18 | 全般最新化: apm の提供元/リポジトリ/ライセンスを確定 (microsoft/apm, Apache-2.0)、NeMo Guardrails リポジトリ移管反映、Llama Guard ライセンス/最新世代注記、LlamaFirewall / Langfuse / Opik を追加、Trivy サプライチェーン侵害 (2026-03) 注記、Snyk / Observability 料金追記 |
-| 2026-06-17 | 全般最新化: Waza/apm audit 現状反映、Langfuse pricing 更新                                                                                                                                                                                                                  |
-| 2026-05-24 | 比較表の行順ルールを基本形 (提供元 → リポジトリ → ライセンス) に修正                                                                                                                                                                                                        |
-| 2026-05-23 | 初版作成。                                                                                                                                                                                                                                                                  |
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 全カテゴリの Guidelines に 5 項目 (選定方針・採用条件・不採用条件・併用条件・更新条件) を追加 (既存の採否判断は変更なし。内容は各節の既存記述から整理)。APM v1.0.0 (2026-12-18 GA) の `apm audit --ci` 拡張 (AGENTS.md 鮮度 / marketplace 依存 / hash-mirror drift、JSON 出力スキーマ) と `target:` 非推奨化を反映、本リポジトリの固定版 (apm v0.40.1 / waza v0.42.5) と `ci-apm-audit.yaml` の drift 既定 off を注記。Waza v0.42.5 の追加機能 (`preflight` / `gate` / `adversarial` / `assure`、署名付き provenance) を追記。Snyk Enterprise のクレジット制 (\$1/credit) と Evo (AI セキュリティ、Enterprise 限定) を追記。Snyk Agent Scan / Cisco skill-scanner を Agent Skills セキュリティスキャンの比較候補として追記 (未評価)。Langfuse / LangSmith / Arize AX の料金は 2026-12-19 時点で変更なしを確認。未検証: APM v0.40.1→v1.0.0 間の lockfile 互換性、NeMo Guardrails / Guardrails AI / LlamaFirewall / Opik / OpenLLMetry の 2026-11 以降の変更 |
+| 2026-11-18 | 全般最新化: apm の提供元/リポジトリ/ライセンスを確定 (microsoft/apm, Apache-2.0)、NeMo Guardrails リポジトリ移管反映、Llama Guard ライセンス/最新世代注記、LlamaFirewall / Langfuse / Opik を追加、Trivy サプライチェーン侵害 (2026-03) 注記、Snyk / Observability 料金追記                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-17 | 全般最新化: Waza/apm audit 現状反映、Langfuse pricing 更新                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-05-24 | 比較表の行順ルールを基本形 (提供元 → リポジトリ → ライセンス) に修正                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2026-05-23 | 初版作成。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## AI Security Scanning: Snyk vs Trivy
 
@@ -33,12 +34,12 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 
 ### Pricing
 
-| プラン     | Snyk                                                                      | Trivy                                  |
-| ---------- | ------------------------------------------------------------------------- | -------------------------------------- |
-| OSS/無料枠 | Free: \$0/月 (SCA / SAST / IaC / Container、最大 5 projects)              | OSS は無料                             |
-| 有料       | Team: \$25/月〜 (最大 10 developers / 100 projects)、Enterprise: カスタム | Enterprise/周辺製品は別途 (価格非公開) |
+| プラン     | Snyk                                                                                                     | Trivy                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| OSS/無料枠 | Free: \$0/月 (SCA / SAST / IaC / Container、最大 5 projects)                                             | OSS は無料                             |
+| 有料       | Team: \$25/月〜 (最大 10 developers / 100 projects)、Enterprise: クレジット制 (\$1/credit、要問い合わせ) | Enterprise/周辺製品は別途 (価格非公開) |
 
-> ※ 2026-11-18 時点 ([snyk.io/plans](https://snyk.io/plans/) 確認)。
+> ※ 2026-12-19 時点 ([snyk.io/plans](https://snyk.io/plans/) 確認)。AI セキュリティ製品群 Evo (AI-SPM / Agent Security / AI Pentesting) は Enterprise Platform Subscription のみで、Free / Team では利用不可。
 
 ### Guidelines
 
@@ -49,6 +50,12 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - 規制対応や多層防御が必要なら Trivy + Snyk の併用を検討
 - Trivy は 2026-03-19 にサプライチェーン侵害 (CVE-2026-33634 / GHSA-69fq-xp46-6x23: 悪意ある v0.69.4 バイナリ/イメージ、trivy-action / setup-trivy タグの改ざん) を受けた。Trivy 本体・GitHub Action ともにバージョン/コミット SHA で固定し、公式アドバイザリで安全版を確認して利用する ([Aqua 公式ブログ](https://www.aquasec.com/blog/trivy-supply-chain-attack-what-you-need-to-know/))
 - 最終判断は [tool-comparison-evaluation-rules.md](tool-comparison-evaluation-rules.md) の加重スコアで行う
+
+- 選定方針: 優劣ではなく要件適合で選ぶ。コスト最小化なら Trivy、修正ワークフロー統合を重視するなら Snyk。
+- 採用条件: OSS 中心・セルフホスト前提なら Trivy。開発者向け修正導線や組織横断ガバナンスを重視し、SaaS 利用と予算が許容できるなら Snyk。
+- 不採用条件: SaaS 利用や予算が許容できない場合は Snyk を採用しない。Trivy 本体・GitHub Action はバージョン/コミット SHA で固定せずに利用しない (2026-03 のサプライチェーン侵害を踏まえる)。
+- 併用条件: 規制対応や多層防御が必要な場合は Trivy + Snyk を併用する。
+- 更新条件: Trivy の公式セキュリティアドバイザリが出たとき、または Snyk のプラン体系 (Enterprise のクレジット制など) が変わったとき。
 
 ## Runtime Guardrails: Guardrails AI vs Llama Guard vs NeMo Guardrails
 
@@ -76,6 +83,12 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - エージェントの prompt injection / 目的逸脱 / 生成コード検査を入れたいなら LlamaFirewall
 - 本番では Security Scanning + Runtime Guardrails の二層で運用する
 
+- 選定方針: 静的スキャンを補完する実行時レイヤとして、必要な制御の種類 (フロー制御 / 入出力検証 / 分類 / エージェント検査) で選ぶ。
+- 採用条件: 対話フロー全体の制御なら NeMo Guardrails、入出力バリデーションの拡張なら Guardrails AI、軽量な安全性分類器なら Llama Guard、エージェントの prompt injection / 目的逸脱 / 生成コード検査なら LlamaFirewall。
+- 不採用条件: Security Scanning の代替としては導入しない。
+- 併用条件: 本番では Security Scanning + Runtime Guardrails の二層で運用する。高リスク運用では Observability と同時導入する。
+- 更新条件: Llama Guard の世代・ライセンス変更や、Guardrails AI の提供形態変更 (hosted remote inferencing 終了など) があったとき。
+
 ## Agent Skills Lint / Evaluation: apm audit vs markdownlint-cli2 vs Waza
 
 | 比較項目         | apm audit                                                          | markdownlint-cli2                                                               | Waza                                                |
@@ -91,6 +104,10 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 | 導入効果         | 構成と依存の監査一貫性を担保                                       | 文書品質を安定化                                                                | Agent Skills の品質保証を直接評価                   |
 | 代替可能性       | 低 (APM 運用時は事実上必須)                                        | 中 (他 lint へ置換可能)                                                         | 低 (Skill eval を代替しにくい)                      |
 
+> ※ 2026-12-20 時点。APM は v1.0.0 を 2026-12-18 にリリース ([Release v1.0.0](https://github.com/microsoft/apm/releases/tag/v1.0.0))。`apm audit --ci` は marketplace 依存を install と同じ基準で判定し、hash-mirror drift と APM 管理の `AGENTS.md` の陳腐化で失敗するようになった (JSON 出力は `audit-ci-output-v1.schema.json`)。`--policy` と `--no-policy` の同時指定は usage error (exit 2)。Waza の最新は v0.42.5 ([CLI リファレンス](https://microsoft.github.io/waza/reference/cli/)) で、v0.38〜v0.42 に `waza preflight` (eval のオフライン検証) / `waza gate` (baseline 比較による回帰判定) / `waza adversarial` / `waza assure`、署名付き実行 provenance・リソース予算 (v0.42.0、[0.42.x 解説](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/waza-0-42-x-making-agent-evaluations-easier-to-trust/4578750)) が追加された。本リポジトリは mise で apm v0.40.1 / waza v0.42.5 を固定している。
+>
+> ※ Agent Skills のセキュリティスキャン (prompt injection / データ持ち出し / 悪性コード検出) は上記 3 ツールの対象外。比較候補として [snyk/agent-scan](https://github.com/snyk/agent-scan) (Apache-2.0、MCP / Skills / Agent 設定を走査、`SNYK_TOKEN` 必須) と [cisco-ai-defense/skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache-2.0、静的解析はオフライン動作、SARIF / pre-commit 対応。ルールのみでは検出率が限定的と README 自身が注意喚起) がある。未評価のため比較表には入れていない。
+
 ### Guidelines
 
 **→ 目的が異なるため代替ではなく組み合わせ判断を行う。Agent Skills を運用するなら Waza は必要、ドキュメント品質には markdownlint、APM 利用時は apm audit が必要。**
@@ -98,7 +115,15 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - `waza check` で readiness のハードエラーを先に潰す
 - `waza run eval.yaml` で振る舞い品質を評価
 - docs 変更を含む場合は markdownlint を追加
-- APM パッケージ配布を行う場合は `apm audit --ci` を必須化
+- APM パッケージ配布を行う場合は `apm audit --ci` を必須化 (本リポジトリは `ci-apm-audit.yaml` で実行。drift 検査は `check_drift` で opt-in、既定 off)
+- APM v1.0.0 への更新は Renovate の minimumReleaseAge (7 日) 経過後に行い、パッケージ `apm.yml` の単数形 `target:` を `targets:` へ移行する (`target:` は v1.0.0 で非推奨、削除は v2.0.0 以降かつ 2027-02-17 以降と告知)。更新後に `check_drift: true` を再評価する
+- 外部由来の Skill を取り込む場合は、Skill 用セキュリティスキャナ (Snyk Agent Scan / Cisco skill-scanner) の追加を検討する (比較評価は次回)
+
+- 選定方針: 目的が異なるため代替ではなく組み合わせで判断する。
+- 採用条件: Agent Skills を運用するなら Waza、docs 変更を含むなら markdownlint-cli2、APM パッケージ配布を行うなら `apm audit --ci`。
+- 不採用条件: APM を使わない場合は apm audit を導入しない。Skill のセキュリティスキャン (prompt injection / 悪性コード検出) は 3 ツールの対象外のため、これらで代替しない。
+- 併用条件: `waza check` → `waza run eval.yaml` の順に実行し、docs 変更時は markdownlint-cli2 を追加、APM 配布時は `apm audit --ci` を併用する。
+- 更新条件: APM v1.0.0 へ更新したとき (`check_drift` の再評価)、または Skill 用セキュリティスキャナを比較評価するとき。
 
 ## Agent Observability & Audit: Arize Phoenix vs LangSmith vs OpenLLMetry
 
@@ -132,6 +157,12 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - ベンダー中立な監査ログ標準化を重視するなら OpenLLMetry
 - 高リスク運用では Runtime Guardrails と Observability を同時導入する
 
+- 選定方針: 事前評価 (Lint/Eval) に加えて事後監査を本番運用に組み込む前提で、エコシステムと OSS / セルフホスト要件で選ぶ。
+- 採用条件: LangChain 系中心なら LangSmith、OSS 中心で可視化と評価を行うなら Arize Phoenix / Langfuse / Opik、ベンダー中立な監査ログ標準化なら OpenLLMetry。
+- 不採用条件: OSS・セルフホストが必須の場合は LangSmith (商用・SaaS 中心) を採用しない。
+- 併用条件: 高リスク運用では Runtime Guardrails と Observability を同時導入する。
+- 更新条件: 料金・ライセンス・提供元 (Traceloop の ServiceNow 参画など) が変わったとき。
+
 ## Agent Capability Distribution: Agent-native Plugin vs APM vs Git Sync
 
 | 比較項目       | Agent-native Plugin モデル                        | APM                                               | Git Sync モデル                                     |
@@ -147,6 +178,8 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 | バージョン固定 | ⚠️ (提供元更新に依存)                             | ✅ (`apm.lock.yaml`)                              | ⚠️ (Git 運用次第)                                   |
 | 監査/統制      | ⚠️ (Marketplace/提供元ポリシー依存)               | ✅ (`apm audit`)                                  | ⚠️ (レビュー運用依存)                               |
 
+> ※ APM v1.0.0 で `--target agents` は削除 (`copilot` または `agent-skills` を使用)、`apm.yml` の `targets:` でチームのハーネスを宣言し `apm targets add|remove` で編集する方式になった。Windsurf hooks の書き出しは廃止。本リポジトリのルート `apm.yml` は `targets: [claude, cursor]` で影響なし。
+
 ### Guidelines
 
 **→ APM は再現性と統制、Git Sync モデルは運用単純性、Agent-native Plugin は導入速度を優先するときに選ぶ。**
@@ -155,6 +188,12 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - Git Sync モデルは gh skill / Claude Skills / Cursor rules のような Git 管理型配布を含む
 - 単一ツールへ統一せず、責務境界 (設定配布/実行依存) で管理
 - 本番運用では、Plugin モデルを使う場合でもレビュー済み設定を Git 管理で補完する
+
+- 選定方針: 再現性と統制なら APM、運用単純性なら Git Sync モデル、導入速度なら Agent-native Plugin を優先する。
+- 採用条件: Agent 設定資産を複数環境で再現配布する要件がある場合は APM。
+- 不採用条件: Plugin モデル単体では本番運用しない (レビュー済み設定を Git 管理で補完する)。
+- 併用条件: 単一ツールへ統一せず、責務境界 (設定配布 / 実行依存) で使い分ける。
+- 更新条件: APM のメジャー更新 (v1.0.0 の `targets:` 方式移行や `--target agents` 削除など) があったとき。
 
 ## 推奨構成パターン
 
@@ -174,3 +213,9 @@ AI Security / Runtime Guardrails / Agent Skills 品質管理 / 監査 / Agent �
 - Agent 品質保証が必要: Waza を追加
 - 本番監査が必要: Observability/Audit を追加
 - Agent 設定を複数環境で再現配布する必要がある: APM を追加
+
+- 選定方針: 先に要件を定義し、次に必要ツールだけ採用する。
+- 採用条件: 静的セキュリティなら Trivy (必要に応じて Snyk)、実行時安全制御なら Runtime Guardrails、Agent 品質保証なら Waza、本番監査なら Observability/Audit、複数環境への再現配布なら APM。
+- 不採用条件: 要件にないツールは導入しない。
+- 併用条件: 厳格運用では事前・実行時・事後監査を多層化する (Trivy + Snyk + Guardrails + Waza + LangSmith(or Phoenix) + apm audit)。
+- 更新条件: 各カテゴリの Guidelines で採否が変わったとき。

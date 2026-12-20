@@ -4,11 +4,12 @@
 
 ## History
 
-| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-18 | AWS 公式ドキュメントと再照合。Aurora Serverless v2 を ACU 0〜256・0 ACU 自動一時停止対応に更新、Aurora/DocumentDB のクラスターストレージ上限を 256 TiB (新しいエンジンバージョン) に更新、DynamoDB トランザクション上限を 100 アイテム/4 MB に是正しオンデマンド料金 (書込 \$0.625/100 万、読込 \$0.125/100 万) を追記、DAX を最大 11 ノード、ElastiCache のノード上限 (90/クラスター、Memcached 60) を Quotas 記載値に是正、Aurora DSQL と ElastiCache for Valkey を Guidelines に追記。RDS (40 インスタンス/リージョン、レプリカ 15)、DynamoDB アイテム 400KB、Redshift (RA3 128 ノード、50 クエリスロット)、Athena \$5/TB は記載どおりと確認。未検証: RDS ストレージ 64TB、DynamoDB パーティション 3000 RCU/1000 WCU、DAX キャッシュ TTL「10 分」、Athena 結果 2GB・同時クエリ数、Glue DPU 上限、DocumentDB インスタンス 16/クラスター表記、Aurora/RDS/Redshift/ElastiCache の料金、フェイルオーバー時間、コスト行の相対評価。SLA は公式 SLA ページで確認 (RDS Multi-AZ 99.95%、Aurora Multi-AZ 99.99%、DynamoDB Standard 99.99%/Global Tables 99.999%、DocumentDB Multi-AZ 99.99%、ElastiCache Multi-AZ/Serverless 99.99%) し、ElastiCache Memcached を 99.99%→99.9% (Cross-AZ) に是正、Single-AZ の値を注記。Redshift・Athena・Glue の SLA は未検証 (#911) |
-| 2026-10-10 | 初版から更新なし。AWS公式ドキュメント・サービス仕様との整合を再確認する必要あり（要レビュー、#911）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 2026-05-28 | 初版作成                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 2026-11-18 以降 (re:Invent 2026 含む) の更新を AWS 公式 What's New・News Blog で確認し Guidelines に反映。Cache: ElastiCache Serverless for Valkey の DynamoDB キャッシュ (2026-11-17 GA、DAX のサーバーレス代替、機能は追加料金なし) を追記し、新規構築での DynamoDB 読み取りキャッシュの第一候補を DAX から変更 (既存 DAX は継続)。RDB: Aurora DSQL の大陸間マルチリージョン (2026-11-19)・書き込み最大 50% 向上 (2026-11-19)・three-active 構成とトリガー (2026-12-18)・セーブポイント (2026-12-16) を追記し、Aurora の新機能 (ブランチ、データグループ、クラスターグループ、S3 Tables 連携) がプレビューである旨を記載。DWH: Athena powered by DuckDB (2026-12-01 プレビュー) と Glue 6.1 (2026-11-29 GA、Graviton 既定で最大 40% 低コスト) を追記。RDS インスタンス 40/リージョン・リードレプリカ 15 は Quotas で再確認。標準採用 (Aurora / DynamoDB / ElastiCache / 用途別 DWH) は変更なし。未検証: DynamoDB キャッシュの整合性・対応 API・クォータ、Athena DuckDB の料金、RDS ストレージ 64TB (Quotas ページに記載なし)、DynamoDB パーティション 3000 RCU/1000 WCU、DAX キャッシュ TTL「10 分」、Athena 結果 2GB・同時クエリ数、Glue DPU 上限、各料金、フェイルオーバー時間、コスト行の相対評価、Redshift・Athena・Glue の SLA。DynamoDB の bulk put items・ベクトル検索フィルター拡張 (2026-11-20)、Redshift の DuckDB 拡張は比較軸に影響しないため未反映。Guidelines を docs/report/CLAUDE.md のテンプレートに沿って再構成し、各セクションに選定方針・採用条件・不採用条件・併用条件・更新条件を追加 (本文の既存の結論・事実のみから導出し新たな判断は加えていない。既存の箇条書きは「判断基準の詳細」として保持) (#911) |
+| 2026-11-18 | AWS 公式ドキュメントと再照合。Aurora Serverless v2 を ACU 0〜256・0 ACU 自動一時停止対応に更新、Aurora/DocumentDB のクラスターストレージ上限を 256 TiB (新しいエンジンバージョン) に更新、DynamoDB トランザクション上限を 100 アイテム/4 MB に是正しオンデマンド料金 (書込 \$0.625/100 万、読込 \$0.125/100 万) を追記、DAX を最大 11 ノード、ElastiCache のノード上限 (90/クラスター、Memcached 60) を Quotas 記載値に是正、Aurora DSQL と ElastiCache for Valkey を Guidelines に追記。RDS (40 インスタンス/リージョン、レプリカ 15)、DynamoDB アイテム 400KB、Redshift (RA3 128 ノード、50 クエリスロット)、Athena \$5/TB は記載どおりと確認。未検証: RDS ストレージ 64TB、DynamoDB パーティション 3000 RCU/1000 WCU、DAX キャッシュ TTL「10 分」、Athena 結果 2GB・同時クエリ数、Glue DPU 上限、DocumentDB インスタンス 16/クラスター表記、Aurora/RDS/Redshift/ElastiCache の料金、フェイルオーバー時間、コスト行の相対評価。SLA は公式 SLA ページで確認 (RDS Multi-AZ 99.95%、Aurora Multi-AZ 99.99%、DynamoDB Standard 99.99%/Global Tables 99.999%、DocumentDB Multi-AZ 99.99%、ElastiCache Multi-AZ/Serverless 99.99%) し、ElastiCache Memcached を 99.99%→99.9% (Cross-AZ) に是正、Single-AZ の値を注記。Redshift・Athena・Glue の SLA は未検証 (#911)                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-10-10 | 初版から更新なし。AWS公式ドキュメント・サービス仕様との整合を再確認する必要あり（要レビュー、#911）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-05-28 | 初版作成                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## RDB: RDS vs Aurora vs Aurora Serverless v2
 
@@ -36,11 +37,29 @@
 
 **→ Aurora を標準採用する。** ストレージの自動拡張、高速フェイルオーバー、リードレプリカの容易な追加で運用負荷が低い。
 
+- 選定方針: ストレージ自動拡張・高速フェイルオーバー・リードレプリカの容易な追加による運用負荷の低さを優先し Aurora を選ぶ
+- 採用条件:
+  - Aurora: 標準の RDB ワークロード
+  - Aurora Serverless v2: 開発環境や負荷が不定期なワークロード
+  - RDS: Oracle / SQL Server が必須、または小規模で Aurora のコストが過剰
+  - Aurora I/O-Optimized: I/O 課金が高額になる大量書き込みワークロード
+  - Aurora DSQL: マルチリージョン Active-Active のサーバーレス分散 SQL (PostgreSQL 互換) が必要
+- 不採用条件:
+  - Aurora Serverless v2: 常時高負荷 (コストが高い)
+  - Aurora DSQL: トランザクション 3,000 行/10 MiB/5 分、ストレージ既定 10 TiB 等の制約に収まらない
+  - プレビュー中の Aurora 新機能 (ブランチ、データグループ、クラスターグループ、S3 Tables 連携): 本番では採用しない
+- 併用条件: 本番は Aurora (Provisioned)、開発環境や不定期負荷は Aurora Serverless v2 と、同じ Aurora 互換エンジンを環境で使い分ける
+- 更新条件: プレビュー中の Aurora 新機能が GA になったとき、Aurora DSQL のクォータ・機能、Aurora のストレージ上限・ACU 範囲が変わったとき
+
+判断基準の詳細:
+
 - 開発環境や負荷が不定期なワークロードは Aurora Serverless v2 を検討 (コスト最適化)
 - Oracle / SQL Server が必須の場合は RDS を採用
 - 小規模で Aurora のコストが過剰な場合は RDS (db.t4g クラス) を検討
 - I/O 課金が高額になるワークロード (大量書き込み) は Aurora I/O-Optimized を検討
 - マルチリージョン Active-Active のサーバーレス分散 SQL (PostgreSQL 互換) が必要な場合は Aurora DSQL (GA 済み、SLA 99.99% シングルリージョン / 99.999% マルチリージョン) を検討。クラスターあたりストレージ既定 10 TiB (申請で最大 256 TiB)、トランザクション 3,000 行/10 MiB/5 分などの制約がある ([Quotas](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html)、[SLA](https://aws.amazon.com/rds/aurora/dsql/sla/))
+- Aurora DSQL は 2026-11〜12 に機能が拡充された: 大陸をまたぐマルチリージョンクラスター (2026-11-19)、ストレージ改善で書き込みスループット最大 50% 向上 (2026-11-19、追加料金なし)、3 リージョンすべてが読み書き可能な three-active 構成 (2026-12-18、従来は 2 ピア + witness)、PostgreSQL トリガー (2026-12-18)・セーブポイント (2026-12-16)・PL/pgSQL (2026-11) ([three-active](https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-three-active-multi-region-cluster-peering/)、[大陸間](https://aws.amazon.com/about-aws/whats-new/2026/11/aurora-dsql-intercontinental-multi-region-clusters/)、[書き込み性能](https://aws.amazon.com/about-aws/whats-new/2026/11/aurora-dsql-higher-write-throughput/)、[トリガー](https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-dsql-triggers/))。PostgreSQL 互換性の差が縮まったため、マルチリージョン要件がある新規構築では Aurora Global Database と比較検討する
+- Aurora PostgreSQL のデータベースブランチ、データグループ、S3 Tables 連携、Aurora MySQL のデータベースクラスターグループは 2026-12 時点でプレビュー ([AWS 公式](https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/))。本番採用は GA 後に再評価する
 - Aurora Serverless v2 は最小 0 ACU の自動一時停止に対応し、最大 256 ACU までスケールできる (対応エンジンバージョンのみ、[公式](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.setting-capacity.html))
 
 ## NoSQL: DynamoDB vs DocumentDB vs ElastiCache
@@ -69,6 +88,19 @@
 ### Guidelines
 
 **→ DynamoDB をデフォルト NoSQL として採用する。** サーバーレス運用でスケーリング管理が不要、オンデマンドモードで小規模から大規模まで対応できる。
+
+- 選定方針: サーバーレス運用でスケーリング管理が不要な DynamoDB を優先する
+- 採用条件:
+  - DynamoDB: 高スループットの KV アクセス、シンプルなクエリ
+  - DocumentDB: MongoDB 互換 API が必須 (既存アプリ移行)
+  - ElastiCache: サブ ms レイテンシが必要なキャッシュ・セッション管理
+- 不採用条件:
+  - DynamoDB: 複雑な検索・集計が必要 (Aurora を検討)
+  - DocumentDB: バースト負荷 (インスタンス常時課金でコストが高い)
+- 併用条件: 読み取り頻度が極めて高いホットキーがある場合は DynamoDB + ElastiCache
+- 更新条件: DynamoDB のアイテムサイズ・トランザクション上限・オンデマンド料金、DocumentDB のストレージ上限が変わったとき
+
+判断基準の詳細:
 
 - MongoDB 互換 API が必須 (既存アプリ移行) の場合は DocumentDB を検討
 - サブ ms レイテンシが必要なキャッシュ・セッション管理は ElastiCache を採用
@@ -101,7 +133,22 @@
 
 **→ ElastiCache Redis を汎用キャッシュとして採用する。** データ構造の豊富さ、永続化、レプリケーション、Pub/Sub を備え、キャッシュ以外の用途にも対応できる。
 
-- DynamoDB の読み取りレイテンシ改善が目的で、アプリケーション変更を最小化したい場合は DAX を検討
+- 選定方針: データ構造・永続化・レプリケーション・Pub/Sub を備え、キャッシュ以外にも使える ElastiCache (Redis 互換) を汎用キャッシュとする
+- 採用条件:
+  - ElastiCache Redis: 汎用キャッシュ、セッション、Pub/Sub、ランキング
+  - ElastiCache for Valkey: Redis OSS 互換で料金を抑えたい
+  - ElastiCache Serverless for Valkey の DynamoDB キャッシュ: DynamoDB の読み取りキャッシュを新規構築する
+  - Memcached: 単純な KV キャッシュのみで永続化・レプリケーション不要
+- 不採用条件:
+  - Memcached: 永続化・レプリケーション・自動フェイルオーバーが必要
+  - DAX: 新規構築で ElastiCache の DynamoDB キャッシュが要件を満たす場合
+- 併用条件: DynamoDB の読み取りレイテンシ改善には DynamoDB + キャッシュ (ElastiCache の DynamoDB キャッシュ、既存環境は DAX) を組み合わせる
+- 更新条件: DynamoDB キャッシュの整合性・対応 API・クォータが公式に記載されたとき、ElastiCache の料金や Valkey と Redis OSS の価格差が変わったとき
+
+判断基準の詳細:
+
+- DynamoDB の読み取りレイテンシ改善が目的の新規構築では、ElastiCache Serverless for Valkey の DynamoDB キャッシュ (2026-11-17 GA) を DAX より先に検討する。AWS が「DAX のサーバーレス代替」と位置付ける write-through キャッシュで、ノードのプロビジョニング・スケーリングが不要、機能自体は追加料金なし (ElastiCache Serverless と DynamoDB の利用分のみ課金)、アプリは DynamoDB API のまま起動時に統合クライアントを設定する ([公式](https://aws.amazon.com/about-aws/whats-new/2026/11/dynamodb-caching-elasticache/)、[ドキュメント](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/ddb-caching.html))。強整合性読み込みの扱い・対応 API・クォータは公式ページに記載がないため採用前に確認する
+- 既存の DAX 利用や、上記の確認で要件を満たさない場合は DAX を継続利用する
 - 単純な KV キャッシュのみで永続化・レプリケーション不要な場合は Memcached を検討 (コスト面で有利な場合がある)
 - Redis のメモリコストが問題になる場合は ElastiCache Serverless (Redis) を検討
 - Redis OSS 互換で料金を抑えたい場合は ElastiCache for Valkey を検討 (公式料金ページ記載: ノードベースは Redis OSS より 20% 安く、Serverless は 33% 安い。[料金](https://aws.amazon.com/elasticache/pricing/))
@@ -134,9 +181,26 @@
 
 **→ データ量・クエリ頻度・レイテンシ要件に応じて使い分ける。**
 
+- 選定方針: データ量・クエリ頻度・レイテンシ要件で選び、低頻度は従量課金のサービス、定常分析は Redshift とする
+- 採用条件:
+  - Athena: アドホッククエリ、ログ分析、低頻度の S3 データ探索
+  - Redshift: 大量データの定常分析、BI ダッシュボード、複雑な JOIN (小〜中規模は Serverless を Provisioned より先に検討)
+  - S3 + Glue: ETL パイプライン、データカタログ管理、データレイク基盤
+- 不採用条件:
+  - Athena: 常時高負荷で大量スキャンが続く (スキャン量課金でコストが高い)
+  - Redshift Provisioned: バースト負荷 (クラスター常時課金)
+  - Glue: BI ツールからの直接クエリ (クエリは Athena / Redshift 経由)
+  - Athena powered by DuckDB: プレビュー中は本番ワークグループを切り替えない
+- 併用条件: S3 (データレイク) + Glue (ETL/カタログ) + Athena (アドホック) + Redshift (定常 BI) を併用する
+- 更新条件: Athena powered by DuckDB が GA になり料金が公表されたとき、Glue の新バージョン、Redshift / Athena の料金・クォータが変わったとき
+
+判断基準の詳細:
+
 - アドホッククエリ、ログ分析、低頻度の S3 データ探索 → Athena (初期コストゼロ、スキャン従量)
 - 大量データの定常的な分析、BI ダッシュボード、複雑な JOIN → Redshift (Provisioned or Serverless)
 - ETL パイプライン構築、データカタログ管理、データレイク基盤 → S3 + Glue
 - Redshift Serverless は小〜中規模で RI コミットなしに始められるため、Provisioned の前に検討する
 - Athena + Parquet (列指向) + パーティション設計でスキャン量を削減すれば、月数百 TB 規模でもコスト効率が高い
 - 典型的な構成: S3 (データレイク) + Glue (ETL/カタログ) + Athena (アドホック) + Redshift (定常 BI) の併用
+- Amazon Athena powered by DuckDB は 2026-12-01 からプレビュー (東京を含む 5 リージョン、ワークグループ単位で DuckDB エンジンに切り替え、Iceberg v3・Arrow/ADBC 対応)。公式は大規模データで Athena engine v3 比「最大 2 倍高速・最大 50% 低コスト」とするが料金体系は未公表 ([公式](https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-athena-now-powered-by-duckdb/))。GA と料金公表後に既存ワークグループの切り替えを再評価する
+- Glue 6.1 (2026-11-29 GA) はジョブが既定で Graviton ワーカーで動作し、Glue 6.0 (x86 同サイズ) 比で最大 35% 高速・最大 40% 低コスト (ジョブロジックの変更不要) ([公式](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-61-lower-costs-lineage-iceberg/))。既存 Glue ジョブは 6.1 への更新を検討する

@@ -3,6 +3,13 @@
 This quickstart shows the minimum workflow to evaluate a skill with Waza.
 Use this page when you want a fast setup without reading all details.
 
+## History
+
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | スキルのパスを実配置に修正 (`.github/skills` → APM の展開先 `.claude/skills`、ソースは `.apm/packages/<package>/.apm/skills/`)。前提に mise 固定版 (v0.42.5、2026-12-20 時点の最新) を追記。[Waza CLI リファレンス](https://microsoft.github.io/waza/reference/cli/) (v0.42.5、2026-12-10 時点) で `waza check` / `waza run` の引数を確認。未検証項目なし |
+| 2026-05-16 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                             |
+
 ## Overview
 
 Goal:
@@ -12,7 +19,7 @@ Goal:
 
 ## Prerequisites
 
-- Waza CLI is installed.
+- Waza CLI is installed (pinned in `mise.toml` as `github:microsoft/waza` v0.42.5; installed lazily on first run).
 - Target skill has `SKILL.md`.
 - Evaluation files exist:
   - `eval.yaml`
@@ -20,10 +27,10 @@ Goal:
 
 ## Quick Steps
 
-1. Move to the skills root.
+1. Move to the skills root (APM deploys skills to `.claude/skills/` and `.agents/skills/`; edit the source under `.apm/packages/<package>/.apm/skills/`).
 
 ```bash
-cd .github/skills
+cd .claude/skills
 ```
 
 2. Check readiness.

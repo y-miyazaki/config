@@ -3,6 +3,13 @@
 This document provides minimal templates for `eval.yaml` and task YAML files.
 Use these as a starting point, then tighten graders for your skill domain.
 
+## History
+
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | v0.42.5 の [CLI リファレンス](https://microsoft.github.io/waza/reference/cli/) (2026-12-10 時点) に合わせてコマンド表を更新: ダッシュボード起動を `waza dashboard` から `waza serve` に修正、`waza preflight` / `waza gate` を追加、`waza run --engine` を追記。スキルのパスを `.claude/skills` に修正。テンプレートはリポジトリの `agent-skills-review/eval.yaml` と一致することを確認。未検証: `waza tokens compare main --threshold 10` のフラグ (サブコマンドの存在のみ確認) |
+| 2026-05-16 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
 ## Minimal eval.yaml
 
 ```yaml
@@ -96,7 +103,7 @@ expected:
 waza check <skill-name>
 
 # Run evaluation
-cd .github/skills/<skill-name>
+cd .claude/skills/<skill-name>
 waza run eval.yaml
 ```
 
@@ -104,23 +111,25 @@ waza run eval.yaml
 
 This matrix summarizes major Waza commands and how to use them in this repository.
 
-| Category   | Command                                   | Purpose                                                                                     |
-| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Generation | `waza init`                               | Initialize a project workspace (`skills/`, `evals/`, CI workflow).                          |
-| Generation | `waza new skill`                          | Create `SKILL.md` and eval scaffold (project/standalone modes).                             |
-| Generation | `waza new eval`                           | Scaffold an eval suite from an existing `SKILL.md` trigger definition.                      |
-| Generation | `waza new task from-prompt`               | Record a real prompt run and generate a task YAML.                                          |
-| Generation | `waza suggest`                            | Use an LLM to suggest test cases, graders, and fixtures (`--dry-run`/`--apply`).            |
-| Execution  | `waza run`                                | Run `eval.yaml` with options such as `--parallel`, `--baseline`, `--trials`, and `--cache`. |
-| Execution  | `waza grade`                              | Re-grade existing `results.json` artifacts after validator/grader updates.                  |
-| Analysis   | `waza compare`                            | Compare multiple results files and show pass-rate/task-level deltas.                        |
-| Analysis   | `waza coverage`                           | Generate skill-to-eval coverage grid (Markdown/HTML/JSON).                                  |
-| Quality    | `waza check`                              | Readiness check before submission (trigger/metadata/spec/token/eval checks).                |
-| Quality    | `waza tokens count`                       | Measure token usage for skills and related Markdown files.                                  |
-| Quality    | `waza tokens compare main --threshold 10` | Compare token budget deltas against `main`.                                                 |
-| Quality    | `waza tokens suggest`                     | Suggest token reduction opportunities.                                                      |
-| Extension  | `waza quality`                            | Advisory LLM-as-Judge quality scoring for skill output.                                     |
-| Extension  | `waza dashboard`                          | Start local dashboard server for trends and diff visualization.                             |
+| Category   | Command                                   | Purpose                                                                                                 |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Generation | `waza init`                               | Initialize a project workspace (`skills/`, `evals/`, CI workflow).                                      |
+| Generation | `waza new skill`                          | Create `SKILL.md` and eval scaffold (project/standalone modes).                                         |
+| Generation | `waza new eval`                           | Scaffold an eval suite from an existing `SKILL.md` trigger definition.                                  |
+| Generation | `waza new task from-prompt`               | Record a real prompt run and generate a task YAML.                                                      |
+| Generation | `waza suggest`                            | Use an LLM to suggest test cases, graders, and fixtures (`--dry-run`/`--apply`).                        |
+| Execution  | `waza preflight`                          | Validate an eval file offline without running agents, models, or graders.                               |
+| Execution  | `waza run`                                | Run `eval.yaml` with options such as `--engine`, `--parallel`, `--baseline`, `--trials`, and `--cache`. |
+| Execution  | `waza grade`                              | Re-grade existing `results.json` artifacts after validator/grader updates.                              |
+| Analysis   | `waza compare`                            | Compare multiple results files and show pass-rate/task-level deltas.                                    |
+| Analysis   | `waza coverage`                           | Generate skill-to-eval coverage grid (Markdown/HTML/JSON).                                              |
+| Analysis   | `waza gate`                               | Compare a results file against a baseline and enforce regression policy (CI exit codes).                |
+| Quality    | `waza check`                              | Readiness check before submission (trigger/metadata/spec/token/eval checks).                            |
+| Quality    | `waza tokens count`                       | Measure token usage for skills and related Markdown files.                                              |
+| Quality    | `waza tokens compare main --threshold 10` | Compare token budget deltas against `main`.                                                             |
+| Quality    | `waza tokens suggest`                     | Suggest token reduction opportunities.                                                                  |
+| Extension  | `waza quality`                            | Advisory LLM-as-Judge quality scoring for skill output.                                                 |
+| Extension  | `waza serve`                              | Start local dashboard server for trends and diff visualization (`--lab` for the opt-in Lab).            |
 
 ## Command Policy In This Repository
 
@@ -128,7 +137,7 @@ For `agent-skills-review`, use this command policy:
 
 - Required checks: `waza check`, `waza run`, `waza tokens count`
 - Optional checks: `waza quality`, `waza grade`, `waza compare`, `waza coverage`, `waza tokens compare`, `waza tokens suggest`
-- Workflow helper: `bash .github/skills/agent-skills-review/scripts/validate_waza.sh <skill-name>` runs the required checks in one command
+- Workflow helper: `bash .claude/skills/agent-skills-review/scripts/validate_waza.sh <skill-name>` runs the required checks in one command
 
 Use optional checks when investigation depth is needed (regression analysis, coverage planning, or advisory quality scoring).
 

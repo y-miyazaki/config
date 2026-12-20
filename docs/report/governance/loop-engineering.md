@@ -1,5 +1,12 @@
 # Loop Engineering
 
+## History
+
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 実装済みループ表に `code-review` / `github-pr-review` / `test-gap` (いずれも L2、`.loop/state-*.json` と `on-loop-*.yaml` で確認) を追加し、外部パターン名との対応を更新。ツール節を統合 CLI `@cobusgreyling/loop` (`init` / `doctor` / `status` / `audit` / `cost`) に更新 (旧 `loop-init` / `loop-audit` 等は引き続きサポート、[cobusgreyling/loop-engineering](https://github.com/cobusgreyling/loop-engineering) の 2026-10-29 取得版 README で確認)。Claude Code `/goal` の存在は公式 docs で確認。未検証: 統合 CLI の各サブコマンドのフラグ詳細 (`status` / `audit`) |
+| 2026-06-25 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
 ## 概要
 
 Loop Engineering とは、AI コーディングエージェントに対する「プロンプトする人」を自分自身から「システム」に置き換える設計手法。ループとは再帰的なゴールであり、目的を定義して AI が完了するまで反復する仕組みを指す。
@@ -78,9 +85,11 @@ Schedule/Automation
 
 ## ツール
 
-- `npx @cobusgreyling/loop-audit . --suggest` — Loop Readiness Score（ループ導入準備度の評価）
-- `npx @cobusgreyling/loop-init . --pattern <pattern> --tool <tool>` — スターターのスキャフォールド
-- `npx @cobusgreyling/loop-cost --pattern <pattern> --cadence <cadence>` — トークンコスト見積もり
+統合 CLI `@cobusgreyling/loop` にまとめられた（旧 `loop-init` / `loop-audit` などの個別パッケージも引き続きサポート）。
+
+- `npx @cobusgreyling/loop init . --pattern <pattern> --tool <tool>` — スターターのスキャフォールド（`--tool` は `claude` 既定、`codex` / `grok` / `opencode`）
+- `npx @cobusgreyling/loop doctor .` / `audit` / `status` — ループ導入準備度（Loop Readiness Score）・状態の確認（サブコマンドごとのフラグは README に未記載）
+- `npx @cobusgreyling/loop cost --pattern <pattern> --level <L1|L2|L3>` — トークンコスト見積もり
 
 ## 出典
 
@@ -125,8 +134,11 @@ Schedule/Automation
 | `github-issue-triage`  | `.loop/state-github-issue-triage.json`  | L1 (Report) |
 | `github-issue-autofix` | `.loop/state-github-issue-autofix.json` | L2          |
 | `github-pr-revise`     | `.loop/state-github-pr-revise.json`     | L2          |
+| `github-pr-review`     | `.loop/state-github-pr-review.json`     | L2          |
+| `code-review`          | `.loop/state-code-review.json`          | L2          |
+| `test-gap`             | `.loop/state-test-gap.json`             | L2          |
 
-外部パターン名との対応: CI Sweeper / Changelog Drafter / Issue Triage / PR 改訂は上表で dogfood 済み。`loop-stale-pr` は未着手。
+外部パターン名との対応: CI Sweeper / Changelog Drafter / Issue Triage / PR 改訂・PR レビュー (PR Babysitter の一部) は上表で dogfood 済み。`code-review` (週次のコードレビュー → Issue 作成) と `test-gap` (テスト不足箇所へのテスト追加、sidecar `state-test-gap-ledger.json`) も L2 で稼働している。`loop-stale-pr` は未着手。
 
 ### 未導入パターン（優先度順）
 

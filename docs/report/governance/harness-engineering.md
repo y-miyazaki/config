@@ -7,6 +7,13 @@ For language-specific toolchain details, see:
 - [Harness Engineering: Go](harness-engineering-go.md)
 - [Harness Engineering: Terraform](harness-engineering-terraform.md)
 
+## History
+
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | リポジトリ実装との差分を修正: common pre-commit hooks に semgrep / ghalint / prettier / mkdocs / renovate-config-validator を追記し、配布設定に存在しない pretty-format-json を削除。commitlint は `pre-commit install --hook-type commit-msg` は実行されるが `.pre-commit-config*.yaml` の commitlint フックがコメントアウトされている (opt-in) ことを明記。Layer 1 の instructions 配置パスを `.apm/packages/<package>/.apm/instructions/` に修正。Layer 4 に `ci-security` / `ci-sast` / `ci-terraform` / `ci-apm-audit` / `ci-renovate-validate` / `ci-nodejs` / `ci-go-mutation` を追記。Pending の `apm audit --ci` を、reusable workflow `ci-apm-audit.yaml` (drift 検査は `check_drift` で opt-in、既定 off) の現状に更新し、APM v1.0.0 (2026-12-18) の評価を追記。リポジトリ定義と APM v1.0.0 リリースノートで確認。未検証: APM v1.0.0 での drift 誤検知の解消有無 |
+| 2026-06-23 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
 ## Overview
 
 Harness engineering is the practice of embedding rule enforcement into the development workflow infrastructure so that compliance is structural rather than behavioral. The goal: **a developer — whether using an AI agent or writing code manually — still produces compliant code without reading the coding standards**.
@@ -56,7 +63,7 @@ This is achieved through a 6-layer enforcement architecture where each layer cat
 
 ## Layer 1: Agent Instructions
 
-Instructions (`.apm/instructions/*.instructions.md`) define coding rules that AI agents follow during code generation. APM (Agent Package Manager) distributes these instruction files and hooks to each project. These are soft controls — they guide but cannot enforce.
+Instructions (`.apm/packages/<package>/.apm/instructions/*.instructions.md`) define coding rules that AI agents follow during code generation. APM (Agent Package Manager) distributes these instruction files and hooks to each project. These are soft controls — they guide but cannot enforce.
 
 **Role**: Reduce violations at the point of generation. Complemented by review skills that provide structured assessment.
 
@@ -77,24 +84,27 @@ Hooks execute automatically during AI agent operation. Three trigger points:
 pre-commit hooks run at commit time. Two hook types are installed:
 
 - **pre-commit** — runs on staged files before commit
-- **commit-msg** — validates commit message format
+- **commit-msg** — validates commit message format (the hook type is installed, but the commitlint hook entry is commented out in the distributed `.pre-commit-config*.yaml`; enable it per repository)
 
 ### Common pre-commit hooks
 
-| Category       | Hooks                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------- |
-| General        | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace |
-| Secrets        | detect-secrets, detect-aws-credentials, detect-private-key, gitleaks                  |
-| Shell          | shellcheck, shfmt                                                                     |
-| GitHub Actions | actionlint, zizmor                                                                    |
-| Markdown       | markdownlint-cli2 (--fix), markdown-link-check                                        |
-| JSON/YAML/TOML | check-json, check-yaml, check-toml, pretty-format-json                                |
+| Category       | Hooks                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| General        | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace    |
+| Secrets        | detect-secrets, detect-aws-credentials, detect-private-key, gitleaks                     |
+| SAST           | semgrep (`--config auto --error`)                                                        |
+| Shell          | shellcheck, shfmt                                                                        |
+| GitHub Actions | actionlint, ghalint, zizmor                                                              |
+| Markdown       | markdownlint-cli2 (--fix), markdown-link-check, mkdocs build --strict (base config only) |
+| Formatting     | prettier (`--write`)                                                                     |
+| JSON/YAML/TOML | check-json, check-yaml, check-toml, check-xml                                            |
+| Renovate       | renovate-config-validator (`--strict`, including `renovate/*.json` presets)              |
 
 ### commit-msg hooks
 
-| Hook       | Purpose                                                       |
-| ---------- | ------------------------------------------------------------- |
-| commitlint | Enforces Conventional Commits format (`type(scope): subject`) |
+| Hook       | Purpose                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| commitlint | Enforces Conventional Commits format (`type(scope): subject`). Commented out by default in `.pre-commit-config*.yaml`; uncomment to enable |
 
 **commitlint configuration** (`.commitlintrc.yaml`):
 
@@ -107,13 +117,20 @@ pre-commit hooks run at commit time. Two hook types are installed:
 
 Reusable workflows enforce standards on push/PR regardless of local setup. See language-specific documents for workflow details.
 
-| Workflow                          | Language                                      |
-| --------------------------------- | --------------------------------------------- |
-| `ci-go.yaml`                      | [Go](harness-engineering-go.md)               |
-| `ci-aws-terraform.yaml`           | [Terraform](harness-engineering-terraform.md) |
-| `ci-github-actions-workflow.yaml` | Common                                        |
-| `ci-markdown.yaml`                | Common                                        |
-| `ci-shell-script.yaml`            | Common                                        |
+| Workflow                          | Language                                                           |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `ci-go.yaml`                      | [Go](harness-engineering-go.md)                                    |
+| `ci-go-mutation.yaml`             | [Go](harness-engineering-go.md) (opt-in)                           |
+| `ci-aws-terraform.yaml`           | [Terraform](harness-engineering-terraform.md)                      |
+| `ci-terraform.yaml`               | [Terraform](harness-engineering-terraform.md) (no AWS credentials) |
+| `ci-nodejs.yaml`                  | Node.js                                                            |
+| `ci-security.yaml`                | Common (Trivy + SBOM + dependency review)                          |
+| `ci-sast.yaml`                    | Common (CodeQL + Semgrep)                                          |
+| `ci-github-actions-workflow.yaml` | Common                                                             |
+| `ci-markdown.yaml`                | Common                                                             |
+| `ci-shell-script.yaml`            | Common                                                             |
+| `ci-renovate-validate.yaml`       | Common (Renovate config)                                           |
+| `ci-apm-audit.yaml`               | Common (`apm install --frozen` + `apm audit --ci`)                 |
 
 ## Layer 5: Renovate
 
@@ -169,7 +186,7 @@ This document defines enforcement architecture, not operational policy. Bypass m
 
 ## Pending Items
 
-| Item                                     | Status   | Rationale for deferral                                                       |
-| ---------------------------------------- | -------- | ---------------------------------------------------------------------------- |
-| Lint config sync (repository-files-sync) | Pending  | Install scripts handle bootstrap; automated ongoing sync not yet implemented |
-| `apm audit --ci` in consumer CI          | Deferred | MCP distribution causes persistent drift; tool not stable enough             |
+| Item                                        | Status  | Rationale for deferral                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint config sync (repository-files-sync)    | Pending | Install scripts handle bootstrap; automated ongoing sync not yet implemented                                                                                                                                                                                                                                                                                                                    |
+| `apm audit --ci` drift check in consumer CI | Partial | `ci-apm-audit.yaml` runs `apm install --frozen` + `apm audit --ci`, but drift detection is opt-in (`check_drift`, default `false`) because repositories add hooks/skills outside strict APM drift parity. APM v1.0.0 (2026-12-18) extends `--ci` (AGENTS.md staleness, marketplace dependencies, hash-mirror drift); re-evaluate enabling `check_drift` after upgrading from the pinned v0.40.1 |

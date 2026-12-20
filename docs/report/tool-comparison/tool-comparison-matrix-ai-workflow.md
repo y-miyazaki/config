@@ -6,11 +6,12 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 
 ## History
 
-| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-18 | 全般最新化: Activepieces / Bifrost / OpenRouter / Google ADK / OpenAI Agents SDK / Pydantic AI / Opik を追加。Portkey の Palo Alto Networks 買収、Make.com / n8n / Windmill / Dify の MCP 対応、n8n・Zapier・Make.com の連携数、Dify・n8n・Windmill・Zapier・CrewAI・Mastra・Arize AX の料金、LangSmith のセルフホスト (Enterprise アドオン)、Phoenix の TypeScript SDK、Mastra のライセンス、各 stars を更新 |
-| 2026-06-17 | 全般最新化: LangSmith Fleet/Engine プラットフォーム化反映、Langfuse pricing 更新 ($29〜$2,499)、n8n AI Workflow Builder 追加、Mastra managed DB 追加                                                                                                                                                                                                                                                          |
-| 2026-05-21 | 初版作成。ワークフロー自動化 / LLM Gateway / Agent Framework / Observability の 4 カテゴリで比較                                                                                                                                                                                                                                                                                                              |
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-20 | 全カテゴリの Guidelines に 5 項目 (選定方針・採用条件・不採用条件・併用条件・更新条件) を追加 (既存の採否判断は変更なし。内容は各節の既存記述から整理)。LiteLLM の PyPI サプライチェーン侵害 (2026-03-24、1.82.7 / 1.82.8、公式 Docker イメージは影響なし) を Guidelines に追記。Microsoft Agent Framework (1.0 GA 2026-04-03、.NET / Python、Semantic Kernel + AutoGen の後継) を Agent Framework の比較候補として追記 (比較表への列追加は次回)。n8n Cloud (€20 / €50、Business セルフホスト €667) / Langfuse / LangSmith / Arize AX の料金が 2026-12-19 時点で変更なしを確認。Portkey Gateway 2.0 は引き続き pre-release (README、取得版は 2026-09-27)。未検証: Activepieces / Dify / Make.com / Windmill / Zapier / Bifrost / OpenRouter / CrewAI / Mastra / Opik / Logfire の 2026-11 以降の料金・機能変更、各 stars |
+| 2026-11-18 | 全般最新化: Activepieces / Bifrost / OpenRouter / Google ADK / OpenAI Agents SDK / Pydantic AI / Opik を追加。Portkey の Palo Alto Networks 買収、Make.com / n8n / Windmill / Dify の MCP 対応、n8n・Zapier・Make.com の連携数、Dify・n8n・Windmill・Zapier・CrewAI・Mastra・Arize AX の料金、LangSmith のセルフホスト (Enterprise アドオン)、Phoenix の TypeScript SDK、Mastra のライセンス、各 stars を更新                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-06-17 | 全般最新化: LangSmith Fleet/Engine プラットフォーム化反映、Langfuse pricing 更新 ($29〜$2,499)、n8n AI Workflow Builder 追加、Mastra managed DB 追加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-05-21 | 初版作成。ワークフロー自動化 / LLM Gateway / Agent Framework / Observability の 4 カテゴリで比較                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## Workflow Automation: Activepieces vs Dify vs Make.com vs n8n vs Windmill vs Zapier
 
@@ -55,6 +56,12 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 - n8n と Dify は併用可能: n8n でオーケストレーション、Dify で AI アプリ部分を担当
 - Activepieces の連携数 (760+) は公式 docs 記載値。Make.com の \$9 / \$16 は公式ページから取得できず、旧記載のまま (第三者情報では一致)。
 
+- 選定方針: 用途と対象ユーザーで選ぶ。
+- 採用条件: 汎用ワークフロー + AI 統合 + セルフホストなら n8n、MIT の OSS で自動化 + MCP なら Activepieces、非エンジニア主体の SaaS 連携なら Zapier / Make.com、AI アプリの素早い構築なら Dify、スクリプト実行基盤・内部ツールなら Windmill。
+- 不採用条件: データプライバシー / VPC 内運用が必須の場合は Zapier / Make.com (セルフホスト不可) を採用しない。
+- 併用条件: n8n でオーケストレーション、Dify で AI アプリ部分を担当する形で併用できる。
+- 更新条件: 料金・連携数・ライセンスが変わったとき、または Make.com の価格を公式ページで確認できたとき。
+
 ## LLM Gateway: Bifrost vs LiteLLM vs OpenRouter vs Portkey
 
 | 比較項目           | Bifrost                                               | LiteLLM                                               | OpenRouter                                                                                 | Portkey                                                                                                       |
@@ -82,6 +89,7 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 **→ セルフホスト + コスト重視なら LiteLLM (または軽量さ重視の Bifrost)、マネージド + 統合機能重視なら Portkey、モデル調達の一本化なら OpenRouter。**
 
 - LiteLLM: セルフホスト前提、MIT ライセンスで自由度が高い、Python エコシステムとの親和性
+- LiteLLM は 2026-03-24 に PyPI 配布物のサプライチェーン侵害 (悪意ある 1.82.7 / 1.82.8、約 40 分間公開) を受けた。公式 Proxy Docker イメージ (`ghcr.io/berriai/litellm`) と 1.82.6 以前は影響なし、1.83.0 以降は新 CI/CD で配布。バージョン固定 (lock / ハッシュ検証) で導入し、該当版を入れた環境はシークレットをローテーションする ([LiteLLM 公式セキュリティアップデート](https://docs.litellm.ai/blog/security-update-march-2026))
 - Bifrost: Apache-2.0 の OSS ゲートウェイ (Go)。Virtual Keys / 予算 / Semantic Cache を OSS で提供し、Guardrails / MCP gateway / adaptive load balancing は Enterprise 機能
 - OpenRouter: 単一 API で多数のモデルを利用できるホスト型。手数料はクレジット購入時 (Standard 5.5% / Business 8%)、推論は各プロバイダーの list price。セルフホスト不可
 - Portkey: マネージドで運用負荷が低い、Observability + ガードレール + プロンプト管理が組み込み。2026-05-29 に Palo Alto Networks が買収完了し Prisma AIRS の AI Gateway に位置づけられた (既存顧客のサポートは継続と発表)。Gateway 2.0 で enterprise gateway の OSS 統合が予告されている (pre-release)
@@ -89,6 +97,12 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 - AWS Bedrock を Gateway 的に使う場合は直接 Bedrock API でも可 (ただしマルチプロバイダーには非対応)
 - 小規模 / 単一プロバイダーの場合は Gateway 不要 (直接 SDK を使用)
 - Bifrost / OpenRouter の `-` は公式 README・docs で確認できなかった項目 (非対応を意味しない)
+
+- 選定方針: セルフホスト + コスト重視なら LiteLLM (軽量さ重視なら Bifrost)、マネージド + 統合機能重視なら Portkey、モデル調達の一本化なら OpenRouter。
+- 採用条件: 複数プロバイダーを統一 API で扱う必要があるとき。
+- 不採用条件: 小規模 / 単一プロバイダーの場合は Gateway を入れず直接 SDK を使う。セルフホストが必須の場合は OpenRouter を採用しない。
+- 併用条件: Observability (Langfuse / LangSmith) とはレイヤーが異なるため併用する (Langfuse + LiteLLM が最もコスト効率が高い)。
+- 更新条件: Portkey Gateway 2.0 の正式リリースや Palo Alto Networks 傘下での提供条件変更、または LiteLLM などのセキュリティ事案が出たとき。
 
 ## AI Agent Framework: CrewAI vs Google ADK vs LangChain / LangGraph vs Mastra vs OpenAI Agents SDK vs Pydantic AI vs Vercel AI SDK
 
@@ -135,6 +149,13 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 - LangGraph は LangChain の上位レイヤーで、複雑なエージェントワークフローに特化
 - CrewAI は「役割分担型マルチエージェント」に特化しており、プロトタイピングが最速
 - Google ADK / OpenAI Agents SDK / Pydantic AI の `-` は公式 README で確認できなかった項目 (非対応を意味しない)
+- 比較候補: Microsoft Agent Framework ([microsoft/agent-framework](https://github.com/microsoft/agent-framework)) は 2026-04-03 に .NET / Python で 1.0 GA。Semantic Kernel と AutoGen を統合した後継 SDK で、MCP 対応・グラフ型 Workflow (チェックポイント) ・Human-in-the-loop を備える ([公式ブログ](https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/))。ライセンスは本文に明記がなく未確認のため、比較表への追加は次回とする
+
+- 選定方針: 言語スタックと要件で選ぶ。
+- 採用条件: TypeScript フルスタックなら Mastra、TypeScript 軽量なら Vercel AI SDK、Python の複雑なグラフ制御なら LangGraph、Python の素早いマルチエージェントなら CrewAI、Python の型安全な構造化出力なら Pydantic AI、OpenAI モデル中心なら OpenAI Agents SDK、Google Cloud 中心なら Google ADK。
+- 不採用条件: マルチエージェント / ワークフロー / RAG / Evals が必要な場合は Vercel AI SDK を単体で採用しない (自前実装または非対応)。
+- 併用条件: Mastra は Vercel AI SDK の上位レイヤー、LangGraph は LangChain の上位レイヤーとして組み合わせる。
+- 更新条件: Microsoft Agent Framework のライセンスを確認して比較表に追加するとき、または各フレームワークのメジャー更新があったとき。
 
 ## LLM Observability: Arize Phoenix vs Langfuse vs LangSmith vs Opik
 
@@ -175,6 +196,13 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 - Opik: Apache-2.0 でバックエンド含む全機能をセルフホスト可能。Evals / プロンプト管理 / OpenTelemetry を備える。コスト分析 / Agent デプロイは公式 README で確認できず `-`
 - LangSmith のセルフホストは Enterprise アドオン (Kubernetes、ライセンスキー要) のみのため、データプライバシー要件が厳しい場合は Langfuse / Phoenix / Opik が導入しやすい
 - Langfuse + LiteLLM の組み合わせが最もコスト効率が高い (両方セルフホスト無料)
+- Langfuse / LangSmith / Arize AX の料金は 2026-12-19 時点で前回 (2026-11-18) から変更なし ([langfuse.com/pricing](https://langfuse.com/pricing) / [langchain.com/pricing](https://www.langchain.com/pricing) / [arize.com/pricing](https://arize.com/pricing/))
+
+- 選定方針: セルフホスト + ベンダー非依存なら Langfuse、LangChain エコシステム統合なら LangSmith、ML 実験寄りなら Arize Phoenix、Apache-2.0 の OSS で完結したいなら Opik。
+- 採用条件: LLM / Agent のトレース・評価を本番運用に組み込むとき。
+- 不採用条件: データプライバシー要件が厳しい場合は LangSmith (セルフホストは Enterprise アドオンのみ) を採用しない。
+- 併用条件: LLM Gateway (LiteLLM) と組み合わせる (Langfuse + LiteLLM は両方セルフホスト無料)。
+- 更新条件: 料金改定、またはセルフホスト条件・ライセンスが変わったとき。
 
 ## 組み合わせパターン
 
@@ -199,3 +227,9 @@ AI ワークフロー / LLM 基盤ツール選定の判断材料。
 - Zapier / Make.com は非エンジニアチームが主体の場合に選択
 - セルフホスト要件がある場合: LiteLLM + Langfuse + (n8n or Dify or Windmill) + (Mastra or LangGraph)
 - LangChain エコシステムに統一する場合: LangChain + LangGraph + LangSmith が最も統合が深い
+
+- 選定方針: 本番運用では LiteLLM (LLM 管理) + Langfuse (可観測性) を基盤レイヤーとし、その上にアプリケーションレイヤーを構築する。
+- 採用条件: セルフホスト要件がある場合は LiteLLM + Langfuse + (n8n or Dify or Windmill) + (Mastra or LangGraph)。LangChain エコシステムに統一する場合は LangChain + LangGraph + LangSmith。
+- 不採用条件: 非エンジニア主体のビジネス自動化 (Zapier / Make.com) では LLM Gateway を導入しない。
+- 併用条件: LiteLLM / Portkey と Langfuse / LangSmith はレイヤーが異なるため競合せず併用する。小〜中規模では Dify 単体も有効。
+- 更新条件: 各カテゴリの Guidelines で採否が変わったとき。
