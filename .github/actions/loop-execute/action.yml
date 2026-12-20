@@ -10,6 +10,7 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - Reaches a sibling action only through ${GITHUB_ACTION_PATH}/../<sibling>/lib/ for that sibling's owned behavior
+#   - NOTE: accepted: the agent runs with the job's environment and unrestricted egress (no harden-runner, no subprocess env scrub). Why: reusable workflows are also called from private repositories, where harden-runner needs a paid tier. Revisit: callers are public-only or a paid tier is available
 #
 # Dependencies:
 #   - Required inputs agent_engine, agent_maker_skill_name, agent_token, branch, github_token, prompt_text, worktree_path

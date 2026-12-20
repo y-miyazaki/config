@@ -12,6 +12,7 @@ Before changing code here, find the docs that describe it and update them in the
 
 | Changed code                                               | Docs to find and update                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New reusable `ci-*.yaml` / `cd-*.yaml`                     | `README.md` workflow table, `on-<name>.yaml` caller, `example/on-<name>.yaml`, and a Renovate rule in `renovate/` for every pinned-version input                                                                                                                 |
 | `.github/workflows/*.yaml`                                 | Paths in the file's header `# References:`                                                                                                                                                                                                                       |
 | `.github/actions/<name>/` (action.yml and its `lib/`)      | Paths in that `action.yml` header `# References:`                                                                                                                                                                                                                |
 | `.github/actions/lib/loop/` (shared, no header of its own) | `docs/explanation/loop-engineering/loop-engineering-design.md`, `docs/explanation/loop-engineering/multi-branch-loops-design.md` (trusted ref, state snapshot) and the `References` of every `loop-*` action that sources it; rules: `.github/actions/CLAUDE.md` |
@@ -205,6 +206,15 @@ Design background: [PR Revise Workflow Design](../../docs/explanation/loop-engin
 ## Loop judgements (MUST)
 
 Changing what decides whether a loop run proceeds, is skipped, or how an outcome is counted follows [Loop judgements go through the gate](../actions/CLAUDE.md#loop-judgements-go-through-the-gate-must), which also owns the shared name validators and the state-branch read rule. Job `if` in `on-loop-*.yaml` holds only static, cheap self-retrigger and abuse filters (bot sender, event type, label name, and an author association or mention check that is a strict subset of what the gate refuses); the gate owns every run admission decision, and repository visibility is never a trust signal.
+
+## Loops that read untrusted text (MUST)
+
+Applies to `on-loop-*.yaml` callers whose input includes Issue, PR comment, or CI log text (`github-issue-autofix`, `github-pr-revise`, `ci-sweeper`). Rule: [Design Invariant 13](../../docs/explanation/loop-engineering/loop-engineering-design.md#design-invariants).
+
+- `agent_tool_allowlist` holds no repository script or test (`Bash(bash .claude/skills/*/scripts/validate.sh:*)` and the like).
+- `agent_maker_instructions` says validation is not run locally and CI validates the PR. `agent_checker_instructions` must not require validation commands or a pass claim: a criterion the maker cannot meet makes every run REJECT.
+- Write a permission path rule as `Edit(path)`; `Write(path)` matches no call.
+- Bats `loop-caller-parity` pins the first bullet (no `validate.sh` allow rule) and the maker sentence; the checker and `Edit(path)` bullets are not pinned, so check them by hand.
 
 ## Cross-job values, landing commits, and trusted ref (MUST)
 
