@@ -192,7 +192,7 @@ jobs:
 
       - name: Setup ShellSpec
         if: steps.discover.outputs.has_shellspec == 'true'
-        uses: y-miyazaki/config/.github/actions/github-release-install@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/github-release-install@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           add_v_prefix: "false"
           asset_pattern: "shellspec-dist.tar.gz"
@@ -218,7 +218,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/summary@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           artifacts: |
             (none)
@@ -244,7 +244,7 @@ jobs:
 
       - name: Configure git auth
         if: github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/git-auth@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           github_token: ${{ github.token }}
           operation: configure
@@ -286,7 +286,7 @@ jobs:
 
       - name: Install shfmt
         if: steps.file-list.outputs.no_files == 'false'
-        uses: y-miyazaki/config/.github/actions/github-release-install@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/github-release-install@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           asset_pattern: "shfmt_v{version}_linux_amd64"
           binary: shfmt
@@ -412,14 +412,14 @@ jobs:
 
       - name: Clear git auth
         if: always() && github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/git-auth@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           github_token: ${{ github.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@ae2aa1480d530791d5d915c2c0a2fde76cbe855e # v1.12.16
+        uses: y-miyazaki/config/.github/actions/summary@8a77dba79a7f29e382b96b5c7a939136ee4985de # v1.12.16
         with:
           artifacts: |
             (none)
