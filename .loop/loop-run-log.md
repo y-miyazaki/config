@@ -6,7 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-19T12:13:25Z","loop_name":"github-issue-autofix","duration_s":19,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"44521810015","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-11-20T03:22:14Z","loop_name":"ci-sweeper","duration_s":25,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"44667186617","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-20T03:24:05Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"44667401382","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-20T03:26:04Z","loop_name":"ci-sweeper","duration_s":17,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"44667640778","skip_detail":"integration:main: consecutive_failures 3"}
@@ -237,3 +236,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-19T13:03:19Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"50490646668","skip_detail":"integration:main: detect skip=true"}
 {"run_id":"2026-12-19T15:24:46Z","loop_name":"ci-sweeper","duration_s":67,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"50504499878","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
 {"run_id":"2026-12-19T15:45:46Z","loop_name":"ci-sweeper","duration_s":60,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"50506632383","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
+{"run_id":"2026-12-20T04:12:27Z","loop_name":"ci-sweeper","duration_s":78,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"50579383885","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
