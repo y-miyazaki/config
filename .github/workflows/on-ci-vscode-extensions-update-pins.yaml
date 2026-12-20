@@ -33,7 +33,7 @@ permissions: {}
 
 jobs:
   update-cursor:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@d4f57eb17513050a32611db15d82fb9c3792f1c0 # v1.12.13
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@0448d7d196280d15f1ce735ca7afca0601ea6090 # v1.12.14
     permissions:
       contents: read
     secrets:
@@ -48,7 +48,7 @@ jobs:
       registry: "openvsx"
 
   update-vscode:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@d4f57eb17513050a32611db15d82fb9c3792f1c0 # v1.12.13
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@0448d7d196280d15f1ce735ca7afca0601ea6090 # v1.12.14
     permissions:
       contents: read
     secrets:

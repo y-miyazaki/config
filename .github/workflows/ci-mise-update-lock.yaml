@@ -85,7 +85,7 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@d4f57eb17513050a32611db15d82fb9c3792f1c0 # v1.12.13
+        uses: y-miyazaki/config/.github/actions/git-auth@0448d7d196280d15f1ce735ca7afca0601ea6090 # v1.12.14
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
@@ -123,14 +123,14 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@d4f57eb17513050a32611db15d82fb9c3792f1c0 # v1.12.13
+        uses: y-miyazaki/config/.github/actions/git-auth@0448d7d196280d15f1ce735ca7afca0601ea6090 # v1.12.14
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@d4f57eb17513050a32611db15d82fb9c3792f1c0 # v1.12.13
+        uses: y-miyazaki/config/.github/actions/summary@0448d7d196280d15f1ce735ca7afca0601ea6090 # v1.12.14
         with:
           params: |
             environment: ${{ inputs.environment }}
