@@ -12,23 +12,13 @@
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "CustomManager: Update Yelp/detect-secrets rev",
+      "description": "CustomManager: Update betterleaks/betterleaks rev",
       "customType": "regex",
       "managerFilePatterns": ["/^\\.pre-commit-config(-[^/]+)?\\.yaml$/"],
       "matchStrings": [
-        "repo:\\s*https://github\\.com/Yelp/detect-secrets\\s*\\n(?:\\s*#)?\\s*rev:\\s*(?:(?<currentDigest>[a-f0-9]{40})\\s*#\\s*frozen:\\s*)?[\"']?(?<currentValue>v[\\d.]+)[\"']?"
+        "repo:\\s*https://github\\.com/betterleaks/betterleaks\\s*\\n(?:\\s*#)?\\s*rev:\\s*(?:(?<currentDigest>[a-f0-9]{40})\\s*#\\s*frozen:\\s*)?[\"']?(?<currentValue>v[\\d.]+)[\"']?"
       ],
-      "depNameTemplate": "Yelp/detect-secrets",
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "description": "CustomManager: Update gitleaks/gitleaks rev",
-      "customType": "regex",
-      "managerFilePatterns": ["/^\\.pre-commit-config(-[^/]+)?\\.yaml$/"],
-      "matchStrings": [
-        "repo:\\s*https://github\\.com/gitleaks/gitleaks\\s*\\n(?:\\s*#)?\\s*rev:\\s*(?:(?<currentDigest>[a-f0-9]{40})\\s*#\\s*frozen:\\s*)?[\"']?(?<currentValue>v[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "gitleaks/gitleaks",
+      "depNameTemplate": "betterleaks/betterleaks",
       "datasourceTemplate": "github-releases"
     },
     {

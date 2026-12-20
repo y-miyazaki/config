@@ -37,7 +37,7 @@ readonly REPO_RAW_BASE="https://raw.githubusercontent.com/y-miyazaki/config/${RE
 readonly COMMON_FILE_PAIRS=(
     ".commitlintrc.yaml:.commitlintrc.yaml"
     ".editorconfig:.editorconfig"
-    ".gitleaks.toml:.gitleaks.toml"
+    ".betterleaks.toml:.betterleaks.toml"
     ".markdown-link-check.json:.markdown-link-check.json"
     ".markdownlint-cli2.yaml:.markdownlint-cli2.yaml"
     "trivy.yaml:trivy.yaml"
@@ -290,12 +290,12 @@ main() {
     echo ""
     echo "Done. Next steps:"
     if [[ ${TYPE} == "go" ]]; then
-        echo "  1. Run 'pre-commit install && pre-commit install --hook-type commit-msg'"
+        echo "  1. Run 'prek install && prek install --hook-type commit-msg'"
         echo "  2. Customize .golangci.yaml for your project if needed"
     else
         echo "  1. Run 'terraform init' to initialize providers"
         echo "  2. Run 'tflint --init' to initialize tflint plugins"
-        echo "  3. Run 'pre-commit install && pre-commit install --hook-type commit-msg'"
+        echo "  3. Run 'prek install && prek install --hook-type commit-msg'"
         echo "  4. Customize .tflint.hcl for your project if needed"
     fi
 }

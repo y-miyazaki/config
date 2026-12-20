@@ -3,7 +3,7 @@
     "userPromptSubmitted": [
       {
         "type": "command",
-        "bash": "./scripts/gitleaks_prompt.sh",
+        "bash": "./scripts/betterleaks_prompt.sh",
         "timeoutSec": 30
       }
     ]

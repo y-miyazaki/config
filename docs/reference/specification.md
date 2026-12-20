@@ -56,7 +56,7 @@ The repository structure is function-oriented.
   - `common-hooks-claude/`, `common-hooks-copilot/`, `common-hooks-cursor/`: target-specific common hooks
   - `aws/`: AWS development (MCP servers only)
   - `terraform/`: Terraform development (MCP server + hook + instruction + skills)
-  - `terraform-aws/`: Terraform + AWS integration (AWS-specific instructions + MCP server; use with `terraform`)
+  - `terraform-aws/`: Terraform + AWS integration (AWS-specific instructions; use with `terraform`)
   - `terraform-hooks-claude/`, `terraform-hooks-copilot/`, `terraform-hooks-cursor/`: target-specific Terraform hooks
   - `go/`: Go development (hook + instruction + skills)
   - `go-hooks-claude/`, `go-hooks-copilot/`, `go-hooks-cursor/`: target-specific Go hooks
@@ -204,23 +204,24 @@ Authoring rules: companion rules (stem `agent-skills`, `instructions`) — porta
 
 MCP servers are declared in each package's `apm.yml` under `dependencies.mcp`.
 
-| Package       | Server                         | Transport       | Command                             |
-| ------------- | ------------------------------ | --------------- | ----------------------------------- |
-| common        | context7                       | stdio           | npx                                 |
-| common        | fetch                          | stdio           | uvx                                 |
-| common        | codebase-memory-mcp            | stdio           | binary (optional; consumer install) |
-| github        | github                         | stdio           | bash                                |
-| aws           | aws-mcp                        | streamable-http | url (OAuth)                         |
-| aws           | aws-knowledge-mcp-server       | stdio           | uvx                                 |
-| aws           | aws-pricing-mcp-server         | stdio           | uvx                                 |
-| terraform     | hashicorp-terraform-mcp-server | stdio           | npx                                 |
-| terraform-aws | awslabs-terraform-mcp-server   | stdio           | uvx                                 |
+| Package   | Server                         | Transport       | Command                               |
+| --------- | ------------------------------ | --------------- | ------------------------------------- |
+| common    | context7                       | stdio           | npx                                   |
+| common    | fetch                          | stdio           | uvx                                   |
+| common    | codebase-memory-mcp            | stdio           | binary (optional; consumer install)   |
+| github    | github                         | stdio           | bash                                  |
+| aws       | aws-mcp                        | streamable-http | url (OAuth)                           |
+| aws       | aws-knowledge-mcp-server       | stdio           | uvx                                   |
+| aws       | aws-pricing-mcp-server         | stdio           | uvx                                   |
+| terraform | hashicorp-terraform-mcp-server | stdio           | binary (mise `go:`; consumer install) |
 
 ### Hooks
 
 Hooks provide **optional, best-effort** lint and format when native binaries are on `PATH`. They are not a quality gate — missing tools cause exit 0, not failure. For full enforcement, install linters separately (see [Configuration Philosophy](#configuration-philosophy) consumer setup tiers).
 
 Hooks are defined as JSON files under each hooks package's `.apm/hooks/` directory.
+
+**Duplicate execution in Grok Build (Cursor):** installing both `*-hooks-claude` and `*-hooks-cursor` defines the same hooks in `.claude/settings.json` and `.cursor/hooks.json`. Grok Build reads Claude Code hooks as third-party hooks and runs the matching hooks of every source without deduplication ([Third party hooks](https://docs.grok.com/build/agents-window/reference/third-party-hooks.md)), so the same script can run twice. This was confirmed from the documentation only, not by running Grok Build. To avoid it, turn off "Include Third-Party Plugins, Skills, and Other Configs" in Grok Build Settings → Agents → Third-Party Imports, or install only one of the two hook packages in a repository used with Grok Build.
 
 | Hooks Package         | Hook                      | Trigger                                                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------- | ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -230,9 +231,9 @@ Hooks are defined as JSON files under each hooks package's `.apm/hooks/` directo
 | common-hooks-\*       | github-actions-actionlint | Stop                                                        | Lint GitHub Actions workflows with actionlint                                                                                                                                                                                                                                                                                                                                                                                                   |
 | common-hooks-\*       | github-actions-ghalint    | Stop                                                        | Lint GitHub Actions workflows with ghalint                                                                                                                                                                                                                                                                                                                                                                                                      |
 | common-hooks-\*       | github-actions-zizmor     | Stop                                                        | Security scan `.github` with zizmor when workflows/actions change                                                                                                                                                                                                                                                                                                                                                                               |
-| common-hooks-\*       | gitleaks                  | Stop                                                        | Scan changed files for secrets with gitleaks                                                                                                                                                                                                                                                                                                                                                                                                    |
+| common-hooks-\*       | betterleaks               | Stop                                                        | Scan changed files for secrets with betterleaks                                                                                                                                                                                                                                                                                                                                                                                                 |
 | common-hooks-\*       | review-gate               | Stop / agentStop / stop                                     | Ask for a code review when the hash of the working-tree diff and untracked files differs from the one already reported in the session (fails open). `REVIEW_GATE_DISABLED=1`, `REVIEW_GATE_MAX_PROMPTS`, `REVIEW_GATE_COMMAND[_<AGENT>]`, `REVIEW_GATE_MODEL[_<AGENT>]` (advisory: named in the block reason, not verified; when empty the reason asks for a model different from the session's, and the agent always chooses the review depth) |
-| common-hooks-\*       | gitleaks-prompt           | UserPromptSubmit / beforeSubmitPrompt / userPromptSubmitted | Scan the submitted prompt for secrets; block on Claude Code and Cursor, warn only on Copilot                                                                                                                                                                                                                                                                                                                                                    |
+| common-hooks-\*       | betterleaks-prompt        | UserPromptSubmit / beforeSubmitPrompt / userPromptSubmitted | Scan the submitted prompt for secrets; block on Claude Code and Cursor, warn only on Copilot                                                                                                                                                                                                                                                                                                                                                    |
 | go-hooks-\*           | golangci-lint             | Stop                                                        | Auto-fix changed Go packages with golangci-lint                                                                                                                                                                                                                                                                                                                                                                                                 |
 | go-hooks-\*           | go-test                   | Stop                                                        | Run `go test -short` on changed Go packages; with `GO_TEST_PAIRING=1` it also blocks when a changed non-test Go file has no changed `*_test.go` in its directory                                                                                                                                                                                                                                                                                |
 | terraform-hooks-\*    | terraform-fmt             | PostToolUse                                                 | Run terraform fmt on changed files                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -334,10 +335,10 @@ This repository provides shared lint configuration files for consumer projects. 
 
 `install.sh --type go|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
 
-| `--type`    | Target             | Distributed Files                                                                                                            |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
-| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
+| `--type`    | Target             | Distributed Files                                                                                                               |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
+| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
 
 ### Pre-commit Config Variants
 
@@ -352,13 +353,13 @@ This repository provides shared lint configuration files for consumer projects. 
 - Install scripts download files from this repository's `main` branch
 - Existing files are not overwritten unless `--force` is passed
 - Scripts require `curl` and an internet connection
-- After installation, projects run `pre-commit install` to activate hooks
+- After installation, projects run `prek install` (or `pre-commit install`) to activate hooks
 
 ### Scope
 
 - `install.sh`: install script at repository root
 - `.pre-commit-config-go.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
-- `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.gitleaks.toml`, `.commitlintrc.yaml`: shared lint configs
+- `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`: shared lint configs
 
 ## GitHub Actions
 

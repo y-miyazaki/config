@@ -15,6 +15,7 @@ bats_require_minimum_version 1.5.0
 # - install_mise_global_node sets the node pinned by mise.toml as the mise global without the lock
 # - install_mise_global_node warns and skips when mise.toml pins no node, and is silent without mise or mise.toml
 # - install_extension delegates to the mise task install-extension from the repository root, warns when the task fails, and is silent without mise
+# - install_pre_commit runs prek install for the pre-commit and commit-msg hooks, and is silent without prek or without .pre-commit-config.yaml
 # - install_claude_plugins adds marketplaces then plugins in user scope, skips user-scope entries already installed, warns and continues on a failed install or an unknown directive, and is silent without claude or the list file
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -354,4 +355,40 @@ EOF
     run --separate-stderr env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_extension"
     [ "$status" -eq 0 ]
     [[ $stderr == *"mise run install-extension failed"* ]]
+}
+
+@test "install_pre_commit installs the pre-commit and commit-msg hooks with prek" {
+    printf '#!/bin/bash\necho "$*" >> "%s"\n' "${CALL_LOG}" > "${MOCK_BIN}/prek"
+    chmod +x "${MOCK_BIN}/prek"
+    : > "${WORK}/.pre-commit-config.yaml"
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_pre_commit"
+    [ "$status" -eq 0 ]
+    grep -qx 'install' "${CALL_LOG}"
+    grep -qx 'install --hook-type commit-msg' "${CALL_LOG}"
+}
+
+@test "install_pre_commit is silent without a pre-commit config" {
+    printf '#!/bin/bash\necho "$*" >> "%s"\n' "${CALL_LOG}" > "${MOCK_BIN}/prek"
+    chmod +x "${MOCK_BIN}/prek"
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_pre_commit"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ ! -s "${CALL_LOG}" ]
+}
+
+@test "install_pre_commit warns and returns 0 when prek install fails" {
+    printf '#!/bin/bash\nexit 1\n' > "${MOCK_BIN}/prek"
+    chmod +x "${MOCK_BIN}/prek"
+    : > "${WORK}/.pre-commit-config.yaml"
+    run --separate-stderr env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_pre_commit"
+    [ "$status" -eq 0 ]
+    [[ $stderr == *"prek install failed"* ]]
+}
+
+@test "install_pre_commit is silent without prek" {
+    : > "${WORK}/.pre-commit-config.yaml"
+    run env PATH=/usr/bin:/bin bash -c "command -v prek > /dev/null 2>&1 && exit 99; source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_pre_commit"
+    [ "$status" -ne 99 ] || skip "prek is on the system PATH"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
 }

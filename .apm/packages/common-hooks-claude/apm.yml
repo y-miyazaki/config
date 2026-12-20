@@ -3,7 +3,7 @@ version: 2.0.0
 description: Common hooks for Claude Code (actionlint, ghalint, zizmor, markdownlint, markdown-link-check, prettier)
 author: y-miyazaki
 license: Apache-2.0
-target: claude
+targets: [claude]
 includes: auto
 
 dependencies:

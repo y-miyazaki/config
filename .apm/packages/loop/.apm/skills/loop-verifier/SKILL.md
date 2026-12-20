@@ -18,10 +18,10 @@ metadata:
 
 ## Input
 
-| Argument | Required | Values | Default |
-| --- | --- | --- | --- |
-| `target` | Yes | The issue, CI failure, or review comment the maker was asked to address | none |
-| `maker diff` | No | Branch diff vs base, plus the maker summary when present | the working-tree branch diff vs base |
+| Argument     | Required | Values                                                                  | Default                              |
+| ------------ | -------- | ----------------------------------------------------------------------- | ------------------------------------ |
+| `target`     | Yes      | The issue, CI failure, or review comment the maker was asked to address | none                                 |
+| `maker diff` | No       | Branch diff vs base, plus the maker summary when present                | the working-tree branch diff vs base |
 
 - Prior REJECT JSON(s) and attempt number (optional): enables REGRESSION mode on attempt 2+
 - Optional domain rubric (caller-supplied markdown in the prompt)

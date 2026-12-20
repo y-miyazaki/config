@@ -3,7 +3,7 @@
     "agentStop": [
       {
         "type": "command",
-        "bash": "./scripts/gitleaks.sh",
+        "bash": "./scripts/betterleaks.sh",
         "timeoutSec": 60
       }
     ]

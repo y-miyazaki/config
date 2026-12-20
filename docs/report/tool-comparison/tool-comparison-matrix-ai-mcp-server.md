@@ -47,7 +47,7 @@ MCP Server の選定・比較の判断材料。
 
 - **AWS API MCP (`awslabs-aws-api-mcp-server`) は非採用。** AWS MCP と機能が重複し、公式も superseded と明記。オフライン専用環境など AWS MCP が使えない場合のみ個別検討する。
 - Documentation MCP は Knowledge MCP がドキュメントを包含するため採用しない (2026-12-14 に `aws` パッケージから削除)。Pricing MCP はコスト見積もりが頻繁な場合に有用で、`aws` パッケージに同梱している (1.1.3)。
-- 本リポジトリの `aws` パッケージは `aws-mcp` を `streamable-http` で直接接続しており、`mcp-compressor` ではラップしていない (2026-12-20 時点)。`mcp-compressor` は 0.34.0 に固定され、0.35.0 以降はリモート MCP への接続に失敗するため、ラップする場合は接続を先に確認する (未検証)。
+- 本リポジトリの `aws` パッケージは `aws-mcp` を `streamable-http` で直接接続しており、`mcp-compressor` ではラップしていない (2026-12-20 時点)。`mcp-compressor` は 0.40.4 で GitHub のリモート MCP への接続を確認済み (0.35.0 以降の接続失敗は解消)。ラップする場合は接続を先に確認する。
 
 - 選定方針: AWS 公式の統合版を優先し、機能が重複するサーバーは増やさない。
 - 採用条件: `aws-mcp` は AWS API 操作が必要なとき (OAuth)。AWS Knowledge MCP は最新ドキュメント・コードサンプルを参照するとき。
@@ -77,7 +77,7 @@ MCP Server の選定・比較の判断材料。
 | バージョン          | 1.0.18 (PyPI で yanked)                                                            | v1.4.1 (2026-10-23。それ以降の版は未確認)                                                                  |
 | ツール数            | 少数                                                                               | 多数                                                                                                       |
 | mcp-compressor 推奨 | ❌                                                                                 | ⚠️ (ツール数増加のため検討)                                                                                |
-| 本リポジトリ採用    | ⚠️ (`terraform-aws` パッケージに 1.0.18 が残る)                                    | ⚠️ (`terraform` パッケージは npm の `terraform-mcp-server@0.13.0` を参照。これは HashiCorp 版ではない)     |
+| 本リポジトリ採用    | ❌ (`terraform-aws` パッケージから削除済み)                                        | ✅ (`terraform` パッケージが mise の `go:` バックエンドで v1.4.1 固定のバイナリを起動)                     |
 
 ### Guidelines
 
@@ -85,7 +85,7 @@ MCP Server の選定・比較の判断材料。
 
 - HashiCorp 版は Registry から最新スキーマを直接取得するため、リソース定義の正確性が高い。
 - AWS Labs 版は AWS に特化した Terraform パターンを提供していたが、上記の通り非推奨。既存利用は HashiCorp 版へ移行する。
-- **本リポジトリの設定は結論と一致していない (2026-12-20 確認)。** `terraform` パッケージの `npx -y terraform-mcp-server@0.13.0` は npm 上の thrashr888 版 (Terraform Registry 参照のみ、最終リリース 2025-03-30) で、HashiCorp 版は npm で配布されていない ([導入手順](https://developer.hashicorp.com/terraform/mcp-server/deploy/local) は Docker・バイナリ・`go install` のみ)。`terraform-aws` パッケージには PyPI で yanked の AWS Labs 版 1.0.18 が残る。HashiCorp 版 (Docker か mise でのバイナリ固定) への置き換えと、`renovate/apm-mcp-version.json` の対象の見直しが必要。
+- **本リポジトリは HashiCorp 版に切り替え済み (2026-12-20)。** `terraform` パッケージは PATH 上の `terraform-mcp-server` バイナリ (`stdio`) を起動する。mise では aqua バックエンドが当該パッケージ (aqua レジストリでは `go_install`) を扱えないため、`go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server` を v1.4.1 に固定し、リリースタグからビルドする (Go のモジュールプロキシと sumdb で整合性を検証。mise.lock にチェックサムは載らない)。v1.4.1 は 2026-10-23 公開で HashiCorp 侵害 (2026-12-05、HCSEC-2026-64) より前。Docker は利用者ごとの環境差 (dev container の Docker の建て方) が大きいため採用しない。mise を使わない利用者 (apm の remote install) は同じバイナリを PATH に置く必要がある。`terraform-aws` パッケージの AWS Labs 版は削除した。HashiCorp の更新は侵害の鍵ローテーション完了まで Renovate で止めており、更新は手動でリリースのコミットと照合する。
 - HashiCorp ホスト型の[リモート MCP](https://developer.hashicorp.com/terraform/mcp-server/deploy/remote-mcp) (beta) は HCP Terraform の US 組織向けで、API トークンをヘッダーで渡す。HCP Terraform を使わない場合は対象外。
 
 - 選定方針: Registry から最新スキーマを取得できる HashiCorp 版を優先する。
@@ -114,7 +114,7 @@ MCP Server の選定・比較の判断材料。
 
 **→ GitHub MCP + Context7 + Fetch を採用する。** GitHub MCP は PR/Issue 操作に必須（`mcp-compressor` でラップ）。Context7 は API キー不要で最新ライブラリドキュメントを取得。Fetch は特定 URL の参照に有用。
 
-- Playwright MCP は E2E テストやブラウザ操作が必要なプロジェクトでのみ追加。常時有効にするとツール数が多くトークンを消費する。mcp-compressor は `--config` / `--multi-server` で複数サーバーを 1 つのプロキシにまとめられる（0.34.0 で GitHub と stdio サーバーの同時ラップを確認）ため、Playwright を追加する場合は同じプロキシに加える。
+- Playwright MCP は E2E テストやブラウザ操作が必要なプロジェクトでのみ追加。常時有効にするとツール数が多くトークンを消費する。mcp-compressor は `--config` / `--multi-server` で複数サーバーを 1 つのプロキシにまとめられる（0.34.0 で GitHub と stdio サーバーの同時ラップを確認。0.40.4 は GitHub と stdio を別々に確認）ため、Playwright を追加する場合は同じプロキシに加える。
 
 - 選定方針: API キー不要で導入しやすいものを優先し、ツール数が多いものは `mcp-compressor` でラップする。
 - 採用条件: GitHub MCP は PR / Issue 操作、Context7 は最新ライブラリドキュメント、Fetch は特定 URL の参照が必要なとき。

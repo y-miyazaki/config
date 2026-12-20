@@ -164,7 +164,7 @@
   - cosign: 署名を検証する消費者がいない、または OIDC / 鍵管理を運用できない場合
   - OSV-Scanner: Trivy / Grype 等で既に同等の依存脆弱性スキャンを運用している場合 (本リポジトリは `govulncheck` と Trivy を利用)
   - Scorecard: リポジトリが GitHub / GitLab 以外、または API 接続が許されない環境
-  - syft: SBOM の提出・保管要件がなく、Trivy の SBOM 生成で足りる場合
+  - syft: SBOM の提出・保管要件がなく、Trivy の SBOM 生成で足りる場合 (本リポジトリは `cd-go-releaser.yaml` が GoReleaser の SBOM 生成 (`sboms`、既定で syft を呼ぶ) 用に導入しているため採用。利用側の GoReleaser 設定が `sboms` を使わないなら導入ステップを外せる)
 - 併用条件: syft で SBOM を生成し cosign で署名・attestation を付与 → OSV-Scanner / Grype で脆弱性を照合する。Scorecard はこれらとは独立してリポジトリ姿勢を継続評価する。OSV-Scanner と Trivy / Grype は脆弱性照合で重複するため、片方で足りる場合は併用しない
 - 更新条件: cosign の次期メジャーリリース (README は sigstore-go ベースへの移行を予告)、OSV-Scanner / Scorecard の出力仕様変更、SBOM 提出要件の発生時に再評価する
 - 本リポジトリの `mise.toml` は `slsa` / `cosign` / `minisign` による取得時の provenance・署名検証と `minimum_release_age = "7d"` を有効化している。これは取得側の検証であり、成果物を署名する cosign の利用そのものではない。Trivy との役割分担は [Security Scanning: Trivy vs Snyk vs Grype](#security-scanning-trivy-vs-snyk-vs-grype) を参照
@@ -227,17 +227,17 @@
 
 ### Guidelines
 
-**→ 現状は gitleaks + detect-secrets を併用し、Betterleaks v2 への移行検証を開始する (条件付き推奨)。** gitleaks で Git 履歴を含む包括スキャン、detect-secrets で pre-commit 時のステージング検出を行い、多層防御を実現する。gitleaks は新ルールが入らないため、Betterleaks v2 で検出差分を確認できた時点で gitleaks を置き換える。
+**→ Betterleaks v2 に一本化済み (2026-12-20)。** 旧 gitleaks と detect-secrets を廃止し、Betterleaks で エージェント Hook (Stop / プロンプト) と pre-commit (ステージ差分) の両方を担う。設定は `.betterleaks.toml` (組み込みルールを `[extend] useDefault = true` で継承し、旧 allowlist は `prefilter` / `filter` に移行)。detect-secrets 由来の `# pragma: allowlist secret` は `--allow-signature` で引き続き有効にする。
 
 - 検出したシークレットが実際に有効かどうかの検証 (verified secrets) が必要な場合は truffleHog を検討
 - gitleaks は README で「feature complete」とされ、新機能は取り込まず今後はセキュリティパッチのみ (最新 v8.30.1 は 2026-03-12)。開発者の関心は後継の Betterleaks (同開発者、MIT、Git 履歴スキャン・任意の検証に対応) に移っている
 - Betterleaks v2.0.0 (2026-12-15) が安定版として公開された。v2 はプロバイダへの検証 (`--validate`) と権限分析 (`--analyze`) を opt-in で提供し、コンテナイメージのスキャン、`revoke` コマンド、Go SDK を備える。一方、設定は gitleaks 形式と互換ではなく (`allowlist` / `entropy` は `prefilter` / `filter` 式へ書き換えが必要、未知のフィールドはエラー)、`.gitleaks.toml` の自動読み込みもしない。pre-commit は `git diff --cached` を `betterleaks stdin --git-diff` に渡す公式 hook (`betterleaks` / `betterleaks-system`) を使う。mise registry に `aqua:betterleaks/betterleaks` が登録済み
 - 判断変更の理由・工数・リスク (2026-12-20): gitleaks はセキュリティ修正のみで新ルールが入らないため、検出ルールの陳腐化が中長期のリスクになる。移行は `.gitleaks.toml` の allowlist を `prefilter` / `filter` に書き換え、pre-commit hook を差し替える作業で工数は中程度。リスクは v2.0.0 公開直後であることと、ルール差による検出結果の変化。`mise.toml` の `minimum_release_age = "7d"` により導入は 2026-12-22 以降となるため、v2 のパッチリリースの推移を見つつ、移行期間は gitleaks と並走させて検出差分を比較する
-- detect-secrets は最新リリースが v1.5.0 (2024-05-06) のまま (最終コミット 2026-04-02)。保守の停滞が続く場合、pre-commit でのステージング検出は Betterleaks の pre-commit hook で代替できるかを併せて検証する
+- detect-secrets は最新リリースが v1.5.0 (2024-05-06) のままだったため廃止した。pre-commit のステージング検出は Betterleaks の `betterleaks-system` hook (mise 管理のバイナリ、`stdin --git-diff`) で代替している
 - 選定方針: 新ルールの追加が続き、Git 履歴とステージングの両方を pre-commit / CI で検査できるものを優先する
-- 採用条件 (Betterleaks): 既存設定を v2 形式に書き換えた上で、並走期間中の検出差分 (見逃し・誤検知) が説明できる場合
+- 採用条件 (Betterleaks): 達成済み。`.betterleaks.toml` を v2 形式で作成し (`config check` 合格)、リポジトリの追跡ファイルに対する検出結果が 0 件であることを確認した
 - 不採用条件 (Betterleaks): v2 系で設定形式・CLI の破壊的変更が続く場合、または SARIF 出力が必須の場合 (v2 で廃止)
-- 併用条件: 移行期間中のみ gitleaks と Betterleaks を並走させる。移行後は Betterleaks + detect-secrets (または Betterleaks 単体) とし、同一責務のツールを恒常的に重複させない
+- 併用条件: なし。同一責務のツールを恒常的に重複させない (Betterleaks 単体)
 - 更新条件: Betterleaks v2 のパッチ・マイナーリリース、detect-secrets のリリース再開または保守停止の告知、gitleaks のセキュリティリリース時に再評価する
 - verified secrets の検証機能を持つ OSS として MongoDB 製の Kingfisher (Apache-2.0) もあるが、採用実績が限定的なため本比較には含めない
 

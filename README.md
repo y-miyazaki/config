@@ -68,7 +68,7 @@ APM distributes AI agent-related configuration files as packages. Each package b
 | loop                  | Generic loop checker (`loop-verifier`)                             |
 | aws                   | AWS development                                                    |
 | terraform             | Terraform development (cloud-agnostic)                             |
-| terraform-aws         | Terraform AWS-specific rules + MCP (use with terraform)            |
+| terraform-aws         | Terraform AWS-specific rules (use with terraform)                  |
 | go                    | Go development                                                     |
 | shell-script          | Shell script development                                           |
 | common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)           |
@@ -225,16 +225,16 @@ Shared dependency update policy presets in `renovate/`. Add to your `.github/ren
 
 ### What `renovate/default.json` does
 
-| Area                | Behavior                                                                                                                                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base presets        | `config:recommended`, Docker image digest pinning, GitHub Actions SHA pinning, config migration, weekly lock file maintenance, aqua-renovate-config                                                                                           |
-| Commits and labels  | Semantic commits with `chore` type, `renovate(<category>):` prefix, `dependencies` label plus a per-category label (`aqua`, `docker`, `github-actions`, `go`, `mise`, `npm`, `python`, `terraform`, `tflint`)                                 |
-| Safety              | `minimumReleaseAge` of 7 days with the `strict` internal checks filter, OSV vulnerability alerts, `security` label on vulnerability fix PRs                                                                                                   |
-| Throughput          | Dependency Dashboard enabled, at most 10 concurrent PRs and branches, rebase when behind the base branch, timezone `Asia/Tokyo`                                                                                                               |
-| Automerge           | Patch updates only for aqua, mise, npm, Python, Go modules (not the Go toolchain), and `actions/*`; `minor` and `patch` for aqua-registry; `pin` updates                                                                                      |
-| Manual review       | Docker, GitHub Actions (except `actions/*` patch), Terraform, tflint plugins, Go toolchain `major`/`minor`, Dockerfile `digest`/`pin`, and all `digest`, `lockFileMaintenance`, and `replacement` updates are never automerged                |
-| Terraform           | Provider updates refresh `.terraform.lock.hcl`; modules and providers are not grouped; weekly lock file maintenance. All `hashicorp/*` updates and Terraform lock file maintenance are temporarily suspended (see `renovate/README.md`)       |
-| Cross-file grouping | One PR per tool across workflow inputs, `mise.toml`, Dockerfile, and pre-commit: apm, ecschedule, ecspresso, gitleaks, golangci-lint, goreleaser, markdownlint-cli2, markdown-link-check, mise, semgrep, terraform, tflint, trivy, uv, zizmor |
+| Area                | Behavior                                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Base presets        | `config:recommended`, Docker image digest pinning, GitHub Actions SHA pinning, config migration, weekly lock file maintenance, aqua-renovate-config                                                                                              |
+| Commits and labels  | Semantic commits with `chore` type, `renovate(<category>):` prefix, `dependencies` label plus a per-category label (`aqua`, `docker`, `github-actions`, `go`, `mise`, `npm`, `python`, `terraform`, `tflint`)                                    |
+| Safety              | `minimumReleaseAge` of 7 days with the `strict` internal checks filter, OSV vulnerability alerts, `security` label on vulnerability fix PRs                                                                                                      |
+| Throughput          | Dependency Dashboard enabled, at most 10 concurrent PRs and branches, rebase when behind the base branch, timezone `Asia/Tokyo`                                                                                                                  |
+| Automerge           | Patch updates only for aqua, mise, npm, Python, Go modules (not the Go toolchain), and `actions/*`; `minor` and `patch` for aqua-registry; `pin` updates                                                                                         |
+| Manual review       | Docker, GitHub Actions (except `actions/*` patch), Terraform, tflint plugins, Go toolchain `major`/`minor`, Dockerfile `digest`/`pin`, and all `digest`, `lockFileMaintenance`, and `replacement` updates are never automerged                   |
+| Terraform           | Provider updates refresh `.terraform.lock.hcl`; modules and providers are not grouped; weekly lock file maintenance. All `hashicorp/*` updates and Terraform lock file maintenance are temporarily suspended (see `renovate/README.md`)          |
+| Cross-file grouping | One PR per tool across workflow inputs, `mise.toml`, Dockerfile, and pre-commit: apm, ecschedule, ecspresso, betterleaks, golangci-lint, goreleaser, markdownlint-cli2, markdown-link-check, mise, semgrep, terraform, tflint, trivy, uv, zizmor |
 
 Related presets in the same directory add custom regex managers. Extend them separately when you need them:
 

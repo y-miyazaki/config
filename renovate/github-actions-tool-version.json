@@ -53,6 +53,18 @@
       "datasourceTemplate": "github-releases"
     },
     {
+      "description": "CustomManager: Update pinned mkdocs pip packages in workflow inputs and mise.toml",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/\\.github/workflows/.*\\.ya?ml$/",
+        "/(^|/)mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>mkdocs-material|mdx-truly-sane-lists)==(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "pypi"
+    },
+    {
       "description": "CustomManager: Update ecspresso version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],

@@ -3,7 +3,7 @@ version: 1.0.0
 description: AI assistant instructions and skills for Terraform development
 author: y-miyazaki
 license: Apache-2.0
-target: all
+targets: all
 includes: auto
 
 dependencies:
@@ -12,5 +12,8 @@ dependencies:
     - name: hashicorp-terraform-mcp-server
       registry: false
       transport: stdio
-      command: npx
-      args: ["-y", "terraform-mcp-server@0.13.0"]
+      # Binary on PATH, pinned to v1.4.1 (built 2026-10 from the release tag, before the 2026-12-05 HashiCorp
+      # compromise HCSEC-2026-64). Install it with mise (`go:github.com/hashicorp/terraform-mcp-server/...`) or
+      # `go install ...@v1.4.1`. Bump only after HashiCorp confirms the signing keys were rotated.
+      command: terraform-mcp-server
+      args: ["stdio"]

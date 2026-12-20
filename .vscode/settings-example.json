@@ -92,6 +92,7 @@
     "**/output",
     "**/vendor",
     // Large auto-generated config
+    "**/.betterleaks.toml",
     "**/.gitleaks.toml",
     "**/.golangci.yaml",
     // Lock files

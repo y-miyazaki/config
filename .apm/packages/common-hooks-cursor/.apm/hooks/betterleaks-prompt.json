@@ -2,7 +2,7 @@
   "hooks": {
     "beforeSubmitPrompt": [
       {
-        "command": "./scripts/gitleaks_prompt.sh",
+        "command": "./scripts/betterleaks_prompt.sh",
         "timeout": 30
       }
     ]

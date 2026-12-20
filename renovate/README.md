@@ -48,7 +48,7 @@ This section defines the intended update policy first, independent from implemen
 - Python: `python`
 - Terraform: `terraform`
 - tflint plugins: `tflint`
-- Cross-file grouped tools: `apm`, `ecspresso`, `ecschedule`, `gitleaks`, `golangci-lint`, `goreleaser`, `markdownlint-cli2`, `mise`, `semgrep`, `terraform`, `tflint`, `trivy`, `zizmor`
+- Cross-file grouped tools: `apm`, `ecspresso`, `ecschedule`, `betterleaks`, `golangci-lint`, `goreleaser`, `markdownlint-cli2`, `mise`, `semgrep`, `terraform`, `tflint`, `trivy`, `zizmor`
 - Automerged updates: `automerge`
 - Baseline for dependency PRs: `dependencies`
 
@@ -153,7 +153,7 @@ Reference: Verifying if minimumReleaseAge applies to images via ECR pull-through
 Status: **suspended** (since 2026-12-09).
 
 - Why: HashiCorp repositories were compromised on 2026-12-05 (advisory HCSEC-2026-64). Until HashiCorp finishes rotating its signing keys, a new `hashicorp/*` release cannot be trusted, so automatic update PRs could bring in a tampered provider, action, or CLI binary.
-- What is stopped: all `hashicorp/**` and `aqua:hashicorp/**` packages, such as the `hashicorp/aws` and `hashicorp/awscc` providers, `hashicorp/setup-terraform`, and the Terraform CLI (`hashicorp/terraform`, `aqua:hashicorp/terraform`). Lock file maintenance for `.terraform.lock.hcl` is also stopped, because it can refresh provider versions within the constraints.
+- What is stopped: all `hashicorp/**`, `aqua:hashicorp/**`, `github.com/hashicorp/**` and `go:github.com/hashicorp/**` packages, such as the `hashicorp/aws` and `hashicorp/awscc` providers, `hashicorp/setup-terraform`, and the Terraform CLI (`hashicorp/terraform`, `aqua:hashicorp/terraform`). Lock file maintenance for `.terraform.lock.hcl` is also stopped, because it can refresh provider versions within the constraints.
 - Where: the last two rules in `packageRules` of `default.json`. Every repository that extends `renovate/default` is affected. Repositories that use Dependabot have an `ignore` entry for `hashicorp/*` in `.github/dependabot.yml` (`terraform` and `github-actions` ecosystems).
 - How to resume: when HashiCorp announces that the rotation is complete and the new releases are verified, delete the two rules from `default.json` and the `hashicorp/*` `ignore` entries from every `dependabot.yml`, then remove this section.
 
@@ -207,6 +207,7 @@ Each group rule sets:
 - Uses `custom.regex` managers
 - Targets workflow files under `.github/workflows/*.yml` and `.github/workflows/*.yaml`
 - Targets `env/common/Dockerfile` for mise version ARG
+- Targets `mise.toml` for the pinned mkdocs pip packages
 - Detects tool version inputs such as `terraform_version`, `go_version`, `golangci_lint_version`, `mise_version`, `renovate_version`, etc.
 
 ### Labels and Automerge
@@ -222,6 +223,7 @@ Enabled managers include:
 - `microsoft/apm` (mise `github:microsoft/apm`; the `apm_version` workflow input is checksum-coupled and disabled)
 - `jdx/mise` (workflow input + Dockerfile ARG)
 - `kayac/ecspresso`
+- `mkdocs-material` and `mdx-truly-sane-lists` (PyPI pins in workflow `pip_packages` inputs and the `mise.toml` mkdocs postinstall)
 - `Songmu/ecschedule`
 - `hashicorp/terraform`
 - `terraform-linters/tflint`
@@ -265,7 +267,6 @@ Disabled managers (checksum-coupled updates) include:
 npm (`datasource: npm`):
 
 - `@upstash/context7-mcp`
-- `terraform-mcp-server`
 
 PyPI (`datasource: pypi`):
 
@@ -273,7 +274,6 @@ PyPI (`datasource: pypi`):
 - `mcp-compressor`
 - `mcp-proxy`
 - `awslabs.aws-pricing-mcp-server`
-- `awslabs.terraform-mcp-server`
 
 ## Pre-commit Config Tool Version Rules (`pre-commit-config-tool-version.json`)
 
@@ -282,7 +282,7 @@ PyPI (`datasource: pypi`):
 - Uses `custom.regex` managers
 - Targets `.pre-commit-config.yaml` and its variants `.pre-commit-config-*.yaml` (for example `-go`, `-terraform`)
 - Detects `rev:` values for each remote repository hook
-- Every managed tool matches both the tag form (`rev: vX.Y.Z`) and the frozen form (`rev: <sha> # frozen: vX.Y.Z`, SHA pin). The configs use the frozen form; end the line with `# pragma: allowlist secret` or the `detect-secrets` hook flags the SHA
+- Every managed tool matches both the tag form (`rev: vX.Y.Z`) and the frozen form (`rev: <sha> # frozen: vX.Y.Z`, SHA pin). The configs use the frozen form; end the line with `# pragma: allowlist secret` or the `betterleaks` hook flags the SHA
 
 ### Labels and Automerge
 
@@ -294,8 +294,7 @@ PyPI (`datasource: pypi`):
 ### Managed Tools
 
 - `pre-commit/pre-commit-hooks`
-- `Yelp/detect-secrets`
-- `gitleaks/gitleaks`
+- `betterleaks/betterleaks`
 - `semgrep/pre-commit`
 - `zizmorcore/zizmor-pre-commit`
 - `DavidAnson/markdownlint-cli2`

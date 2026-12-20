@@ -71,7 +71,7 @@ Instructions (`.apm/packages/<package>/.apm/instructions/*.instructions.md`) def
 
 Hooks execute automatically during AI agent operation. Three trigger points:
 
-- **UserPromptSubmit** — runs when the user submits a prompt (secret detection with gitleaks)
+- **UserPromptSubmit** — runs when the user submits a prompt (secret detection with betterleaks)
 - **PostToolUse** — runs after the agent writes/edits a file (auto-formatting)
 - **Stop** — runs when the agent completes a task (validation gate)
 
@@ -91,7 +91,7 @@ pre-commit hooks run at commit time. Two hook types are installed:
 | Category       | Hooks                                                                                    |
 | -------------- | ---------------------------------------------------------------------------------------- |
 | General        | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace    |
-| Secrets        | detect-secrets, detect-aws-credentials, detect-private-key, gitleaks                     |
+| Secrets        | detect-aws-credentials, detect-private-key, betterleaks                                  |
 | SAST           | semgrep (`--config auto --error`)                                                        |
 | Shell          | shellcheck, shfmt                                                                        |
 | GitHub Actions | actionlint, ghalint, zizmor                                                              |
@@ -147,24 +147,24 @@ Shared Renovate presets automate dependency governance.
 
 The scripts under `env/common/scripts/` run as devcontainer lifecycle commands (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`, shared steps in `lib/init_steps.sh`) and ensure all enforcement layers are active. `updateContentCommand` (`update_content.sh`) runs the tool steps below except the index; `postStartCommand` (`post_start.sh`) runs the index on every start:
 
-| Step                                        | Effect                                                                                                                                                                                                                 |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise trust + install`                      | Installs pinned tool versions (Go, Terraform, linters, etc.) and sets the pinned node as the mise global node (pre-commit uses `language_version: system`)                                                             |
-| `apm install --frozen`                      | Deploys instructions, hooks, skills, MCP servers                                                                                                                                                                       |
-| `pre-commit install`                        | Activates pre-commit hooks                                                                                                                                                                                             |
-| `pre-commit install --hook-type commit-msg` | Activates commitlint                                                                                                                                                                                                   |
-| codebase-memory-mcp index                   | Indexes the repository; falls back to one project per git-tracked top-level directory when the root is refused as too broad (path depth below 2, for example `/workspace`)                                             |
-| Claude Code plugins                         | Installs the marketplaces and plugins listed in `env/common/claude_plugins.txt` at user scope during `postCreateCommand` (marketplaces pinned with `#<ref>`, re-added when the ref changes); a failed entry only warns |
+| Step                                  | Effect                                                                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise trust + install`                | Installs pinned tool versions (Go, Terraform, linters, etc.) and sets the pinned node as the mise global node (pre-commit uses `language_version: system`)                                                             |
+| `apm install --frozen`                | Deploys instructions, hooks, skills, MCP servers                                                                                                                                                                       |
+| `prek install`                        | Activates pre-commit hooks                                                                                                                                                                                             |
+| `prek install --hook-type commit-msg` | Activates commitlint                                                                                                                                                                                                   |
+| codebase-memory-mcp index             | Indexes the repository; falls back to one project per git-tracked top-level directory when the root is refused as too broad (path depth below 2, for example `/workspace`)                                             |
+| Claude Code plugins                   | Installs the marketplaces and plugins listed in `env/common/claude_plugins.txt` at user scope during `postCreateCommand` (marketplaces pinned with `#<ref>`, re-added when the ref changes); a failed entry only warns |
 
 **Result**: A developer who opens the devcontainer has all enforcement layers active without any manual setup.
 
 ## Design Decisions
 
-| Decision                                            | Rationale                                                                                                                                                    |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| gitleaks in Agent hooks despite pre-commit coverage | Provides immediate feedback during AI-assisted development before commit time.                                                                               |
-| commitlint via pre-commit only (no Agent hook)      | Commit timing is identical; adding an Agent hook provides no additional coverage.                                                                            |
-| Shared lint configs in repository (not APM)         | APM distributes agent-related files only. `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml` are distributed via `install.sh` (`--type go` / `--type terraform`). |
+| Decision                                               | Rationale                                                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| betterleaks in Agent hooks despite pre-commit coverage | Provides immediate feedback during AI-assisted development before commit time.                                                                               |
+| commitlint via pre-commit only (no Agent hook)         | Commit timing is identical; adding an Agent hook provides no additional coverage.                                                                            |
+| Shared lint configs in repository (not APM)            | APM distributes agent-related files only. `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml` are distributed via `install.sh` (`--type go` / `--type terraform`). |
 
 ## Known Gaps and Future Direction
 

@@ -632,10 +632,10 @@ function build_loop_candidate_json {
         --slurpfile result "${result_file}" \
         '{target_json: $target_json[0], prompt: $prompt, verifier_context: $verifier_context, result: $result[0]}' \
         2> "${jq_stderr}")" || {
-        log_detect_error "build_loop_candidate_json(${target_key}): jq assembly failed (target_json_bytes=${#target_json}, detect_bytes=${#detect_result}, prompt_bytes=${#prompt_text}, verifier_bytes=${#verifier_context}): $(tr -d '\n\r' < "${jq_stderr}")"
-        rm -f "${target_file}" "${result_file}" "${prompt_file}" "${verifier_file}" "${jq_stderr}"
-        return 1
-    }
+            log_detect_error "build_loop_candidate_json(${target_key}): jq assembly failed (target_json_bytes=${#target_json}, detect_bytes=${#detect_result}, prompt_bytes=${#prompt_text}, verifier_bytes=${#verifier_context}): $(tr -d '\n\r' < "${jq_stderr}")"
+            rm -f "${target_file}" "${result_file}" "${prompt_file}" "${verifier_file}" "${jq_stderr}"
+            return 1
+        }
     rm -f "${target_file}" "${result_file}" "${prompt_file}" "${verifier_file}" "${jq_stderr}"
 
     if [[ -z ${candidate} ]] || ! jq -e . <<< "${candidate}" > /dev/null 2>&1; then
@@ -963,11 +963,11 @@ function enrich_target_json_with_ci_context {
          | if ($f.workflow_name // "") != "" then .workflow_name = $f.workflow_name else . end
          | if ($f.head_sha // "") != "" then .head_sha = $f.head_sha else . end' \
         2> "${jq_stderr}")" || {
-        log_detect_error "enrich_target_json_with_ci_context: jq enrich failed (base_bytes=${#target_json}, detect_bytes=${#detect_result}): $(tr -d '\n\r' < "${jq_stderr}")"
-        rm -f "${base_file}" "${detect_file}" "${jq_stderr}"
-        printf '%s' "${target_json}"
-        return 0
-    }
+            log_detect_error "enrich_target_json_with_ci_context: jq enrich failed (base_bytes=${#target_json}, detect_bytes=${#detect_result}): $(tr -d '\n\r' < "${jq_stderr}")"
+            rm -f "${base_file}" "${detect_file}" "${jq_stderr}"
+            printf '%s' "${target_json}"
+            return 0
+        }
     rm -f "${base_file}" "${detect_file}" "${jq_stderr}"
 
     if [[ -z ${enriched} ]] || ! jq -e . <<< "${enriched}" > /dev/null 2>&1; then

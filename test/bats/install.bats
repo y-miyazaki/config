@@ -5,6 +5,7 @@
 
 # Use cases:
 # - every download URL is pinned to the REPO_REF commit, not a branch
+# - the next-steps message tells the user to run prek install
 # - --type go fetches the Go pre-commit variant and golangci config only
 # - --type terraform fetches the Terraform pre-commit variant and tflint config only
 # - a missing or unknown --type exits non-zero without downloading
@@ -139,4 +140,10 @@ EOF2
     [ "${status}" -ne 0 ]
     [[ ${output} == *"Unknown type: rust"* ]]
     [ ! -s "${CURL_LOG}" ]
+}
+
+@test "install: next steps tell the user to run prek install" {
+    run bash "${SCRIPT}" --type go "${TARGET}"
+    [ "${status}" -eq 0 ]
+    [[ ${output} == *"prek install && prek install --hook-type commit-msg"* ]]
 }

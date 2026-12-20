@@ -39,8 +39,8 @@ bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install
 ## Step 2: Activate pre-commit Hooks
 
 ```bash
-pre-commit install
-pre-commit install --hook-type commit-msg
+prek install
+prek install --hook-type commit-msg
 ```
 
 For Terraform projects, also initialize providers and tflint:
@@ -54,7 +54,7 @@ tflint --init
 
 ```bash
 # Verify hooks are installed
-pre-commit run --all-files
+prek run --all-files
 ```
 
 All checks should pass (or show only pre-existing issues in your code).
@@ -68,7 +68,7 @@ All checks should pass (or show only pre-existing issues in your code).
 | `.tflint.hcl` (Terraform) | tflint configuration                 |
 | `trivy.yaml`              | Trivy security scanner configuration |
 | `.markdownlint-cli2.yaml` | Markdown linting rules               |
-| `.gitleaks.toml`          | Secret detection rules               |
+| `.betterleaks.toml`       | Secret detection rules               |
 | `.commitlintrc.yaml`      | Commit message format rules          |
 
 ## Next Steps

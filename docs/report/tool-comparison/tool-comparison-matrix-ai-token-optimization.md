@@ -180,7 +180,7 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 
 ### 採用条件
 
-- **mcp-compressor:** ツール数が多い MCP サーバーがある。ツール数が 1〜2 の MCP (context7、fetch) は包まない。0.35.0 以降は GitHub のリモート MCP への接続に失敗する (0.40.1 でも再現) ため、本リポジトリは 0.34.0 に固定している。最新の 0.40.4 (2026-12-18) で解消したかは未検証。
+- **mcp-compressor:** ツール数が多い MCP サーバーがある。ツール数が 1〜2 の MCP (context7、fetch) は包まない。0.35.0 以降は GitHub のリモート MCP への接続に失敗していた (0.40.1 でも再現) が、0.40.4 (2026-12-18) では接続と tools/list を確認できたため (2026-12-20)、本リポジトリは 0.40.4 に更新した。
 - **context-mode:** Claude Code で使う。Cursor は対応 Agent にないため対象外。ELv2 (SaaS 再配布不可) と、`ctx_execute` がホスト上でユーザー権限のコードを実行する点を受け入れる。コード実行系ツール (`ctx_execute`、`ctx_batch`) は許可リストに入れず、毎回確認する。本リポジトリの実測 ([実測比較: context-mode](#実測比較-context-mode-2026-12-11本リポジトリ)) では 6.8 KB 以下の出力は削減されず、Agent が Bash を直接使う課題では削減を確認できなかった。効果は大きな出力の隔離と継続性にあり、トークン削減の保証ではない。
 - **Headroom:** Proxy として Agent と LLM API の間に置ける環境。Apache-2.0、原本の復元が可能。
   - 外部送信 (Headroom Labs への匿名サマリー、beacon) は既定で有効。`HEADROOM_BEACON=off` で止める。ローカル集計 (`/stats` 用、外部へは出ない) は既定で無効のため `HEADROOM_TELEMETRY=on` で有効にする。どちらも devcontainer の `containerEnv` で設定する (0.45.0 のソースで確認)。`HEADROOM_TELEMETRY=off` は beacon も止めるが、ローカル集計も無効のままになる。
@@ -200,13 +200,13 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 - 同じレイヤーのツールは併用しない。rtk、lean-ctx、context-mode は全て Shell 出力を狙うため、どれか 1 つだけにする。rtk と lean-ctx の併用は、同一の PreToolUse 層で二重ラップと競合が起き、何が削られたか監査できなくなるため非推奨。
 - 異なるレイヤーは併用できる。mcp-compressor (L1) と Headroom (L3) は別の場所を削るため併用してよい。
 - Headroom は rtk / lean-ctx を同梱しない。Shell 出力の圧縮が必要な場合は別途導入し、Headroom と併用する。
-- Headroom の Proxy (`ANTHROPIC_BASE_URL`) は、Claude Code からは LLM gateway に当たる。Claude Code の MCP tool search は gateway が `defer_loading` と `tool_reference` を転送することを前提とし、拒否されると (400 / 422) tool search なしで送り直して MCP ツール定義を全て先に読み込む (v2.1.305 以降、[LLM gateway protocol](https://code.claude.com/docs/en/llm-gateway-protocol#retry-without-tool-search))。Headroom がこれらを転送するかは未検証で、転送しない場合は tool search による削減が失われる。Claude Code の Code Mode は gateway / proxy 経由では使えない ([Code Mode](https://code.claude.com/docs/en/code-mode))。
+- Headroom の Proxy (`ANTHROPIC_BASE_URL`) は、Claude Code からは LLM gateway に当たる。Claude Code の MCP tool search は gateway が `defer_loading` と `tool_reference` を転送することを前提とし、拒否されると (400 / 422) tool search なしで送り直して MCP ツール定義を全て先に読み込む (v2.1.305 以降、[LLM gateway protocol](https://code.claude.com/docs/en/llm-gateway-protocol#retry-without-tool-search))。Headroom はソース (`headroom/proxy/`) で `defer_loading` / `tool_reference` を扱っており、Claude Code がカスタム `ANTHROPIC_BASE_URL` の背後で tool search を止める問題 ([issue #746](https://github.com/headroomlabs-ai/headroom/issues/746)) への対策として、`headroom wrap` は `ENABLE_TOOL_SEARCH=true` を自動設定する (2026-12-20 にソースとドキュメントで確認。実セッションでは未検証)。`ANTHROPIC_BASE_URL` だけを手で設定する場合は `ENABLE_TOOL_SEARCH=true` も必要で、効いているかは `/context` で確認する。Headroom 自身の tool search (`HEADROOM_TOOL_SEARCH`、Anthropic リクエストで既定オン) と Claude Code 側の tool search が重なる点にも注意する。Claude Code の Code Mode は gateway / proxy 経由では使えない ([Code Mode](https://code.claude.com/docs/en/code-mode))。
 
 ### 更新条件
 
 - lean-ctx: 同一コマンド再実行の重複排除効果を測定できたとき。
 - context-mode: Headroom (L3) と併用したときの追加効果と `ctx_resume` の効果を実セッションで測定できたとき、または版が上がって Cursor に対応したとき。効果が確認できなければ採用を外す。
-- mcp-compressor: GitHub のリモート MCP への接続問題 (0.35.0 以降) が解消されたとき。0.40.4 で接続を確認できたら固定を外す。
+- mcp-compressor: マイナー更新ごと (GitHub のリモート MCP への接続は 0.40.4 で確認済み。Renovate の更新抑止は外した)。
 - Headroom: 次のマイナー版で同梱ツールや既定のテレメトリ方針が変わったとき。
 - 全体: 四半期ごと、または Claude Code の組み込み機能が変わったとき ([Tool Comparison Matrix (AI Token Optimization: Claude Code)](tool-comparison-matrix-ai-token-optimization-claude.md) を確認する)。
 
@@ -214,5 +214,5 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 
 比較候補 (未評価。版・ライセンスは配布元のメタデータで確認、機能は配布元の説明のみ):
 
-- **squeez** ([crates.io](https://crates.io/crates/squeez)): L2。Claude Code など 7 種の CLI 向けの Bash 出力圧縮 (Hook) と MCP サーバー。`squeez_retrieve` で原本を復元でき、圧縮で増える場合は適用しないとする。Apache-2.0、v1.51.0 (2026-12-17)。rtk と同じ層で、可逆性があるため rtk の不採用理由 (有損失) に当たらない可能性がある。crates.io のダウンロード数は 2,107 と少ない。
+- **squeez** ([GitHub](https://github.com/claudioemmanuel/squeez)): L2。Claude Code など 7 種の CLI 向けの Bash 出力圧縮 (Hook) と MCP サーバー。`squeez_retrieve` で原本を復元でき、圧縮で増える場合は適用しないとする。Apache-2.0、v1.51.0 (2026-12-17)。rtk と同じ層で、可逆性があるため rtk の不採用理由 (有損失) に当たらない可能性がある。crates.io のダウンロード数は 2,107 と少ない。
 - **terse-mcp** ([PyPI](https://pypi.org/project/terse-mcp/)): L2。ツール出力の圧縮層で、重要と指定したフィールドはバイト単位で保ち、それ以外だけを有損失で削るとする。MIT、0.52.2 (2026-12-08)。

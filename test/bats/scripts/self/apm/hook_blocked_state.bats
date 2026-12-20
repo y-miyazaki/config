@@ -25,7 +25,7 @@ source "${_bats_support}/support/common.bash"
 
 setup() {
     ROOT="$(bats_workspace_root)"
-    HOOK="${ROOT}/.apm/packages/common-hooks-claude/.apm/hooks/scripts/gitleaks.sh"
+    HOOK="${ROOT}/.apm/packages/common-hooks-claude/.apm/hooks/scripts/betterleaks.sh"
     REPO="${BATS_TEST_TMPDIR}/repo"
     MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
     export TMPDIR="${BATS_TEST_TMPDIR}/state-tmp"
@@ -40,18 +40,18 @@ setup() {
     git -C "${REPO}" commit -q -m init
     printf 'two\n' > "${REPO}/a.txt"
 
-    cat > "${MOCK_BIN}/gitleaks" << 'EOF'
+    cat > "${MOCK_BIN}/betterleaks" << 'EOF'
 #!/bin/bash
 echo "leak found" >&2
-exit "${MOCK_GITLEAKS_RC:-1}"
+exit "${MOCK_BETTERLEAKS_RC:-1}"
 EOF
-    chmod +x "${MOCK_BIN}/gitleaks"
+    chmod +x "${MOCK_BIN}/betterleaks"
 }
 
 run_hook() {
     local rc="${1:-1}"
     local stop_json="{\"hook_event_name\":\"Stop\",\"stop_hook_active\":false,\"session_id\":\"${SESSION:-s1}\"}"
-    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" MOCK_GITLEAKS_RC=${rc} bash '${HOOK}' <<< '${stop_json}'"
+    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" MOCK_BETTERLEAKS_RC=${rc} bash '${HOOK}' <<< '${stop_json}'"
 }
 
 @test "HOOK_BLOCK_LIMIT=1 skips from the second identical failure" {
@@ -110,7 +110,7 @@ run_hook() {
 
 @test "all Stop hook scripts define the blocked-state gate functions" {
     local script count=0
-    local -a names=(actionlint ghalint gitleaks markdown_link_check markdownlint_cli2 zizmor golangci_lint go_test shellcheck tflint)
+    local -a names=(actionlint ghalint betterleaks markdown_link_check markdownlint_cli2 zizmor golangci_lint go_test shellcheck tflint)
     for script in "${ROOT}"/.apm/packages/*-hooks-*/.apm/hooks/scripts/*.sh; do
         [[ " ${names[*]} " == *" $(basename "${script}" .sh) "* ]] || continue
         count=$((count + 1))
@@ -164,7 +164,7 @@ run_hook() {
     while IFS='|' read -r payload expected; do
         run bash -c "source '${HOOK}' < /dev/null; HOOK_STDIN_DATA='${payload}'; blocked_state_file"
         [ "$status" -eq 0 ]
-        [[ ${output} == *"/${expected}__gitleaks" ]]
+        [[ ${output} == *"/${expected}__betterleaks" ]]
     done << 'EOF'
 {"hook_event_name":"Stop","session_id":"claude-1"}|claude-1
 {"hook_event_name":"stop","conversation_id":"cursor-1","generation_id":"g1"}|cursor-1
@@ -198,7 +198,7 @@ EOF
             body=$(awk -v s="function ${fn} " 'index($0,s)==1{p=1} p{print} p&&/^}/{exit}' "$f")
             if [ -z "$body" ]; then
                 # the prompt hook and terraform_fmt have no event helpers
-                [[ $name == gitleaks_prompt.sh || $name == terraform_fmt.sh ]] || {
+                [[ $name == betterleaks_prompt.sh || $name == terraform_fmt.sh ]] || {
                     echo "${fn} missing in ${f}"
                     return 1
                 }

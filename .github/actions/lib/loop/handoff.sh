@@ -335,9 +335,9 @@ function handoff_write_candidate_payload {
         --slurpfile result "${result_file}" \
         '{handoff_key: $handoff_key, result: $result[0], verifier_context: $verifier_context}' \
         > "${payload_file}" 2> "${jq_stderr}" || {
-        rm -f "${result_file}" "${jq_stderr}" "${verifier_file}"
-        return 1
-    }
+            rm -f "${result_file}" "${jq_stderr}" "${verifier_file}"
+            return 1
+        }
 
     rm -f "${result_file}" "${jq_stderr}" "${verifier_file}"
     return 0

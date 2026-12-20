@@ -17,6 +17,7 @@ apm.lock.yaml
 apm_modules/
 
 # === Large auto-generated config ===
+.betterleaks.toml
 .gitleaks.toml
 .golangci.yaml
 

@@ -39,6 +39,7 @@ scan:
   # Default is empty
   skip-files:
     - nodejs/Dockerfile
+    - "**/.betterleaks.toml"
     - "**/.gitleaks.toml"
 
 #--------------------------------------------------------------

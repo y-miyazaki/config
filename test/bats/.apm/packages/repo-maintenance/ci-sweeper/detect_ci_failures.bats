@@ -516,22 +516,22 @@ EOF
 
 @test "sanitize_log_excerpt redacts sk keys, Slack tokens, URL userinfo, JSON key values and fine-grained PATs" {
     local text key
-    for key in sk-ant-api03-AbCdEf0123456789_xyz-AbCdEf sk-proj-AbCdEf0123456789xyzAbCdEf; do # gitleaks:allow
+    for key in sk-ant-api03-AbCdEf0123456789_xyz-AbCdEf sk-proj-AbCdEf0123456789xyzAbCdEf; do # betterleaks:allow
         run sanitize_log_excerpt "key ${key} end"
         [ "$status" -eq 0 ]
         [ "$output" = "key [REDACTED] end" ]
     done
-    run sanitize_log_excerpt 'token xoxb-1234567890-abcdefghij here'                                    # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt 'token xoxb-1234567890-abcdefghij here'                                    # betterleaks:allow # pragma: allowlist secret
     [[ $output != *"xoxb-1234567890"* ]]                                                                # pragma: allowlist secret
-    run sanitize_log_excerpt 'clone https://deploy:s3cr3tpass@example.com/r.git failed'                 # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt 'clone https://deploy:s3cr3tpass@example.com/r.git failed'                 # betterleaks:allow # pragma: allowlist secret
     [ "$output" = "clone https://[REDACTED]@example.com/r.git failed" ]                                 # pragma: allowlist secret
-    run sanitize_log_excerpt '{"api_key": "abcDEF1234567890", "password":"hunter2secret", "name": "x"}' # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt '{"api_key": "abcDEF1234567890", "password":"hunter2secret", "name": "x"}' # betterleaks:allow # pragma: allowlist secret
     [[ $output != *"abcDEF1234567890"* && $output != *"hunter2secret"* && $output == *'"name": "x"'* ]] # pragma: allowlist secret
-    run sanitize_log_excerpt 'pat github_pat_11ABCDEFG0123456789abcdef end'                             # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt 'pat github_pat_11ABCDEFG0123456789abcdef end'                             # betterleaks:allow # pragma: allowlist secret
     [ "$output" = "pat [REDACTED] end" ]                                                                # pragma: allowlist secret
-    run sanitize_log_excerpt 'sts ASIAABCDEFGHIJKLMNOP end'                                             # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt 'sts ASIAABCDEFGHIJKLMNOP end'                                             # betterleaks:allow # pragma: allowlist secret
     [ "$output" = "sts [REDACTED] end" ]
-    run sanitize_log_excerpt 'AWS_SECRET_ACCESS_KEY=FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE end' # gitleaks:allow # pragma: allowlist secret
+    run sanitize_log_excerpt 'AWS_SECRET_ACCESS_KEY=FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE end' # betterleaks:allow # pragma: allowlist secret
     [[ $output != *"FAKEFAKEFAKE"* ]]
     text='risk-assessment-for-the-quarterly-report task-list-of-things failed at step 3'
     run sanitize_log_excerpt "${text}"

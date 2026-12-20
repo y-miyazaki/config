@@ -28,6 +28,7 @@ scan:
   # Same as '--skip-files'
   # Default is empty
   skip-files:
+    - "**/.betterleaks.toml"
     - "**/.gitleaks.toml"
 
 #--------------------------------------------------------------

@@ -213,7 +213,11 @@
     {
       "description": "Rules: Group ecspresso updates across GitHub Actions workflow inputs and mise",
       "groupName": "ecspresso",
-      "matchPackageNames": ["kayac/ecspresso", "aqua:kayac/ecspresso"],
+      "matchPackageNames": [
+        "kayac/ecspresso",
+        "kayac/ecspresso-action",
+        "aqua:kayac/ecspresso"
+      ],
       "commitMessagePrefix": "renovate(ecspresso):",
       "addLabels": ["ecspresso"]
     },
@@ -245,11 +249,14 @@
       "addLabels": ["goreleaser"]
     },
     {
-      "description": "Rules: Group gitleaks updates across mise and pre-commit",
-      "groupName": "gitleaks",
-      "matchPackageNames": ["aqua:gitleaks/gitleaks", "gitleaks/gitleaks"],
-      "commitMessagePrefix": "renovate(gitleaks):",
-      "addLabels": ["gitleaks"]
+      "description": "Rules: Group betterleaks updates across mise and pre-commit",
+      "groupName": "betterleaks",
+      "matchPackageNames": [
+        "aqua:betterleaks/betterleaks",
+        "betterleaks/betterleaks"
+      ],
+      "commitMessagePrefix": "renovate(betterleaks):",
+      "addLabels": ["betterleaks"]
     },
     {
       "description": "Rules: Group markdownlint-cli2 updates across the GitHub Actions action, mise, and pre-commit",
@@ -354,7 +361,12 @@
     {
       "description": "Rules: NOTE: accepted: hashicorp/* updates are stopped. Why: HashiCorp repository compromise 2026-12-05 (HCSEC-2026-64); new releases cannot be trusted until the signing keys are rotated. Revisit: when HashiCorp announces the rotation is complete and new releases are verified (then remove this rule). See renovate/README.md",
       "enabled": false,
-      "matchPackageNames": ["hashicorp/**", "aqua:hashicorp/**"]
+      "matchPackageNames": [
+        "hashicorp/**",
+        "aqua:hashicorp/**",
+        "github.com/hashicorp/**",
+        "go:github.com/hashicorp/**"
+      ]
     },
     {
       "description": "Rules: NOTE: accepted: Terraform lock file maintenance is stopped because it can refresh provider versions within constraints. Why: same cause as the hashicorp/* rule above. Revisit: remove together with that rule. See renovate/README.md",

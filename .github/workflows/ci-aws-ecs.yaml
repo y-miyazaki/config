@@ -9,7 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   - NOTE: accepted: kayac/ecspresso forwards to a mutable tag, and Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell. Both run after AWS credentials are configured, so the SHA pin does not fix what they execute. Why: no verifiable release asset is used today. Revisit: when both tools install through github-release-install with a checksum
+#   - The IAM role in AWS_IAM_ROLE_ARN needs ecs:DescribeServiceRevisions (required by ecspresso v3 for commands that describe a service).
+#   - NOTE: accepted: kayac/ecspresso-action (SHA-pinned) downloads the release binary and checks it against checksums.txt from the same release, which proves integrity but not the publisher; Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell. Both run after AWS credentials are configured, so the SHA pin does not fix what ecschedule executes. Why: no signature-verified release asset is used today. Revisit: when both tools install through github-release-install with a checksum or signature
 #   - NOTE: accepted: the verify job on pull_request uses the same AWS_IAM_ROLE_ARN as deploy. Why: limit it with the IAM trust policy sub condition (pull_request and environment); a separate read-only role is not a common setup. Revisit: when consumers ask for a read-only role
 #
 # Dependencies:
@@ -207,7 +208,7 @@ jobs:
 
       - name: Install ecspresso
         timeout-minutes: 5
-        uses: kayac/ecspresso@74485821f18e86a5ef13f09229b4f6041a0d26c9 # v3.0.1
+        uses: kayac/ecspresso-action@c7006f338ff0956c2cdf7aeda2a403d0f715c3d4 # v3.0.1
         with:
           version: ${{ inputs.ecspresso_version }}
 
@@ -290,7 +291,7 @@ jobs:
 
       - name: Install ecspresso
         timeout-minutes: 5
-        uses: kayac/ecspresso@74485821f18e86a5ef13f09229b4f6041a0d26c9 # v3.0.1
+        uses: kayac/ecspresso-action@c7006f338ff0956c2cdf7aeda2a403d0f715c3d4 # v3.0.1
         with:
           version: ${{ inputs.ecspresso_version }}
 

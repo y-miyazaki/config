@@ -14,18 +14,6 @@
       "datasourceTemplate": "npm"
     },
     {
-      "description": "CustomManager: Update terraform-mcp-server in apm.yml and native MCP configs",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.apm/packages/.*/apm\\.yml$/",
-        "/^\\.mcp\\.json$/",
-        "/^\\.cursor/mcp\\.json$/"
-      ],
-      "matchStrings": ["terraform-mcp-server@(?<currentValue>[\\d.]+)"],
-      "depNameTemplate": "terraform-mcp-server",
-      "datasourceTemplate": "npm"
-    },
-    {
       "description": "CustomManager: Update mcp-server-fetch in apm.yml and native MCP configs",
       "customType": "regex",
       "managerFilePatterns": [
@@ -74,28 +62,9 @@
       ],
       "depNameTemplate": "awslabs.aws-pricing-mcp-server",
       "datasourceTemplate": "pypi"
-    },
-    {
-      "description": "CustomManager: Update awslabs.terraform-mcp-server in apm.yml and native MCP configs",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.apm/packages/.*/apm\\.yml$/",
-        "/^\\.mcp\\.json$/",
-        "/^\\.cursor/mcp\\.json$/"
-      ],
-      "matchStrings": [
-        "awslabs\\.terraform-mcp-server==(?<currentValue>[\\d.]+)"
-      ],
-      "depNameTemplate": "awslabs.terraform-mcp-server",
-      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [
-    {
-      "description": "Rules: Keep mcp-compressor at 0.34.0 (0.35.0+ fails to connect to the GitHub remote MCP endpoint; re-enable after verifying an upstream fix)",
-      "matchDepNames": ["mcp-compressor"],
-      "enabled": false
-    },
     {
       "description": "Rules: Update MCP package versions in apm.yml",
       "matchManagers": ["custom.regex"],

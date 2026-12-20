@@ -2,7 +2,7 @@
   "hooks": {
     "stop": [
       {
-        "command": "./scripts/gitleaks.sh",
+        "command": "./scripts/betterleaks.sh",
         "timeout": 60
       }
     ]

@@ -165,6 +165,7 @@
       "Bash(apm:*)",
       "Bash(aws * delete-*)",
       "Bash(aws * put-*)",
+      "Bash(betterleaks:*)",
       "Bash(bundle install:*)",
       "Bash(cargo install:*)",
       "Bash(composer install:*)",
@@ -175,7 +176,6 @@
       "Bash(find * -execdir*)",
       "Bash(ghalint:*)",
       "Bash(git * --no-verify*)",
-      "Bash(gitleaks:*)",
       "Bash(go get:*)",
       "Bash(gofmt:*)",
       "Bash(golangci-lint:*)",
@@ -320,6 +320,7 @@
       "Bash(git stash save:*)",
       "Bash(git stash)",
       "Bash(npm publish:*)",
+      "Edit(.betterleaks.toml)",
       "Edit(.claude/settings.json)",
       "Edit(.claude/settings.local.json)",
       "Edit(.editorconfig)",
@@ -396,6 +397,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/betterleaks.sh\"",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
             "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/actionlint.sh\"",
             "timeout": 60
           }
@@ -417,16 +428,6 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/zizmor.sh\"",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/gitleaks.sh\"",
             "timeout": 60
           }
         ]
@@ -498,7 +499,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/gitleaks_prompt.sh\"",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/betterleaks_prompt.sh\"",
             "timeout": 30
           }
         ]

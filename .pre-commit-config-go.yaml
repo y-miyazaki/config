@@ -29,22 +29,17 @@ repos:
       - id: requirements-txt-fixer
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
-  - repo: https://github.com/Yelp/detect-secrets
-    rev: 01886c8a910c64595c47f186ca1ffc0b77fa5458 # frozen: v1.5.0 # pragma: allowlist secret
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76 # frozen: v2.0.3 # pragma: allowlist secret
     hooks:
-      - id: detect-secrets
-        args: ["--disable-plugin", "Base64HighEntropyString"]
-        # args: ['--baseline', '.secrets.baseline']
-        # Exclude go tests, gitleaks config, lock/checksums, .loop/ state, terraform.*.tfvars,
-        # and the SOPS-encrypted files (the Secret Keyword plugin flags key names such as master_password next to ENC[...] ciphertext)
-        exclude: '(.*_test.go|.gitleaks.toml|apm.lock.yaml|aqua-checksums.json|(?:^|/)\.loop/|(?:^|/)(?:.*/)?terraform\.(?!example\.)[^.]+\.tfvars$|(?:^|/)sops/[^/]+\.enc\.yaml$)'
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1 # pragma: allowlist secret
-    hooks:
-      - id: gitleaks
-        args: ["--config=.gitleaks.toml"]
+      # betterleaks-system uses the mise-installed binary and scans the staged diff.
+      - id: betterleaks-system
+        args:
+          - --config=.betterleaks.toml
+          - --allow-signature=betterleaks:allow
+          - "--allow-signature=pragma: allowlist secret"
   - repo: https://github.com/semgrep/pre-commit
-    rev: 225f70772e8c65f2bdd38ef3164807e907d09e49 # frozen: v1.180.0 # pragma: allowlist secret
+    rev: 4d4783a59d394cd5ec148149cfb84f7c163a5e42 # frozen: v1.189.0 # pragma: allowlist secret
     hooks:
       - id: semgrep
         # pass_filenames must be false so .semgrepignore applies; explicit file
