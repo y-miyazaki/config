@@ -75,7 +75,7 @@ jobs:
 
       - name: Update Pinned Marketplaces
         id: pin
-        uses: y-miyazaki/config/.github/actions/claude-plugins-update-pins@f0f7095c2bba530967e948d1866656f15bdf7aab # v1.12.14
+        uses: y-miyazaki/config/.github/actions/claude-plugins-update-pins@df04b87ffc03c5cbd9ae2b0fbc6879de0569f02f # v1.12.15
         with:
           config_files: ${{ inputs.config_files }}
           github_token: ${{ github.token }}
@@ -106,7 +106,7 @@ jobs:
 
       - name: Configure git auth
         if: ${{ steps.changes.outputs.changed == 'true' }}
-        uses: y-miyazaki/config/.github/actions/git-auth@f0f7095c2bba530967e948d1866656f15bdf7aab # v1.12.14
+        uses: y-miyazaki/config/.github/actions/git-auth@df04b87ffc03c5cbd9ae2b0fbc6879de0569f02f # v1.12.15
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
@@ -151,7 +151,7 @@ jobs:
 
       - name: Clear git auth
         if: ${{ always() && steps.changes.outputs.changed == 'true' }}
-        uses: y-miyazaki/config/.github/actions/git-auth@f0f7095c2bba530967e948d1866656f15bdf7aab # v1.12.14
+        uses: y-miyazaki/config/.github/actions/git-auth@df04b87ffc03c5cbd9ae2b0fbc6879de0569f02f # v1.12.15
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
@@ -165,7 +165,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@f0f7095c2bba530967e948d1866656f15bdf7aab # v1.12.14
+        uses: y-miyazaki/config/.github/actions/summary@df04b87ffc03c5cbd9ae2b0fbc6879de0569f02f # v1.12.15
         with:
           params: |
             changed: ${{ steps.changes.outputs.changed }}
