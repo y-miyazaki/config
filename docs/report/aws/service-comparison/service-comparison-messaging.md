@@ -58,7 +58,7 @@
 
 - リアルタイムストリーミング (ログ集約、クリックストリーム) でリプレイ・複数コンシューマーが必要 → Kinesis Data Streams
 - 大規模イベントストリーミングで Kafka エコシステム (Connect、Streams) を活用したい → MSK
-- 順序保証 + 重複排除が必要な場合は SQS FIFO を採用 (スループット制限に注意)。Lambda で処理する場合、provisioned mode の SQS FIFO イベントソースマッピングは 2026-11 からメッセージグループ内の順序を保ったまま最大 10,000 件のバッチに対応する ([公式](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-Lambda-10K-batch-size-SQSFIFO/))
+- 順序保証 + 重複排除が必要な場合は SQS FIFO を採用 (スループット制限に注意)。Lambda で処理する場合、provisioned mode の SQS FIFO イベントソースマッピングは 2026-11 からメッセージグループ内の順序を保ったまま最大 10,000 件のバッチに対応する ([公式](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-lambda-10K-batch-size-SQSFIFO/))
 - 1 つのストリームのレコードを複数アプリがレコード単位で独立処理する場合は Kinesis Data Streams のキュー機能を検討 (2026-11-17 提供開始、SQS を基盤にレコードごとの ack・at-least-once 再配信・組み込み DLQ を提供し、コンシューマーをシャード数を超えてスケール可能、On-demand モードのストリームのみ。[公式](https://aws.amazon.com/about-aws/whats-new/2026/11/kinesis-data-streams-queues/))。アプリ間の単純なポイントツーポイント連携は公式も SQS から始めることを推奨している
 - MSK は最小コストが高いため、小〜中規模では Kinesis を推奨
 - Kinesis Data Streams の On-demand Advantage はストリーム時間課金がなく、US East の取り込み \$0.032/GB・取り出し \$0.016/GB (Enhanced Fan-Out 追加課金なし) だが、アカウント全体で 25 MB/s の取り込み・取り出しの最低コミットが必要 ([料金](https://aws.amazon.com/kinesis/data-streams/pricing/))。集約 10 MB/s 以上で検討する
