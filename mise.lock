@@ -3365,7 +3365,7 @@ version = "0.24.2"
 backend = "npm:markdownlint-cli2"
 
 [[tools."npm:prettier"]]
-version = "3.10.2"
+version = "3.10.3"
 backend = "npm:prettier"
 
 [[tools."pipx:aws-mfa"]]
