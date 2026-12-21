@@ -10,6 +10,7 @@
 #     uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-update-pins.yaml@<commit SHA>
 #   with:
 #     config_files: newline-separated JSON file paths to update; empty uses the standard locations
+#     environment: environment that holds BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY (required)
 #     registry: marketplace or openvsx
 #     min_age_days: skip versions published less than N days ago
 #     vscode_version: skip versions whose engines.vscode needs a newer VS Code (X.Y.Z; empty disables)
@@ -46,6 +47,10 @@ on:
         description: "Newline-separated devcontainer.json / extensions.json paths to update (relative to the repository root). Empty uses the standard locations (.devcontainer/devcontainer.json, .devcontainer.json, .devcontainer/*/devcontainer.json, .vscode/extensions.json)."
         required: false
         type: string
+      environment:
+        description: "Target environment that holds the GitHub App secrets (dev, stg, prd, etc)"
+        required: true
+        type: string
       min_age_days:
         default: 7
         description: "Skip versions published less than N days ago (0 disables the filter)"
@@ -76,6 +81,7 @@ jobs:
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    environment: ${{ inputs.environment }}
 
     permissions:
       contents: read
@@ -189,6 +195,7 @@ jobs:
         with:
           params: |
             changed: ${{ steps.changes.outputs.changed }}
+            environment: ${{ inputs.environment }}
             min_age_days: ${{ inputs.min_age_days }}
             registry: ${{ inputs.registry }}
             vscode_version: ${{ inputs.vscode_version }}

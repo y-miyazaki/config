@@ -47,3 +47,4 @@ jobs:
     with:
       config_files: |
         path/to/claude_plugins.txt
+      environment: "default"

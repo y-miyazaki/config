@@ -40,3 +40,4 @@ jobs:
     with:
       config_files: |
         env/common/claude_plugins.txt
+      environment: "default"

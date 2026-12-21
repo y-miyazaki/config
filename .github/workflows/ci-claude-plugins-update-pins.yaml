@@ -9,6 +9,7 @@
 #     uses: y-miyazaki/config/.github/workflows/ci-claude-plugins-update-pins.yaml@<commit SHA>
 #   with:
 #     config_files: newline-separated plugin list file paths to update (required)
+#     environment: environment that holds BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY (required)
 #     min_age_days: skip tags whose commit is younger than N days
 #   secrets: BOT_APP_CLIENT_ID and BOT_APP_PRIVATE_KEY via an explicit map (never secrets: inherit).
 #
@@ -38,6 +39,10 @@ on:
         description: "Newline-separated plugin list file paths to update (relative to the repository root)"
         required: true
         type: string
+      environment:
+        description: "Target environment that holds the GitHub App secrets (dev, stg, prd, etc)"
+        required: true
+        type: string
       min_age_days:
         default: 7
         description: "Skip tags whose commit is younger than N days (0 disables the filter)"
@@ -58,6 +63,7 @@ jobs:
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    environment: ${{ inputs.environment }}
 
     permissions:
       contents: read
@@ -169,6 +175,7 @@ jobs:
         with:
           params: |
             changed: ${{ steps.changes.outputs.changed }}
+            environment: ${{ inputs.environment }}
             min_age_days: ${{ inputs.min_age_days }}
           status: "${{ job.status }}"
           title: "Claude Plugins Update"

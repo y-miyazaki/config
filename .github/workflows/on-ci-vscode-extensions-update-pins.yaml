@@ -45,6 +45,7 @@ jobs:
         env/example/.devcontainer/cursor/devcontainer.minimal.json
         env/example/.devcontainer/cursor/devcontainer.minimal-go.json
         env/example/.devcontainer/cursor/devcontainer.minimal-terraform.json
+      environment: "default"
       registry: "openvsx"
 
   update-vscode:
@@ -60,4 +61,5 @@ jobs:
         env/example/.devcontainer/vscode/devcontainer.minimal.json
         env/example/.devcontainer/vscode/devcontainer.minimal-go.json
         env/example/.devcontainer/vscode/devcontainer.minimal-terraform.json
+      environment: "default"
       registry: "marketplace"

@@ -49,6 +49,7 @@ jobs:
       config_files: |
         .devcontainer/devcontainer.json
         .vscode/extensions.json
+      environment: "default"
       registry: "marketplace"
 
   # Cursor installs extensions from Open VSX, so it needs its own registry and job.
@@ -64,5 +65,6 @@ jobs:
   #   with:
   #     config_files: |
   #       .devcontainer/cursor/devcontainer.json
+  #     environment: "default"
   #     registry: "openvsx"
   #     vscode_version: "1.99.3"
