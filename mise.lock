@@ -1025,78 +1025,78 @@ checksum = "sha256:9b1de9c353c084f037d2091d32dea5521f9e39330c3032b030fa373a81df6
 url = "https://github.com/github/copilot-cli/releases/download/v1.0.125/copilot-win32-x64.zip"
 
 [[tools."aqua:go-swagger/go-swagger"]]
-version = "0.36.8"
+version = "0.37.0"
 backend = "aqua:go-swagger/go-swagger"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-arm64"]
-checksum = "sha256:6840162de96d40aeb0ed6f4f3ed32e18d23be44619dbb8868896ee6990df4e0c"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148613"
+checksum = "sha256:05d06a6c3eae53d6d845f71cc61af54ad72d8e03d110e96c7028b15065bdc1bb"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673316"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-arm64-musl"]
-checksum = "sha256:6840162de96d40aeb0ed6f4f3ed32e18d23be44619dbb8868896ee6990df4e0c"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148613"
+checksum = "sha256:05d06a6c3eae53d6d845f71cc61af54ad72d8e03d110e96c7028b15065bdc1bb"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673316"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-x64"]
-checksum = "sha256:dad0dbc3eb53d01abeca6055270be4ceac23e92bb38d7be4d0cbf14f156c7df0"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148599"
+checksum = "sha256:c35f8b323bbeab877600bff0ddae1078581ee46d3d6dbd66550cc1128025302f"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673314"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-x64-musl"]
-checksum = "sha256:dad0dbc3eb53d01abeca6055270be4ceac23e92bb38d7be4d0cbf14f156c7df0"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148599"
+checksum = "sha256:c35f8b323bbeab877600bff0ddae1078581ee46d3d6dbd66550cc1128025302f"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673314"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.macos-arm64"]
-checksum = "sha256:61b1155c3f0a13b91fe0f07d634222c2bc265d51e3a546eca40726e55b9fb41d"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148849"
+checksum = "sha256:4091b32da2d6f0cc1698db1f86a72d5311d7c53e86c9126bf9aa19c19d563c68"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673320"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.macos-x64"]
-checksum = "sha256:d1dee43fa60c35777fd82eda0cc7656f38520a5aaafccfc03c22fbcc504f39eb"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148874"
+checksum = "sha256:270ac10ea679d626ae0345cb28e60b6e819848bb50160dae7a337f705f7b34a9"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673618"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.windows-x64"]
-checksum = "sha256:3dcbb78d92100b8d460cd60b89ee97df5c3d0d03bf4509b5228165cdfa7a4f48"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Windows_x86_64.zip"
-url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/771148612"
+checksum = "sha256:591c8a16be86dc1f6ee722cc70e356de7fc5eebd04f38896433553a23819edab"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Windows_x86_64.zip"
+url_api = "https://api.github.com/repos/go-swagger/go-swagger/releases/assets/874673313"
 
 [[tools."aqua:go-swagger/go-swagger"]]
-version = "0.36.8"
+version = "0.37.0"
 backend = "aqua:go-swagger/go-swagger"
 
 [tools."aqua:go-swagger/go-swagger".options]
 "vars.lazy" = "true"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-arm64"]
-checksum = "sha256:6840162de96d40aeb0ed6f4f3ed32e18d23be44619dbb8868896ee6990df4e0c"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_arm64.tar.gz"
+checksum = "sha256:05d06a6c3eae53d6d845f71cc61af54ad72d8e03d110e96c7028b15065bdc1bb"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_arm64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-arm64-musl"]
-checksum = "sha256:6840162de96d40aeb0ed6f4f3ed32e18d23be44619dbb8868896ee6990df4e0c"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_arm64.tar.gz"
+checksum = "sha256:05d06a6c3eae53d6d845f71cc61af54ad72d8e03d110e96c7028b15065bdc1bb"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_arm64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-x64"]
-checksum = "sha256:dad0dbc3eb53d01abeca6055270be4ceac23e92bb38d7be4d0cbf14f156c7df0"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_x86_64.tar.gz"
+checksum = "sha256:c35f8b323bbeab877600bff0ddae1078581ee46d3d6dbd66550cc1128025302f"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_x86_64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.linux-x64-musl"]
-checksum = "sha256:dad0dbc3eb53d01abeca6055270be4ceac23e92bb38d7be4d0cbf14f156c7df0"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Linux_x86_64.tar.gz"
+checksum = "sha256:c35f8b323bbeab877600bff0ddae1078581ee46d3d6dbd66550cc1128025302f"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Linux_x86_64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.macos-arm64"]
-checksum = "sha256:61b1155c3f0a13b91fe0f07d634222c2bc265d51e3a546eca40726e55b9fb41d"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Darwin_arm64.tar.gz"
+checksum = "sha256:4091b32da2d6f0cc1698db1f86a72d5311d7c53e86c9126bf9aa19c19d563c68"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Darwin_arm64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.macos-x64"]
-checksum = "sha256:d1dee43fa60c35777fd82eda0cc7656f38520a5aaafccfc03c22fbcc504f39eb"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Darwin_x86_64.tar.gz"
+checksum = "sha256:270ac10ea679d626ae0345cb28e60b6e819848bb50160dae7a337f705f7b34a9"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Darwin_x86_64.tar.gz"
 
 [tools."aqua:go-swagger/go-swagger"."platforms.windows-x64"]
-checksum = "sha256:3dcbb78d92100b8d460cd60b89ee97df5c3d0d03bf4509b5228165cdfa7a4f48"
-url = "https://github.com/go-swagger/go-swagger/releases/download/v0.36.8/swagger_0.36.8_Windows_x86_64.zip"
+checksum = "sha256:591c8a16be86dc1f6ee722cc70e356de7fc5eebd04f38896433553a23819edab"
+url = "https://github.com/go-swagger/go-swagger/releases/download/v0.37.0/swagger_0.37.0_Windows_x86_64.zip"
 
 [[tools."aqua:golangci/golangci-lint"]]
 version = "2.16.0"
