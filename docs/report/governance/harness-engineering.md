@@ -11,7 +11,7 @@
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-21 | 本文を日本語化 (内容の変更なし) |
+| 2026-12-21 | 本文を日本語化 (見出しの一部に日本語の補足を追加、事実・判断の変更なし)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-20 | リポジトリ実装との差分を修正: common pre-commit hooks に semgrep / ghalint / prettier / mkdocs / renovate-config-validator を追記し、配布設定に存在しない pretty-format-json を削除。commitlint は `pre-commit install --hook-type commit-msg` は実行されるが `.pre-commit-config*.yaml` の commitlint フックがコメントアウトされている (opt-in) ことを明記。Layer 1 の instructions 配置パスを `.apm/packages/<package>/.apm/instructions/` に修正。Layer 4 に `ci-security` / `ci-sast` / `ci-terraform` / `ci-apm-audit` / `ci-renovate-validate` / `ci-nodejs` / `ci-go-mutation` を追記。Pending の `apm audit --ci` を、reusable workflow `ci-apm-audit.yaml` (drift 検査は `check_drift` で opt-in、既定 off) の現状に更新し、APM v1.0.0 (2026-12-18) の評価を追記。リポジトリ定義と APM v1.0.0 リリースノートで確認。未検証: APM v1.0.0 での drift 誤検知の解消有無 |
 | 2026-06-23 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
@@ -89,22 +89,22 @@ pre-commit hooks はコミット時に実行される。インストールされ
 
 ### 共通の pre-commit hooks
 
-| カテゴリ       | Hooks                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| 全般           | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace    |
-| シークレット   | detect-aws-credentials, detect-private-key, betterleaks                                  |
-| SAST           | semgrep (`--config auto --error`)                                                        |
-| シェル         | shellcheck, shfmt                                                                        |
-| GitHub Actions | actionlint, ghalint, zizmor                                                              |
-| Markdown       | markdownlint-cli2 (--fix), markdown-link-check, mkdocs build --strict (基本設定のみ) |
-| フォーマット   | prettier (`--write`)                                                                     |
-| JSON/YAML/TOML | check-json, check-yaml, check-toml, check-xml                                            |
-| Renovate       | renovate-config-validator (`--strict`、`renovate/*.json` のプリセットを含む)              |
+| カテゴリ       | Hooks                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------- |
+| 全般           | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace |
+| シークレット   | detect-aws-credentials, detect-private-key, betterleaks                               |
+| SAST           | semgrep (`--config auto --error`)                                                     |
+| シェル         | shellcheck, shfmt                                                                     |
+| GitHub Actions | actionlint, ghalint, zizmor                                                           |
+| Markdown       | markdownlint-cli2 (--fix), markdown-link-check, mkdocs build --strict (基本設定のみ)  |
+| フォーマット   | prettier (`--write`)                                                                  |
+| JSON/YAML/TOML | check-json, check-yaml, check-toml, check-xml                                         |
+| Renovate       | renovate-config-validator (`--strict`、`renovate/*.json` のプリセットを含む)          |
 
 ### commit-msg hooks
 
-| フック     | 目的                                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| フック     | 目的                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | commitlint | Conventional Commits 形式 (`type(scope): subject`) を強制する。`.pre-commit-config*.yaml` では既定でコメントアウトされており、コメント解除で有効化する |
 
 **commitlint の設定** (`.commitlintrc.yaml`):
@@ -118,54 +118,54 @@ pre-commit hooks はコミット時に実行される。インストールされ
 
 Reusable workflow は、ローカルのセットアップに関係なく push/PR で規約を強制する。workflow の詳細は言語固有のドキュメントを参照。
 
-| Workflow                          | 言語                                                               |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `ci-go.yaml`                      | [Go](harness-engineering-go.md)                                    |
-| `ci-go-mutation.yaml`             | [Go](harness-engineering-go.md) (opt-in)                           |
-| `ci-aws-terraform.yaml`           | [Terraform](harness-engineering-terraform.md)                      |
+| Workflow                          | 言語                                                             |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `ci-go.yaml`                      | [Go](harness-engineering-go.md)                                  |
+| `ci-go-mutation.yaml`             | [Go](harness-engineering-go.md) (opt-in)                         |
+| `ci-aws-terraform.yaml`           | [Terraform](harness-engineering-terraform.md)                    |
 | `ci-terraform.yaml`               | [Terraform](harness-engineering-terraform.md) (AWS 認証情報なし) |
-| `ci-nodejs.yaml`                  | Node.js                                                            |
-| `ci-security.yaml`                | 共通 (Trivy + SBOM + dependency review)                            |
+| `ci-nodejs.yaml`                  | Node.js                                                          |
+| `ci-security.yaml`                | 共通 (Trivy + SBOM + dependency review)                          |
 | `ci-sast.yaml`                    | 共通 (CodeQL + Semgrep)                                          |
-| `ci-github-actions-workflow.yaml` | 共通                                                               |
-| `ci-markdown.yaml`                | 共通                                                               |
-| `ci-shell-script.yaml`            | 共通                                                               |
-| `ci-renovate-validate.yaml`       | 共通 (Renovate 設定)                                           |
+| `ci-github-actions-workflow.yaml` | 共通                                                             |
+| `ci-markdown.yaml`                | 共通                                                             |
+| `ci-shell-script.yaml`            | 共通                                                             |
+| `ci-renovate-validate.yaml`       | 共通 (Renovate 設定)                                             |
 | `ci-apm-audit.yaml`               | 共通 (`apm install --frozen` + `apm audit --ci`)                 |
 
 ## Layer 5: Renovate
 
 共有の Renovate プリセットが依存関係のガバナンスを自動化する。
 
-| ポリシー              | 効果                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| パッチの automerge    | Go modules、npm、aqua、mise のパッチを自動マージ                             |
-| 最小リリース経過期間  | 採用まで 7 日間待つ (サプライチェーンリスクの低減)                                |
+| ポリシー                     | 効果                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| パッチの automerge           | Go modules、npm、aqua、mise のパッチを自動マージ                                       |
+| 最小リリース経過期間         | 採用まで 7 日間待つ (サプライチェーンリスクの低減)                                     |
 | ツールバージョンのグループ化 | golangci-lint、terraform、tflint、trivy の更新を mise と CI 入力にまたがってグループ化 |
-| 脆弱性アラート        | `security` ラベル付きの OSV アラート                                                    |
+| 脆弱性アラート               | `security` ラベル付きの OSV アラート                                                   |
 
 ## Layer 6: Setup Automation (セットアップ自動化)
 
 `env/common/scripts/` 配下のスクリプトは devcontainer のライフサイクルコマンド (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`、共通ステップは `lib/init_steps.sh`) として実行され、全ての強制レイヤーを有効にする。`updateContentCommand` (`update_content.sh`) は index を除く以下のツールステップを実行し、`postStartCommand` (`post_start.sh`) は起動のたびに index を実行する。
 
-| ステップ                              | 効果                                                                                                                                                                                                                   |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise trust + install`                | 固定したツールバージョン (Go、Terraform、linter など) をインストールし、固定した node を mise のグローバル node に設定する (pre-commit は `language_version: system` を使う)                                                             |
-| `apm install --frozen`                | instructions、hooks、skills、MCP サーバーを展開                                                                                                                                                                       |
-| `prek install`                        | pre-commit hooks を有効化                                                                                                                                                                                             |
-| `prek install --hook-type commit-msg` | commitlint を有効化                                                                                                                                                                                                   |
-| codebase-memory-mcp index             | リポジトリをインデックス化する。ルートが広すぎるとして拒否された場合 (パスの深さが 2 未満、例: `/workspace`) は、git 管理下のトップレベルディレクトリごとに 1 プロジェクトへフォールバックする                                             |
+| ステップ                              | 効果                                                                                                                                                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise trust + install`                | 固定したツールバージョン (Go、Terraform、linter など) をインストールし、固定した node を mise のグローバル node に設定する (pre-commit は `language_version: system` を使う)                                         |
+| `apm install --frozen`                | instructions、hooks、skills、MCP サーバーを展開                                                                                                                                                                      |
+| `prek install`                        | pre-commit hooks を有効化                                                                                                                                                                                            |
+| `prek install --hook-type commit-msg` | commitlint を有効化                                                                                                                                                                                                  |
+| codebase-memory-mcp index             | リポジトリをインデックス化する。ルートが広すぎるとして拒否された場合 (パスの深さが 2 未満、例: `/workspace`) は、git 管理下のトップレベルディレクトリごとに 1 プロジェクトへフォールバックする                       |
 | Claude Code plugins                   | `postCreateCommand` 中に、`env/common/claude_plugins.txt` に列挙された marketplace と plugin を user スコープでインストールする (marketplace は `#<ref>` で固定し、ref が変わると再追加)。失敗したエントリは警告のみ |
 
 **結果**: devcontainer を開いた開発者は、手動セットアップなしで全ての強制レイヤーが有効になる。
 
 ## 設計判断
 
-| 判断                                                   | 根拠                                                                                                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                               |
-| commitlint は pre-commit のみ (Agent hook なし)         | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                            |
-| 共通の lint 設定はリポジトリで配布 (APM では配布しない)            | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type terraform`) で配布する。 |
+| 判断                                                          | 根拠                                                                                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                                             |
+| commitlint は pre-commit のみ (Agent hook なし)               | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                         |
+| 共通の lint 設定はリポジトリで配布 (APM では配布しない)       | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type terraform`) で配布する。 |
 
 ## 既知のギャップと今後の方向性
 
@@ -187,7 +187,7 @@ APM はエージェントの instructions と hooks を配布するが、lint �
 
 ## 保留項目
 
-| 項目                                        | 状態    | 保留理由                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint config sync (repository-files-sync)    | 保留    | ブートストラップはインストールスクリプトが担う。継続的な自動同期は未実装                                                                                                                                                                                                                                                                                                                    |
-| `apm audit --ci` drift check in consumer CI | 一部    | `ci-apm-audit.yaml` は `apm install --frozen` と `apm audit --ci` を実行するが、リポジトリが APM の厳密な drift 一致の範囲外で hooks/skills を追加するため、drift 検出は opt-in (`check_drift`、既定 `false`) である。APM v1.0.0 (2026-12-18) は `--ci` を拡張した (AGENTS.md の陳腐化、marketplace 依存関係、hash-mirror の drift)。固定している v0.40.1 からアップグレードした後に、`check_drift` の有効化を再評価する |
+| 項目                                        | 状態 | 保留理由                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lint config sync (repository-files-sync)    | 保留 | ブートストラップはインストールスクリプトが担う。継続的な自動同期は未実装                                                                                                                                                                                                                                                                                                                                                 |
+| `apm audit --ci` drift check in consumer CI | 一部 | `ci-apm-audit.yaml` は `apm install --frozen` と `apm audit --ci` を実行するが、リポジトリが APM の厳密な drift 一致の範囲外で hooks/skills を追加するため、drift 検出は opt-in (`check_drift`、既定 `false`) である。APM v1.0.0 (2026-12-18) は `--ci` を拡張した (AGENTS.md の陳腐化、marketplace 依存関係、hash-mirror の drift)。固定している v0.40.1 からアップグレードした後に、`check_drift` の有効化を再評価する |

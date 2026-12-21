@@ -8,7 +8,7 @@ Evaluation criteria for comparison documents: [tool-comparison-evaluation-rules]
 
 ## Language (MUST)
 
-Write every document under `docs/report/**` in Japanese. Keep product names, identifiers, commands, and URLs in their original form.
+Write every document under `docs/report/**` in Japanese. Keep product names, identifiers, commands, and URLs in their original form. Headings and titles that name products or comparison targets may stay in English; prose, table cells, and History rows are Japanese.
 
 ## History table (MUST)
 
