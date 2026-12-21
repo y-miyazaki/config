@@ -63,7 +63,7 @@ jobs:
   release:
     name: Release base
     needs: detect-go-version
-    uses: y-miyazaki/config/.github/workflows/cd-go-releaser.yaml@0a663c6afd5515d366a57eb1c490a8514d2efee3 # v1.12.16
+    uses: y-miyazaki/config/.github/workflows/cd-go-releaser.yaml@553848ef82a9c2b791860cf4f727341430dc7353 # v1.12.17
     with:
       component: base
       create_tag: ${{ inputs.create_tag }}

@@ -52,7 +52,7 @@ permissions:
 
 jobs:
   shell-script-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-shell-script.yaml@0a663c6afd5515d366a57eb1c490a8514d2efee3 # v1.12.16
+    uses: y-miyazaki/config/.github/workflows/ci-shell-script.yaml@553848ef82a9c2b791860cf4f727341430dc7353 # v1.12.17
     with:
       script_path: "**/*.sh,**/*.bats"
       shell_test_exclude_globs: ".agents,.claude,.codex,.cursor,.kiro"
