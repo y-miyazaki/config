@@ -12,8 +12,8 @@ bats_require_minimum_version 1.5.0
 # - any other indexing failure warns on stderr and does not fall back
 # - index_codebase_memory is skipped silently when codebase-memory-mcp is missing
 # - auto-index settings are applied after indexing
-# - install_mise_global_node sets the node pinned by mise.toml as the mise global without the lock
-# - install_mise_global_node warns and skips when mise.toml pins no node, and is silent without mise or mise.toml
+# - install_mise_global_tools sets the node and uv pinned by mise.toml as mise globals without the lock
+# - install_mise_global_tools warns and skips a tool mise.toml does not pin, and is silent without mise or mise.toml
 # - install_extension delegates to the mise task install-extension from the repository root, warns when the task fails, and is silent without mise
 # - install_pre_commit runs prek install for the pre-commit and commit-msg hooks, and is silent without prek or without .pre-commit-config.yaml
 # - install_claude_plugins adds marketplaces then plugins in user scope, skips user-scope entries already installed, warns and continues on a failed install or an unknown directive, and is silent without claude or the list file
@@ -147,35 +147,37 @@ EOF
     chmod +x "${MOCK_BIN}/mise"
 }
 
-@test "install_mise_global_node is silent without mise" {
+@test "install_mise_global_tools is silent without mise" {
     : > "${WORK}/mise.toml"
-    run env PATH="${MOCK_BIN}:/usr/bin:/bin" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_node"
+    run env PATH="${MOCK_BIN}:/usr/bin:/bin" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_tools"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
 
-@test "install_mise_global_node is silent without mise.toml" {
+@test "install_mise_global_tools is silent without mise.toml" {
     write_mise_mock "24.22.3"
-    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_node"
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_tools"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
     [ ! -s "${CALL_LOG}" ]
 }
 
-@test "install_mise_global_node sets the pinned node as global without the lock" {
+@test "install_mise_global_tools sets the pinned node and uv as global without the lock" {
     : > "${WORK}/mise.toml"
     write_mise_mock "24.22.3"
-    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_node"
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_tools"
     [ "$status" -eq 0 ]
     grep -qx "MISE_LOCKED=0 use -g node@24.22.3" "${CALL_LOG}"
+    grep -qx "MISE_LOCKED=0 use -g aqua:astral-sh/uv@24.22.3" "${CALL_LOG}"
 }
 
-@test "install_mise_global_node warns and skips when mise.toml pins no node" {
+@test "install_mise_global_tools warns and skips tools mise.toml does not pin" {
     : > "${WORK}/mise.toml"
     write_mise_mock ""
-    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_node"
+    run env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise_global_tools"
     [ "$status" -eq 0 ]
     [[ $output == *"[warn] mise global node skipped"* ]]
+    [[ $output == *"[warn] mise global aqua:astral-sh/uv skipped"* ]]
     [ ! -s "${CALL_LOG}" ]
 }
 
