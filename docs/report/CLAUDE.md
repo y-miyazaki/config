@@ -6,6 +6,10 @@ Evaluation criteria for comparison documents: [tool-comparison-evaluation-rules]
 
 ---
 
+## Language (MUST)
+
+Write every document under `docs/report/**` in Japanese. Keep product names, identifiers, commands, and URLs in their original form.
+
 ## History table (MUST)
 
 Applies to every `## History` section in `docs/report/**`.

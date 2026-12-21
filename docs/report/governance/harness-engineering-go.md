@@ -1,86 +1,87 @@
 # Harness Engineering: Go
 
-Go-specific enforcement toolchain across the [harness engineering](harness-engineering.md) layers.
+[harness engineering](harness-engineering.md) の各レイヤーにまたがる Go 固有の強制ツールチェーン。
 
 ## History
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | 本文を日本語化 (内容の変更なし)                                                                                                                                                                                                                                                                                                                                                                                            |
 | 2026-12-20 | リポジトリ実装に合わせて更新: Agent Hooks の Stop に `go test` (`go-test.json`) を追加、Trivy / SBOM / dependency review を `ci-go.yaml` から `ci-security.yaml` へ移動 (2026-07-24 分離済み)、`ci-go.yaml` の coverage threshold (opt-in、既定 0 = 無効) と `ci-go-mutation.yaml` (gremlins、2026-12-16 追加) を反映、Pending の Dependency review action を解消。リポジトリの workflow / hook 定義で確認。未検証項目なし |
 | 2026-06-23 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                              |
 
-## Layer-by-Layer Configuration
+## レイヤー別構成
 
-### Layer 1: Agent Instructions
+### Layer 1: Agent Instructions (エージェント指示)
 
-| Package | Instruction | Scope     |
-| ------- | ----------- | --------- |
-| go      | go          | `**/*.go` |
+| パッケージ | 指示 | 対象      |
+| ---------- | ---- | --------- |
+| go         | go   | `**/*.go` |
 
-### Layer 2: Agent Hooks
+### Layer 2: Agent Hooks (エージェントフック)
 
-| PostToolUse (auto-fix) | Stop (validation)        |
+| PostToolUse (自動修正) | Stop (検証)              |
 | ---------------------- | ------------------------ |
 | —                      | golangci-lint, `go test` |
 
-**Design principle**: golangci-lint covers Go formatting via its integrated formatters, so a separate `gofumpt` PostToolUse hook is unnecessary. The `go test` Stop hook tests only packages that contain changed Go files.
+**設計原則**: golangci-lint は統合フォーマッターで Go のフォーマットを担うため、`gofumpt` 用の PostToolUse フックは別途不要である。`go test` の Stop フックは、変更された Go ファイルを含むパッケージのみをテストする。
 
 ### Layer 3: pre-commit
 
-| Hook          | Behavior                                |
-| ------------- | --------------------------------------- |
-| golangci-lint | Runs with `--fix` on staged `.go` files |
+| フック        | 動作                                               |
+| ------------- | -------------------------------------------------- |
+| golangci-lint | ステージ済みの `.go` ファイルに `--fix` 付きで実行 |
 
 ### Layer 4: CI (`ci-go.yaml`, `ci-security.yaml`, `ci-go-mutation.yaml`)
 
-| Workflow              | Check                     | Purpose                                                                                                  |
-| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `ci-go.yaml`          | go mod tidy               | Detect uncommitted dependency changes                                                                    |
-| `ci-go.yaml`          | go test -race + coverage  | Run tests with race detector; optional coverage threshold (`coverage_threshold`, default `0` = disabled) |
-| `ci-go.yaml`          | golangci-lint (reviewdog) | Inline PR comments for lint violations                                                                   |
-| `ci-go.yaml`          | govulncheck               | Known vulnerability detection in dependencies                                                            |
-| `ci-security.yaml`    | trivy (fs)                | Vulnerability / misconfig / secret / license scanning                                                    |
-| `ci-security.yaml`    | SBOM (CycloneDX)          | Software bill of materials artifact                                                                      |
-| `ci-security.yaml`    | dependency review         | PR dependency review (`fail-on-severity`, default `high`)                                                |
-| `ci-go-mutation.yaml` | gremlins                  | Mutation testing of existing `go test` tests (thresholds default to `0` = report only)                   |
+| Workflow              | チェック                  | 目的                                                                                           |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ci-go.yaml`          | go mod tidy               | コミットされていない依存関係の変更を検出                                                       |
+| `ci-go.yaml`          | go test -race + coverage  | race detector 付きでテストを実行。任意のカバレッジ閾値 (`coverage_threshold`、既定 `0` = 無効) |
+| `ci-go.yaml`          | golangci-lint (reviewdog) | lint 違反を PR のインラインコメントで通知                                                      |
+| `ci-go.yaml`          | govulncheck               | 依存関係の既知脆弱性を検出                                                                     |
+| `ci-security.yaml`    | trivy (fs)                | 脆弱性 / 設定ミス / シークレット / ライセンスのスキャン                                        |
+| `ci-security.yaml`    | SBOM (CycloneDX)          | ソフトウェア部品表 (SBOM) のアーティファクト                                                   |
+| `ci-security.yaml`    | dependency review         | PR の依存関係レビュー (`fail-on-severity`、既定 `high`)                                        |
+| `ci-go-mutation.yaml` | gremlins                  | 既存の `go test` テストのミューテーションテスト (閾値の既定は `0` = レポートのみ)              |
 
-**Key behaviors**:
+**主な動作**:
 
-- Go lint uses `reviewdog` for inline PR comments on pull requests
-- govulncheck generates artifacts and does not fail the job
-- trivy runs in `ci-security.yaml` and fails the job on HIGH/CRITICAL findings; results are also uploaded as SARIF
-- SBOM is generated and uploaded as artifact by `ci-security.yaml`
-- License compliance is covered by trivy's `license` scanner
-- Coverage and mutation thresholds are opt-in per caller (`warn` or `fail` mode)
+- Go の lint は `reviewdog` を使い、プルリクエストにインラインコメントを付ける
+- govulncheck はアーティファクトを生成し、ジョブは失敗させない
+- trivy は `ci-security.yaml` で実行し、HIGH/CRITICAL の検出でジョブを失敗させる。結果は SARIF としてもアップロードする
+- SBOM は `ci-security.yaml` が生成し、アーティファクトとしてアップロードする
+- ライセンス準拠は trivy の `license` スキャナーが担う
+- カバレッジとミューテーションの閾値は呼び出し元ごとの opt-in (`warn` または `fail` モード)
 
-### Layer 6: Setup Automation
+### Layer 6: Setup Automation (セットアップ自動化)
 
-No Go-specific init steps beyond `mise install` (which provisions Go and golangci-lint).
+`mise install` (Go と golangci-lint を導入する) 以外に Go 固有の初期化手順はない。
 
-## Coverage Matrix
+## カバレッジマトリクス
 
-Layers 1–2 apply only when development is AI-assisted. For manual development, Layer 3 (pre-commit) is the first enforcement point.
+Layer 1–2 は AI 支援開発の場合のみ適用される。手動開発では Layer 3 (pre-commit) が最初の強制ポイントとなる。
 
-| Rule Category          | Agent Instructions |    Agent Hooks    | pre-commit |            CI            |
-| ---------------------- | :----------------: | :---------------: | :--------: | :----------------------: |
-| Code formatting        |         ✓          | ✓ (golangci-lint) |     ✓      |            ✓             |
-| Linting                |         ✓          |         ✓         |     ✓      |            ✓             |
-| Tests                  |         ✓          |    ✓ (go test)    |     —      |  ✓ (go test, gremlins)   |
-| Vulnerability scanning |         —          |         —         |     —      |  ✓ (govulncheck, trivy)  |
-| License compliance     |         —          |         —         |     —      |        ✓ (trivy)         |
-| Dependency updates     |         —          |         —         |     —      | ✓ (Renovate, dep review) |
+| ルールカテゴリ     | Agent Instructions |    Agent Hooks    | pre-commit |            CI            |
+| ------------------ | :----------------: | :---------------: | :--------: | :----------------------: |
+| コードフォーマット |         ✓          | ✓ (golangci-lint) |     ✓      |            ✓             |
+| Lint               |         ✓          |         ✓         |     ✓      |            ✓             |
+| テスト             |         ✓          |    ✓ (go test)    |     —      |  ✓ (go test, gremlins)   |
+| 脆弱性スキャン     |         —          |         —         |     —      |  ✓ (govulncheck, trivy)  |
+| ライセンス準拠     |         —          |         —         |     —      |        ✓ (trivy)         |
+| 依存関係の更新     |         —          |         —         |     —      | ✓ (Renovate, dep review) |
 
-## Design Decisions
+## 設計判断
 
-| Decision                           | Rationale                                                                                                                                                                      |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Coverage threshold is opt-in (off) | Coverage percentage becomes the goal rather than test quality. Instructions guide toward 80%; `ci-go.yaml` exposes `coverage_threshold` / `coverage_mode` but defaults to off. |
-| Trivy / SBOM in `ci-security.yaml` | Repository-level security scanning is language-agnostic, so it is shared by Go, Terraform and other stacks; `ci-go.yaml` keeps only Go-specific govulncheck.                   |
-| No `depguard` in shared config     | Project package structures vary too much. Layer violation rules are project-specific.                                                                                          |
-| No `go-arch-lint` in shared config | Overkill for Lambda/CLI; only useful for large layered services. Projects add it individually.                                                                                 |
+| 判断                                 | 根拠                                                                                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| カバレッジ閾値は opt-in (既定はオフ) | カバレッジ率が目的化し、テストの質が置き去りになる。指示は 80% を目安に誘導し、`ci-go.yaml` は `coverage_threshold` / `coverage_mode` を公開するが既定はオフ。 |
+| Trivy / SBOM は `ci-security.yaml`   | リポジトリ単位のセキュリティスキャンは言語非依存のため、Go・Terraform などのスタックで共有する。`ci-go.yaml` は Go 固有の govulncheck のみを保持する。         |
+| 共通設定に `depguard` を含めない     | プロジェクトごとにパッケージ構成が大きく異なる。レイヤー違反ルールはプロジェクト固有となる。                                                                   |
+| 共通設定に `go-arch-lint` を含めない | Lambda/CLI には過剰であり、大規模なレイヤード構成のサービスでのみ有用。プロジェクトが個別に追加する。                                                          |
 
-## Pending Items
+## 保留項目
 
-| Item           | Status      | Rationale for deferral                                       |
-| -------------- | ----------- | ------------------------------------------------------------ |
-| `go-arch-lint` | Per-project | Not suitable as shared harness; projects opt in individually |
+| 項目           | 状態             | 保留理由                                                 |
+| -------------- | ---------------- | -------------------------------------------------------- |
+| `go-arch-lint` | プロジェクトごと | 共通ハーネスには不向き。プロジェクトが個別に opt in する |

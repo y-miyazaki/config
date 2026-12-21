@@ -1,8 +1,8 @@
 # Harness Engineering
 
-This document defines the enforcement architecture that ensures developers automatically comply with coding standards, security policies, and operational conventions — without requiring prior knowledge of the rules.
+本ドキュメントは、開発者がルールを事前に知らなくても、コーディング規約・セキュリティポリシー・運用規約に自動的に準拠できるようにする強制アーキテクチャを定義する。
 
-For language-specific toolchain details, see:
+言語固有のツールチェーンの詳細は以下を参照。
 
 - [Harness Engineering: Go](harness-engineering-go.md)
 - [Harness Engineering: Terraform](harness-engineering-terraform.md)
@@ -11,16 +11,17 @@ For language-specific toolchain details, see:
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | 本文を日本語化 (内容の変更なし) |
 | 2026-12-20 | リポジトリ実装との差分を修正: common pre-commit hooks に semgrep / ghalint / prettier / mkdocs / renovate-config-validator を追記し、配布設定に存在しない pretty-format-json を削除。commitlint は `pre-commit install --hook-type commit-msg` は実行されるが `.pre-commit-config*.yaml` の commitlint フックがコメントアウトされている (opt-in) ことを明記。Layer 1 の instructions 配置パスを `.apm/packages/<package>/.apm/instructions/` に修正。Layer 4 に `ci-security` / `ci-sast` / `ci-terraform` / `ci-apm-audit` / `ci-renovate-validate` / `ci-nodejs` / `ci-go-mutation` を追記。Pending の `apm audit --ci` を、reusable workflow `ci-apm-audit.yaml` (drift 検査は `check_drift` で opt-in、既定 off) の現状に更新し、APM v1.0.0 (2026-12-18) の評価を追記。リポジトリ定義と APM v1.0.0 リリースノートで確認。未検証: APM v1.0.0 での drift 誤検知の解消有無 |
 | 2026-06-23 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-## Overview
+## 概要
 
-Harness engineering is the practice of embedding rule enforcement into the development workflow infrastructure so that compliance is structural rather than behavioral. The goal: **a developer — whether using an AI agent or writing code manually — still produces compliant code without reading the coding standards**.
+Harness engineering は、ルールの強制を開発ワークフローの基盤に組み込み、準拠を行動ではなく構造で担保する手法である。目標は、**AI エージェントを使う開発者も手動でコードを書く開発者も、コーディング規約を読まなくても準拠したコードを生成できること**である。
 
-This is achieved through a 6-layer enforcement architecture where each layer catches violations that the previous layer missed or that the developer bypassed. Layers 1–2 apply only to AI-assisted development; for manual development, Layer 3 (pre-commit) is the first enforcement point.
+これは 6 層の強制アーキテクチャで実現する。各レイヤーは、前のレイヤーが見逃した違反や開発者が回避した違反を捕捉する。Layer 1–2 は AI 支援開発にのみ適用され、手動開発では Layer 3 (pre-commit) が最初の強制ポイントとなる。
 
-## Enforcement Architecture
+## 強制アーキテクチャ
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -61,132 +62,132 @@ This is achieved through a 6-layer enforcement architecture where each layer cat
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Layer 1: Agent Instructions
+## Layer 1: Agent Instructions (エージェント指示)
 
-Instructions (`.apm/packages/<package>/.apm/instructions/*.instructions.md`) define coding rules that AI agents follow during code generation. APM (Agent Package Manager) distributes these instruction files and hooks to each project. These are soft controls — they guide but cannot enforce.
+Instructions (`.apm/packages/<package>/.apm/instructions/*.instructions.md`) は、AI エージェントがコード生成時に従うコーディングルールを定義する。APM (Agent Package Manager) がこれらの instruction ファイルと hooks を各プロジェクトへ配布する。これらはソフトな統制であり、誘導はできるが強制はできない。
 
-**Role**: Reduce violations at the point of generation. Complemented by review skills that provide structured assessment.
+**役割**: 生成時点で違反を減らす。構造化された評価を行うレビュー skill が補完する。
 
-## Layer 2: Agent Hooks
+## Layer 2: Agent Hooks (エージェントフック)
 
-Hooks execute automatically during AI agent operation. Three trigger points:
+Hooks は AI エージェントの動作中に自動実行される。トリガーポイントは次の 3 つ。
 
-- **UserPromptSubmit** — runs when the user submits a prompt (secret detection with betterleaks)
-- **PostToolUse** — runs after the agent writes/edits a file (auto-formatting)
-- **Stop** — runs when the agent completes a task (validation gate)
+- **UserPromptSubmit** — ユーザーがプロンプトを送信した時に実行 (betterleaks によるシークレット検出)
+- **PostToolUse** — エージェントがファイルを書き込み/編集した後に実行 (自動フォーマット)
+- **Stop** — エージェントがタスクを完了した時に実行 (検証ゲート)
 
-**Prompt secret detection**: Claude Code (`UserPromptSubmit`) and Cursor (`beforeSubmitPrompt`) block the prompt so it never reaches the model. Copilot (`userPromptSubmitted`) cannot block or rewrite the prompt from config-file hooks (output is dropped), so the hook only warns. A detected secret should be treated as exposed and rotated. Only rule IDs and line numbers are reported, never the matched value.
+**プロンプトのシークレット検出**: Claude Code (`UserPromptSubmit`) と Cursor (`beforeSubmitPrompt`) は、プロンプトをブロックしてモデルへ到達させない。Copilot (`userPromptSubmitted`) は設定ファイルの hooks からプロンプトをブロックも書き換えもできない (出力は破棄される) ため、hook は警告のみ行う。検出されたシークレットは漏洩したものとして扱い、ローテーションすべきである。報告するのはルール ID と行番号のみで、一致した値は報告しない。
 
-**Multi-agent support**: Each hook script detects the active agent (Claude Code, Copilot CLI, Cursor, Kiro CLI, VS Code, Antigravity) from stdin JSON and responds in the expected format. Hook JSON definitions are packaged per-target (`common-hooks-claude`, `common-hooks-copilot`, `common-hooks-cursor`).
+**マルチエージェント対応**: 各 hook スクリプトは、stdin の JSON から動作中のエージェント (Claude Code、Copilot CLI、Cursor、Kiro CLI、VS Code、Antigravity) を検出し、期待される形式で応答する。Hook の JSON 定義はターゲットごとにパッケージ化されている (`common-hooks-claude`、`common-hooks-copilot`、`common-hooks-cursor`)。
 
 ## Layer 3: pre-commit
 
-pre-commit hooks run at commit time. Two hook types are installed:
+pre-commit hooks はコミット時に実行される。インストールされるフックタイプは 2 つ。
 
-- **pre-commit** — runs on staged files before commit
-- **commit-msg** — validates commit message format (the hook type is installed, but the commitlint hook entry is commented out in the distributed `.pre-commit-config*.yaml`; enable it per repository)
+- **pre-commit** — コミット前にステージ済みファイルに対して実行
+- **commit-msg** — コミットメッセージの形式を検証 (フックタイプはインストールされるが、配布する `.pre-commit-config*.yaml` では commitlint のフックエントリがコメントアウトされている。リポジトリごとに有効化する)
 
-### Common pre-commit hooks
+### 共通の pre-commit hooks
 
-| Category       | Hooks                                                                                    |
+| カテゴリ       | Hooks                                                                                    |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| General        | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace    |
-| Secrets        | detect-aws-credentials, detect-private-key, betterleaks                                  |
+| 全般           | check-added-large-files, check-merge-conflict, end-of-file-fixer, trailing-whitespace    |
+| シークレット   | detect-aws-credentials, detect-private-key, betterleaks                                  |
 | SAST           | semgrep (`--config auto --error`)                                                        |
-| Shell          | shellcheck, shfmt                                                                        |
+| シェル         | shellcheck, shfmt                                                                        |
 | GitHub Actions | actionlint, ghalint, zizmor                                                              |
-| Markdown       | markdownlint-cli2 (--fix), markdown-link-check, mkdocs build --strict (base config only) |
-| Formatting     | prettier (`--write`)                                                                     |
+| Markdown       | markdownlint-cli2 (--fix), markdown-link-check, mkdocs build --strict (基本設定のみ) |
+| フォーマット   | prettier (`--write`)                                                                     |
 | JSON/YAML/TOML | check-json, check-yaml, check-toml, check-xml                                            |
-| Renovate       | renovate-config-validator (`--strict`, including `renovate/*.json` presets)              |
+| Renovate       | renovate-config-validator (`--strict`、`renovate/*.json` のプリセットを含む)              |
 
 ### commit-msg hooks
 
-| Hook       | Purpose                                                                                                                                    |
+| フック     | 目的                                                                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| commitlint | Enforces Conventional Commits format (`type(scope): subject`). Commented out by default in `.pre-commit-config*.yaml`; uncomment to enable |
+| commitlint | Conventional Commits 形式 (`type(scope): subject`) を強制する。`.pre-commit-config*.yaml` では既定でコメントアウトされており、コメント解除で有効化する |
 
-**commitlint configuration** (`.commitlintrc.yaml`):
+**commitlint の設定** (`.commitlintrc.yaml`):
 
-- Extends `@commitlint/config-conventional`
-- Allowed types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`
-- Header max length: 100 characters
-- Subject must start lowercase
+- `@commitlint/config-conventional` を継承
+- 許可する type: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`
+- ヘッダーの最大長: 100 文字
+- subject は小文字で始める
 
 ## Layer 4: CI (GitHub Actions)
 
-Reusable workflows enforce standards on push/PR regardless of local setup. See language-specific documents for workflow details.
+Reusable workflow は、ローカルのセットアップに関係なく push/PR で規約を強制する。workflow の詳細は言語固有のドキュメントを参照。
 
-| Workflow                          | Language                                                           |
+| Workflow                          | 言語                                                               |
 | --------------------------------- | ------------------------------------------------------------------ |
 | `ci-go.yaml`                      | [Go](harness-engineering-go.md)                                    |
 | `ci-go-mutation.yaml`             | [Go](harness-engineering-go.md) (opt-in)                           |
 | `ci-aws-terraform.yaml`           | [Terraform](harness-engineering-terraform.md)                      |
-| `ci-terraform.yaml`               | [Terraform](harness-engineering-terraform.md) (no AWS credentials) |
+| `ci-terraform.yaml`               | [Terraform](harness-engineering-terraform.md) (AWS 認証情報なし) |
 | `ci-nodejs.yaml`                  | Node.js                                                            |
-| `ci-security.yaml`                | Common (Trivy + SBOM + dependency review)                          |
-| `ci-sast.yaml`                    | Common (CodeQL + Semgrep)                                          |
-| `ci-github-actions-workflow.yaml` | Common                                                             |
-| `ci-markdown.yaml`                | Common                                                             |
-| `ci-shell-script.yaml`            | Common                                                             |
-| `ci-renovate-validate.yaml`       | Common (Renovate config)                                           |
-| `ci-apm-audit.yaml`               | Common (`apm install --frozen` + `apm audit --ci`)                 |
+| `ci-security.yaml`                | 共通 (Trivy + SBOM + dependency review)                            |
+| `ci-sast.yaml`                    | 共通 (CodeQL + Semgrep)                                          |
+| `ci-github-actions-workflow.yaml` | 共通                                                               |
+| `ci-markdown.yaml`                | 共通                                                               |
+| `ci-shell-script.yaml`            | 共通                                                               |
+| `ci-renovate-validate.yaml`       | 共通 (Renovate 設定)                                           |
+| `ci-apm-audit.yaml`               | 共通 (`apm install --frozen` + `apm audit --ci`)                 |
 
 ## Layer 5: Renovate
 
-Shared Renovate presets automate dependency governance.
+共有の Renovate プリセットが依存関係のガバナンスを自動化する。
 
-| Policy                | Effect                                                                              |
+| ポリシー              | 効果                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------- |
-| Patch automerge       | Go modules, npm, aqua, mise patches merge automatically                             |
-| Minimum release age   | 7 days before adoption (supply-chain risk reduction)                                |
-| Tool version grouping | golangci-lint, terraform, tflint, trivy updates are grouped across mise + CI inputs |
-| Vulnerability alerts  | OSV alerts with `security` label                                                    |
+| パッチの automerge    | Go modules、npm、aqua、mise のパッチを自動マージ                             |
+| 最小リリース経過期間  | 採用まで 7 日間待つ (サプライチェーンリスクの低減)                                |
+| ツールバージョンのグループ化 | golangci-lint、terraform、tflint、trivy の更新を mise と CI 入力にまたがってグループ化 |
+| 脆弱性アラート        | `security` ラベル付きの OSV アラート                                                    |
 
-## Layer 6: Setup Automation
+## Layer 6: Setup Automation (セットアップ自動化)
 
-The scripts under `env/common/scripts/` run as devcontainer lifecycle commands (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`, shared steps in `lib/init_steps.sh`) and ensure all enforcement layers are active. `updateContentCommand` (`update_content.sh`) runs the tool steps below except the index; `postStartCommand` (`post_start.sh`) runs the index on every start:
+`env/common/scripts/` 配下のスクリプトは devcontainer のライフサイクルコマンド (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`、共通ステップは `lib/init_steps.sh`) として実行され、全ての強制レイヤーを有効にする。`updateContentCommand` (`update_content.sh`) は index を除く以下のツールステップを実行し、`postStartCommand` (`post_start.sh`) は起動のたびに index を実行する。
 
-| Step                                  | Effect                                                                                                                                                                                                                 |
+| ステップ                              | 効果                                                                                                                                                                                                                   |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise trust + install`                | Installs pinned tool versions (Go, Terraform, linters, etc.) and sets the pinned node as the mise global node (pre-commit uses `language_version: system`)                                                             |
-| `apm install --frozen`                | Deploys instructions, hooks, skills, MCP servers                                                                                                                                                                       |
-| `prek install`                        | Activates pre-commit hooks                                                                                                                                                                                             |
-| `prek install --hook-type commit-msg` | Activates commitlint                                                                                                                                                                                                   |
-| codebase-memory-mcp index             | Indexes the repository; falls back to one project per git-tracked top-level directory when the root is refused as too broad (path depth below 2, for example `/workspace`)                                             |
-| Claude Code plugins                   | Installs the marketplaces and plugins listed in `env/common/claude_plugins.txt` at user scope during `postCreateCommand` (marketplaces pinned with `#<ref>`, re-added when the ref changes); a failed entry only warns |
+| `mise trust + install`                | 固定したツールバージョン (Go、Terraform、linter など) をインストールし、固定した node を mise のグローバル node に設定する (pre-commit は `language_version: system` を使う)                                                             |
+| `apm install --frozen`                | instructions、hooks、skills、MCP サーバーを展開                                                                                                                                                                       |
+| `prek install`                        | pre-commit hooks を有効化                                                                                                                                                                                             |
+| `prek install --hook-type commit-msg` | commitlint を有効化                                                                                                                                                                                                   |
+| codebase-memory-mcp index             | リポジトリをインデックス化する。ルートが広すぎるとして拒否された場合 (パスの深さが 2 未満、例: `/workspace`) は、git 管理下のトップレベルディレクトリごとに 1 プロジェクトへフォールバックする                                             |
+| Claude Code plugins                   | `postCreateCommand` 中に、`env/common/claude_plugins.txt` に列挙された marketplace と plugin を user スコープでインストールする (marketplace は `#<ref>` で固定し、ref が変わると再追加)。失敗したエントリは警告のみ |
 
-**Result**: A developer who opens the devcontainer has all enforcement layers active without any manual setup.
+**結果**: devcontainer を開いた開発者は、手動セットアップなしで全ての強制レイヤーが有効になる。
 
-## Design Decisions
+## 設計判断
 
-| Decision                                               | Rationale                                                                                                                                                    |
+| 判断                                                   | 根拠                                                                                                                                                         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| betterleaks in Agent hooks despite pre-commit coverage | Provides immediate feedback during AI-assisted development before commit time.                                                                               |
-| commitlint via pre-commit only (no Agent hook)         | Commit timing is identical; adding an Agent hook provides no additional coverage.                                                                            |
-| Shared lint configs in repository (not APM)            | APM distributes agent-related files only. `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml` are distributed via `install.sh` (`--type go` / `--type terraform`). |
+| pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                               |
+| commitlint は pre-commit のみ (Agent hook なし)         | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                            |
+| 共通の lint 設定はリポジトリで配布 (APM では配布しない)            | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type terraform`) で配布する。 |
 
-## Known Gaps and Future Direction
+## 既知のギャップと今後の方向性
 
-### Lint config drift across repositories
+### リポジトリ間の lint 設定のドリフト
 
-APM distributes agent instructions and hooks but cannot distribute lint config files (`.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`) because they are not agent-specific. These files are distributed via an install script (`install.sh`) that consumer projects run to bootstrap shared configs.
+APM はエージェントの instructions と hooks を配布するが、lint 設定ファイル (`.golangci.yaml`、`.tflint.hcl`、`trivy.yaml`) はエージェント固有ではないため配布できない。これらのファイルは、利用側プロジェクトが共有設定のブートストラップのために実行するインストールスクリプト (`install.sh`) で配布する。
 
-**Current mitigation**: Install scripts copy configs on first setup; Renovate presets group tool version updates so all projects receive version bumps together. However, rule configuration changes (e.g., enabling a new linter) require re-running the install script or manual propagation.
+**現在の緩和策**: インストールスクリプトが初回セットアップ時に設定をコピーし、Renovate プリセットがツールバージョンの更新をグループ化して全プロジェクトが同時にバージョンアップを受け取れるようにする。ただし、ルール設定の変更 (例: 新しい linter の有効化) には、インストールスクリプトの再実行または手動での展開が必要となる。
 
-**Planned approach**: Adopt a repository-files-sync GitHub Action to push config changes from this distribution source to consumer repositories via automated PRs. This preserves project autonomy (PRs can be reviewed) while preventing silent drift.
+**計画中の方針**: repository-files-sync GitHub Action を採用し、この配布元から利用側リポジトリへ設定変更を自動 PR で反映する。プロジェクトの自律性 (PR をレビューできる) を保ちつつ、気付かないドリフトを防ぐ。
 
-### Tool version single source of truth
+### ツールバージョンの単一の情報源
 
-All layers (Agent Hooks, pre-commit, CI) resolve tool binaries from the same source: `mise.toml` pins versions, `mise install` provisions them in the devcontainer, and all hooks execute within that environment. AI agents running inside the devcontainer use the same `PATH`-resolved binaries. CI workflows pin versions via `mise.toml` or explicit action inputs that Renovate keeps in sync. No separate tool registry exists for agent environments.
+全レイヤー (Agent Hooks、pre-commit、CI) は、同じ情報源からツールのバイナリを解決する。`mise.toml` がバージョンを固定し、`mise install` が devcontainer 内でそれらを導入し、全ての hooks はその環境内で実行される。devcontainer 内で動作する AI エージェントも、`PATH` で解決される同じバイナリを使う。CI workflow は `mise.toml` または Renovate が同期を保つ明示的な action 入力でバージョンを固定する。エージェント環境向けの別個のツールレジストリは存在しない。
 
-### Escape hatch governance
+### エスケープハッチのガバナンス
 
-This document defines enforcement architecture, not operational policy. Bypass mechanisms (`--no-verify`, `nolint` directives, `[skip ci]`) are governed by the team's code review process: PRs that bypass enforcement layers require explicit reviewer approval, and CI logs record which checks were skipped. Detailed audit trail requirements are out of scope for this architecture document.
+本ドキュメントが定義するのは強制アーキテクチャであり、運用ポリシーではない。回避手段 (`--no-verify`、`nolint` ディレクティブ、`[skip ci]`) はチームのコードレビュープロセスで統制する。強制レイヤーを回避する PR にはレビュアーの明示的な承認が必要であり、CI ログはスキップされたチェックを記録する。監査証跡の詳細な要件は、このアーキテクチャドキュメントの対象外とする。
 
-## Pending Items
+## 保留項目
 
-| Item                                        | Status  | Rationale for deferral                                                                                                                                                                                                                                                                                                                                                                          |
+| 項目                                        | 状態    | 保留理由                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint config sync (repository-files-sync)    | Pending | Install scripts handle bootstrap; automated ongoing sync not yet implemented                                                                                                                                                                                                                                                                                                                    |
-| `apm audit --ci` drift check in consumer CI | Partial | `ci-apm-audit.yaml` runs `apm install --frozen` + `apm audit --ci`, but drift detection is opt-in (`check_drift`, default `false`) because repositories add hooks/skills outside strict APM drift parity. APM v1.0.0 (2026-12-18) extends `--ci` (AGENTS.md staleness, marketplace dependencies, hash-mirror drift); re-evaluate enabling `check_drift` after upgrading from the pinned v0.40.1 |
+| Lint config sync (repository-files-sync)    | 保留    | ブートストラップはインストールスクリプトが担う。継続的な自動同期は未実装                                                                                                                                                                                                                                                                                                                    |
+| `apm audit --ci` drift check in consumer CI | 一部    | `ci-apm-audit.yaml` は `apm install --frozen` と `apm audit --ci` を実行するが、リポジトリが APM の厳密な drift 一致の範囲外で hooks/skills を追加するため、drift 検出は opt-in (`check_drift`、既定 `false`) である。APM v1.0.0 (2026-12-18) は `--ci` を拡張した (AGENTS.md の陳腐化、marketplace 依存関係、hash-mirror の drift)。固定している v0.40.1 からアップグレードした後に、`check_drift` の有効化を再評価する |

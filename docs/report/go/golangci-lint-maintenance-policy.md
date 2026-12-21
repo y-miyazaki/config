@@ -1,74 +1,75 @@
-# Golangci-lint Maintenance Workflow
+# Golangci-lint 保守ワークフロー
 
-This document defines a future-facing workflow for maintaining `.golangci.yaml`.
-It is a policy for how to update, review, and validate linter configuration, not a changelog of past edits.
+本書は `.golangci.yaml` を保守するための将来向けワークフローを定義する。
+linter 設定の更新、レビュー、検証の方法に関するポリシーであり、過去の編集の変更履歴ではない。
 
 ## History
 
-| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | Added the official changelog as an authoritative reference and a changelog review step (Stage 1). Added clean-up rules for `_vN` replacement linters, deprecated settings keys, and renamed sub-analyzers (Stage 3), based on golangci-lint v2.12.0-v2.16.0 changelog entries (gomodguard_v2, exhaustruct_v5, exhaustive option renames, govet modernize renames). Verified the CLI reference lists `config verify`. Unverified: whether `help linters --json` remains supported (the CLI reference documents `--json` only on `golangci-lint linters`; the configuration file docs still use `help linters --json`) |
-| 2026-05-24 | 初版作成 (date taken from the git history of this file)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | 本文を日本語化 (内容の変更なし)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-20 | 公式 changelog を権威ある参照として追加し、changelog 確認ステップを追加した (Stage 1)。golangci-lint v2.12.0-v2.16.0 の changelog エントリ (gomodguard_v2, exhaustruct_v5, exhaustive のオプション名変更, govet modernize の名称変更) に基づき、`_vN` 置換 linter、非推奨の settings キー、名称変更されたサブアナライザーの整理ルールを追加した (Stage 3)。CLI リファレンスに `config verify` が載っていることを確認した。未確認: `help linters --json` が引き続きサポートされるか (CLI リファレンスは `--json` を `golangci-lint linters` にのみ記載しているが、設定ファイルのドキュメントは引き続き `help linters --json` を使用している) |
+| 2026-05-24 | 初版作成 (日付はこのファイルの git 履歴に基づく)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
-## Scope
+## 対象範囲
 
-- Target file: `.golangci.yaml`
-- Authoritative references:
+- 対象ファイル: `.golangci.yaml`
+- 権威ある参照:
   - https://golangci-lint.run/docs/configuration/file/
   - https://golangci-lint.run/docs/linters/configuration/
   - https://golangci-lint.run/docs/product/changelog/
 
-## Principles
+## 原則
 
-- Keep changes minimal and reviewable.
-- Apply explicit markers only to changed lines:
+- 変更は最小限にし、レビュー可能な範囲に保つ。
+- 明示的なマーカーは変更した行にのみ付ける:
   - `(Deprecated)`
-- Keep `linters.settings` entries in A-Z order under the root.
-- Do not keep stale configuration:
-  - If a linter is not present in current official docs, remove it from both `linters.enable` and `linters.settings`.
+- `linters.settings` のエントリは root 配下で A-Z 順に保つ。
+- 古い設定を残さない:
+  - linter が現行の公式ドキュメントに存在しない場合は、`linters.enable` と `linters.settings` の両方から削除する。
 
-## Workflow
+## ワークフロー
 
-1. Discover current linter set.
-2. Classify each target linter as one of: `enable`, `comment out`, `remove`, `deprecated`.
-3. Apply `linters.enable` updates with markers on changed lines only.
-4. Apply `linters.settings` updates in A-Z order.
-5. Remove unsupported linters line-by-line from both sections.
-6. Run verification gates before finalizing.
+1. 現在の linter セットを調査する。
+2. 対象の各 linter を `enable`、`comment out`、`remove`、`deprecated` のいずれかに分類する。
+3. `linters.enable` の更新を適用し、マーカーは変更した行にのみ付ける。
+4. `linters.settings` の更新を A-Z 順で適用する。
+5. サポートされない linter を両セクションから 1 行ずつ削除する。
+6. 確定する前に検証ゲートを実行する。
 
-### Stage 1: Discover
+### Stage 1: 調査
 
-- Pull the local authoritative list from the installed binary.
-- Confirm deprecated status from the same source.
-- Read the official changelog for every version between the old and the new one. Minor releases also rename settings keys and sub-analyzers without adding or removing a linter, and the linter list does not show those changes.
+- インストール済みバイナリからローカルの権威ある一覧を取得する。
+- 同じ情報源から非推奨の状態を確認する。
+- 旧バージョンから新バージョンまでのすべてのバージョンについて、公式 changelog を読む。マイナーリリースでは linter の追加や削除を伴わずに settings キーやサブアナライザーの名称も変更され、linter 一覧にはこれらの変更が表れない。
 
-### Stage 2: Edit
+### Stage 2: 編集
 
-- Update `linters.enable` first, then `linters.settings`.
-- For linters with no configurable settings in official docs:
-  - Do not add schema-breaking YAML keys.
-  - Add a commented placeholder in `linters.settings` if traceability is needed.
+- `linters.enable` を先に更新し、次に `linters.settings` を更新する。
+- 公式ドキュメントに設定可能な項目がない linter の場合:
+  - スキーマを壊す YAML キーを追加しない。
+  - 追跡性が必要なら、`linters.settings` にコメントアウトしたプレースホルダーを追加する。
 
-### Stage 3: Clean Up
+### Stage 3: 整理
 
-- Remove unknown or obsolete linters from:
+- 不明または廃止済みの linter を次から削除する:
   - `linters.enable`
   - `linters.settings`
-- Mark deprecated linters in `linters.enable` with `(Deprecated)`.
-- When a linter is replaced by a versioned successor (for example `exhaustruct` -> `exhaustruct_v5` in v2.13.0, `wsl` -> `wsl_v5` in v2.2.0), move its settings to the successor's new configuration format instead of copying keys as-is.
-- Replace deprecated settings keys even when they still partially work (for example the `exhaustive` key renames in v2.15.0).
-- Update renamed or removed sub-analyzer names, including commented-out entries kept for traceability (for example govet `modernize` in v2.13.0: `fmtappendf` removed, `waitgroup` renamed to `waitgroupgo`).
+- 非推奨の linter には `linters.enable` で `(Deprecated)` を付ける。
+- linter がバージョン付きの後継に置き換えられた場合 (例: v2.13.0 の `exhaustruct` -> `exhaustruct_v5`、v2.2.0 の `wsl` -> `wsl_v5`)、キーをそのままコピーせず、後継の新しい設定形式へ settings を移行する。
+- 非推奨の settings キーは、部分的に動作する場合でも置き換える (例: v2.15.0 の `exhaustive` のキー名変更)。
+- 名称変更または削除されたサブアナライザー名を更新する。追跡性のために残したコメントアウト済みエントリも含む (例: v2.13.0 の govet `modernize`: `fmtappendf` は削除、`waitgroup` は `waitgroupgo` に名称変更)。
 
-## Decision Rules
+## 判断ルール
 
-- Enable a linter only when it provides clear net value and acceptable noise.
-- Keep candidates commented out when impact is uncertain.
-- Prefer maintained replacements for deprecated linters.
-- Avoid introducing rule sets that require broad immediate refactors unless explicitly planned.
+- 明確な正味の価値があり、ノイズが許容範囲である場合にのみ linter を有効化する。
+- 影響が不確かな候補はコメントアウトのままにする。
+- 非推奨の linter には、保守されている代替を優先する。
+- 明示的に計画されていない限り、広範で即時のリファクタリングを必要とするルールセットの導入は避ける。
 
-## Verification Gate
+## 検証ゲート
 
-Run all commands below after each maintenance change.
+保守変更のたびに、以下のコマンドをすべて実行する。
 
 ```bash
 golangci-lint help linters --json > tmp/golangci-linters.json
@@ -76,21 +77,21 @@ golangci-lint config verify --config .golangci.yaml
 git diff --check -- .golangci.yaml
 ```
 
-Optional inspection:
+任意の確認:
 
 ```bash
 jq -r '.[].name' tmp/golangci-linters.json | sort
 ```
 
-Completion criteria:
+完了条件:
 
-- `golangci-lint config verify` passes.
-- No `git diff --check` errors.
-- Markers are applied only to changed lines.
-- `linters.settings` ordering is preserved.
+- `golangci-lint config verify` が成功する。
+- `git diff --check` のエラーがない。
+- マーカーが変更した行にのみ付いている。
+- `linters.settings` の並び順が保たれている。
 
-## Operational Notes
+## 運用上の注意
 
-- Re-run this workflow whenever golangci-lint version changes.
-- Treat this file as policy; project-specific enable/disable decisions belong in PR descriptions or issue discussions.
-- Reviewer/instructions boundary rule is defined in [linter-review-boundary.md](../governance/linter-review-boundary.md).
+- golangci-lint のバージョンが変わるたびに、このワークフローを再実行する。
+- 本書はポリシーとして扱う。プロジェクト固有の有効化/無効化の判断は、PR の説明または issue の議論に記載する。
+- レビュアー/instructions の境界ルールは [linter-review-boundary.md](../governance/linter-review-boundary.md) で定義している。
