@@ -42,6 +42,10 @@
         "timeout": 120
       },
       {
+        "command": ".cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh",
+        "timeout": 120
+      },
+      {
         "command": ".cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh",
         "timeout": 120
       }
@@ -49,6 +53,10 @@
     "afterFileEdit": [
       {
         "command": ".cursor/hooks/common-hooks-cursor/scripts/prettier.sh",
+        "timeout": 120
+      },
+      {
+        "command": ".cursor/hooks/python-hooks-cursor/scripts/ruff_format.sh",
         "timeout": 120
       },
       {

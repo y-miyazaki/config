@@ -16,6 +16,17 @@
       "hooks": [
         {
           "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/python-hooks-claude/scripts/ruff_format.sh\"",
+          "timeout": 120
+        }
+      ],
+      "_apm_source": "_local/python-hooks-claude"
+    },
+    {
+      "matcher": "Edit|Write",
+      "hooks": [
+        {
+          "type": "command",
           "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh\"",
           "timeout": 120
         }
@@ -122,6 +133,17 @@
         }
       ],
       "_apm_source": "_local/go-hooks-claude"
+    },
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/python-hooks-claude/scripts/ruff_check.sh\"",
+          "timeout": 120
+        }
+      ],
+      "_apm_source": "_local/python-hooks-claude"
     },
     {
       "matcher": "*",

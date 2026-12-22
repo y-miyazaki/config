@@ -1,0 +1,34 @@
+#!/usr/bin/env bats
+
+setup() {
+    # shellcheck source=../lib/version_tools.sh
+    source "${BATS_TEST_DIRNAME}/../lib/version_tools.sh"
+}
+
+@test "semver_valid accepts plain versions" {
+    semver_valid 0.0.0
+    semver_valid 10.20.30
+}
+
+@test "semver_valid rejects leading zeros, prefixes and short forms" {
+    run semver_valid 01.2.3
+    [ "$status" -ne 0 ]
+    run semver_valid v1.2.3
+    [ "$status" -ne 0 ]
+    run semver_valid 1.2
+    [ "$status" -ne 0 ]
+}
+
+@test "semver_compare orders numerically, not lexically" {
+    run semver_compare 1.10.0 1.9.0
+    [ "$output" = "1" ]
+    run semver_compare 1.2.3 1.2.4
+    [ "$output" = "-1" ]
+    run semver_compare 2.0.0 2.0.0
+    [ "$output" = "0" ]
+}
+
+@test "semver_compare fails on an invalid version" {
+    run semver_compare 1.2 1.2.0
+    [ "$status" -eq 2 ]
+}

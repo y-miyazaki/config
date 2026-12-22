@@ -1,0 +1,54 @@
+package throttle
+
+import (
+	"errors"
+	"testing"
+	"time"
+)
+
+var t0 = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+
+func TestNewBucketRejectsNonPositive(t *testing.T) {
+	cases := []struct {
+		capacity int
+		every    time.Duration
+	}{{0, time.Second}, {1, 0}}
+	for _, tc := range cases {
+		if _, err := NewBucket(tc.capacity, tc.every, t0); err == nil {
+			t.Errorf("NewBucket(%d, %v) returned no error", tc.capacity, tc.every)
+		}
+	}
+}
+
+func TestTryAcquireDrainsThenFails(t *testing.T) {
+	b, err := NewBucket(2, time.Second, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := b.TryAcquire(t0); err != nil {
+			t.Fatalf("acquire %d: %v", i, err)
+		}
+	}
+	if err := b.TryAcquire(t0); !errors.Is(err, ErrEmpty) {
+		t.Fatalf("third acquire = %v, want ErrEmpty", err)
+	}
+}
+
+func TestRefillCapsAtCapacity(t *testing.T) {
+	b, _ := NewBucket(3, time.Second, t0)
+	b.tokens = 0
+	b.Refill(t0.Add(10 * time.Second))
+	if b.tokens != 3 {
+		t.Fatalf("tokens = %d, want 3", b.tokens)
+	}
+}
+
+func TestRefillIgnoresPartialInterval(t *testing.T) {
+	b, _ := NewBucket(3, time.Second, t0)
+	b.tokens = 1
+	b.Refill(t0.Add(900 * time.Millisecond))
+	if b.tokens != 1 {
+		t.Fatalf("tokens = %d, want 1", b.tokens)
+	}
+}

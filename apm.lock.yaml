@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.40.1
+apm_version: 1.0.0
 manifest_targets:
 - claude
 - cursor
@@ -208,8 +208,8 @@ dependencies:
     .agents/skills/agent-skills-review/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/agent-skills-review/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/agent-skills-review/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/agent-skills-review/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/agent-skills-review/scripts/validate.sh: sha256:604b065f3e297ca7aab95f2609b289029ffaf0d2a7aecbaab52c835576110f0f
+    .agents/skills/agent-skills-review/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/agent-skills-review/scripts/validate.sh: sha256:2ea8c7007f7796807445e66df30722b63826a0db955acb38a2e6e8264c6dd899
     .agents/skills/agent-skills-review/scripts/validate_waza.sh: sha256:0e90090b96bc362949969b1e8d9d3efb54c864cc656d4e195d2586fb78073c1a
     .agents/skills/docs-creator/SKILL.md: sha256:796a547103a3996c61355b718ac85585b08c22aa98ac408d716569879e8dfc94
     .agents/skills/docs-creator/eval.yaml: sha256:9b4379ad7c6412a0b7b3c412e1f368193bf7b6f2d3a515379d8a6a1c8d0a22eb
@@ -256,8 +256,8 @@ dependencies:
     .agents/skills/markdown-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/markdown-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/markdown-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/markdown-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/markdown-validation/scripts/validate.sh: sha256:8104d4cf32ff391bee92041cd254b180f1fc31947e271861e5e764e2e826169e
+    .agents/skills/markdown-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/markdown-validation/scripts/validate.sh: sha256:45dda8ad544909b19c39c229f2cd6b4f92879361fe8330c64ed4784bb3a572a5
     .claude/agents/test-engineer.md: sha256:e4454632ab953fd0569f5cbc609e55eb30fd27ed13319fcffbd092e8bb2e6ffa
     .claude/rules/agent-skills.md: sha256:a90b0575b337ae417e232052c4017968df16607fca1ea2135c47c3915cb7dc26
     .claude/rules/claude-settings.md: sha256:8ce5b2ffb2e782f41bfb1917b71b290c96c210de2265daec3491cc5a972bf00d
@@ -290,8 +290,8 @@ dependencies:
     .claude/skills/agent-skills-review/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/agent-skills-review/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/agent-skills-review/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/agent-skills-review/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/agent-skills-review/scripts/validate.sh: sha256:604b065f3e297ca7aab95f2609b289029ffaf0d2a7aecbaab52c835576110f0f
+    .claude/skills/agent-skills-review/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/agent-skills-review/scripts/validate.sh: sha256:2ea8c7007f7796807445e66df30722b63826a0db955acb38a2e6e8264c6dd899
     .claude/skills/agent-skills-review/scripts/validate_waza.sh: sha256:0e90090b96bc362949969b1e8d9d3efb54c864cc656d4e195d2586fb78073c1a
     .claude/skills/docs-creator/SKILL.md: sha256:796a547103a3996c61355b718ac85585b08c22aa98ac408d716569879e8dfc94
     .claude/skills/docs-creator/eval.yaml: sha256:9b4379ad7c6412a0b7b3c412e1f368193bf7b6f2d3a515379d8a6a1c8d0a22eb
@@ -338,8 +338,8 @@ dependencies:
     .claude/skills/markdown-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/markdown-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/markdown-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/markdown-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/markdown-validation/scripts/validate.sh: sha256:8104d4cf32ff391bee92041cd254b180f1fc31947e271861e5e764e2e826169e
+    .claude/skills/markdown-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/markdown-validation/scripts/validate.sh: sha256:45dda8ad544909b19c39c229f2cd6b4f92879361fe8330c64ed4784bb3a572a5
     .cursor/agents/test-engineer.md: sha256:e4454632ab953fd0569f5cbc609e55eb30fd27ed13319fcffbd092e8bb2e6ffa
     .cursor/rules/agent-skills.mdc: sha256:f142976ac46887da0d7fcb599bd7858e9c7e6b239b79f09cf03e60e0da82f19b
     .cursor/rules/claude-settings.mdc: sha256:a7220dc9a2d68e363e1575cb3145fc0dbf0fdbb399a1313a5ee816e1df799e3f
@@ -348,7 +348,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:d93d2f3debe50b52ed1cd825597714e5346ff2dd12eb0106d4a6e3863ee2b97e
+  content_hash: sha256:411aa0729540a6da1ea49cd534a26f406a6c7d254010423e4a0ae20a77b41b7a
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -365,18 +365,18 @@ dependencies:
   - .claude/hooks/common-hooks-claude/scripts/review_gate.sh
   - .claude/hooks/common-hooks-claude/scripts/zizmor.sh
   deployed_file_hashes:
-    .claude/hooks/common-hooks-claude/scripts/actionlint.sh: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
-    .claude/hooks/common-hooks-claude/scripts/betterleaks.sh: sha256:96dd43cbb4b9bcafc4315bd68cead3e9b79b1080cf3370c302deb07f4db86572
+    .claude/hooks/common-hooks-claude/scripts/actionlint.sh: sha256:9d40f8cd7e0d829b7a98a9bccd4f1054436f3b7fa2cc91f666ac6e9ded20e920
+    .claude/hooks/common-hooks-claude/scripts/betterleaks.sh: sha256:8e05949eb29b2b8bd9194c78fa202d0031cfae0b3205a550bd83deae689bc63c
     .claude/hooks/common-hooks-claude/scripts/betterleaks_prompt.sh: sha256:7c10d8a73fefc4132eb80d39c14676467dd548f46da982d7a7de99160478aac4
-    .claude/hooks/common-hooks-claude/scripts/ghalint.sh: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
-    .claude/hooks/common-hooks-claude/scripts/markdown_link_check.sh: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
-    .claude/hooks/common-hooks-claude/scripts/markdownlint_cli2.sh: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
-    .claude/hooks/common-hooks-claude/scripts/prettier.sh: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
-    .claude/hooks/common-hooks-claude/scripts/review_gate.sh: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
-    .claude/hooks/common-hooks-claude/scripts/zizmor.sh: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
+    .claude/hooks/common-hooks-claude/scripts/ghalint.sh: sha256:e1a75dc1d199617cdded1b92198aa4cacd795053673b21636089a79e9acd66a5
+    .claude/hooks/common-hooks-claude/scripts/markdown_link_check.sh: sha256:a74523757f99914741e8b8dcfacd75a7b0a9b57c8aa2849552c000a622168f27
+    .claude/hooks/common-hooks-claude/scripts/markdownlint_cli2.sh: sha256:0b83e4a2dfb169b2bf8d488279e1751320756f49ef001b7b5a346b7ac0cbd070
+    .claude/hooks/common-hooks-claude/scripts/prettier.sh: sha256:c3a9e71cc6ff4a293812b4b710a66782d933a2a829e6059aebc077312c52ec74
+    .claude/hooks/common-hooks-claude/scripts/review_gate.sh: sha256:ee3b06d044e162405edf768c51bcf8465ce335c8bbadbcadd23526b0dc693995
+    .claude/hooks/common-hooks-claude/scripts/zizmor.sh: sha256:5ea06e47a192da5973d45f9afb86f7bcace103c5af6d42e2130339f8d62aa8a1
   source: local
   local_path: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:9dd12aee495c591156da3d54b27894c4d64d11799f72d022a96a27eaf541329f
+  content_hash: sha256:ce67b8613a8477f7eadd74cc6f4c2bf8db6b04984b754a1ba3b3aec499e7866c
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -395,18 +395,18 @@ dependencies:
   - .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh
   - .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh
   deployed_file_hashes:
-    .cursor/hooks/common-hooks-cursor/scripts/actionlint.sh: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
-    .cursor/hooks/common-hooks-cursor/scripts/betterleaks.sh: sha256:96dd43cbb4b9bcafc4315bd68cead3e9b79b1080cf3370c302deb07f4db86572
+    .cursor/hooks/common-hooks-cursor/scripts/actionlint.sh: sha256:9d40f8cd7e0d829b7a98a9bccd4f1054436f3b7fa2cc91f666ac6e9ded20e920
+    .cursor/hooks/common-hooks-cursor/scripts/betterleaks.sh: sha256:8e05949eb29b2b8bd9194c78fa202d0031cfae0b3205a550bd83deae689bc63c
     .cursor/hooks/common-hooks-cursor/scripts/betterleaks_prompt.sh: sha256:7c10d8a73fefc4132eb80d39c14676467dd548f46da982d7a7de99160478aac4
-    .cursor/hooks/common-hooks-cursor/scripts/ghalint.sh: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
-    .cursor/hooks/common-hooks-cursor/scripts/markdown_link_check.sh: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
-    .cursor/hooks/common-hooks-cursor/scripts/markdownlint_cli2.sh: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
-    .cursor/hooks/common-hooks-cursor/scripts/prettier.sh: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
-    .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
-    .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
+    .cursor/hooks/common-hooks-cursor/scripts/ghalint.sh: sha256:e1a75dc1d199617cdded1b92198aa4cacd795053673b21636089a79e9acd66a5
+    .cursor/hooks/common-hooks-cursor/scripts/markdown_link_check.sh: sha256:a74523757f99914741e8b8dcfacd75a7b0a9b57c8aa2849552c000a622168f27
+    .cursor/hooks/common-hooks-cursor/scripts/markdownlint_cli2.sh: sha256:0b83e4a2dfb169b2bf8d488279e1751320756f49ef001b7b5a346b7ac0cbd070
+    .cursor/hooks/common-hooks-cursor/scripts/prettier.sh: sha256:c3a9e71cc6ff4a293812b4b710a66782d933a2a829e6059aebc077312c52ec74
+    .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh: sha256:ee3b06d044e162405edf768c51bcf8465ce335c8bbadbcadd23526b0dc693995
+    .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh: sha256:5ea06e47a192da5973d45f9afb86f7bcace103c5af6d42e2130339f8d62aa8a1
   source: local
   local_path: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:79acbb4e633b5f0e4c4dfa6ce99fd09bf84430835ced19fb830d6fafec0115ca
+  content_hash: sha256:bad90f74a8aa1e6957eff02d6e16652cb094162eafd5d74982f95ba3d691661f
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -707,7 +707,7 @@ dependencies:
     .agents/skills/github-issue-autofix/references/category-pr-body-links.md: sha256:0c1a6f396732fe72c39da35d06c116af0b7d30b28bfbda6c75925587c2bc5d32
     .agents/skills/github-issue-autofix/references/common-checklist.md: sha256:a2a6780551ed872a7ac608b7febf10c95f80a2d639d5b40abf5e77a5546f86a3
     .agents/skills/github-issue-autofix/references/common-output-format.md: sha256:694326dccff0020f497591ee0f388d4b1bcef9a7b98fc9389904b71f12965cdf
-    .agents/skills/github-issue-autofix/scripts/detect_autofix.sh: sha256:863f01543f72f719cf13acd8279ead666ec4ef3d5050689c5b863e61f1d56c5d
+    .agents/skills/github-issue-autofix/scripts/detect_autofix.sh: sha256:2755ac8fafe473d4dc4a4ddde378b25cd8711839bff2a8d189dd090e73caf757
     .agents/skills/github-issue-autofix/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-issue-autofix/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/github-issue-autofix/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -716,7 +716,7 @@ dependencies:
     .agents/skills/github-issue-autofix/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-issue-autofix/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-issue-autofix/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-issue-autofix/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/github-issue-autofix/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/github-issue-triage/SKILL.md: sha256:2f3849cffb325f1338f63c7959822c7487f0cac040fdc57c2c4152cdaac651a0
     .agents/skills/github-issue-triage/eval.yaml: sha256:ca053ae3c564c3fb696cfc98c40f4c060f30e64c0151c8813aebd0d3091fa029
     .agents/skills/github-issue-triage/evals/tasks/github-issue-triage-agent-edit-allowed-false.yaml: sha256:5e8571dc0613b19f0d8c8c2f7a196472c1376b3726eb92a22133df3caec823d3
@@ -731,9 +731,9 @@ dependencies:
     .agents/skills/github-issue-triage/references/category-prompt-rules.md: sha256:3808b8793864813735162980e3da5fd2c43a9f4cd2e4cfd0af3a36e663b02135
     .agents/skills/github-issue-triage/references/common-checklist.md: sha256:e411659d7eecee48f560247d51f003c91f659825403cf2f4b0c79e4c758e3e02
     .agents/skills/github-issue-triage/references/common-output-format.md: sha256:8ca86cdda9b30881dacd89e0bef2212011a917327448f4bd42583166494e8d5b
-    .agents/skills/github-issue-triage/scripts/detect_issue.sh: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
-    .agents/skills/github-issue-triage/scripts/issue_comment.sh: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
-    .agents/skills/github-issue-triage/scripts/label_fsm.sh: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
+    .agents/skills/github-issue-triage/scripts/detect_issue.sh: sha256:49f02c9485f982ee0bec29f359cf8d25e7266b9aa6ae4eb53b38e54c2caa9fe1
+    .agents/skills/github-issue-triage/scripts/issue_comment.sh: sha256:72ac126d854d8e0f285668c7b6bc0c2c106e5284d59ca680f7278a62f4050642
+    .agents/skills/github-issue-triage/scripts/label_fsm.sh: sha256:fa71c626d81448bb9199095ad2890f37a78e24c4670e3a30967c7ac52e12d50d
     .agents/skills/github-issue-triage/scripts/labels.json: sha256:df7a567b6b08ca04392680d2cea769847401123dc3d3591a1dc28de5e53d4910
     .agents/skills/github-issue-triage/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-issue-triage/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -743,7 +743,7 @@ dependencies:
     .agents/skills/github-issue-triage/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-issue-triage/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-issue-triage/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-issue-triage/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/github-issue-triage/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/github-pr-body/SKILL.md: sha256:3035f1853dd31d4b898ccf21d2b82a732e74f3fd70cc92c22361e1d3091d1ea5
     .agents/skills/github-pr-body/eval.yaml: sha256:5052cd646d9e212af5cad3e420603d4924239c811ff59fbe9b1531c0624679a9
     .agents/skills/github-pr-body/evals/tasks/github-pr-body-basic.yaml: sha256:3dcf276dc4c535a575ba999233b735f2f08ad8fd4ee566b97c74fc6fb3024669
@@ -768,9 +768,9 @@ dependencies:
     .agents/skills/github-pr-body/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-pr-body/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-pr-body/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-pr-body/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/github-pr-body/scripts/pr_body.sh: sha256:8d5aa7b8b857954ab754d505404b6ad9f73f7e12d04f82c800403fb8d7df1f2a
-    .agents/skills/github-pr-body/scripts/pr_fetch.sh: sha256:28aac33206586f30c9e7014ba0c0aafef77dc3cf83c8e6a2b2a214f792378337
+    .agents/skills/github-pr-body/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/github-pr-body/scripts/pr_body.sh: sha256:105ee93b8c15fb213b32ebcafb53fc0ea7c59794ec4fff4f6171178c4cc431bb
+    .agents/skills/github-pr-body/scripts/pr_fetch.sh: sha256:39a9b92aeffbbffd4f02e9a24cce60cb94d823d6861279b6ec2992000beda5be
     .agents/skills/github-pr-review/SKILL.md: sha256:4d3adcaaab191cd05e69fca90c649fc4635f4778cdf96dbb22d7cc55ae8e4b8b
     .agents/skills/github-pr-review/assets/inline-comment-template.md: sha256:2d42aec48823fc1dbe02f5490b6d63bf1f66454b10df5822d63aa14608e4829d
     .agents/skills/github-pr-review/assets/report-template.json: sha256:6cf31cf504d50ba3368387658554a51da329718f2d3539a5ae2cfdbdea6ccc0b
@@ -788,7 +788,7 @@ dependencies:
     .agents/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .agents/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .agents/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
+    .agents/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:e0da502f620811a4a8ae514afd6998facf959caa5b1e214dba77784a4000cb16
     .agents/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -797,7 +797,7 @@ dependencies:
     .agents/skills/github-pr-review/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-pr-review/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-pr-review/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-pr-review/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/github-pr-review/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/github-pr-review/scripts/render_review.sh: sha256:ed17e12b944fa568dd0e19cdb4fbebf074899cd98328f5636871c70f82bdeddc
     .agents/skills/github-pr-revise/SKILL.md: sha256:b0afcd48e5f35be79685a71e56abf0a01c492239a16feea44a9a7623adae30c3
     .agents/skills/github-pr-revise/assets/pr-body-template-survey.md: sha256:c683a2f033c0350703bff0062d499a0a7e31605c7e8c8192621c20e98e508448
@@ -824,7 +824,7 @@ dependencies:
     .agents/skills/github-pr-revise/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/github-issue-autofix/SKILL.md: sha256:6bfcb9bc7f80533aac07d7c32d09c981fc5ee05f3215c68b2074a7d26cd22cd7
     .claude/skills/github-issue-autofix/assets/pr-body-template-survey.md: sha256:d2da730cf9b807960ebe170c04d1e415eaaef6887f8fb32d698989767d194b68
     .claude/skills/github-issue-autofix/assets/pr-body-template.md: sha256:2f6eb7c1ca4caeec226a8a50fc1111e17cd5ee407d25bd7e58d44e7ff0865051
@@ -840,7 +840,7 @@ dependencies:
     .claude/skills/github-issue-autofix/references/category-pr-body-links.md: sha256:0c1a6f396732fe72c39da35d06c116af0b7d30b28bfbda6c75925587c2bc5d32
     .claude/skills/github-issue-autofix/references/common-checklist.md: sha256:a2a6780551ed872a7ac608b7febf10c95f80a2d639d5b40abf5e77a5546f86a3
     .claude/skills/github-issue-autofix/references/common-output-format.md: sha256:694326dccff0020f497591ee0f388d4b1bcef9a7b98fc9389904b71f12965cdf
-    .claude/skills/github-issue-autofix/scripts/detect_autofix.sh: sha256:863f01543f72f719cf13acd8279ead666ec4ef3d5050689c5b863e61f1d56c5d
+    .claude/skills/github-issue-autofix/scripts/detect_autofix.sh: sha256:2755ac8fafe473d4dc4a4ddde378b25cd8711839bff2a8d189dd090e73caf757
     .claude/skills/github-issue-autofix/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-issue-autofix/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/github-issue-autofix/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -849,7 +849,7 @@ dependencies:
     .claude/skills/github-issue-autofix/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-issue-autofix/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-issue-autofix/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-issue-autofix/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/github-issue-autofix/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/github-issue-triage/SKILL.md: sha256:2f3849cffb325f1338f63c7959822c7487f0cac040fdc57c2c4152cdaac651a0
     .claude/skills/github-issue-triage/eval.yaml: sha256:ca053ae3c564c3fb696cfc98c40f4c060f30e64c0151c8813aebd0d3091fa029
     .claude/skills/github-issue-triage/evals/tasks/github-issue-triage-agent-edit-allowed-false.yaml: sha256:5e8571dc0613b19f0d8c8c2f7a196472c1376b3726eb92a22133df3caec823d3
@@ -864,9 +864,9 @@ dependencies:
     .claude/skills/github-issue-triage/references/category-prompt-rules.md: sha256:3808b8793864813735162980e3da5fd2c43a9f4cd2e4cfd0af3a36e663b02135
     .claude/skills/github-issue-triage/references/common-checklist.md: sha256:e411659d7eecee48f560247d51f003c91f659825403cf2f4b0c79e4c758e3e02
     .claude/skills/github-issue-triage/references/common-output-format.md: sha256:8ca86cdda9b30881dacd89e0bef2212011a917327448f4bd42583166494e8d5b
-    .claude/skills/github-issue-triage/scripts/detect_issue.sh: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
-    .claude/skills/github-issue-triage/scripts/issue_comment.sh: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
-    .claude/skills/github-issue-triage/scripts/label_fsm.sh: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
+    .claude/skills/github-issue-triage/scripts/detect_issue.sh: sha256:49f02c9485f982ee0bec29f359cf8d25e7266b9aa6ae4eb53b38e54c2caa9fe1
+    .claude/skills/github-issue-triage/scripts/issue_comment.sh: sha256:72ac126d854d8e0f285668c7b6bc0c2c106e5284d59ca680f7278a62f4050642
+    .claude/skills/github-issue-triage/scripts/label_fsm.sh: sha256:fa71c626d81448bb9199095ad2890f37a78e24c4670e3a30967c7ac52e12d50d
     .claude/skills/github-issue-triage/scripts/labels.json: sha256:df7a567b6b08ca04392680d2cea769847401123dc3d3591a1dc28de5e53d4910
     .claude/skills/github-issue-triage/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-issue-triage/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -876,7 +876,7 @@ dependencies:
     .claude/skills/github-issue-triage/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-issue-triage/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-issue-triage/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-issue-triage/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/github-issue-triage/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/github-pr-body/SKILL.md: sha256:3035f1853dd31d4b898ccf21d2b82a732e74f3fd70cc92c22361e1d3091d1ea5
     .claude/skills/github-pr-body/eval.yaml: sha256:5052cd646d9e212af5cad3e420603d4924239c811ff59fbe9b1531c0624679a9
     .claude/skills/github-pr-body/evals/tasks/github-pr-body-basic.yaml: sha256:3dcf276dc4c535a575ba999233b735f2f08ad8fd4ee566b97c74fc6fb3024669
@@ -901,9 +901,9 @@ dependencies:
     .claude/skills/github-pr-body/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-pr-body/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-pr-body/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-pr-body/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/github-pr-body/scripts/pr_body.sh: sha256:8d5aa7b8b857954ab754d505404b6ad9f73f7e12d04f82c800403fb8d7df1f2a
-    .claude/skills/github-pr-body/scripts/pr_fetch.sh: sha256:28aac33206586f30c9e7014ba0c0aafef77dc3cf83c8e6a2b2a214f792378337
+    .claude/skills/github-pr-body/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/github-pr-body/scripts/pr_body.sh: sha256:105ee93b8c15fb213b32ebcafb53fc0ea7c59794ec4fff4f6171178c4cc431bb
+    .claude/skills/github-pr-body/scripts/pr_fetch.sh: sha256:39a9b92aeffbbffd4f02e9a24cce60cb94d823d6861279b6ec2992000beda5be
     .claude/skills/github-pr-review/SKILL.md: sha256:4d3adcaaab191cd05e69fca90c649fc4635f4778cdf96dbb22d7cc55ae8e4b8b
     .claude/skills/github-pr-review/assets/inline-comment-template.md: sha256:2d42aec48823fc1dbe02f5490b6d63bf1f66454b10df5822d63aa14608e4829d
     .claude/skills/github-pr-review/assets/report-template.json: sha256:6cf31cf504d50ba3368387658554a51da329718f2d3539a5ae2cfdbdea6ccc0b
@@ -921,7 +921,7 @@ dependencies:
     .claude/skills/github-pr-review/references/category-review-rules.md: sha256:6f957805c1b10ad533e56caad093ab940b90800da51d702f536ba6af9f9fe3a0
     .claude/skills/github-pr-review/references/common-checklist.md: sha256:0a86e21f8995d0b06d93619a203a474a5be04d8fbdd837e01f10335e24ed5a64
     .claude/skills/github-pr-review/references/common-output-format.md: sha256:9c918514020f4042c6434467d78fdae5b60fb11237493d872565c5a24accd4d6
-    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
+    .claude/skills/github-pr-review/scripts/detect_pr_review.sh: sha256:e0da502f620811a4a8ae514afd6998facf959caa5b1e214dba77784a4000cb16
     .claude/skills/github-pr-review/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-pr-review/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/github-pr-review/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -930,7 +930,7 @@ dependencies:
     .claude/skills/github-pr-review/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-pr-review/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-pr-review/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-pr-review/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/github-pr-review/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/github-pr-review/scripts/render_review.sh: sha256:ed17e12b944fa568dd0e19cdb4fbebf074899cd98328f5636871c70f82bdeddc
     .claude/skills/github-pr-revise/SKILL.md: sha256:b0afcd48e5f35be79685a71e56abf0a01c492239a16feea44a9a7623adae30c3
     .claude/skills/github-pr-revise/assets/pr-body-template-survey.md: sha256:c683a2f033c0350703bff0062d499a0a7e31605c7e8c8192621c20e98e508448
@@ -957,10 +957,10 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:c951527e96bade137d4e99eeb3df721f77e2a0ed2444d35a092d48c7d06b9165
+  content_hash: sha256:b970db182f9b1c8b9a7e1cd931bd5d26703538a39d6dd903adfcbfd64ba69fb2
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -1092,8 +1092,8 @@ dependencies:
     .agents/skills/github-actions-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/github-actions-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/github-actions-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/github-actions-validation/scripts/validate.sh: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
+    .agents/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/github-actions-validation/scripts/validate.sh: sha256:7efe89ba00e8a6cc31236808c988928aa22cb6a94e14aef9513fdad959ed2e23
     .claude/rules/github-actions-workflow.md: sha256:6ebb870615f02006d7fb8c9d2a0ed5eb1d534742dad20de5c3c188c964e0f2f8
     .claude/skills/github-actions-review/SKILL.md: sha256:5d99444132d436fad0223f6a36cdf81384a4b66318a11a67e09734f9d0130c9c
     .claude/skills/github-actions-review/eval.yaml: sha256:332dc19bd9f6b814d1cc0dc4d5077aa872d1277e9d12354d8196673c92b47b4b
@@ -1133,12 +1133,12 @@ dependencies:
     .claude/skills/github-actions-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/github-actions-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/github-actions-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/github-actions-validation/scripts/validate.sh: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
+    .claude/skills/github-actions-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/github-actions-validation/scripts/validate.sh: sha256:7efe89ba00e8a6cc31236808c988928aa22cb6a94e14aef9513fdad959ed2e23
     .cursor/rules/github-actions-workflow.mdc: sha256:ba4eba3a22ff29769b49bda36f89db00537f83249feb0c25fe6091aa0a3e80d1
   source: local
   local_path: ./.apm/packages/github-actions
-  content_hash: sha256:9d42b0dc5ff5c5ac312bc22729c0234906753162cb2720681048ad9b23eb9a2f
+  content_hash: sha256:ad7cbf0e69ab84f1868a843bc6b61e1aea6c7be4e8c86340ea96b582e88ea105
   declared_license: Apache-2.0
 - repo_url: _local/go
   name: config-go
@@ -1281,7 +1281,7 @@ dependencies:
     .agents/skills/go-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/go-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/go-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/go-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/go-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/go-validation/scripts/validate.sh: sha256:79a5bdf5302df9afc7a0b534ae9d9e09ea25043c7373ee1d2a38226cfe7bc68e
     .claude/rules/go-test.md: sha256:bd769f078b5e6faafe8b81989b213ac1398ebde73e53dcb05094944b7ba73c01
     .claude/rules/go.md: sha256:ae2cb41f9e1313b17da78a4d4f07783c23bbf3f5993f570a74c330f5b94ba760
@@ -1326,13 +1326,13 @@ dependencies:
     .claude/skills/go-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/go-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/go-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/go-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/go-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/go-validation/scripts/validate.sh: sha256:79a5bdf5302df9afc7a0b534ae9d9e09ea25043c7373ee1d2a38226cfe7bc68e
     .cursor/rules/go-test.mdc: sha256:73643ef5e65c5d0b1113cd50a54d0441712d3dcdd107e5a7298f9b2064bcb869
     .cursor/rules/go.mdc: sha256:9638a7640de5b8adc1c4fddbceb998137ccf9947178c09766432898f490d52f8
   source: local
   local_path: ./.apm/packages/go
-  content_hash: sha256:84a0cf40968df394eca7eca4ed643cb67b40c475ef12cf91c89ca691b80e05c0
+  content_hash: sha256:ee7fc41b217f0410e70e062c35d810e5cc484939a396ed38fc77e182d9dd72ed
   declared_license: Apache-2.0
 - repo_url: _local/go-hooks-claude
   name: go-hooks-claude
@@ -1342,11 +1342,11 @@ dependencies:
   - .claude/hooks/go-hooks-claude/scripts/go_test.sh
   - .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh
   deployed_file_hashes:
-    .claude/hooks/go-hooks-claude/scripts/go_test.sh: sha256:85a6cb9903a2453362e2c8f5b5a36d249208958ba9bdae0c9e64db6bfcbf6e1f
-    .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh: sha256:4270905c9a76de568dadb960fac2fc50d4287509aed101f6047ec532d8ab9963
+    .claude/hooks/go-hooks-claude/scripts/go_test.sh: sha256:9fd179faa6e131fe7df6287118a36eaf7d3572e3a00918cebf207554016713b4
+    .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh: sha256:20f0c9bdc53d0e294cbb81ca30504602d6a88820714d43c9c6c1dbfaf9e8000d
   source: local
   local_path: ./.apm/packages/go-hooks-claude
-  content_hash: sha256:2163fc195e100d46d523708fb5abe7c57f125654201b7bea5c6f7e12d50b45d9
+  content_hash: sha256:3011fedf3c00bac0c85ec8ce70eb8ba3a8527473599b41f54d8925ecc43be60e
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -1358,11 +1358,11 @@ dependencies:
   - .cursor/hooks/go-hooks-cursor/scripts/go_test.sh
   - .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh
   deployed_file_hashes:
-    .cursor/hooks/go-hooks-cursor/scripts/go_test.sh: sha256:85a6cb9903a2453362e2c8f5b5a36d249208958ba9bdae0c9e64db6bfcbf6e1f
-    .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh: sha256:4270905c9a76de568dadb960fac2fc50d4287509aed101f6047ec532d8ab9963
+    .cursor/hooks/go-hooks-cursor/scripts/go_test.sh: sha256:9fd179faa6e131fe7df6287118a36eaf7d3572e3a00918cebf207554016713b4
+    .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh: sha256:20f0c9bdc53d0e294cbb81ca30504602d6a88820714d43c9c6c1dbfaf9e8000d
   source: local
   local_path: ./.apm/packages/go-hooks-cursor
-  content_hash: sha256:7559e235d3a7efd67ccd9809554dd73b57f887fd3c50f97e28f164615d38f4ca
+  content_hash: sha256:676c8f077f563b06bcb0b4fe117a66bc5c0a0f56e90f145b9d67572eb0d16283
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -1401,6 +1401,38 @@ dependencies:
   source: local
   local_path: ./.apm/packages/loop
   content_hash: sha256:8516f3ed8b66baef6b57c866413f28e6c8122938c200a31f8e33ecfcaf03c779
+  declared_license: Apache-2.0
+- repo_url: _local/python-hooks-claude
+  name: python-hooks-claude
+  version: 1.0.0
+  package_type: apm_package
+  deployed_files:
+  - .claude/hooks/python-hooks-claude/scripts/ruff_check.sh
+  - .claude/hooks/python-hooks-claude/scripts/ruff_format.sh
+  deployed_file_hashes:
+    .claude/hooks/python-hooks-claude/scripts/ruff_check.sh: sha256:cce1ab13b1d6c70adbcbc71b932cd819f46025419556dc93d838d75fb82a8540
+    .claude/hooks/python-hooks-claude/scripts/ruff_format.sh: sha256:e5e12760a1b0cb93d1999bd9da9e1cebcae426ad80eca1eecb9adf9fcac4c015
+  source: local
+  local_path: ./.apm/packages/python-hooks-claude
+  content_hash: sha256:006c31cae443b92317fbd9df3a56c60e8ab8e904d41f20dde25ac5f9a717c951
+  package_targets:
+  - claude
+  declared_license: Apache-2.0
+- repo_url: _local/python-hooks-cursor
+  name: python-hooks-cursor
+  version: 1.0.0
+  package_type: apm_package
+  deployed_files:
+  - .cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh
+  - .cursor/hooks/python-hooks-cursor/scripts/ruff_format.sh
+  deployed_file_hashes:
+    .cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh: sha256:cce1ab13b1d6c70adbcbc71b932cd819f46025419556dc93d838d75fb82a8540
+    .cursor/hooks/python-hooks-cursor/scripts/ruff_format.sh: sha256:e5e12760a1b0cb93d1999bd9da9e1cebcae426ad80eca1eecb9adf9fcac4c015
+  source: local
+  local_path: ./.apm/packages/python-hooks-cursor
+  content_hash: sha256:95531a0a158b39f5d359fed17a578282932d5609ffe548ddea3ae41227a778f5
+  package_targets:
+  - cursor
   declared_license: Apache-2.0
 - repo_url: _local/repo-maintenance
   name: config-repo-maintenance
@@ -1579,12 +1611,14 @@ dependencies:
   - .agents/skills/skill-tuner/eval.yaml
   - .agents/skills/skill-tuner/evals/tasks/skill-tuner-apply-report.yaml
   - .agents/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml
+  - .agents/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml
   - .agents/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml
   - .agents/skills/skill-tuner/references/category-fixtures.md
   - .agents/skills/skill-tuner/references/category-measurement.md
   - .agents/skills/skill-tuner/references/common-checklist.md
   - .agents/skills/skill-tuner/references/common-output-format.md
   - .agents/skills/skill-tuner/references/common-troubleshooting.md
+  - .agents/skills/skill-tuner/scripts/judge.py
   - .agents/skills/skill-tuner/scripts/lib/all.sh
   - .agents/skills/skill-tuner/scripts/lib/aws.sh
   - .agents/skills/skill-tuner/scripts/lib/common.sh
@@ -1597,6 +1631,7 @@ dependencies:
   - .agents/skills/skill-tuner/scripts/loop_state.py
   - .agents/skills/skill-tuner/scripts/run_arms.py
   - .agents/skills/skill-tuner/scripts/tally.py
+  - .agents/skills/skill-tuner/scripts/tasks.py
   - .agents/skills/tech-debt
   - .agents/skills/tech-debt/SKILL.md
   - .agents/skills/tech-debt/assets/pr-body-template-survey.md
@@ -1843,12 +1878,14 @@ dependencies:
   - .claude/skills/skill-tuner/eval.yaml
   - .claude/skills/skill-tuner/evals/tasks/skill-tuner-apply-report.yaml
   - .claude/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml
+  - .claude/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml
   - .claude/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml
   - .claude/skills/skill-tuner/references/category-fixtures.md
   - .claude/skills/skill-tuner/references/category-measurement.md
   - .claude/skills/skill-tuner/references/common-checklist.md
   - .claude/skills/skill-tuner/references/common-output-format.md
   - .claude/skills/skill-tuner/references/common-troubleshooting.md
+  - .claude/skills/skill-tuner/scripts/judge.py
   - .claude/skills/skill-tuner/scripts/lib/all.sh
   - .claude/skills/skill-tuner/scripts/lib/aws.sh
   - .claude/skills/skill-tuner/scripts/lib/common.sh
@@ -1861,6 +1898,7 @@ dependencies:
   - .claude/skills/skill-tuner/scripts/loop_state.py
   - .claude/skills/skill-tuner/scripts/run_arms.py
   - .claude/skills/skill-tuner/scripts/tally.py
+  - .claude/skills/skill-tuner/scripts/tasks.py
   - .claude/skills/tech-debt
   - .claude/skills/tech-debt/SKILL.md
   - .claude/skills/tech-debt/assets/pr-body-template-survey.md
@@ -1960,7 +1998,7 @@ dependencies:
     .agents/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
     .agents/skills/changelog/references/common-output-format.md: sha256:46ed818144b5a517587f3e578b14c3149063e1fae3d8abff405cac4c3dc77a28
     .agents/skills/changelog/references/common-troubleshooting.md: sha256:99f8f2521148d222c3b45aee3e91f3b2c104b80464185bf1fbd7b2762ca5a2b8
-    .agents/skills/changelog/scripts/detect_changelog_commits.sh: sha256:2cf8644986ac1a378497e09c17544cc88ecc29dd3c91a9c664659f2cdd4f97b5
+    .agents/skills/changelog/scripts/detect_changelog_commits.sh: sha256:375952806518b8bad4b18f1cc5ee26c0505e11332a56f9257f7280e8f8eb3c43
     .agents/skills/changelog/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/changelog/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/changelog/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -1969,7 +2007,7 @@ dependencies:
     .agents/skills/changelog/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/changelog/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/changelog/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/changelog/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/changelog/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/ci-sweeper/SKILL.md: sha256:2bb918b80d2bebddc0e9bcafa78aabfeb2bfc70a95b214a033c8759b0cc33483
     .agents/skills/ci-sweeper/assets/pr-body-template-survey.md: sha256:a6a101ed2132c3547eb749fe4eab95165241cba3e66c8ae4e259766c1f77fe81
     .agents/skills/ci-sweeper/assets/pr-body-template.md: sha256:534cfe1468e87251f3d1ff39a604f9ec823f733b22083cf5e5c56e64fad01f2c
@@ -1995,7 +2033,7 @@ dependencies:
     .agents/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .agents/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .agents/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
+    .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:dac9febe536312dc228896703017559ea6c6ce4ed91189d97672767c3f85672d
     .agents/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2004,8 +2042,8 @@ dependencies:
     .agents/skills/ci-sweeper/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/ci-sweeper/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/ci-sweeper/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/ci-sweeper/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/ci-sweeper/scripts/update_run_ledger.sh: sha256:575e2a405f1fdafb772058c8e3155f29725b8b690c3f764dcbd4f73b8333dfa5
+    .agents/skills/ci-sweeper/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/ci-sweeper/scripts/update_run_ledger.sh: sha256:c11781901e32ba0b3820a0c92f56b32d570e756dcdbc06381408ee12baa19d1a
     .agents/skills/docs-updater/SKILL.md: sha256:48672f47b0bb20300f627a8c8e025a75ead9acb1ff2e0c99662865a69aa2ef7a
     .agents/skills/docs-updater/assets/pr-body-template-survey.md: sha256:892c9f72144e43da87203b89d49ea98b0de638680300210a9a429d276e30848e
     .agents/skills/docs-updater/assets/pr-body-template.md: sha256:70fca96959f29399bc0264cc5bd34316c46020f200fa4c14d275242fa017cd6f
@@ -2047,7 +2085,7 @@ dependencies:
     .agents/skills/docs-updater/references/common-output-format-automation.md: sha256:6e443564eb5183a197a2bb7b3896475db7c2eb15069a1a77fc326e7159009b9a
     .agents/skills/docs-updater/references/common-output-format.md: sha256:b7ea8c652271160036f744dda1456a20cdaca45ac21188f07ea177c2411775a1
     .agents/skills/docs-updater/references/common-troubleshooting.md: sha256:252bc33f7031def2795893f497febf7941e6ba4af4c2061655c6e6d8efa54265
-    .agents/skills/docs-updater/scripts/detect_changes.sh: sha256:752f48f2ca9892347d10e92893acebc5791b45349e8480a84548f931872bb1f7
+    .agents/skills/docs-updater/scripts/detect_changes.sh: sha256:acb0e01034d29975c975bc8e6c8be848887c78d27c9e3271ec9306175891819b
     .agents/skills/docs-updater/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/docs-updater/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/docs-updater/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2056,7 +2094,7 @@ dependencies:
     .agents/skills/docs-updater/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/docs-updater/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/docs-updater/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/docs-updater/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/docs-updater/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/refactor/SKILL.md: sha256:e90611404386cba1bc403cd813e624c008eb41900a1d01558f8acb8403898791
     .agents/skills/refactor/assets/pr-body-template-survey.md: sha256:83b61dbe950e56df00ea53ce5ed134995d36c2bbff68cccd717c89e46241979e
     .agents/skills/refactor/assets/pr-body-template.md: sha256:e106a7a1b4efbbcd2e8c3da7351781df38bdd705d496de772be114eaf978ed5c
@@ -2089,7 +2127,7 @@ dependencies:
     .agents/skills/refactor/references/common-output-format-automation.md: sha256:4495d78f1e0560fd7e40e47de5d7b214e1fa8aa62d96ac575ecc22791818a299
     .agents/skills/refactor/references/common-output-format.md: sha256:32d0d4097aacbcd49d588f213bffb4a57508f0009c9d93eb6b90149b679b8270
     .agents/skills/refactor/references/common-troubleshooting.md: sha256:0b7cfc72c6443f527e9192695516ad10d604fc70e525fd05d33ca6dc59f73019
-    .agents/skills/refactor/scripts/detect_refactor.sh: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
+    .agents/skills/refactor/scripts/detect_refactor.sh: sha256:d4f2a0ac29774b1ca554b58431f36159c65d88580761650b26bd1e52487c0cbd
     .agents/skills/refactor/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/refactor/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/refactor/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2098,17 +2136,19 @@ dependencies:
     .agents/skills/refactor/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/refactor/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/refactor/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/refactor/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/skill-tuner/SKILL.md: sha256:c026f9692752c08dab4ab96ec4cf4bb136d3067a67399b9f888697a06e248682
+    .agents/skills/refactor/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/skill-tuner/SKILL.md: sha256:e4a850d33511885ce8ae2d2938181b489d8ca9e717b8ab2c0cf63353a163e7af
     .agents/skills/skill-tuner/eval.yaml: sha256:2b186e3b3b8ed23d9fc462ea9fc5d1f36164f34dba4216d5c0119ba1de0b48d6
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-apply-report.yaml: sha256:c31d15c2f8942f59ad8b523365deaa983729fb6ad2c253687e3899c9da67e4c6
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
+    .agents/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml: sha256:5fe51eda90002ce2b49421c6de5ae43dd9fcf9043b82415eeaef1acad91bc392
-    .agents/skills/skill-tuner/references/category-fixtures.md: sha256:60d81ac27b8dcea104a9a380abdbc42cb564cb69d5bde2f465a04d13a7307581
-    .agents/skills/skill-tuner/references/category-measurement.md: sha256:d310cbc8fe648635e62cab21523a98fe3926971c01b95c036997df99cdbbc0c0
+    .agents/skills/skill-tuner/references/category-fixtures.md: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+    .agents/skills/skill-tuner/references/category-measurement.md: sha256:b1a111c699c70164e4e16802321d7422205948bf5dc89041cf199b1c57d7a685
     .agents/skills/skill-tuner/references/common-checklist.md: sha256:8de8cb537e69a105c01635b1420009caec69070fb8174fe5ffbda692c30e074d
-    .agents/skills/skill-tuner/references/common-output-format.md: sha256:5d75a13e7b8b803ac57694421028304a3b9039819ea8f0d06af67ec9d9b51bdb
-    .agents/skills/skill-tuner/references/common-troubleshooting.md: sha256:1ef81c895abecf844e3a3ef3ef12439c9c9a3d01aa6f4878587ca069d27683ca
+    .agents/skills/skill-tuner/references/common-output-format.md: sha256:af52b22eb39c16dcb0b9ae041695b0a6e073ac56e15c43a14e4e6148699b6cf2
+    .agents/skills/skill-tuner/references/common-troubleshooting.md: sha256:b5916f770fb32855da9a23d7a3f67cbefa0f5e31dbfb0e3c9386934a06214285
+    .agents/skills/skill-tuner/scripts/judge.py: sha256:30cce867434e9123d4c521deaeb69022646892d062c5b7f8dc5cd70efa49ccaa
     .agents/skills/skill-tuner/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/skill-tuner/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/skill-tuner/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2117,10 +2157,11 @@ dependencies:
     .agents/skills/skill-tuner/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/skill-tuner/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/skill-tuner/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/skill-tuner/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/skill-tuner/scripts/loop_state.py: sha256:5c38cfb677488100422890b0920e69a21ce268d2670f8ce80d46ec16f395efe4
-    .agents/skills/skill-tuner/scripts/run_arms.py: sha256:cd8a3a6665d8d67993c6ee2d55936e01d81d19584a32ed52f873715ea0a94c6d
-    .agents/skills/skill-tuner/scripts/tally.py: sha256:fea8dbf780e16a3a22ae8eea0a9d4aefa41a8925df76e760e794eab25a4e52a2
+    .agents/skills/skill-tuner/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/skill-tuner/scripts/loop_state.py: sha256:1c5f4511bc549e7ef2565c6ab273ad637d339baa665b656b01db5eb635fe7866
+    .agents/skills/skill-tuner/scripts/run_arms.py: sha256:33254357b0bf023d46e4e8b7c38bcc5dff1e2f996ab12e9907bb35ce8989ee4a
+    .agents/skills/skill-tuner/scripts/tally.py: sha256:2781e9848495ba028ee318bb341d17f1952636e42e4a648567122c525f667a7d
+    .agents/skills/skill-tuner/scripts/tasks.py: sha256:5e9d0849e2e5511ce977e9d6c4f172cafdb0f56a29791a8a718c294f4fe07039
     .agents/skills/tech-debt/SKILL.md: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
     .agents/skills/tech-debt/assets/pr-body-template-survey.md: sha256:826019257dbac701de6e51f9d1c88981d4b77c7c7654e252efdbfe221157c419
     .agents/skills/tech-debt/assets/pr-body-template.md: sha256:f39c676a9f6c2a5a3e80e6bd547e9ce98eddcc5dffd68ec7203fb94603621055
@@ -2155,7 +2196,7 @@ dependencies:
     .agents/skills/tech-debt/references/common-checklist.md: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
     .agents/skills/tech-debt/references/common-output-format.md: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
     .agents/skills/tech-debt/references/common-troubleshooting.md: sha256:a49054f1decd472144593a6df27050ccebabcb104a59fa648921eff35c3ee417
-    .agents/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32fa899af7a66ee5ec8bde8caacf0f23b943515157a75e3b6156516e11ea23d9
+    .agents/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
     .agents/skills/tech-debt/scripts/detect_tech_debt_sensors.sh: sha256:8b4d27095d2ed3881eab49f27d11cf8cf459cc956b6a170de7b40e286d0a458c
     .agents/skills/tech-debt/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/tech-debt/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -2165,8 +2206,8 @@ dependencies:
     .agents/skills/tech-debt/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/tech-debt/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/tech-debt/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .agents/skills/test-gap/SKILL.md: sha256:ac0af528bfd47205865ec1afb3159c34e14d7a2fa65bed9a4595a023d85f7e5b
+    .agents/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .agents/skills/test-gap/SKILL.md: sha256:55702bf70726fac3414d625d126f74a3df8734b5d613e131505b59201c49d94f
     .agents/skills/test-gap/assets/pr-body-template-survey.md: sha256:b36c4d52e9d4319a826e98db178bca810261ec0b7591c5d5d06ba6157bdcb5d0
     .agents/skills/test-gap/assets/pr-body-template.md: sha256:212a3579a700ebd6853ae97947b8c2f7b5ab425345d30a977224762d88c969e5
     .agents/skills/test-gap/eval.yaml: sha256:9f74149085888e6cc3a57b05ce98ba5c0f0aa8534ed1ee81d45d71d3f68ad307
@@ -2175,14 +2216,14 @@ dependencies:
     .agents/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml: sha256:44ff4da88f002c3fc42facad07e45478140646141701554879abb67358ae2770
     .agents/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml: sha256:4a7d13913122d86d4c65d90a09f3494804d9fb0c0f7687e3629d42ac57bc0327
     .agents/skills/test-gap/references/category-automation-envelope.md: sha256:a7c8a23076d96d8da17858d203722f3dee327c8f4bc5daa1ad6e050dc73f3866
-    .agents/skills/test-gap/references/category-detect-scope.md: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
-    .agents/skills/test-gap/references/category-input-schema.md: sha256:5a81670bc804403425008bf7d35468b71b45f02c68a7fadd3ef95a44a7906a21
+    .agents/skills/test-gap/references/category-detect-scope.md: sha256:28e382db8a3b9c57952220bcdbea32448f8437cd235a2be1b5af41b90d6c420c
+    .agents/skills/test-gap/references/category-input-schema.md: sha256:da359c94b5bc4cef0fc8794f58dd2bae36d02cc2127697cae3ccda4cb2feba21
     .agents/skills/test-gap/references/category-pr-body-links.md: sha256:2a7cf3ef9d3681299a643e8f241afdcee07a51ec3821c68d1a385bb1bd163d11
     .agents/skills/test-gap/references/category-scope.md: sha256:7f6b8d9c6ff34c30b919eff54d697852651be4305efef15db1d53fff73396a20
     .agents/skills/test-gap/references/common-checklist.md: sha256:a3f6fd6395bd60455b212b1728bf9dec30044031ad397f5940bf56a42e7e0347
     .agents/skills/test-gap/references/common-output-format.md: sha256:bd82663642bd57965839869577a5ed54bec104b649bd5cf2a175c98198667375
     .agents/skills/test-gap/references/common-troubleshooting.md: sha256:4f3b683bedee181d97522b533e4e9118d0ea5dd94c2f5132d6dd625135dc4a7e
-    .agents/skills/test-gap/scripts/detect_test_gap.sh: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
+    .agents/skills/test-gap/scripts/detect_test_gap.sh: sha256:adf5d41e1f363d0ad2e12298e0c143743c345821b0ef469ccdbd76d4af2b88c0
     .agents/skills/test-gap/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/test-gap/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/test-gap/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2191,7 +2232,7 @@ dependencies:
     .agents/skills/test-gap/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/test-gap/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/test-gap/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/test-gap/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/test-gap/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
     .claude/skills/changelog/SKILL.md: sha256:93f939b66ccac7ecf466efa127f2500986e775620e51cc5d57b0f28b3b943c87
     .claude/skills/changelog/assets/pr-body-template-survey.md: sha256:6465f0e5cacb5bdf6d70bfa234d2d4df2c0cb540621e63a3d04da7b4c7735239
@@ -2217,7 +2258,7 @@ dependencies:
     .claude/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
     .claude/skills/changelog/references/common-output-format.md: sha256:46ed818144b5a517587f3e578b14c3149063e1fae3d8abff405cac4c3dc77a28
     .claude/skills/changelog/references/common-troubleshooting.md: sha256:99f8f2521148d222c3b45aee3e91f3b2c104b80464185bf1fbd7b2762ca5a2b8
-    .claude/skills/changelog/scripts/detect_changelog_commits.sh: sha256:2cf8644986ac1a378497e09c17544cc88ecc29dd3c91a9c664659f2cdd4f97b5
+    .claude/skills/changelog/scripts/detect_changelog_commits.sh: sha256:375952806518b8bad4b18f1cc5ee26c0505e11332a56f9257f7280e8f8eb3c43
     .claude/skills/changelog/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/changelog/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/changelog/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2226,7 +2267,7 @@ dependencies:
     .claude/skills/changelog/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/changelog/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/changelog/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/changelog/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/changelog/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/ci-sweeper/SKILL.md: sha256:2bb918b80d2bebddc0e9bcafa78aabfeb2bfc70a95b214a033c8759b0cc33483
     .claude/skills/ci-sweeper/assets/pr-body-template-survey.md: sha256:a6a101ed2132c3547eb749fe4eab95165241cba3e66c8ae4e259766c1f77fe81
     .claude/skills/ci-sweeper/assets/pr-body-template.md: sha256:534cfe1468e87251f3d1ff39a604f9ec823f733b22083cf5e5c56e64fad01f2c
@@ -2252,7 +2293,7 @@ dependencies:
     .claude/skills/ci-sweeper/references/common-checklist.md: sha256:60abda83ea1f8d8a4ca4ea215c978e43453e3ab5294401c768e3f6032ad91e75
     .claude/skills/ci-sweeper/references/common-output-format.md: sha256:a78b820018ad3ba5c744fece012dce7abd2315fbf76f68b10515a318dff0e681
     .claude/skills/ci-sweeper/references/common-troubleshooting.md: sha256:04038a0fcee7eb19accfa40e88577ce7798208d5a0f1ef588c9b97b18cf96b5c
-    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
+    .claude/skills/ci-sweeper/scripts/detect_ci_failures.sh: sha256:dac9febe536312dc228896703017559ea6c6ce4ed91189d97672767c3f85672d
     .claude/skills/ci-sweeper/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/ci-sweeper/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/ci-sweeper/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2261,8 +2302,8 @@ dependencies:
     .claude/skills/ci-sweeper/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/ci-sweeper/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/ci-sweeper/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/ci-sweeper/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/ci-sweeper/scripts/update_run_ledger.sh: sha256:575e2a405f1fdafb772058c8e3155f29725b8b690c3f764dcbd4f73b8333dfa5
+    .claude/skills/ci-sweeper/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/ci-sweeper/scripts/update_run_ledger.sh: sha256:c11781901e32ba0b3820a0c92f56b32d570e756dcdbc06381408ee12baa19d1a
     .claude/skills/docs-updater/SKILL.md: sha256:48672f47b0bb20300f627a8c8e025a75ead9acb1ff2e0c99662865a69aa2ef7a
     .claude/skills/docs-updater/assets/pr-body-template-survey.md: sha256:892c9f72144e43da87203b89d49ea98b0de638680300210a9a429d276e30848e
     .claude/skills/docs-updater/assets/pr-body-template.md: sha256:70fca96959f29399bc0264cc5bd34316c46020f200fa4c14d275242fa017cd6f
@@ -2304,7 +2345,7 @@ dependencies:
     .claude/skills/docs-updater/references/common-output-format-automation.md: sha256:6e443564eb5183a197a2bb7b3896475db7c2eb15069a1a77fc326e7159009b9a
     .claude/skills/docs-updater/references/common-output-format.md: sha256:b7ea8c652271160036f744dda1456a20cdaca45ac21188f07ea177c2411775a1
     .claude/skills/docs-updater/references/common-troubleshooting.md: sha256:252bc33f7031def2795893f497febf7941e6ba4af4c2061655c6e6d8efa54265
-    .claude/skills/docs-updater/scripts/detect_changes.sh: sha256:752f48f2ca9892347d10e92893acebc5791b45349e8480a84548f931872bb1f7
+    .claude/skills/docs-updater/scripts/detect_changes.sh: sha256:acb0e01034d29975c975bc8e6c8be848887c78d27c9e3271ec9306175891819b
     .claude/skills/docs-updater/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/docs-updater/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/docs-updater/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2313,7 +2354,7 @@ dependencies:
     .claude/skills/docs-updater/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/docs-updater/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/docs-updater/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/docs-updater/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/docs-updater/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/refactor/SKILL.md: sha256:e90611404386cba1bc403cd813e624c008eb41900a1d01558f8acb8403898791
     .claude/skills/refactor/assets/pr-body-template-survey.md: sha256:83b61dbe950e56df00ea53ce5ed134995d36c2bbff68cccd717c89e46241979e
     .claude/skills/refactor/assets/pr-body-template.md: sha256:e106a7a1b4efbbcd2e8c3da7351781df38bdd705d496de772be114eaf978ed5c
@@ -2346,7 +2387,7 @@ dependencies:
     .claude/skills/refactor/references/common-output-format-automation.md: sha256:4495d78f1e0560fd7e40e47de5d7b214e1fa8aa62d96ac575ecc22791818a299
     .claude/skills/refactor/references/common-output-format.md: sha256:32d0d4097aacbcd49d588f213bffb4a57508f0009c9d93eb6b90149b679b8270
     .claude/skills/refactor/references/common-troubleshooting.md: sha256:0b7cfc72c6443f527e9192695516ad10d604fc70e525fd05d33ca6dc59f73019
-    .claude/skills/refactor/scripts/detect_refactor.sh: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
+    .claude/skills/refactor/scripts/detect_refactor.sh: sha256:d4f2a0ac29774b1ca554b58431f36159c65d88580761650b26bd1e52487c0cbd
     .claude/skills/refactor/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/refactor/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/refactor/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2355,17 +2396,19 @@ dependencies:
     .claude/skills/refactor/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/refactor/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/refactor/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/refactor/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/skill-tuner/SKILL.md: sha256:c026f9692752c08dab4ab96ec4cf4bb136d3067a67399b9f888697a06e248682
+    .claude/skills/refactor/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/skill-tuner/SKILL.md: sha256:e4a850d33511885ce8ae2d2938181b489d8ca9e717b8ab2c0cf63353a163e7af
     .claude/skills/skill-tuner/eval.yaml: sha256:2b186e3b3b8ed23d9fc462ea9fc5d1f36164f34dba4216d5c0119ba1de0b48d6
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-apply-report.yaml: sha256:c31d15c2f8942f59ad8b523365deaa983729fb6ad2c253687e3899c9da67e4c6
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
+    .claude/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml: sha256:5fe51eda90002ce2b49421c6de5ae43dd9fcf9043b82415eeaef1acad91bc392
-    .claude/skills/skill-tuner/references/category-fixtures.md: sha256:60d81ac27b8dcea104a9a380abdbc42cb564cb69d5bde2f465a04d13a7307581
-    .claude/skills/skill-tuner/references/category-measurement.md: sha256:d310cbc8fe648635e62cab21523a98fe3926971c01b95c036997df99cdbbc0c0
+    .claude/skills/skill-tuner/references/category-fixtures.md: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+    .claude/skills/skill-tuner/references/category-measurement.md: sha256:b1a111c699c70164e4e16802321d7422205948bf5dc89041cf199b1c57d7a685
     .claude/skills/skill-tuner/references/common-checklist.md: sha256:8de8cb537e69a105c01635b1420009caec69070fb8174fe5ffbda692c30e074d
-    .claude/skills/skill-tuner/references/common-output-format.md: sha256:5d75a13e7b8b803ac57694421028304a3b9039819ea8f0d06af67ec9d9b51bdb
-    .claude/skills/skill-tuner/references/common-troubleshooting.md: sha256:1ef81c895abecf844e3a3ef3ef12439c9c9a3d01aa6f4878587ca069d27683ca
+    .claude/skills/skill-tuner/references/common-output-format.md: sha256:af52b22eb39c16dcb0b9ae041695b0a6e073ac56e15c43a14e4e6148699b6cf2
+    .claude/skills/skill-tuner/references/common-troubleshooting.md: sha256:b5916f770fb32855da9a23d7a3f67cbefa0f5e31dbfb0e3c9386934a06214285
+    .claude/skills/skill-tuner/scripts/judge.py: sha256:30cce867434e9123d4c521deaeb69022646892d062c5b7f8dc5cd70efa49ccaa
     .claude/skills/skill-tuner/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/skill-tuner/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/skill-tuner/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2374,10 +2417,11 @@ dependencies:
     .claude/skills/skill-tuner/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/skill-tuner/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/skill-tuner/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/skill-tuner/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/skill-tuner/scripts/loop_state.py: sha256:5c38cfb677488100422890b0920e69a21ce268d2670f8ce80d46ec16f395efe4
-    .claude/skills/skill-tuner/scripts/run_arms.py: sha256:cd8a3a6665d8d67993c6ee2d55936e01d81d19584a32ed52f873715ea0a94c6d
-    .claude/skills/skill-tuner/scripts/tally.py: sha256:fea8dbf780e16a3a22ae8eea0a9d4aefa41a8925df76e760e794eab25a4e52a2
+    .claude/skills/skill-tuner/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/skill-tuner/scripts/loop_state.py: sha256:1c5f4511bc549e7ef2565c6ab273ad637d339baa665b656b01db5eb635fe7866
+    .claude/skills/skill-tuner/scripts/run_arms.py: sha256:33254357b0bf023d46e4e8b7c38bcc5dff1e2f996ab12e9907bb35ce8989ee4a
+    .claude/skills/skill-tuner/scripts/tally.py: sha256:2781e9848495ba028ee318bb341d17f1952636e42e4a648567122c525f667a7d
+    .claude/skills/skill-tuner/scripts/tasks.py: sha256:5e9d0849e2e5511ce977e9d6c4f172cafdb0f56a29791a8a718c294f4fe07039
     .claude/skills/tech-debt/SKILL.md: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
     .claude/skills/tech-debt/assets/pr-body-template-survey.md: sha256:826019257dbac701de6e51f9d1c88981d4b77c7c7654e252efdbfe221157c419
     .claude/skills/tech-debt/assets/pr-body-template.md: sha256:f39c676a9f6c2a5a3e80e6bd547e9ce98eddcc5dffd68ec7203fb94603621055
@@ -2412,7 +2456,7 @@ dependencies:
     .claude/skills/tech-debt/references/common-checklist.md: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
     .claude/skills/tech-debt/references/common-output-format.md: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
     .claude/skills/tech-debt/references/common-troubleshooting.md: sha256:a49054f1decd472144593a6df27050ccebabcb104a59fa648921eff35c3ee417
-    .claude/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32fa899af7a66ee5ec8bde8caacf0f23b943515157a75e3b6156516e11ea23d9
+    .claude/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
     .claude/skills/tech-debt/scripts/detect_tech_debt_sensors.sh: sha256:8b4d27095d2ed3881eab49f27d11cf8cf459cc956b6a170de7b40e286d0a458c
     .claude/skills/tech-debt/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/tech-debt/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -2422,8 +2466,8 @@ dependencies:
     .claude/skills/tech-debt/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/tech-debt/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/tech-debt/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
-    .claude/skills/test-gap/SKILL.md: sha256:ac0af528bfd47205865ec1afb3159c34e14d7a2fa65bed9a4595a023d85f7e5b
+    .claude/skills/tech-debt/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
+    .claude/skills/test-gap/SKILL.md: sha256:55702bf70726fac3414d625d126f74a3df8734b5d613e131505b59201c49d94f
     .claude/skills/test-gap/assets/pr-body-template-survey.md: sha256:b36c4d52e9d4319a826e98db178bca810261ec0b7591c5d5d06ba6157bdcb5d0
     .claude/skills/test-gap/assets/pr-body-template.md: sha256:212a3579a700ebd6853ae97947b8c2f7b5ab425345d30a977224762d88c969e5
     .claude/skills/test-gap/eval.yaml: sha256:9f74149085888e6cc3a57b05ce98ba5c0f0aa8534ed1ee81d45d71d3f68ad307
@@ -2432,14 +2476,14 @@ dependencies:
     .claude/skills/test-gap/evals/tasks/test-gap-interactive-scoped-apply.yaml: sha256:44ff4da88f002c3fc42facad07e45478140646141701554879abb67358ae2770
     .claude/skills/test-gap/evals/tasks/test-gap-interactive-survey-default.yaml: sha256:4a7d13913122d86d4c65d90a09f3494804d9fb0c0f7687e3629d42ac57bc0327
     .claude/skills/test-gap/references/category-automation-envelope.md: sha256:a7c8a23076d96d8da17858d203722f3dee327c8f4bc5daa1ad6e050dc73f3866
-    .claude/skills/test-gap/references/category-detect-scope.md: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
-    .claude/skills/test-gap/references/category-input-schema.md: sha256:5a81670bc804403425008bf7d35468b71b45f02c68a7fadd3ef95a44a7906a21
+    .claude/skills/test-gap/references/category-detect-scope.md: sha256:28e382db8a3b9c57952220bcdbea32448f8437cd235a2be1b5af41b90d6c420c
+    .claude/skills/test-gap/references/category-input-schema.md: sha256:da359c94b5bc4cef0fc8794f58dd2bae36d02cc2127697cae3ccda4cb2feba21
     .claude/skills/test-gap/references/category-pr-body-links.md: sha256:2a7cf3ef9d3681299a643e8f241afdcee07a51ec3821c68d1a385bb1bd163d11
     .claude/skills/test-gap/references/category-scope.md: sha256:7f6b8d9c6ff34c30b919eff54d697852651be4305efef15db1d53fff73396a20
     .claude/skills/test-gap/references/common-checklist.md: sha256:a3f6fd6395bd60455b212b1728bf9dec30044031ad397f5940bf56a42e7e0347
     .claude/skills/test-gap/references/common-output-format.md: sha256:bd82663642bd57965839869577a5ed54bec104b649bd5cf2a175c98198667375
     .claude/skills/test-gap/references/common-troubleshooting.md: sha256:4f3b683bedee181d97522b533e4e9118d0ea5dd94c2f5132d6dd625135dc4a7e
-    .claude/skills/test-gap/scripts/detect_test_gap.sh: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
+    .claude/skills/test-gap/scripts/detect_test_gap.sh: sha256:adf5d41e1f363d0ad2e12298e0c143743c345821b0ef469ccdbd76d4af2b88c0
     .claude/skills/test-gap/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/test-gap/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/test-gap/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2448,11 +2492,11 @@ dependencies:
     .claude/skills/test-gap/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/test-gap/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/test-gap/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/test-gap/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/test-gap/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:6fb36886aa0b109d2a9f430c9bc6275c36471d6356a837e101a9261f33de05e7
+  content_hash: sha256:8c200ecb2a0ace273ae57f847b5e6ee7e755c97c39efdcf66f29e869e381ad2a
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -2607,7 +2651,7 @@ dependencies:
     .agents/skills/shell-script-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .agents/skills/shell-script-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .agents/skills/shell-script-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .agents/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .agents/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .agents/skills/shell-script-validation/scripts/validate.sh: sha256:5b224b3677117e1d1f8ec1e21d787aa82059e0719279c556f34b69c7c170f2f9
     .claude/rules/bats.md: sha256:4ee8f5bb4f7a05352e54b29f72a89c5d42bf3a6ba1562a1873e225db4929790b
     .claude/rules/shell-script.md: sha256:eaa4ebf4ac44c2d4834144d65a9fbfc007d8a254780c63566bb707ed287d12bf
@@ -2656,13 +2700,13 @@ dependencies:
     .claude/skills/shell-script-validation/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
     .claude/skills/shell-script-validation/scripts/lib/terraform.sh: sha256:3fa8d41966ff9d2cb20a28ac9a141f6c326cc6770b680ead496dfeac9bf1bef4
     .claude/skills/shell-script-validation/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
-    .claude/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+    .claude/skills/shell-script-validation/scripts/lib/yaml_map_order.py: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
     .claude/skills/shell-script-validation/scripts/validate.sh: sha256:5b224b3677117e1d1f8ec1e21d787aa82059e0719279c556f34b69c7c170f2f9
     .cursor/rules/bats.mdc: sha256:e42f18e8223c66ba59f6082874bcdb973c10b65004fac72e544e26620a2fc406
     .cursor/rules/shell-script.mdc: sha256:a079e1a47c53603203447f90f08a1581009220abab4ab56486fc1081214f4470
   source: local
   local_path: ./.apm/packages/shell-script
-  content_hash: sha256:fdd09c6e14b12efa76521d7bf52c75b111b3b37a69923009118038c5c162c9eb
+  content_hash: sha256:3e60f82f88def74612922a7b16bf4251287191bea534427364b74aa6b82574f2
   declared_license: Apache-2.0
 - repo_url: _local/shell-script-hooks-claude
   name: shell-script-hooks-claude
@@ -2672,11 +2716,11 @@ dependencies:
   - .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh
   - .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh
   deployed_file_hashes:
-    .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
-    .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
+    .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh: sha256:cb976700091583e1c1e4a4412ddff177ad9d132481cd16a197b93308293d4687
+    .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh: sha256:ead0984a50d1af41bc6690b3272918c42c8e4c03b2bab58da602edd24b8d1c6d
   source: local
   local_path: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:14f182d8c94fdd3774339151b4a43b1d82c333202b22050abea1de55b618ca40
+  content_hash: sha256:62f96042912a1b19c3d2d0f561a0784bca45bb577c3c121d9d85732db947f6bc
   package_targets:
   - claude
   declared_license: Apache-2.0
@@ -2688,11 +2732,11 @@ dependencies:
   - .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh
   - .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh
   deployed_file_hashes:
-    .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
-    .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
+    .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh: sha256:cb976700091583e1c1e4a4412ddff177ad9d132481cd16a197b93308293d4687
+    .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh: sha256:ead0984a50d1af41bc6690b3272918c42c8e4c03b2bab58da602edd24b8d1c6d
   source: local
   local_path: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:ec463e035f8e27d1690a4f30309c2027d3bcd003069bea8bd09474f8c39b32aa
+  content_hash: sha256:099b2b0392abba93e8ed9c7fc77881388525874189b9f635cfddc7e2a548be68
   package_targets:
   - cursor
   declared_license: Apache-2.0
@@ -2714,7 +2758,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
+  content_hash: sha256:9d40f8cd7e0d829b7a98a9bccd4f1054436f3b7fa2cc91f666ac6e9ded20e920
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/betterleaks.sh
@@ -2723,7 +2767,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:96dd43cbb4b9bcafc4315bd68cead3e9b79b1080cf3370c302deb07f4db86572
+  content_hash: sha256:8e05949eb29b2b8bd9194c78fa202d0031cfae0b3205a550bd83deae689bc63c
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/betterleaks_prompt.sh
@@ -2741,7 +2785,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
+  content_hash: sha256:e1a75dc1d199617cdded1b92198aa4cacd795053673b21636089a79e9acd66a5
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/markdown_link_check.sh
@@ -2750,7 +2794,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
+  content_hash: sha256:a74523757f99914741e8b8dcfacd75a7b0a9b57c8aa2849552c000a622168f27
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/markdownlint_cli2.sh
@@ -2759,7 +2803,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
+  content_hash: sha256:0b83e4a2dfb169b2bf8d488279e1751320756f49ef001b7b5a346b7ac0cbd070
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/prettier.sh
@@ -2768,7 +2812,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
+  content_hash: sha256:c3a9e71cc6ff4a293812b4b710a66782d933a2a829e6059aebc077312c52ec74
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/review_gate.sh
@@ -2777,7 +2821,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
+  content_hash: sha256:ee3b06d044e162405edf768c51bcf8465ce335c8bbadbcadd23526b0dc693995
 - kind: project-relative
   target: claude
   value: .claude/hooks/common-hooks-claude/scripts/zizmor.sh
@@ -2786,7 +2830,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-claude
   active_owner: ./.apm/packages/common-hooks-claude
-  content_hash: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
+  content_hash: sha256:5ea06e47a192da5973d45f9afb86f7bcace103c5af6d42e2130339f8d62aa8a1
 - kind: project-relative
   target: claude
   value: .claude/hooks/go-hooks-claude/scripts/go_test.sh
@@ -2795,7 +2839,7 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-claude
   active_owner: ./.apm/packages/go-hooks-claude
-  content_hash: sha256:85a6cb9903a2453362e2c8f5b5a36d249208958ba9bdae0c9e64db6bfcbf6e1f
+  content_hash: sha256:9fd179faa6e131fe7df6287118a36eaf7d3572e3a00918cebf207554016713b4
 - kind: project-relative
   target: claude
   value: .claude/hooks/go-hooks-claude/scripts/golangci_lint.sh
@@ -2804,7 +2848,25 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-claude
   active_owner: ./.apm/packages/go-hooks-claude
-  content_hash: sha256:4270905c9a76de568dadb960fac2fc50d4287509aed101f6047ec532d8ab9963
+  content_hash: sha256:20f0c9bdc53d0e294cbb81ca30504602d6a88820714d43c9c6c1dbfaf9e8000d
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/python-hooks-claude/scripts/ruff_check.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/python-hooks-claude
+  active_owner: ./.apm/packages/python-hooks-claude
+  content_hash: sha256:cce1ab13b1d6c70adbcbc71b932cd819f46025419556dc93d838d75fb82a8540
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/python-hooks-claude/scripts/ruff_format.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/python-hooks-claude
+  active_owner: ./.apm/packages/python-hooks-claude
+  content_hash: sha256:e5e12760a1b0cb93d1999bd9da9e1cebcae426ad80eca1eecb9adf9fcac4c015
 - kind: project-relative
   target: claude
   value: .claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh
@@ -2813,7 +2875,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-claude
   active_owner: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
+  content_hash: sha256:cb976700091583e1c1e4a4412ddff177ad9d132481cd16a197b93308293d4687
 - kind: project-relative
   target: claude
   value: .claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh
@@ -2822,7 +2884,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-claude
   active_owner: ./.apm/packages/shell-script-hooks-claude
-  content_hash: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
+  content_hash: sha256:ead0984a50d1af41bc6690b3272918c42c8e4c03b2bab58da602edd24b8d1c6d
 - kind: project-relative
   target: claude
   value: .claude/rules/agent-skills.md
@@ -3164,7 +3226,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/agent-skills-review/scripts/validate.sh
@@ -3173,7 +3235,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:604b065f3e297ca7aab95f2609b289029ffaf0d2a7aecbaab52c835576110f0f
+  content_hash: sha256:2ea8c7007f7796807445e66df30722b63826a0db955acb38a2e6e8264c6dd899
 - kind: project-relative
   target: claude
   value: .claude/skills/agent-skills-review/scripts/validate_waza.sh
@@ -3416,7 +3478,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:2cf8644986ac1a378497e09c17544cc88ecc29dd3c91a9c664659f2cdd4f97b5
+  content_hash: sha256:375952806518b8bad4b18f1cc5ee26c0505e11332a56f9257f7280e8f8eb3c43
 - kind: project-relative
   target: claude
   value: .claude/skills/changelog/scripts/lib/all.sh
@@ -3497,7 +3559,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/ci-sweeper
@@ -3740,7 +3802,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
+  content_hash: sha256:dac9febe536312dc228896703017559ea6c6ce4ed91189d97672767c3f85672d
 - kind: project-relative
   target: claude
   value: .claude/skills/ci-sweeper/scripts/lib/all.sh
@@ -3821,7 +3883,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/ci-sweeper/scripts/update_run_ledger.sh
@@ -3830,7 +3892,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:575e2a405f1fdafb772058c8e3155f29725b8b690c3f764dcbd4f73b8333dfa5
+  content_hash: sha256:c11781901e32ba0b3820a0c92f56b32d570e756dcdbc06381408ee12baa19d1a
 - kind: project-relative
   target: claude
   value: .claude/skills/docs-creator
@@ -4325,7 +4387,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:752f48f2ca9892347d10e92893acebc5791b45349e8480a84548f931872bb1f7
+  content_hash: sha256:acb0e01034d29975c975bc8e6c8be848887c78d27c9e3271ec9306175891819b
 - kind: project-relative
   target: claude
   value: .claude/skills/docs-updater/scripts/lib/all.sh
@@ -4406,7 +4468,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-review
@@ -4775,7 +4837,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-validation/scripts/validate.sh
@@ -4784,7 +4846,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
+  content_hash: sha256:7efe89ba00e8a6cc31236808c988928aa22cb6a94e14aef9513fdad959ed2e23
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-autofix
@@ -4937,7 +4999,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:863f01543f72f719cf13acd8279ead666ec4ef3d5050689c5b863e61f1d56c5d
+  content_hash: sha256:2755ac8fafe473d4dc4a4ddde378b25cd8711839bff2a8d189dd090e73caf757
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-autofix/scripts/lib/all.sh
@@ -5018,7 +5080,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage
@@ -5162,7 +5224,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
+  content_hash: sha256:49f02c9485f982ee0bec29f359cf8d25e7266b9aa6ae4eb53b38e54c2caa9fe1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/scripts/issue_comment.sh
@@ -5171,7 +5233,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
+  content_hash: sha256:72ac126d854d8e0f285668c7b6bc0c2c106e5284d59ca680f7278a62f4050642
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/scripts/label_fsm.sh
@@ -5180,7 +5242,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
+  content_hash: sha256:fa71c626d81448bb9199095ad2890f37a78e24c4670e3a30967c7ac52e12d50d
 - kind: project-relative
   target: claude
   value: .claude/skills/github-issue-triage/scripts/labels.json
@@ -5270,7 +5332,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-body
@@ -5504,7 +5566,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-body/scripts/pr_body.sh
@@ -5513,7 +5575,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:8d5aa7b8b857954ab754d505404b6ad9f73f7e12d04f82c800403fb8d7df1f2a
+  content_hash: sha256:105ee93b8c15fb213b32ebcafb53fc0ea7c59794ec4fff4f6171178c4cc431bb
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-body/scripts/pr_fetch.sh
@@ -5522,7 +5584,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:28aac33206586f30c9e7014ba0c0aafef77dc3cf83c8e6a2b2a214f792378337
+  content_hash: sha256:39a9b92aeffbbffd4f02e9a24cce60cb94d823d6861279b6ec2992000beda5be
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review
@@ -5693,7 +5755,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
+  content_hash: sha256:e0da502f620811a4a8ae514afd6998facf959caa5b1e214dba77784a4000cb16
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review/scripts/lib/all.sh
@@ -5774,7 +5836,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/github-pr-review/scripts/render_review.sh
@@ -6026,7 +6088,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/go-review
@@ -6422,7 +6484,7 @@ deployments:
   owners:
   - ./.apm/packages/go
   active_owner: ./.apm/packages/go
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/go-validation/scripts/validate.sh
@@ -6827,7 +6889,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/markdown-validation/scripts/validate.sh
@@ -6836,7 +6898,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:8104d4cf32ff391bee92041cd254b180f1fc31947e271861e5e764e2e826169e
+  content_hash: sha256:45dda8ad544909b19c39c229f2cd6b4f92879361fe8330c64ed4784bb3a572a5
 - kind: project-relative
   target: claude
   value: .claude/skills/refactor
@@ -7142,7 +7204,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
+  content_hash: sha256:d4f2a0ac29774b1ca554b58431f36159c65d88580761650b26bd1e52487c0cbd
 - kind: project-relative
   target: claude
   value: .claude/skills/refactor/scripts/lib/all.sh
@@ -7223,7 +7285,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/shell-script-review
@@ -7655,7 +7717,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/shell-script-validation/scripts/validate.sh
@@ -7682,7 +7744,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:c026f9692752c08dab4ab96ec4cf4bb136d3067a67399b9f888697a06e248682
+  content_hash: sha256:e4a850d33511885ce8ae2d2938181b489d8ca9e717b8ab2c0cf63353a163e7af
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/eval.yaml
@@ -7712,6 +7774,15 @@ deployments:
   content_hash: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
 - kind: project-relative
   target: claude
+  value: .claude/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
+- kind: project-relative
+  target: claude
   value: .claude/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml
   runtime: null
   scope: project
@@ -7727,7 +7798,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:60d81ac27b8dcea104a9a380abdbc42cb564cb69d5bde2f465a04d13a7307581
+  content_hash: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/references/category-measurement.md
@@ -7736,7 +7807,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:d310cbc8fe648635e62cab21523a98fe3926971c01b95c036997df99cdbbc0c0
+  content_hash: sha256:b1a111c699c70164e4e16802321d7422205948bf5dc89041cf199b1c57d7a685
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/references/common-checklist.md
@@ -7754,7 +7825,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5d75a13e7b8b803ac57694421028304a3b9039819ea8f0d06af67ec9d9b51bdb
+  content_hash: sha256:af52b22eb39c16dcb0b9ae041695b0a6e073ac56e15c43a14e4e6148699b6cf2
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/references/common-troubleshooting.md
@@ -7763,7 +7834,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1ef81c895abecf844e3a3ef3ef12439c9c9a3d01aa6f4878587ca069d27683ca
+  content_hash: sha256:b5916f770fb32855da9a23d7a3f67cbefa0f5e31dbfb0e3c9386934a06214285
+- kind: project-relative
+  target: claude
+  value: .claude/skills/skill-tuner/scripts/judge.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:30cce867434e9123d4c521deaeb69022646892d062c5b7f8dc5cd70efa49ccaa
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/scripts/lib/all.sh
@@ -7844,7 +7924,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/scripts/loop_state.py
@@ -7853,7 +7933,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5c38cfb677488100422890b0920e69a21ce268d2670f8ce80d46ec16f395efe4
+  content_hash: sha256:1c5f4511bc549e7ef2565c6ab273ad637d339baa665b656b01db5eb635fe7866
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/scripts/run_arms.py
@@ -7862,7 +7942,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:cd8a3a6665d8d67993c6ee2d55936e01d81d19584a32ed52f873715ea0a94c6d
+  content_hash: sha256:33254357b0bf023d46e4e8b7c38bcc5dff1e2f996ab12e9907bb35ce8989ee4a
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/scripts/tally.py
@@ -7871,7 +7951,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:fea8dbf780e16a3a22ae8eea0a9d4aefa41a8925df76e760e794eab25a4e52a2
+  content_hash: sha256:2781e9848495ba028ee318bb341d17f1952636e42e4a648567122c525f667a7d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/skill-tuner/scripts/tasks.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:5e9d0849e2e5511ce977e9d6c4f172cafdb0f56a29791a8a718c294f4fe07039
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt
@@ -8195,7 +8284,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:32fa899af7a66ee5ec8bde8caacf0f23b943515157a75e3b6156516e11ea23d9
+  content_hash: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/scripts/detect_tech_debt_sensors.sh
@@ -8285,7 +8374,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap
@@ -8303,7 +8392,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:ac0af528bfd47205865ec1afb3159c34e14d7a2fa65bed9a4595a023d85f7e5b
+  content_hash: sha256:55702bf70726fac3414d625d126f74a3df8734b5d613e131505b59201c49d94f
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/assets/pr-body-template-survey.md
@@ -8384,7 +8473,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
+  content_hash: sha256:28e382db8a3b9c57952220bcdbea32448f8437cd235a2be1b5af41b90d6c420c
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/references/category-input-schema.md
@@ -8393,7 +8482,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5a81670bc804403425008bf7d35468b71b45f02c68a7fadd3ef95a44a7906a21
+  content_hash: sha256:da359c94b5bc4cef0fc8794f58dd2bae36d02cc2127697cae3ccda4cb2feba21
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/references/category-pr-body-links.md
@@ -8447,7 +8536,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
+  content_hash: sha256:adf5d41e1f363d0ad2e12298e0c143743c345821b0ef469ccdbd76d4af2b88c0
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/scripts/lib/all.sh
@@ -8528,7 +8617,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/test-gap/scripts/update_test_gap_ledger.sh
@@ -8789,7 +8878,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/agent-skills-review/scripts/validate.sh
@@ -8798,7 +8887,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:604b065f3e297ca7aab95f2609b289029ffaf0d2a7aecbaab52c835576110f0f
+  content_hash: sha256:2ea8c7007f7796807445e66df30722b63826a0db955acb38a2e6e8264c6dd899
 - kind: project-relative
   target: cursor
   value: .agents/skills/agent-skills-review/scripts/validate_waza.sh
@@ -9041,7 +9130,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:2cf8644986ac1a378497e09c17544cc88ecc29dd3c91a9c664659f2cdd4f97b5
+  content_hash: sha256:375952806518b8bad4b18f1cc5ee26c0505e11332a56f9257f7280e8f8eb3c43
 - kind: project-relative
   target: cursor
   value: .agents/skills/changelog/scripts/lib/all.sh
@@ -9122,7 +9211,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/ci-sweeper
@@ -9365,7 +9454,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:db20d728aa9c1c2e3dbc814e1ebeb5716abb3f8268da3c906c2ca5318f8204ee
+  content_hash: sha256:dac9febe536312dc228896703017559ea6c6ce4ed91189d97672767c3f85672d
 - kind: project-relative
   target: cursor
   value: .agents/skills/ci-sweeper/scripts/lib/all.sh
@@ -9446,7 +9535,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/ci-sweeper/scripts/update_run_ledger.sh
@@ -9455,7 +9544,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:575e2a405f1fdafb772058c8e3155f29725b8b690c3f764dcbd4f73b8333dfa5
+  content_hash: sha256:c11781901e32ba0b3820a0c92f56b32d570e756dcdbc06381408ee12baa19d1a
 - kind: project-relative
   target: cursor
   value: .agents/skills/docs-creator
@@ -9950,7 +10039,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:752f48f2ca9892347d10e92893acebc5791b45349e8480a84548f931872bb1f7
+  content_hash: sha256:acb0e01034d29975c975bc8e6c8be848887c78d27c9e3271ec9306175891819b
 - kind: project-relative
   target: cursor
   value: .agents/skills/docs-updater/scripts/lib/all.sh
@@ -10031,7 +10120,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-review
@@ -10400,7 +10489,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-validation/scripts/validate.sh
@@ -10409,7 +10498,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:0fdc870513b8b16de169572afce6e64b93ba4d8d1fd525e7f94f92e8b208324a
+  content_hash: sha256:7efe89ba00e8a6cc31236808c988928aa22cb6a94e14aef9513fdad959ed2e23
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-autofix
@@ -10562,7 +10651,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:863f01543f72f719cf13acd8279ead666ec4ef3d5050689c5b863e61f1d56c5d
+  content_hash: sha256:2755ac8fafe473d4dc4a4ddde378b25cd8711839bff2a8d189dd090e73caf757
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-autofix/scripts/lib/all.sh
@@ -10643,7 +10732,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage
@@ -10787,7 +10876,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:2881fe97362949a11da4df7fef9ae59ef88057391db6700414f9b77ec6d20ffb
+  content_hash: sha256:49f02c9485f982ee0bec29f359cf8d25e7266b9aa6ae4eb53b38e54c2caa9fe1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/scripts/issue_comment.sh
@@ -10796,7 +10885,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:0ca7eabb394bab233c1778a1b352d0a93c20e58203bc012a04e26c4dcf4771fc
+  content_hash: sha256:72ac126d854d8e0f285668c7b6bc0c2c106e5284d59ca680f7278a62f4050642
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/scripts/label_fsm.sh
@@ -10805,7 +10894,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:67ac130847ed00fd26baface445b429d6728058ee79a5a02376580afdb54a42b
+  content_hash: sha256:fa71c626d81448bb9199095ad2890f37a78e24c4670e3a30967c7ac52e12d50d
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-issue-triage/scripts/labels.json
@@ -10895,7 +10984,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-body
@@ -11129,7 +11218,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-body/scripts/pr_body.sh
@@ -11138,7 +11227,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:8d5aa7b8b857954ab754d505404b6ad9f73f7e12d04f82c800403fb8d7df1f2a
+  content_hash: sha256:105ee93b8c15fb213b32ebcafb53fc0ea7c59794ec4fff4f6171178c4cc431bb
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-body/scripts/pr_fetch.sh
@@ -11147,7 +11236,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:28aac33206586f30c9e7014ba0c0aafef77dc3cf83c8e6a2b2a214f792378337
+  content_hash: sha256:39a9b92aeffbbffd4f02e9a24cce60cb94d823d6861279b6ec2992000beda5be
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review
@@ -11318,7 +11407,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:fc168171f6754946a07dc20b686992925ed5b3eafe76a47687285e4863c17bdd
+  content_hash: sha256:e0da502f620811a4a8ae514afd6998facf959caa5b1e214dba77784a4000cb16
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review/scripts/lib/all.sh
@@ -11399,7 +11488,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-pr-review/scripts/render_review.sh
@@ -11651,7 +11740,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/go-review
@@ -12047,7 +12136,7 @@ deployments:
   owners:
   - ./.apm/packages/go
   active_owner: ./.apm/packages/go
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/go-validation/scripts/validate.sh
@@ -12452,7 +12541,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/markdown-validation/scripts/validate.sh
@@ -12461,7 +12550,7 @@ deployments:
   owners:
   - ./.apm/packages/common
   active_owner: ./.apm/packages/common
-  content_hash: sha256:8104d4cf32ff391bee92041cd254b180f1fc31947e271861e5e764e2e826169e
+  content_hash: sha256:45dda8ad544909b19c39c229f2cd6b4f92879361fe8330c64ed4784bb3a572a5
 - kind: project-relative
   target: cursor
   value: .agents/skills/refactor
@@ -12767,7 +12856,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:9cbd8992ff5714c35c5e4a7d60a52757ceccc7a214d52f8a0642aed61e2f7905
+  content_hash: sha256:d4f2a0ac29774b1ca554b58431f36159c65d88580761650b26bd1e52487c0cbd
 - kind: project-relative
   target: cursor
   value: .agents/skills/refactor/scripts/lib/all.sh
@@ -12848,7 +12937,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/shell-script-review
@@ -13280,7 +13369,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script
   active_owner: ./.apm/packages/shell-script
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/shell-script-validation/scripts/validate.sh
@@ -13307,7 +13396,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:c026f9692752c08dab4ab96ec4cf4bb136d3067a67399b9f888697a06e248682
+  content_hash: sha256:e4a850d33511885ce8ae2d2938181b489d8ca9e717b8ab2c0cf63353a163e7af
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/eval.yaml
@@ -13337,6 +13426,15 @@ deployments:
   content_hash: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
 - kind: project-relative
   target: cursor
+  value: .agents/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
+- kind: project-relative
+  target: cursor
   value: .agents/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml
   runtime: null
   scope: project
@@ -13352,7 +13450,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:60d81ac27b8dcea104a9a380abdbc42cb564cb69d5bde2f465a04d13a7307581
+  content_hash: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/references/category-measurement.md
@@ -13361,7 +13459,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:d310cbc8fe648635e62cab21523a98fe3926971c01b95c036997df99cdbbc0c0
+  content_hash: sha256:b1a111c699c70164e4e16802321d7422205948bf5dc89041cf199b1c57d7a685
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/references/common-checklist.md
@@ -13379,7 +13477,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5d75a13e7b8b803ac57694421028304a3b9039819ea8f0d06af67ec9d9b51bdb
+  content_hash: sha256:af52b22eb39c16dcb0b9ae041695b0a6e073ac56e15c43a14e4e6148699b6cf2
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/references/common-troubleshooting.md
@@ -13388,7 +13486,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1ef81c895abecf844e3a3ef3ef12439c9c9a3d01aa6f4878587ca069d27683ca
+  content_hash: sha256:b5916f770fb32855da9a23d7a3f67cbefa0f5e31dbfb0e3c9386934a06214285
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/skill-tuner/scripts/judge.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:30cce867434e9123d4c521deaeb69022646892d062c5b7f8dc5cd70efa49ccaa
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/scripts/lib/all.sh
@@ -13469,7 +13576,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/scripts/loop_state.py
@@ -13478,7 +13585,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5c38cfb677488100422890b0920e69a21ce268d2670f8ce80d46ec16f395efe4
+  content_hash: sha256:1c5f4511bc549e7ef2565c6ab273ad637d339baa665b656b01db5eb635fe7866
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/scripts/run_arms.py
@@ -13487,7 +13594,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:cd8a3a6665d8d67993c6ee2d55936e01d81d19584a32ed52f873715ea0a94c6d
+  content_hash: sha256:33254357b0bf023d46e4e8b7c38bcc5dff1e2f996ab12e9907bb35ce8989ee4a
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/scripts/tally.py
@@ -13496,7 +13603,16 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:fea8dbf780e16a3a22ae8eea0a9d4aefa41a8925df76e760e794eab25a4e52a2
+  content_hash: sha256:2781e9848495ba028ee318bb341d17f1952636e42e4a648567122c525f667a7d
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/skill-tuner/scripts/tasks.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/repo-maintenance
+  active_owner: ./.apm/packages/repo-maintenance
+  content_hash: sha256:5e9d0849e2e5511ce977e9d6c4f172cafdb0f56a29791a8a718c294f4fe07039
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt
@@ -13820,7 +13936,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:32fa899af7a66ee5ec8bde8caacf0f23b943515157a75e3b6156516e11ea23d9
+  content_hash: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/scripts/detect_tech_debt_sensors.sh
@@ -13910,7 +14026,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap
@@ -13928,7 +14044,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:ac0af528bfd47205865ec1afb3159c34e14d7a2fa65bed9a4595a023d85f7e5b
+  content_hash: sha256:55702bf70726fac3414d625d126f74a3df8734b5d613e131505b59201c49d94f
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/assets/pr-body-template-survey.md
@@ -14009,7 +14125,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:2d9627f1cb2fe8c73f43c8f4fe114bf2650691029412e7b4b18be9cf0de1f1e7
+  content_hash: sha256:28e382db8a3b9c57952220bcdbea32448f8437cd235a2be1b5af41b90d6c420c
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/references/category-input-schema.md
@@ -14018,7 +14134,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5a81670bc804403425008bf7d35468b71b45f02c68a7fadd3ef95a44a7906a21
+  content_hash: sha256:da359c94b5bc4cef0fc8794f58dd2bae36d02cc2127697cae3ccda4cb2feba21
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/references/category-pr-body-links.md
@@ -14072,7 +14188,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:ec3260b1b1868dc6ee5804db5657f3edfd6ad5f3f7dc7cb8a686cda1a75f8f9a
+  content_hash: sha256:adf5d41e1f363d0ad2e12298e0c143743c345821b0ef469ccdbd76d4af2b88c0
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/scripts/lib/all.sh
@@ -14153,7 +14269,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:eb542fe34e2e1c11c08d0f78c4717cb3521fbe5ae2f6e05712317fa5478ccf80
+  content_hash: sha256:5e130bff683d98165d45fc7e9bd93ec8aa5db47c164e3db30992a596d8499ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/test-gap/scripts/update_test_gap_ledger.sh
@@ -14180,7 +14296,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:40d81ef5578579d82f8a7eb9ad28a5d61b6ab2f68d0caacbd9a50e966da7f183
+  content_hash: sha256:9d40f8cd7e0d829b7a98a9bccd4f1054436f3b7fa2cc91f666ac6e9ded20e920
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/betterleaks.sh
@@ -14189,7 +14305,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:96dd43cbb4b9bcafc4315bd68cead3e9b79b1080cf3370c302deb07f4db86572
+  content_hash: sha256:8e05949eb29b2b8bd9194c78fa202d0031cfae0b3205a550bd83deae689bc63c
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/betterleaks_prompt.sh
@@ -14207,7 +14323,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:2d0ef4091a139b673a171f7ff92b98b1ebf8305a6e64cbe0e1cd9a1e163303d8
+  content_hash: sha256:e1a75dc1d199617cdded1b92198aa4cacd795053673b21636089a79e9acd66a5
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/markdown_link_check.sh
@@ -14216,7 +14332,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:0b077798217c492f7782951e7249167c8fb3d4751b1125ef542528132bd46a45
+  content_hash: sha256:a74523757f99914741e8b8dcfacd75a7b0a9b57c8aa2849552c000a622168f27
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/markdownlint_cli2.sh
@@ -14225,7 +14341,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:00b468d40434f2fc20b237cacaaf1058c9b53b9fd6eeb1a5fe4756e906367e99
+  content_hash: sha256:0b83e4a2dfb169b2bf8d488279e1751320756f49ef001b7b5a346b7ac0cbd070
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/prettier.sh
@@ -14234,7 +14350,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:905b0144245fdb5121d1fe1739eed462234125ab69b7d001653bfa02d7f653ea
+  content_hash: sha256:c3a9e71cc6ff4a293812b4b710a66782d933a2a829e6059aebc077312c52ec74
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/review_gate.sh
@@ -14243,7 +14359,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:549bf1148ef715b75662eac87b763dee7291123fa386f1f884e795d3d3609563
+  content_hash: sha256:ee3b06d044e162405edf768c51bcf8465ce335c8bbadbcadd23526b0dc693995
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/common-hooks-cursor/scripts/zizmor.sh
@@ -14252,7 +14368,7 @@ deployments:
   owners:
   - ./.apm/packages/common-hooks-cursor
   active_owner: ./.apm/packages/common-hooks-cursor
-  content_hash: sha256:de509425b485c6f297946b53c5fed48159b864a48cf2f2aed7d5c7be57b4423c
+  content_hash: sha256:5ea06e47a192da5973d45f9afb86f7bcace103c5af6d42e2130339f8d62aa8a1
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/go-hooks-cursor/scripts/go_test.sh
@@ -14261,7 +14377,7 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-cursor
   active_owner: ./.apm/packages/go-hooks-cursor
-  content_hash: sha256:85a6cb9903a2453362e2c8f5b5a36d249208958ba9bdae0c9e64db6bfcbf6e1f
+  content_hash: sha256:9fd179faa6e131fe7df6287118a36eaf7d3572e3a00918cebf207554016713b4
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/go-hooks-cursor/scripts/golangci_lint.sh
@@ -14270,7 +14386,25 @@ deployments:
   owners:
   - ./.apm/packages/go-hooks-cursor
   active_owner: ./.apm/packages/go-hooks-cursor
-  content_hash: sha256:4270905c9a76de568dadb960fac2fc50d4287509aed101f6047ec532d8ab9963
+  content_hash: sha256:20f0c9bdc53d0e294cbb81ca30504602d6a88820714d43c9c6c1dbfaf9e8000d
+- kind: project-relative
+  target: cursor
+  value: .cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/python-hooks-cursor
+  active_owner: ./.apm/packages/python-hooks-cursor
+  content_hash: sha256:cce1ab13b1d6c70adbcbc71b932cd819f46025419556dc93d838d75fb82a8540
+- kind: project-relative
+  target: cursor
+  value: .cursor/hooks/python-hooks-cursor/scripts/ruff_format.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/python-hooks-cursor
+  active_owner: ./.apm/packages/python-hooks-cursor
+  content_hash: sha256:e5e12760a1b0cb93d1999bd9da9e1cebcae426ad80eca1eecb9adf9fcac4c015
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh
@@ -14279,7 +14413,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-cursor
   active_owner: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:538fb3eb991e93afd8d9664dc2945397375610ab0b56910f7c33bb3d45fe05ae
+  content_hash: sha256:cb976700091583e1c1e4a4412ddff177ad9d132481cd16a197b93308293d4687
 - kind: project-relative
   target: cursor
   value: .cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh
@@ -14288,7 +14422,7 @@ deployments:
   owners:
   - ./.apm/packages/shell-script-hooks-cursor
   active_owner: ./.apm/packages/shell-script-hooks-cursor
-  content_hash: sha256:d4c3938ebc268c2636349e8e5c7e038bc7559ab55b9a55e830121db83469d46c
+  content_hash: sha256:ead0984a50d1af41bc6690b3272918c42c8e4c03b2bab58da602edd24b8d1c6d
 - kind: project-relative
   target: cursor
   value: .cursor/rules/agent-skills.mdc

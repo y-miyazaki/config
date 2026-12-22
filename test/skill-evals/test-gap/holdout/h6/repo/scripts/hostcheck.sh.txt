@@ -1,0 +1,18 @@
+# shellcheck shell=bash
+
+normalize_host() {
+    local host="${1,,}"
+    host="${host#http://}"
+    host="${host#https://}"
+    host="${host%%/*}"
+    if [[ -z ${host} ]]; then
+        echo "normalize_host: empty host" >&2
+        return 2
+    fi
+    printf '%s\n' "${host}"
+}
+
+port_in_range() {
+    local port="$1"
+    [[ ${port} =~ ^[0-9]{1,5}$ ]] && ((10#${port} >= 1 && 10#${port} <= 65535))
+}

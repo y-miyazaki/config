@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import os
+import contextlib
 import re
 import sys
 import tempfile
@@ -127,7 +127,7 @@ def sort_maps_in_text(text: str) -> str:
         if header in MAP_HEADERS:
             out.append(line)
             entries, next_i = parse_block(lines, i + 1, indent)
-            for key, entry_lines in sorted(entries, key=lambda item: item[0]):
+            for _, entry_lines in sorted(entries, key=lambda item: item[0]):
                 out.extend(entry_lines)
             i = next_i
             continue
@@ -205,19 +205,18 @@ def write_atomically(path: Path, text: str) -> None:
     Writes to a temporary file in the same directory (same filesystem, so ``os.replace``
     is atomic) and carries the original file mode over.
     """
-    handle = tempfile.NamedTemporaryFile(
+    handle = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed by `with handle` below; delete=False keeps it for the replace
         "w", encoding="utf-8", newline="", dir=path.parent, prefix=f".{path.name}.", delete=False
     )
     try:
         with handle:
             handle.write(text)
-        os.chmod(handle.name, path.stat().st_mode & 0o7777)
-        os.replace(handle.name, path)
+        temp = Path(handle.name)
+        temp.chmod(path.stat().st_mode & 0o7777)
+        temp.replace(path)
     except BaseException:
-        try:
-            os.unlink(handle.name)
-        except OSError:
-            pass
+        with contextlib.suppress(OSError):
+            Path(handle.name).unlink()
         raise
 
 

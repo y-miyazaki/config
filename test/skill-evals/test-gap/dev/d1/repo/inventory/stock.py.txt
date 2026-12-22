@@ -1,0 +1,50 @@
+from dataclasses import dataclass
+
+
+class StockError(Exception):
+    pass
+
+
+@dataclass
+class Item:
+    sku: str
+    weight: float
+    on_hand: int
+    reserved: int = 0
+
+
+def reserve_units(item: Item, qty: int) -> int:
+    if qty <= 0:
+        raise StockError("quantity must be positive")
+    available = item.on_hand - item.reserved
+    if qty > available:
+        raise StockError(f"only {available} of {item.sku} available")
+    item.reserved += qty
+    return available - qty
+
+
+def release_units(item: Item, qty: int) -> None:
+    if qty <= 0 or qty > item.reserved:
+        raise StockError("cannot release more than reserved")
+    item.reserved -= qty
+
+
+def split_shipment(items: list[tuple[Item, int]], max_weight: float) -> list[list[tuple[str, int]]]:
+    boxes: list[list[tuple[str, int]]] = []
+    current: list[tuple[str, int]] = []
+    load = 0.0
+    for item, qty in items:
+        if item.weight > max_weight:
+            raise StockError(f"{item.sku} exceeds box limit")
+        for _ in range(qty):
+            if load + item.weight > max_weight:
+                boxes.append(current)
+                current, load = [], 0.0
+            if current and current[-1][0] == item.sku:
+                current[-1] = (item.sku, current[-1][1] + 1)
+            else:
+                current.append((item.sku, 1))
+            load += item.weight
+    if current:
+        boxes.append(current)
+    return boxes

@@ -105,6 +105,7 @@ claude = { version = "2.1.347", lazy = true, lazy_bins = ["claude"] }           
 "npm:prettier" = { version = "3.10.3", depends = [
   "node",
 ], install_env = { PNPM_CONFIG_IGNORE_SCRIPTS = "true" }, lazy = true, lazy_bins = ["prettier"] } # Code formatter
+"aqua:astral-sh/ruff" = { version = "0.17.7", lazy = true, lazy_bins = ["ruff"] } # Python linter and formatter
 
 # Shell / test tools (moved from env/common/Dockerfile apt packages)
 "aqua:bats-core/bats-core" = { version = "1.14.0", lazy = true, lazy_bins = ["bats"] }                             # Bats shell test runner

@@ -42,6 +42,7 @@ tmp
 .Python
 .venv
 __pycache__
+.ruff_cache
 
 # === Secrets / Credentials ===
 .env

@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+class CouponError < StandardError; end
+
+Coupon = Struct.new(:code, :percent, :exclusive, keyword_init: true)
+
+module CouponBook
+  CODE_FORMAT = /\A[A-Z]{3,8}\d{0,3}\z/
+
+  module_function
+
+  def valid_code?(code)
+    code.is_a?(String) && CODE_FORMAT.match?(code)
+  end
+
+  def discounted_price(price_cents, coupon)
+    raise CouponError, "price must not be negative" if price_cents.negative?
+    raise CouponError, "percent out of range" unless (0..100).cover?(coupon.percent)
+
+    price_cents - (price_cents * coupon.percent / 100)
+  end
+
+  def combine_coupons(coupons)
+    raise CouponError, "no coupons given" if coupons.empty?
+
+    exclusive = coupons.select(&:exclusive)
+    if exclusive.any? && coupons.size > 1
+      raise CouponError, "#{exclusive.map(&:code).join(', ')} cannot be combined"
+    end
+
+    total = coupons.sum(&:percent)
+    Coupon.new(code: coupons.map(&:code).join("+"), percent: [total, 100].min, exclusive: exclusive.any?)
+  end
+end

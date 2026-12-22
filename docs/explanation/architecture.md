@@ -36,6 +36,7 @@ The architecture separates:
 - `.apm/packages/terraform-aws/`: Terraform + AWS provider MCP integration (AWS-specific Terraform instructions + 1 MCP server; install together with `terraform`)
 - `.apm/packages/go/`: Go-focused instructions and skills (2 instructions, 2 skills)
 - `.apm/packages/go-hooks-*`: target-specific Go hooks (2 hooks per target: Claude, Copilot, Cursor)
+- `.apm/packages/python-hooks-*`: target-specific Python hooks (2 hooks per target: Claude, Copilot, Cursor)
 - `.apm/packages/shell-script/`: shell-focused instructions and skills (2 instructions, 2 skills)
 - `.apm/packages/shell-script-hooks-*`: target-specific shell script hooks (2 hooks per target: Claude, Copilot, Cursor)
 

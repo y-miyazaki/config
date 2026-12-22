@@ -7,7 +7,8 @@
   loop_state.py finish   --state DIR RUN_OPTIONS
 
 RUN_OPTIONS: --fixtures FILE --executor-cmd TEMPLATE [--model NAME] [--runs N] [--parallel N] [--timeout S]
-(passed to run_arms.py). The agent edits only `DIR/trial/` between rounds; `DIR/snapshot/` is the
+[--judge-cmd TEMPLATE --judge-model NAME [--judge-repeats N]] (passed to run_arms.py; the judge options
+are required when the fixtures have rubric items, and the judge model must differ from --model). The agent edits only `DIR/trial/` between rounds; `DIR/snapshot/` is the
 original and `DIR/kept/` the last kept state. `round` measures `trial` on the dev split, calls
 `tally.py decide` against the kept metrics, then keeps the trial or restores it from `kept/`.
 `finish` measures `snapshot` against `kept` once on the holdout split and copies `kept/` into the
@@ -19,6 +20,7 @@ Exit status: 0 success, 2 invalid input or a failed step, 3 integrity violation 
 from __future__ import annotations
 
 import argparse
+import filecmp
 import json
 import shutil
 import subprocess
@@ -26,7 +28,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
+# Only these are edited and written back to the target; the rest of the skill directory is measured as it is.
 SKILL_FILES = ("SKILL.md", "references")
+DEFAULT_SKILL_IGNORE = ("__pycache__", "*.pyc")
 
 
 class Fail(Exception):
@@ -35,19 +39,31 @@ class Fail(Exception):
         self.code = code
 
 
-def copy_skill(src: Path, dst: Path) -> None:
-    """Replace dst with SKILL.md and references/ of src."""
+def copy_skill(src: Path, dst: Path, ignore: tuple[str, ...] = ()) -> None:
+    """Replace dst with the whole skill directory src, minus DEFAULT_SKILL_IGNORE and ignore patterns."""
     try:
         shutil.rmtree(dst, ignore_errors=True)
-        dst.mkdir(parents=True)
-        for name in SKILL_FILES:
-            item = src / name
-            if item.is_dir():
-                shutil.copytree(item, dst / name)
-            elif item.is_file():
-                shutil.copy(item, dst / name)
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns(*DEFAULT_SKILL_IGNORE, *ignore))
     except (OSError, shutil.Error) as exc:
         raise Fail(f"cannot copy {src} to {dst}: {exc}") from exc
+
+
+def state_ignore(state: Path) -> tuple[str, ...]:
+    """Ignore patterns recorded by init (one per line)."""
+    path = state / "skill_ignore.txt"
+    return tuple(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else ()
+
+
+def files(skill: Path, editable: bool) -> set[Path]:
+    """Relative file paths of a skill copy: the editable ones (SKILL.md, references/) or all the others."""
+    return {f.relative_to(skill) for f in skill.rglob("*") if f.is_file() and (f.relative_to(skill).parts[0] in SKILL_FILES) == editable}
+
+
+def check_untouched(skill: Path, snapshot: Path) -> None:
+    """Fail when a copy differs from the snapshot outside SKILL.md and references/ (that part is measured but never written back)."""
+    others = files(skill, False)
+    if others != files(snapshot, False) or any(not filecmp.cmp(skill / f, snapshot / f, shallow=False) for f in others):
+        raise Fail(f"{skill} differs from the snapshot outside SKILL.md and references/; only those are edited and written back")
 
 
 def size(skill: Path) -> int:
@@ -63,6 +79,8 @@ def measure(state: Path, name: str, skill: Path, split: str, opts: argparse.Name
     cmd = [sys.executable, str(HERE / "run_arms.py"), "--fixtures", opts.fixtures, "--split", split, "--work", str(state / "work"),
            "--arm", f"{name}={skill}", "--executor-cmd", opts.executor_cmd, "--model", opts.model, "--runs", str(opts.runs),
            "--parallel", str(opts.parallel), "--timeout", str(opts.timeout)]
+    if opts.judge_cmd:
+        cmd += ["--judge-cmd", opts.judge_cmd, "--judge-model", opts.judge_model, "--judge-repeats", str(opts.judge_repeats)]
     res = run(cmd)
     if res.returncode != 0:
         raise Fail(f"measuring {name} failed: {res.stderr.strip()[-400:]}")
@@ -112,8 +130,10 @@ def cmd_init(args: argparse.Namespace) -> dict:
         raise Fail(f"{state} already exists and is not empty")
     state.mkdir(parents=True, exist_ok=True)
     (state / "target.txt").write_text(str(target), encoding="utf-8")
+    ignore = tuple(args.skill_ignore)
+    (state / "skill_ignore.txt").write_text("\n".join(ignore), encoding="utf-8")
     for name in ("snapshot", "kept", "trial"):
-        copy_skill(target, state / name)
+        copy_skill(target, state / name, ignore)
     return {"state": str(state), "bytes": size(state / "snapshot")}
 
 
@@ -134,13 +154,14 @@ def cmd_round(args: argparse.Namespace) -> dict:
     if dev and dev[-1].get("decision") == "stop":
         raise Fail("the loop already stopped; run finish", 2)
     rnd = len(dev) + 1
+    check_untouched(state / "trial", state / "snapshot")
     new = measure(state, "trial", state / "trial", "dev", args)
     decision = decide(state, old, new, size(state / "kept"), size(state / "trial"), "dev", rnd, args.max_rounds)
     if decision["decision"] == "keep":
-        copy_skill(state / "trial", state / "kept")
+        copy_skill(state / "trial", state / "kept", state_ignore(state))
         shutil.copy(new, old)
     else:
-        copy_skill(state / "kept", state / "trial")
+        copy_skill(state / "kept", state / "trial", state_ignore(state))
     return {"round": rnd, **decision}
 
 
@@ -152,22 +173,19 @@ def cmd_finish(args: argparse.Namespace) -> dict:
     target = Path((state / "target.txt").read_text(encoding="utf-8"))
     if not (target / "SKILL.md").is_file():
         raise Fail(f"recorded target {target} has no SKILL.md")
+    check_untouched(state / "kept", state / "snapshot")
     original = measure(state, "original", state / "snapshot", "holdout", args)
     final = measure(state, "final", state / "kept", "holdout", args)
     decision = decide(state, original, final, size(state / "snapshot"), size(state / "kept"), "holdout", 1, 0)
     applied = decision["decision"] == "keep"
     if applied:
         try:
-            for name in SKILL_FILES:
-                dst = target / name
-                if dst.is_dir():
-                    shutil.rmtree(dst)
-                elif dst.is_file():
-                    dst.unlink()
+            for rel in files(state / "snapshot", True) - files(state / "kept", True):
+                (target / rel).unlink(missing_ok=True)
             for name in SKILL_FILES:
                 src = state / "kept" / name
                 if src.is_dir():
-                    shutil.copytree(src, target / name)
+                    shutil.copytree(src, target / name, dirs_exist_ok=True)
                 elif src.is_file():
                     shutil.copy(src, target / name)
         except (OSError, shutil.Error) as exc:
@@ -184,6 +202,8 @@ def main() -> int:
         p.add_argument("--state", required=True)
         if target:
             p.add_argument("--target", required=True)
+            p.add_argument("--skill-ignore", action="append", default=[], metavar="PATTERN",
+                           help="file or directory name pattern (fnmatch, any depth) left out of the skill copies, e.g. scripts or *.png")
         if run_opts:
             p.add_argument("--fixtures", required=True)
             p.add_argument("--executor-cmd", required=True)
@@ -191,6 +211,9 @@ def main() -> int:
             p.add_argument("--runs", type=int, default=5)
             p.add_argument("--parallel", type=int, default=8)
             p.add_argument("--timeout", type=int, default=900)
+            p.add_argument("--judge-cmd", default="")
+            p.add_argument("--judge-model", default="")
+            p.add_argument("--judge-repeats", type=int, default=3)
         if rounds:
             p.add_argument("--max-rounds", type=int, default=0, help="0 keeps the tally.py default")
         return p

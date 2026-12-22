@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "./scripts/ruff_format.sh",
+        "timeout": 120
+      }
+    ]
+  },
+  "version": 1
+}

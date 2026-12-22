@@ -4,6 +4,7 @@
   run_arms.py --fixtures FILE --split dev|holdout --work DIR
               --arm bare --arm NAME=SKILL_DIR ... --executor-cmd TEMPLATE [--model NAME]
               [--runs 5] [--parallel 8] [--timeout 900]
+              [--judge-cmd TEMPLATE --judge-model NAME [--judge-repeats 3]]
 
 An arm is `bare` (no skill) or `NAME=SKILL_DIR` (a directory holding SKILL.md and references/).
 Writes `DIR/metrics_<arm>.json` per arm (tally.py score output) and prints one JSON summary line.
@@ -13,6 +14,12 @@ fixtures directory for `bare`. The executor must run in a fresh context, read th
 the findings JSON to {out}; where the prompt cannot reach, grant access to {fx}, {out_dir} and {skill_dir}.
 A run whose findings file is missing is run once more; runs still missing are scored without it
 and reported under `missing`.
+
+Seeded-defect fixtures (`kind` seeded or negative) are run once per arm and run with one review prompt.
+Task fixtures (`kind` task, see tasks.py) are run once per arm, run and fixture with the fixture's own
+prompt: {fx} is the run's work copy of the fixture inputs, {out} the file for the final answer, {out_dir}
+the run directory, and the executor's stdout and stderr become the transcript. Rubric items of task
+fixtures are judged by judge.py; that needs --judge-cmd, --judge-model and a named --model that differs.
 
 Exit status: 0 success, 2 invalid input or usage.
 """
@@ -28,7 +35,23 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import tasks as task_fixtures
+
+# The skill copy holds the whole skill directory (SKILL.md, references/, scripts/, assets/) except these and --skill-ignore patterns.
+DEFAULT_SKILL_IGNORE = ("__pycache__", "*.pyc")
+
 TALLY = Path(__file__).with_name("tally.py")
+JUDGE = Path(__file__).with_name("judge.py")
+TASK_BARE_SENTENCE = "Use your own judgment."
+TASK_SKILL_SENTENCE = (
+    "Before starting, read {skill}/SKILL.md and follow the procedure it describes, "
+    "loading the reference files it tells you to read."
+)
+TASK_PROMPT = (
+    "{task}\n\n{arm_sentence} Work only inside this directory, and do not read anything outside the paths "
+    "named in this prompt:\n{fx}\nWhen done, write your final answer (the report or reply you would give "
+    "the user) as plain text to this file:\n{out}\nThen reply with just: done"
+)
 BARE_SENTENCE = "Use your own judgment as a senior reviewer."
 SKILL_SENTENCE = (
     "Before reviewing, read {skill}/SKILL.md and follow the review procedure it describes, "
@@ -58,16 +81,18 @@ def valid_name(name: str) -> bool:
 PLACEHOLDERS = ("prompt", "model", "work", "fx", "out", "out_dir", "skill_dir")
 
 
-def check_template(template: list[str]) -> None:
+def check_template(template: list[str], name: str = "--executor-cmd", need_model: bool = False) -> None:
     """Reject a template that cannot be filled or would not pass the prompt (a literal brace needs `{{`/`}}`)."""
     probe = {k: f"<{k}>" for k in PLACEHOLDERS}
     try:
         rendered = [t.format_map(probe) for t in template]
     except (KeyError, ValueError, IndexError, AttributeError, TypeError) as exc:
-        raise UsageError(f"--executor-cmd: unusable placeholder or brace ({exc!r}); known: "
+        raise UsageError(f"{name}: unusable placeholder or brace ({exc!r}); known: "
                          f"{', '.join('{' + k + '}' for k in PLACEHOLDERS)}; write a literal brace as {{{{ or }}}}") from exc
     if not any("<prompt>" in t for t in rendered):
-        raise UsageError("--executor-cmd must pass {prompt} to the executor")
+        raise UsageError(f"{name} must pass {{prompt}} to the model")
+    if need_model and not any("<model>" in t for t in rendered):
+        raise UsageError(f"{name} must pass {{model}}, or the executor/judge model separation cannot be checked")
 
 
 def parse_arms(specs: list[str]) -> dict[str, Path | None]:
@@ -90,13 +115,14 @@ def parse_arms(specs: list[str]) -> dict[str, Path | None]:
     return arms
 
 
-def prepare(fixtures: Path, split: str, work: Path, arms: dict[str, Path | None]) -> None:
+def prepare(fixtures: Path, split: str, work: Path, arms: dict[str, Path | None], skill_ignore: tuple[str, ...] = ()) -> None:
     try:
         data = json.loads(fixtures.read_text(encoding="utf-8"))
-        entries = [f for f in data["fixtures"] if f.get("split") == split]
+        entries = [f for f in data["fixtures"] if f.get("split") == split and f.get("kind") != "task"]
+        has_tasks = any(f.get("split") == split and f.get("kind") == "task" for f in data["fixtures"])
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise UsageError(f"cannot read fixtures {fixtures}: {exc}") from exc
-    if not entries:
+    if not entries and not has_tasks:
         raise UsageError(f"no fixtures in split {split}")
     fx = work / "fx"
     shutil.rmtree(fx, ignore_errors=True)
@@ -117,13 +143,14 @@ def prepare(fixtures: Path, split: str, work: Path, arms: dict[str, Path | None]
         shutil.copy(src, dst / src.name.removesuffix(".txt"))
     for name, skill in arms.items():
         shutil.rmtree(work / f"out_{name}", ignore_errors=True)
+        shutil.rmtree(work / f"task_{name}", ignore_errors=True)
+        shutil.rmtree(work / f"judge_{name}", ignore_errors=True)
         target = work / f"skill_{name}"
         shutil.rmtree(target, ignore_errors=True)
         if skill is not None:
-            target.mkdir(parents=True)
-            shutil.copy(skill / "SKILL.md", target / "SKILL.md")
-            if (skill / "references").is_dir():
-                shutil.copytree(skill / "references", target / "references")
+            if work.resolve().is_relative_to(skill.resolve()):
+                raise UsageError(f"--work {work} is inside the skill directory {skill}")
+            shutil.copytree(skill, target, ignore=shutil.ignore_patterns(*DEFAULT_SKILL_IGNORE, *skill_ignore))
 
 
 def run_one(args: argparse.Namespace, work: Path, arm: str, skill: Path | None, i: int) -> bool:
@@ -146,6 +173,46 @@ def run_one(args: argparse.Namespace, work: Path, arm: str, skill: Path | None, 
     return out.is_file()
 
 
+def copy_inputs(src: Path, dst: Path) -> None:
+    """Copy a task's inputs; `name.ext.txt` becomes `name.ext` so the fixture sources stay out of repository linters."""
+    shutil.copytree(src, dst)
+    for path in sorted(dst.rglob("*.txt")):
+        target = path.with_name(path.stem)
+        if path.is_file() and Path(path.stem[1:]).suffix and not target.exists():  # [1:] keeps `.env.txt` a dotfile name
+            path.rename(target)
+
+
+def run_task(args: argparse.Namespace, work: Path, arm: str, skill: Path | None, i: int, fid: str, task: dict) -> bool:
+    run_dir = work / f"task_{arm}" / f"r{i}"
+    workdir = run_dir / fid
+    answer = run_dir / f"{fid}.answer.txt"
+    shutil.rmtree(workdir, ignore_errors=True)
+    answer.unlink(missing_ok=True)
+    try:
+        if task["inputs"] is not None:
+            copy_inputs(task["inputs"], workdir)
+        else:
+            workdir.mkdir(parents=True)
+    except OSError as exc:
+        print(f"WARN: {arm} run {i} {fid}: cannot prepare the work copy: {exc}", file=sys.stderr)
+        return False
+    sentence = TASK_SKILL_SENTENCE.format(skill=work / f"skill_{arm}") if skill else TASK_BARE_SENTENCE
+    prompt = TASK_PROMPT.format(task=task["prompt"], arm_sentence=sentence, fx=workdir, out=answer)
+    values = {"prompt": prompt, "model": args.model, "work": str(work), "fx": str(workdir), "out": str(answer),
+              "out_dir": str(run_dir), "skill_dir": str(work / f"skill_{arm}") if skill else str(workdir)}
+    cmd = [token.format_map(values) for token in args.executor_cmd]
+    transcript = run_dir / f"{fid}.transcript.txt"
+    try:
+        res = subprocess.run(cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             timeout=args.timeout, check=False)
+        transcript.write_text(res.stdout + "\n" + res.stderr, encoding="utf-8")
+        if res.returncode != 0 and not answer.is_file():
+            print(f"WARN: {arm} run {i} {fid}: executor exited {res.returncode}: {res.stderr.strip()[:200]}", file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"WARN: {arm} run {i} {fid}: {exc}", file=sys.stderr)
+    return answer.is_file()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fixtures", required=True)
@@ -155,8 +222,13 @@ def main() -> int:
     ap.add_argument("--executor-cmd", required=True, type=shlex.split)
     ap.add_argument("--model", default="")
     ap.add_argument("--runs", type=int, default=5)
+    ap.add_argument("--skill-ignore", action="append", default=[], metavar="PATTERN",
+                    help="file or directory name pattern (fnmatch, any depth) left out of the skill copy, e.g. scripts or *.png")
     ap.add_argument("--parallel", type=int, default=8)
     ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--judge-cmd", type=shlex.split, default=None)
+    ap.add_argument("--judge-model", default="")
+    ap.add_argument("--judge-repeats", type=int, default=3)
     args = ap.parse_args()
     try:
         if args.runs < 1 or args.parallel < 1 or args.timeout < 1:
@@ -165,32 +237,73 @@ def main() -> int:
         arms = parse_arms(args.arm)
         work = Path(args.work).resolve()
         work.mkdir(parents=True, exist_ok=True)
-        prepare(Path(args.fixtures), args.split, work, arms)
-    except UsageError as exc:
+        prepare(Path(args.fixtures), args.split, work, arms, tuple(args.skill_ignore))
+        tasks = task_fixtures.parse_tasks(args.fixtures, args.split, set())
+        if any(t["rubric"] for t in tasks.values()):
+            if not args.judge_cmd or not args.judge_model.strip():
+                raise UsageError("rubric items need --judge-cmd and --judge-model")
+            if not args.model.strip() or args.judge_model.strip().casefold() == args.model.strip().casefold():
+                raise UsageError("the judge model must be named and differ from the executor --model")
+            check_template(args.executor_cmd, "--executor-cmd", need_model=True)
+            check_template(args.judge_cmd, "--judge-cmd", need_model=True)
+    except (UsageError, task_fixtures.TaskInvalid) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    jobs = [(arm, skill, i) for arm, skill in arms.items() for i in range(1, args.runs + 1)]
+    seeded = any(f.get("split") == args.split and f.get("kind") != "task"
+                 for f in json.loads(Path(args.fixtures).read_text(encoding="utf-8"))["fixtures"])
+    jobs = [(arm, skill, i, None) for arm, skill in arms.items() for i in range(1, args.runs + 1)] if seeded else []
+    jobs += [(arm, skill, i, fid) for arm, skill in arms.items() for i in range(1, args.runs + 1) for fid in tasks]
+
+    def go(j: tuple) -> bool:
+        return run_one(args, work, j[0], j[1], j[2]) if j[3] is None else run_task(args, work, j[0], j[1], j[2], j[3], tasks[j[3]])
+
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
-        done = list(pool.map(lambda j: run_one(args, work, j[0], j[1], j[2]), jobs))
-        retry = [j for j, ok in zip(jobs, done) if not ok]
-        redone = list(pool.map(lambda j: run_one(args, work, j[0], j[1], j[2]), retry))
+        done = list(pool.map(go, jobs))
+        retry = [j for j, ok in zip(jobs, done, strict=True) if not ok]
+        redone = list(pool.map(go, retry))
     missing: dict[str, int] = {}
-    for j, ok in zip(retry, redone):
+    for j, ok in zip(retry, redone, strict=True):
         if not ok:
             missing[j[0]] = missing.get(j[0], 0) + 1
+            if j[3] is not None:  # a task run with a missing answer is dropped whole, as a missing findings file is
+                shutil.rmtree(work / f"task_{j[0]}" / f"r{j[2]}", ignore_errors=True)
 
     summary: dict[str, dict] = {}
+    judged: dict[str, dict] = {}
     for arm in arms:
         metrics = work / f"metrics_{arm}.json"
-        res = subprocess.run([sys.executable, str(TALLY), "score", "--fixtures", args.fixtures, "--split", args.split,
-                              "--findings", str(work / f"out_{arm}"), "--out", str(metrics)],
-                             capture_output=True, text=True, check=False)
+        cmd = [sys.executable, str(TALLY), "score", "--fixtures", args.fixtures, "--split", args.split, "--out", str(metrics)]
+        if seeded:
+            cmd += ["--findings", str(work / f"out_{arm}")]
+        if tasks:
+            cmd += ["--task-runs", str(work / f"task_{arm}")]
+        if any(t["rubric"] for t in tasks.values()):
+            res = subprocess.run([sys.executable, str(JUDGE), "--fixtures", args.fixtures, "--split", args.split,
+                                  "--task-runs", str(work / f"task_{arm}"), "--out", str(work / f"judge_{arm}"),
+                                  "--judge-cmd", shlex.join(args.judge_cmd), "--judge-model", args.judge_model,
+                                  "--executor-model", args.model, "--repeats", str(args.judge_repeats),
+                                  "--parallel", str(args.parallel), "--timeout", str(args.timeout)],
+                                 capture_output=True, text=True, check=False)
+            if res.returncode != 0:
+                print(f"ERROR: judging arm {arm} failed: {res.stderr.strip()}", file=sys.stderr)
+                return 2
+            judged[arm] = json.loads(res.stdout.strip().splitlines()[-1])
+            if judged[arm].get("missing"):
+                print(f"ERROR: judging arm {arm}: {judged[arm]['missing']} judgment(s) missing; re-run, a partial "
+                      "judgment set would skew the rubric score", file=sys.stderr)
+                return 2
+            cmd += ["--judgments", str(work / f"judge_{arm}")]
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if res.returncode != 0:
             print(f"ERROR: scoring arm {arm} failed: {res.stderr.strip()}", file=sys.stderr)
             return 2
         summary[arm] = json.loads(metrics.read_text(encoding="utf-8"))
-    print(json.dumps({"split": args.split, "model": args.model, "missing": missing, "arms": summary}))
+        if arm in judged:  # recorded so `decide` can refuse to compare measurements judged differently
+            summary[arm].update({"judge_model": args.judge_model, "judge_repeats": args.judge_repeats})
+            metrics.write_text(json.dumps(summary[arm], indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"split": args.split, "model": args.model, "judge_model": args.judge_model,
+                      "judged": judged, "missing": missing, "arms": summary}))
     return 0
 
 

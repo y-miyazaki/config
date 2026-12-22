@@ -1,0 +1,40 @@
+TRUE_WORDS = {"1", "true", "yes", "on"}
+FALSE_WORDS = {"0", "false", "no", "off"}
+
+
+def coerce_bool(raw: str) -> bool:
+    word = raw.strip().lower()
+    if word in TRUE_WORDS:
+        return True
+    if word in FALSE_WORDS:
+        return False
+    raise ValueError(f"not a boolean: {raw!r}")
+
+
+def load_pairs(lines):
+    pairs = {}
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        key, sep, value = stripped.partition("=")
+        if not sep or not key.strip():
+            raise ValueError(f"line {number}: expected key=value")
+        pairs[key.strip()] = value.strip()
+    return pairs
+
+
+def apply_overrides(base, overrides, strict=False):
+    merged = dict(base)
+    for key, value in overrides.items():
+        if key not in base:
+            if strict:
+                raise KeyError(f"unknown setting: {key}")
+            continue
+        if isinstance(base[key], bool):
+            merged[key] = coerce_bool(value)
+        elif isinstance(base[key], int):
+            merged[key] = int(value)
+        else:
+            merged[key] = value
+    return merged

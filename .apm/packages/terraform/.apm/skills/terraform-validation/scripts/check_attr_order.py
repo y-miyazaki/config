@@ -51,7 +51,7 @@ from __future__ import annotations
 
 import argparse
 import collections
-import os
+import contextlib
 import re
 import sys
 import tempfile
@@ -197,7 +197,7 @@ def split_items(
                 has_section_comment = True
             pending.append(line)
             continue
-        if stripped.startswith("#") or stripped.startswith("//") or stripped.startswith("/*"):
+        if stripped.startswith(("#", "//", "/*")):
             pending.append(line)
             continue
 
@@ -366,9 +366,9 @@ def collect_files(paths: list[str]) -> list[Path]:
     for raw in paths:
         path = Path(raw)
         if path.is_dir():
-            for found in sorted(path.rglob("*.tf")):
-                if not EXCLUDED_DIRS.intersection(found.relative_to(path).parts):
-                    files.append(found)
+            files.extend(
+                found for found in sorted(path.rglob("*.tf")) if not EXCLUDED_DIRS.intersection(found.relative_to(path).parts)
+            )
         elif path.suffix == ".tf" and path.is_file():
             files.append(path)
         else:
@@ -382,20 +382,19 @@ def write_atomically(path: Path, text: str) -> None:
     The text goes to a temporary file in the same directory (same filesystem, so the
     final ``os.replace`` is atomic) and the original file mode is carried over.
     """
-    directory = path.parent if str(path.parent) else Path(".")
-    handle = tempfile.NamedTemporaryFile(
+    directory = path.parent if str(path.parent) else Path()
+    handle = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed by `with handle` below; delete=False keeps it for the replace
         "w", encoding="utf-8", newline="", dir=directory, prefix=f".{path.name}.", delete=False
     )
     try:
         with handle:
             handle.write(text)
-        os.chmod(handle.name, path.stat().st_mode & 0o7777)
-        os.replace(handle.name, path)
+        temp = Path(handle.name)
+        temp.chmod(path.stat().st_mode & 0o7777)
+        temp.replace(path)
     except BaseException:
-        try:
-            os.unlink(handle.name)
-        except OSError:
-            pass
+        with contextlib.suppress(OSError):
+            Path(handle.name).unlink()
         raise
 
 
@@ -421,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
     errors = 0
     for path in collect_files(args.paths):
         try:
-            with open(path, encoding="utf-8", newline="") as handle:
+            with path.open(encoding="utf-8", newline="") as handle:
                 original = handle.read()
         except (OSError, UnicodeDecodeError) as exc:
             print(f"ERROR: cannot read {path}: {exc}", file=sys.stderr)

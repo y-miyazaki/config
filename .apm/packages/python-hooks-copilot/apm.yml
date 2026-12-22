@@ -1,0 +1,11 @@
+name: python-hooks-copilot
+version: 1.0.0
+description: Python hooks for GitHub Copilot (ruff check, ruff format)
+author: y-miyazaki
+license: Apache-2.0
+targets: [copilot]
+includes: auto
+
+dependencies:
+  apm: []
+  mcp: []

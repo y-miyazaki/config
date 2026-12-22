@@ -1,0 +1,46 @@
+package csvx
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+)
+
+func TestSplitRecord(t *testing.T) {
+	cases := []struct {
+		line string
+		want []string
+	}{
+		{line: `a,b,c`, want: []string{"a", "b", "c"}},
+		{line: `"x,y",z`, want: []string{"x,y", "z"}},
+		{line: `"say ""hi""",`, want: []string{`say "hi"`, ""}},
+		{line: ``, want: []string{""}},
+	}
+	for _, tc := range cases {
+		got, err := SplitRecord(tc.line, ',')
+		if err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("SplitRecord(%q) = %q, %v; want %q", tc.line, got, err, tc.want)
+		}
+	}
+}
+
+func TestSplitRecordUnterminated(t *testing.T) {
+	if _, err := SplitRecord(`"open,b`, ','); !errors.Is(err, ErrUnterminated) {
+		t.Fatalf("err = %v, want ErrUnterminated", err)
+	}
+}
+
+func TestJoinRecordQuotesOnlyWhenNeeded(t *testing.T) {
+	got := JoinRecord([]string{"plain", "a;b", `q"t`}, ';')
+	if want := `plain;"a;b";"q""t"`; got != want {
+		t.Fatalf("JoinRecord = %q, want %q", got, want)
+	}
+}
+
+func TestJoinThenSplitRoundTrips(t *testing.T) {
+	fields := []string{"a,b", `"`, "", "line\nbreak"}
+	got, err := SplitRecord(JoinRecord(fields, ','), ',')
+	if err != nil || !reflect.DeepEqual(got, fields) {
+		t.Fatalf("round trip = %q, %v; want %q", got, err, fields)
+	}
+}

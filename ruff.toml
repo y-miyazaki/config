@@ -1,0 +1,16 @@
+# Ruff settings for the python-hooks-* ruff_check.sh / ruff_format.sh hooks.
+# line-length follows the existing Python sources; E501 stays off, so it only steers the formatter.
+line-length = 130
+target-version = "py310"
+
+[lint]
+# Broad baseline: bugs (F, B), security (S), modernization (UP, PTH, FURB, C4, PIE, PERF), simplification
+# (SIM, RET), naming and shadowing (N, A), import order (I), ruff-specific (RUF).
+select = ["A", "B", "C4", "E", "F", "FURB", "I", "N", "PERF", "PIE", "PTH", "RET", "RUF", "S", "SIM", "UP", "W"]
+ignore = [
+  "E501",  # line length is the formatter's job (line-length above)
+  "N818",  # exception classes here are named for the condition (UsageError, TaskInvalid), not always `*Error`
+  "RUF005",  # `a + [b]` is the readable form for the short list building done here
+  "S603",  # CLI wrappers call subprocess with a fixed argv list and no shell, by design
+  "S607",  # the wrapped tools (git, claude, python3) are resolved through PATH by design
+]

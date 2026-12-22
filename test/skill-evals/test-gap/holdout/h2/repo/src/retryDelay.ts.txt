@@ -1,0 +1,19 @@
+export interface RetryOptions {
+    baseMs: number;
+    maxMs: number;
+    jitter?: () => number;
+}
+
+export function retryDelay(attempt: number, options: RetryOptions): number {
+    if (!Number.isInteger(attempt) || attempt < 1) {
+        throw new RangeError(`attempt must be a positive integer: ${attempt}`);
+    }
+    if (options.baseMs <= 0 || options.maxMs < options.baseMs) {
+        throw new RangeError("need 0 < baseMs <= maxMs");
+    }
+    const exp = Math.min(options.maxMs, options.baseMs * 2 ** (attempt - 1));
+    const jitter = options.jitter
+        ? Math.min(1, Math.max(0, options.jitter()))
+        : 0;
+    return Math.round(exp * (1 - 0.5 * jitter));
+}

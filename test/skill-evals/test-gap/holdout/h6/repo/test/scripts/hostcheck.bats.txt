@@ -1,0 +1,35 @@
+#!/usr/bin/env bats
+
+setup() {
+    # shellcheck source=../../scripts/hostcheck.sh
+    source "${BATS_TEST_DIRNAME}/../../scripts/hostcheck.sh"
+}
+
+@test "normalize_host lowercases and strips scheme and path" {
+    run normalize_host "HTTPS://Example.COM:8443/health?x=1"
+    [ "$status" -eq 0 ]
+    [ "$output" = "example.com:8443" ]
+}
+
+@test "normalize_host keeps a bare host" {
+    run normalize_host "db.internal"
+    [ "$output" = "db.internal" ]
+}
+
+@test "normalize_host rejects an empty host" {
+    run normalize_host "http:///path"
+    [ "$status" -eq 2 ]
+}
+
+@test "port_in_range accepts the bounds" {
+    port_in_range 1
+    port_in_range 65535
+    port_in_range 0080
+}
+
+@test "port_in_range rejects zero, overflow and non-numbers" {
+    for port in 0 65536 99999 8o80 "" -1; do
+        run port_in_range "$port"
+        [ "$status" -ne 0 ]
+    done
+}

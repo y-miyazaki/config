@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require_relative "../lib/coupon_book"
+
+RSpec.describe CouponBook do
+  describe ".valid_code?" do
+    it "accepts letters followed by up to three digits" do
+      expect(described_class.valid_code?("SPRING25")).to be(true)
+    end
+
+    it "rejects lowercase codes and non-strings" do
+      expect(described_class.valid_code?("spring25")).to be(false)
+      expect(described_class.valid_code?(25)).to be(false)
+    end
+  end
+
+  describe ".discounted_price" do
+    let(:coupon) { Coupon.new(code: "SAVE", percent: 15, exclusive: false) }
+
+    it "subtracts the percentage, rounding the discount down" do
+      expect(described_class.discounted_price(999, coupon)).to eq(850)
+    end
+
+    it "rejects a negative price" do
+      expect { described_class.discounted_price(-1, coupon) }.to raise_error(CouponError)
+    end
+
+    it "rejects a percent above 100" do
+      over = Coupon.new(code: "MAX", percent: 120, exclusive: false)
+      expect { described_class.discounted_price(100, over) }.to raise_error(CouponError)
+    end
+  end
+end

@@ -1,0 +1,45 @@
+# shellcheck shell=bash
+
+semver_valid() {
+    [[ $1 =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+}
+
+semver_compare() {
+    local a="$1" b="$2" i
+    if ! semver_valid "${a}" || ! semver_valid "${b}"; then
+        echo "semver_compare: invalid version" >&2
+        return 2
+    fi
+    local -a pa pb
+    IFS=. read -r -a pa <<< "${a}"
+    IFS=. read -r -a pb <<< "${b}"
+    for i in 0 1 2; do
+        if ((pa[i] > pb[i])); then
+            echo 1
+            return 0
+        fi
+        if ((pa[i] < pb[i])); then
+            echo -1
+            return 0
+        fi
+    done
+    echo 0
+}
+
+semver_bump() {
+    local version="$1" part="$2" major minor patch
+    if ! semver_valid "${version}"; then
+        echo "semver_bump: invalid version '${version}'" >&2
+        return 2
+    fi
+    IFS=. read -r major minor patch <<< "${version}"
+    case "${part}" in
+        major) echo "$((major + 1)).0.0" ;;
+        minor) echo "${major}.$((minor + 1)).0" ;;
+        patch) echo "${major}.${minor}.$((patch + 1))" ;;
+        *)
+            echo "semver_bump: unknown part '${part}'" >&2
+            return 2
+            ;;
+    esac
+}

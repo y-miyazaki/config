@@ -110,7 +110,7 @@ run_hook() {
 
 @test "all Stop hook scripts define the blocked-state gate functions" {
     local script count=0
-    local -a names=(actionlint ghalint betterleaks markdown_link_check markdownlint_cli2 zizmor golangci_lint go_test shellcheck tflint)
+    local -a names=(actionlint ghalint betterleaks markdown_link_check markdownlint_cli2 zizmor golangci_lint go_test ruff_check shellcheck tflint)
     for script in "${ROOT}"/.apm/packages/*-hooks-*/.apm/hooks/scripts/*.sh; do
         [[ " ${names[*]} " == *" $(basename "${script}" .sh) "* ]] || continue
         count=$((count + 1))
@@ -122,7 +122,7 @@ run_hook() {
         grep -q '    record_blocked_state$' "${script}"
         grep -q '    clear_blocked_state$' "${script}"
     done
-    [ "${count}" -eq 30 ]
+    [ "${count}" -eq 33 ]
 }
 
 @test "an unchanged failing state blocks twice by default and is then skipped" {
@@ -205,8 +205,8 @@ EOF
                 continue
             fi
             # the PostToolUse formatters have no blocked-state gate and so no record_blocked_state call
-            [[ $name == prettier.sh || $name == shfmt.sh ]] && body=$(printf '%s\n' "$body" | sed '/^    record_blocked_state$/d')
-            if [[ $fn == report_failure && $name != prettier.sh && $name != shfmt.sh ]]; then
+            [[ $name == prettier.sh || $name == ruff_format.sh || $name == shfmt.sh ]] && body=$(printf '%s\n' "$body" | sed '/^    record_blocked_state$/d')
+            if [[ $fn == report_failure && $name != prettier.sh && $name != ruff_format.sh && $name != shfmt.sh ]]; then
                 printf '%s\n' "$body" | grep -q '^    record_blocked_state$' || {
                     echo "record_blocked_state missing in ${f}"
                     return 1

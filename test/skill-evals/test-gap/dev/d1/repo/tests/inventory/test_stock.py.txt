@@ -1,0 +1,35 @@
+import pytest
+
+from inventory.stock import Item, StockError, release_units, reserve_units
+
+
+def make_item(on_hand=5, reserved=0):
+    return Item(sku="A-1", weight=1.5, on_hand=on_hand, reserved=reserved)
+
+
+def test_reserve_units_returns_remaining():
+    item = make_item()
+    assert reserve_units(item, 2) == 3
+    assert item.reserved == 2
+
+
+@pytest.mark.parametrize("qty", [0, -1])
+def test_reserve_units_rejects_non_positive(qty):
+    with pytest.raises(StockError):
+        reserve_units(make_item(), qty)
+
+
+def test_reserve_units_rejects_over_available():
+    with pytest.raises(StockError, match="only 1 of A-1"):
+        reserve_units(make_item(on_hand=3, reserved=2), 2)
+
+
+def test_release_units_decrements():
+    item = make_item(reserved=3)
+    release_units(item, 2)
+    assert item.reserved == 1
+
+
+def test_release_units_rejects_over_release():
+    with pytest.raises(StockError):
+        release_units(make_item(reserved=1), 2)

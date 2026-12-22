@@ -3,16 +3,15 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import check_attr_order as tao  # noqa: E402
+import check_attr_order as tao
 
 
 def run(text: str, meta_keys: bool = False, alphabetical: bool = True) -> tuple[str, list[str], list[str]]:
@@ -434,9 +433,8 @@ class AtomicWriteTest(unittest.TestCase):
             target = Path(tmp) / "main.tf"
             original = 'resource "a" "b" {\n  zeta = 1\n  alpha = 2\n}\n'
             target.write_text(original, encoding="utf-8")
-            with mock.patch.object(os, "replace", side_effect=OSError("disk full")):
-                with self.assertRaises(OSError):
-                    tao.write_atomically(target, "rewritten\n")
+            with mock.patch.object(Path, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+                tao.write_atomically(target, "rewritten\n")
             self.assertEqual(target.read_text(encoding="utf-8"), original)
             self.assertEqual([entry.name for entry in Path(tmp).iterdir()], ["main.tf"])
 

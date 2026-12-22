@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+
+import { formatCents, parseAmount } from "../src/money";
+
+describe("formatCents", () => {
+    it("groups thousands and pads cents", () => {
+        expect(formatCents(123456705)).toBe("1,234,567.05 USD");
+    });
+
+    it("keeps the sign for negative amounts", () => {
+        expect(formatCents(-5, "EUR")).toBe("-0.05 EUR");
+    });
+
+    it("rejects fractional cents", () => {
+        expect(() => formatCents(1.5)).toThrow(RangeError);
+    });
+});
+
+describe("parseAmount", () => {
+    it.each([
+        ["12", 1200],
+        ["12.5", 1250],
+        ["-0.07", -7],
+    ])("parses %s", (text, cents) => {
+        expect(parseAmount(text)).toBe(cents);
+    });
+
+    it("rejects three decimals", () => {
+        expect(() => parseAmount("1.234")).toThrow(SyntaxError);
+    });
+});

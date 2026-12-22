@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "stop": [
+      {
+        "command": "./scripts/ruff_check.sh",
+        "timeout": 120
+      }
+    ]
+  },
+  "version": 1
+}

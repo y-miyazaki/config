@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+
+import { JobQueue } from "./jobQueue";
+
+describe("JobQueue", () => {
+    it("rejects a limit below one", () => {
+        expect(() => new JobQueue(0)).toThrow(RangeError);
+    });
+
+    it("orders jobs by priority, keeping insertion order for ties", () => {
+        const q = new JobQueue(5);
+        q.enqueueJob({ id: "a", priority: 1 });
+        q.enqueueJob({ id: "b", priority: 3 });
+        q.enqueueJob({ id: "c", priority: 1 });
+        expect(q.drainBatch(3).map((j) => j.id)).toEqual(["b", "a", "c"]);
+    });
+
+    it("refuses duplicates and jobs beyond the limit", () => {
+        const q = new JobQueue(1);
+        expect(q.enqueueJob({ id: "a", priority: 1 })).toBe(true);
+        expect(q.enqueueJob({ id: "a", priority: 2 })).toBe(false);
+        expect(q.enqueueJob({ id: "b", priority: 2 })).toBe(false);
+    });
+
+    it("drains at most the requested size and never a negative count", () => {
+        const q = new JobQueue(3);
+        q.enqueueJob({ id: "a", priority: 1 });
+        q.enqueueJob({ id: "b", priority: 1 });
+        expect(q.drainBatch(-2)).toEqual([]);
+        expect(q.drainBatch(1).map((j) => j.id)).toEqual(["a"]);
+        expect(q.drainBatch(5).map((j) => j.id)).toEqual(["b"]);
+    });
+});

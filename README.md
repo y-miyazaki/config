@@ -73,6 +73,7 @@ APM distributes AI agent-related configuration files as packages. Each package b
 | shell-script          | Shell script development                                           |
 | common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)           |
 | go-hooks-\*           | Go hooks (golangci-lint, go test)                                  |
+| python-hooks-\*       | Python hooks (ruff check, ruff format)                             |
 | terraform-hooks-\*    | Terraform hooks (terraform fmt, tflint)                            |
 | shell-script-hooks-\* | Shell script hooks (shellcheck, shfmt)                             |
 
@@ -119,6 +120,9 @@ apm install y-miyazaki/config/.apm/packages/common-hooks-cursor#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/go-hooks-claude#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/go-hooks-copilot#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/go-hooks-cursor#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/python-hooks-claude#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/python-hooks-copilot#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/python-hooks-cursor#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/terraform-hooks-claude#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/terraform-hooks-copilot#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/terraform-hooks-cursor#<commit SHA>

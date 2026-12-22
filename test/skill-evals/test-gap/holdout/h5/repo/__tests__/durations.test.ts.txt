@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { humanizeSpan, toSeconds } from "../src/durations";
+
+describe("toSeconds", () => {
+    it.each([
+        ["1h30m", 5400],
+        ["45s", 45],
+        [" 2m ", 120],
+        ["1h1s", 3601],
+    ])("converts %s", (spec, seconds) => {
+        expect(toSeconds(spec)).toBe(seconds);
+    });
+
+    it.each(["", "1x", "1h junk", "h1"])("rejects %j", (spec) => {
+        expect(() => toSeconds(spec)).toThrow(SyntaxError);
+    });
+});
+
+describe("humanizeSpan", () => {
+    it.each([
+        [0, "0s"],
+        [59.9, "59s"],
+        [125, "2m"],
+        [3725, "1h02m"],
+    ])("formats %d", (seconds, text) => {
+        expect(humanizeSpan(seconds)).toBe(text);
+    });
+
+    it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+        "rejects %d",
+        (seconds) => {
+            expect(() => humanizeSpan(seconds)).toThrow(RangeError);
+        },
+    );
+});

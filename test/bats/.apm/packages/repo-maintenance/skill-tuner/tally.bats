@@ -6,7 +6,9 @@
 # - score --split limits scoring to one split and reports lines beyond a fixture's length as unanchored; it rejects missing input, malformed JSON, bad findings and inconsistent fixtures with exit 2
 # - decide keeps on a clear recall gain and reverts on a lost detection, more false positives or a tie
 # - decide breaks a tie toward the shorter skill only without regressions, and stops after two reverts or past max rounds
+# - decide keeps on a rubric pass-rate gain without lost recall, reverts on a rubric drop, ignores unstable rubric items and refuses mismatched rubric sets with exit 3
 # - decide refuses a second holdout use, a repeated round, mismatched defect sets and unequal run counts with exit 3
+# - decide refuses metrics judged with a different judge model or repeat count (exit 3)
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -371,4 +373,77 @@ JSON
     [ "$status" -eq 2 ]
     run python3 "${TALLY}" --help
     [ "$status" -eq 0 ]
+}
+
+# rubric_metrics <file> <r1> <r2> <unstable json list>: five runs, one defect, two rubric items
+rubric_metrics() {
+    cat > "$1" << EOF
+{"runs": 5, "recall": 0.6, "defect_hits": {"D1": 3}, "negative_findings": 0,
+ "rubric_hits": {"R1": $2, "R2": $3}, "rubric_unstable": $4}
+EOF
+}
+
+@test "decide keeps on a rubric pass-rate gain without lost recall" {
+    rubric_metrics "${W}/old.json" 2 2 '[]'
+    rubric_metrics "${W}/new.json" 3 3 '[]'
+    run decide
+    [ "$status" -eq 0 ]
+    [ "$(verdict)" = "keep" ]
+}
+
+@test "decide reverts on a rubric pass-rate drop and on an unchanged rubric without a shorter skill" {
+    rubric_metrics "${W}/old.json" 3 3 '[]'
+    rubric_metrics "${W}/new.json" 2 3 '[]'
+    run decide
+    [ "$(verdict)" = "revert" ]
+    rm -f "${W}/ledger.jsonl"
+    rubric_metrics "${W}/old.json" 3 3 '[]'
+    rubric_metrics "${W}/new.json" 3 3 '[]'
+    run decide
+    [ "$(verdict)" = "revert" ]
+}
+
+@test "decide ignores rubric items that either measurement found unstable" {
+    rubric_metrics "${W}/old.json" 3 1 '["R2"]'
+    rubric_metrics "${W}/new.json" 3 5 '[]'
+    run decide
+    [ "$status" -eq 0 ]
+    [ "$(verdict)" = "revert" ]
+}
+
+@test "decide refuses metrics that cover different rubric items with exit 3" {
+    rubric_metrics "${W}/old.json" 3 3 '[]'
+    printf '%s\n' '{"runs": 5, "recall": 0.6, "defect_hits": {"D1": 3}, "negative_findings": 0, "rubric_hits": {"R1": 3}}' > "${W}/new.json"
+    run decide
+    [ "$status" -eq 3 ]
+}
+
+@test "decide accepts metrics with rubric items and no deterministic hits" {
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 1}}' > "${W}/old.json"
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 4}}' > "${W}/new.json"
+    run decide
+    [ "$status" -eq 0 ]
+    [ "$(verdict)" = "keep" ]
+}
+
+@test "decide keeps a recall gain even when the rubric pass rate fell" {
+    printf '%s\n' '{"runs": 5, "recall": 0.5, "defect_hits": {"D1": 3}, "negative_findings": 0, "rubric_hits": {"R1": 5}}' > "${W}/old.json"
+    printf '%s\n' '{"runs": 5, "recall": 0.8, "defect_hits": {"D1": 4}, "negative_findings": 0, "rubric_hits": {"R1": 4}}' > "${W}/new.json"
+    run decide
+    [ "$status" -eq 0 ]
+    [ "$(verdict)" = "keep" ]
+}
+
+@test "decide refuses metrics judged with a different judge model with exit 3" {
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 1}, "judge_model": "a", "judge_repeats": 3}' > "${W}/old.json"
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 4}, "judge_model": "b", "judge_repeats": 3}' > "${W}/new.json"
+    run decide
+    [ "$status" -eq 3 ]
+}
+
+@test "decide refuses metrics judged with a different repeat count with exit 3" {
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 1}, "judge_model": "a", "judge_repeats": 3}' > "${W}/old.json"
+    printf '%s\n' '{"runs": 5, "recall": 0.0, "defect_hits": {}, "negative_findings": 0, "rubric_hits": {"R1": 4}, "judge_model": "a", "judge_repeats": 5}' > "${W}/new.json"
+    run decide
+    [ "$status" -eq 3 ]
 }

@@ -1,0 +1,48 @@
+package tagver
+
+import "testing"
+
+func TestCompareTags(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want int
+	}{
+		{"v1.2.3", "v1.2.3", 0},
+		{"v1.2.3", "v1.10.0", -1},
+		{"2.0.0", "v1.9.9", 1},
+		{"v0.0.1", "v0.0.0", 1},
+	}
+	for _, tc := range cases {
+		got, err := CompareTags(tc.a, tc.b)
+		if err != nil || got != tc.want {
+			t.Errorf("CompareTags(%q, %q) = %d, %v; want %d", tc.a, tc.b, got, err, tc.want)
+		}
+	}
+}
+
+func TestCompareTagsRejectsMalformed(t *testing.T) {
+	for _, pair := range [][2]string{{"v1.2", "v1.2.3"}, {"v1.2.3", "v1.x.3"}, {"v1.-1.0", "v1.0.0"}} {
+		if _, err := CompareTags(pair[0], pair[1]); err == nil {
+			t.Errorf("CompareTags(%q, %q) returned no error", pair[0], pair[1])
+		}
+	}
+}
+
+func TestBumpTag(t *testing.T) {
+	cases := map[string]string{"major": "v2.0.0", "minor": "v1.5.0", "patch": "v1.4.8"}
+	for part, want := range cases {
+		got, err := BumpTag("v1.4.7", part)
+		if err != nil || got != want {
+			t.Errorf("BumpTag(v1.4.7, %s) = %q, %v; want %q", part, got, err, want)
+		}
+	}
+}
+
+func TestBumpTagRejectsUnknownPartAndBadTag(t *testing.T) {
+	if _, err := BumpTag("v1.0.0", "build"); err == nil {
+		t.Error("unknown part accepted")
+	}
+	if _, err := BumpTag("release", "patch"); err == nil {
+		t.Error("malformed tag accepted")
+	}
+}

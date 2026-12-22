@@ -335,11 +335,8 @@ def main(argv: list[str]) -> int:
             f"| {declared[name]} | {usage.get(name, 0)} "
             f"| {cell(sorted(set(hops)))} | {cell(sorted(envs))} | {cell(sorted(reads))} |"
         )
-    for name in sorted(set(DECISIONS) - set(declared)):
-        errors.append(f"decision-table entry names no caller input: {name}")
-    for name in DETECT_REQUIRED:
-        if name not in declared:
-            errors.append(f"{name} is not a caller input")
+    errors.extend(f"decision-table entry names no caller input: {name}" for name in sorted(set(DECISIONS) - set(declared)))
+    errors.extend(f"{name} is not a caller input" for name in DETECT_REQUIRED if name not in declared)
 
     print(
         "| caller の入力 | 旧い名前 | 効く `level` | 処置 | detect に届く "

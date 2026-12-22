@@ -1,0 +1,26 @@
+import re
+
+_SPACE = re.compile(r"\s+")
+
+
+def collapse_spaces(text: str) -> str:
+    return _SPACE.sub(" ", text).strip()
+
+
+def longest_word_run(text: str, word: str) -> int:
+    if not word:
+        raise ValueError("word must not be empty")
+    best = current = 0
+    for token in collapse_spaces(text).split(" "):
+        if token.lower() == word.lower():
+            current += 1
+            best = max(best, current)
+        else:
+            current = 0
+    return best
+
+
+def clamp_ratio(part: float, whole: float) -> float:
+    if whole == 0:
+        return 0.0
+    return min(1.0, max(0.0, part / whole))

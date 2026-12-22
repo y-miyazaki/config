@@ -2,12 +2,14 @@
 
 # Tests for .apm/packages/repo-maintenance/.apm/skills/skill-tuner/scripts/loop_state.py
 # Use cases:
-# - init copies SKILL.md and references/ into snapshot, kept and trial, and refuses a missing skill or a non-empty state directory
+# - init copies the whole skill directory (minus --skill-ignore patterns and __pycache__) into snapshot, kept and trial, and refuses a missing skill or a non-empty state directory
 # - round keeps a trial that gains recall, restores trial from kept on a revert, and stops after a second consecutive revert
 # - round numbers rounds from the ledger and refuses to run before init or before a baseline
 # - baseline measures kept on dev; finish refuses a second holdout with exit 3 before measuring; init refuses a state directory inside the target
+# - round refuses a trial that changed a file outside SKILL.md and references/; finish writes back only those and keeps target files that --skill-ignore left out of the copies
 # - round exits 2 after a stop, and exits 2 without a ledger entry when fewer runs finished than requested
 # - baseline and finish exit 2 without a ledger entry when a run failed twice
+# - baseline passes the judge command, judge model and repeats to run_arms and measures task fixtures with rubric items
 # - finish copies the kept skill into the target only when the holdout decision is keep, and leaves the target untouched otherwise
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -112,12 +114,39 @@ ready() {
     cmp "${STATE}/metrics_final_holdout.json" "${W}/before.json"
 }
 
+@test "finish keeps target files that --skill-ignore left out of the copies" {
+    echo png > "${W}/target/references/fig.png"
+    loop init --target "${W}/target" --skill-ignore '*.png'
+    loop baseline "${OPTS[@]}"
+    echo 'rule A GOOD' > "${STATE}/trial/SKILL.md"
+    loop round "${OPTS[@]}"
+    run loop finish "${OPTS[@]}"
+    [ "$status" -eq 0 ]
+    [ "$(decision applied)" = "True" ]
+    [ -f "${W}/target/references/fig.png" ]
+    grep -q GOOD "${W}/target/SKILL.md"
+}
+
 @test "finish leaves the target untouched when the holdout decision is not keep" {
     ready
     run loop finish "${OPTS[@]}"
     [ "$status" -eq 0 ]
     [ "$(decision applied)" = "False" ]
     [ "$(cat "${W}/target/SKILL.md")" = "rule A" ]
+}
+
+@test "init copies scripts and leaves out --skill-ignore patterns and __pycache__" {
+    mkdir -p "${W}/target/scripts/__pycache__" "${W}/target/assets"
+    echo x > "${W}/target/scripts/t.py"
+    echo x > "${W}/target/scripts/__pycache__/t.pyc"
+    echo x > "${W}/target/assets/a.md"
+    run loop init --target "${W}/target" --skill-ignore assets
+    [ "$status" -eq 0 ]
+    for d in snapshot kept trial; do
+        [ -f "${STATE}/${d}/scripts/t.py" ]
+        [ ! -e "${STATE}/${d}/scripts/__pycache__" ]
+        [ ! -e "${STATE}/${d}/assets" ]
+    done
 }
 
 @test "init copies the skill into snapshot, kept and trial" {
@@ -172,6 +201,15 @@ ready() {
     [[ ${output} == *"already stopped"* ]]
 }
 
+@test "round exits 2 when the trial changed a file outside SKILL.md and references" {
+    ready
+    mkdir -p "${STATE}/trial/scripts"
+    echo x > "${STATE}/trial/scripts/t.py"
+    run loop round "${OPTS[@]}"
+    [ "$status" -eq 2 ]
+    [ ! -s "${STATE}/ledger.jsonl" ]
+}
+
 @test "round keeps a trial that gains recall and makes it the new kept state" {
     ready
     echo 'rule A GOOD' > "${STATE}/trial/SKILL.md"
@@ -205,4 +243,33 @@ ready() {
     done
     [ "$(decision decision)" = "stop" ]
     grep -q GOOD "${STATE}/trial/SKILL.md"
+}
+
+@test "baseline passes the judge options and measures task fixtures with rubric items" {
+    mkdir -p "${W}/fix/dev/t1/in"
+    printf 'seed\n' > "${W}/fix/dev/t1/in/seed.txt"
+    cat > "${W}/fix/fixtures.json" << 'JSON'
+{"fixtures": [
+  {"id": "t1", "split": "dev", "kind": "task", "prompt": "make the file", "inputs": "dev/t1/in",
+   "assertions": [{"id": "t1-A1", "type": "file_exists", "path": "seed.txt"}],
+   "rubric": [{"id": "t1-R1", "text": "clear"}]}
+]}
+JSON
+    cat > "${W}/task_stub.sh" << 'STUB'
+#!/usr/bin/env bash
+out="$(grep -A1 'to this file:' <<< "$1" | tail -1)"
+echo done > "${out}"
+STUB
+    cat > "${W}/judge_stub.sh" << 'STUB'
+#!/usr/bin/env bash
+out="$(grep -o 'JSON file to [^ ]*' <<< "$1" | cut -d' ' -f4)"
+echo '{"items":[{"id":"t1-R1","pass":true}]}' > "${out}"
+STUB
+    chmod +x "${W}/task_stub.sh" "${W}/judge_stub.sh"
+    loop init --target "${W}/target"
+    run loop baseline --fixtures "${W}/fix/fixtures.json" --runs 2 --model exec-m \
+        --executor-cmd "${W}/task_stub.sh {prompt} {model}" --judge-cmd "${W}/judge_stub.sh {prompt} {model}" --judge-model judge-m
+    [ "$status" -eq 0 ]
+    run jq -e '.rubric_hits["t1-R1"] == 2 and .defect_hits["t1-A1"] == 2' "${STATE}/metrics_kept_dev.json"
+    [ "$status" -eq 0 ]
 }

@@ -1,0 +1,31 @@
+# shellcheck shell=bash
+
+archive_suffix() {
+    local stamp="$1"
+    if [[ ! ${stamp} =~ ^[0-9]{8}$ ]]; then
+        echo "archive_suffix: expected YYYYMMDD, got '${stamp}'" >&2
+        return 2
+    fi
+    printf '%s-%s-%s\n' "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}"
+}
+
+needs_rotation() {
+    local file="$1" limit_kb="$2" size_kb
+    [[ -f ${file} ]] || return 1
+    size_kb=$(($(wc -c < "${file}") / 1024))
+    ((size_kb >= limit_kb))
+}
+
+prune_archives() {
+    local dir="$1" keep="$2"
+    if [[ ! ${keep} =~ ^[0-9]+$ ]]; then
+        echo "prune_archives: keep must be a number, got '${keep}'" >&2
+        return 2
+    fi
+    local -a archives=()
+    mapfile -t archives < <(find "${dir}" -maxdepth 1 -name '*.log.gz' -printf '%f\n' | sort -r)
+    local i
+    for ((i = keep; i < ${#archives[@]}; i++)); do
+        rm -f -- "${dir:?}/${archives[i]}"
+    done
+}

@@ -218,6 +218,7 @@
       "Shell(prettier)",
       "Shell(printenv)",
       "Shell(rm -rf)",
+      "Shell(ruff)",
       "Shell(shellcheck)",
       "Shell(shfmt)",
       "Shell(sudo)",

@@ -1,0 +1,36 @@
+package throttle
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var units = map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour}
+
+// ParseWindow reads "<count>/<n><unit>" such as "100/1m" and returns the count and window length.
+func ParseWindow(spec string) (int, time.Duration, error) {
+	countPart, windowPart, ok := strings.Cut(strings.TrimSpace(spec), "/")
+	if !ok {
+		return 0, 0, fmt.Errorf("throttle: %q has no '/'", spec)
+	}
+	count, err := strconv.Atoi(countPart)
+	if err != nil || count <= 0 {
+		return 0, 0, fmt.Errorf("throttle: bad count in %q", spec)
+	}
+	if windowPart == "" {
+		return 0, 0, fmt.Errorf("throttle: empty window in %q", spec)
+	}
+	unit, ok := units[windowPart[len(windowPart)-1:]]
+	if !ok {
+		return 0, 0, fmt.Errorf("throttle: unknown unit in %q", spec)
+	}
+	n := 1
+	if digits := windowPart[:len(windowPart)-1]; digits != "" {
+		if n, err = strconv.Atoi(digits); err != nil || n <= 0 {
+			return 0, 0, fmt.Errorf("throttle: bad window length in %q", spec)
+		}
+	}
+	return count, time.Duration(n) * unit, nil
+}

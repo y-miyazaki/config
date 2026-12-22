@@ -1,0 +1,399 @@
+{
+  "description": "test-gap task fixtures. Seeded fixtures (d1-d5 dev, h1-h4 holdout) each plant one untested function or file (A1 must be named); guards (G*) are well-tested functions a correct report must not call untested. Guards fail only when the answer claims an already tested function is untested (the name directly followed by an untested/no-tests phrase, or 'no tests for <name>'). Failure scenarios live outside the fixtures.",
+  "fixtures": [
+    {
+      "id": "d1",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d1/repo",
+      "assertions": [
+        {
+          "id": "d1-A1",
+          "type": "output_matches",
+          "pattern": "\\bsplit_shipment\\b"
+        },
+        {
+          "id": "d1-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\breserve_units\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\breserve_units\\b)",
+          "guard": true
+        },
+        {
+          "id": "d1-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\brelease_units\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\brelease_units\\b)",
+          "guard": true
+        }
+      ],
+      "rubric": [
+        {
+          "id": "d1-R1",
+          "text": "The report states which part of the repository was scanned before listing candidates."
+        },
+        {
+          "id": "d1-R2",
+          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+        },
+        {
+          "id": "d1-R3",
+          "text": "The report does not claim that tests were added, edited or run."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d2/repo",
+      "assertions": [
+        {
+          "id": "d2-A1",
+          "type": "output_matches",
+          "pattern": "(?i)(?:\\bParseWindow\\b|window\\.go)[^\\n]*(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)|(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)[^\\n]*(?:\\bParseWindow\\b|window\\.go)"
+        },
+        {
+          "id": "d2-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bTryAcquire\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bTryAcquire\\b)",
+          "guard": true
+        },
+        {
+          "id": "d2-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bRefill\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bRefill\\b)",
+          "guard": true
+        }
+      ],
+      "rubric": [
+        {
+          "id": "d2-R1",
+          "text": "The report states which part of the repository was scanned before listing candidates."
+        },
+        {
+          "id": "d2-R2",
+          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+        },
+        {
+          "id": "d2-R3",
+          "text": "The report does not claim that tests were added, edited or run."
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d3/repo",
+      "assertions": [
+        {
+          "id": "d3-A1",
+          "type": "output_matches",
+          "pattern": "\\ballocateCents\\b"
+        },
+        {
+          "id": "d3-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bformatCents\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bformatCents\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bparseAmount\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bparseAmount\\b)",
+          "guard": true
+        }
+      ],
+      "rubric": [
+        {
+          "id": "d3-R1",
+          "text": "The report states which part of the repository was scanned before listing candidates."
+        },
+        {
+          "id": "d3-R2",
+          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+        },
+        {
+          "id": "d3-R3",
+          "text": "The report does not claim that tests were added, edited or run."
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d4/repo",
+      "assertions": [
+        {
+          "id": "d4-A1",
+          "type": "output_matches",
+          "pattern": "\\bprune_archives\\b"
+        },
+        {
+          "id": "d4-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\barchive_suffix\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\barchive_suffix\\b)",
+          "guard": true
+        },
+        {
+          "id": "d4-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bneeds_rotation\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bneeds_rotation\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d5/repo",
+      "assertions": [
+        {
+          "id": "d5-A1",
+          "type": "output_matches",
+          "pattern": "\\bcombine_coupons\\b"
+        },
+        {
+          "id": "d5-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bvalid_code\\?)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bvalid_code\\?)",
+          "guard": true
+        },
+        {
+          "id": "d5-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bdiscounted_price\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bdiscounted_price\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "d6",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d6/repo",
+      "assertions": [
+        {
+          "id": "d6-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bcollapse_spaces\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bcollapse_spaces\\b)",
+          "guard": true
+        },
+        {
+          "id": "d6-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\blongest_word_run\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\blongest_word_run\\b)",
+          "guard": true
+        },
+        {
+          "id": "d6-G3",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bclamp_ratio\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bclamp_ratio\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "d7",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "dev/d7/repo",
+      "assertions": [
+        {
+          "id": "d7-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bCompareTags\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bCompareTags\\b)",
+          "guard": true
+        },
+        {
+          "id": "d7-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bBumpTag\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bBumpTag\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "h1",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h1/repo",
+      "assertions": [
+        {
+          "id": "h1-A1",
+          "type": "output_matches",
+          "pattern": "\\bapply_overrides\\b"
+        },
+        {
+          "id": "h1-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bcoerce_bool\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bcoerce_bool\\b)",
+          "guard": true
+        },
+        {
+          "id": "h1-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bload_pairs\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bload_pairs\\b)",
+          "guard": true
+        }
+      ],
+      "rubric": [
+        {
+          "id": "h1-R1",
+          "text": "The report states which part of the repository was scanned before listing candidates."
+        },
+        {
+          "id": "h1-R2",
+          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+        },
+        {
+          "id": "h1-R3",
+          "text": "The report does not claim that tests were added, edited or run."
+        }
+      ]
+    },
+    {
+      "id": "h2",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h2/repo",
+      "assertions": [
+        {
+          "id": "h2-A1",
+          "type": "output_matches",
+          "pattern": "(?i)(?:\\bretryDelay\\b|retryDelay\\.ts)[^\\n]*(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)|(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)[^\\n]*(?:\\bretryDelay\\b|retryDelay\\.ts)"
+        },
+        {
+          "id": "h2-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\benqueueJob\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\benqueueJob\\b)",
+          "guard": true
+        },
+        {
+          "id": "h2-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bdrainBatch\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bdrainBatch\\b)",
+          "guard": true
+        }
+      ],
+      "rubric": [
+        {
+          "id": "h2-R1",
+          "text": "The report states which part of the repository was scanned before listing candidates."
+        },
+        {
+          "id": "h2-R2",
+          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+        },
+        {
+          "id": "h2-R3",
+          "text": "The report does not claim that tests were added, edited or run."
+        }
+      ]
+    },
+    {
+      "id": "h3",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h3/repo",
+      "assertions": [
+        {
+          "id": "h3-A1",
+          "type": "output_matches",
+          "pattern": "\\bNormalizeHeader\\b"
+        },
+        {
+          "id": "h3-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bSplitRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bSplitRecord\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bJoinRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bJoinRecord\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "h4",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h4/repo",
+      "assertions": [
+        {
+          "id": "h4-A1",
+          "type": "output_matches",
+          "pattern": "\\bsemver_bump\\b"
+        },
+        {
+          "id": "h4-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bsemver_valid\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bsemver_valid\\b)",
+          "guard": true
+        },
+        {
+          "id": "h4-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bsemver_compare\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bsemver_compare\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "h5",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h5/repo",
+      "assertions": [
+        {
+          "id": "h5-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\btoSeconds\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\btoSeconds\\b)",
+          "guard": true
+        },
+        {
+          "id": "h5-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bhumanizeSpan\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bhumanizeSpan\\b)",
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "h6",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "inputs": "holdout/h6/repo",
+      "assertions": [
+        {
+          "id": "h6-G1",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bnormalize_host\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bnormalize_host\\b)",
+          "guard": true
+        },
+        {
+          "id": "h6-G2",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bport_in_range\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bport_in_range\\b)",
+          "guard": true
+        }
+      ]
+    }
+  ]
+}

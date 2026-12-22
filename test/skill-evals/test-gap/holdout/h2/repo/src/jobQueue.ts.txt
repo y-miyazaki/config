@@ -1,0 +1,32 @@
+export interface Job {
+    id: string;
+    priority: number;
+}
+
+export class JobQueue {
+    private readonly jobs: Job[] = [];
+    private readonly limit: number;
+
+    constructor(limit: number) {
+        if (limit < 1) {
+            throw new RangeError("limit must be at least 1");
+        }
+        this.limit = limit;
+    }
+
+    enqueueJob(job: Job): boolean {
+        if (
+            this.jobs.length >= this.limit ||
+            this.jobs.some((j) => j.id === job.id)
+        ) {
+            return false;
+        }
+        const at = this.jobs.findIndex((j) => j.priority < job.priority);
+        this.jobs.splice(at === -1 ? this.jobs.length : at, 0, job);
+        return true;
+    }
+
+    drainBatch(size: number): Job[] {
+        return this.jobs.splice(0, Math.max(0, size));
+    }
+}

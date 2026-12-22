@@ -65,8 +65,8 @@ def resolve_path(token):
         core = token[: m.start()]
         start = m.group(1) or m.group(3)
         end = m.group(2) or m.group(4)
-        anchor = "#L%s" % start + ("-L%s" % end if end else "")
-    core = core[2:] if core.startswith("./") else core
+        anchor = f"#L{start}" + (f"-L{end}" if end else "")
+    core = core.removeprefix("./")
     if core in PATHS:
         return core, anchor
     if BARE and "/" not in core and re.fullmatch(r"[\w.-]+\." + EXT, core) and len(NAMES.get(core, [])) == 1:
@@ -78,7 +78,7 @@ def link_sha(token):
     if re.fullmatch(r"[0-9a-f]{7,40}", token):
         for sha in SHAS:
             if sha.startswith(token):
-                return "[%s](%s/commit/%s)" % (token, BASE, sha)
+                return f"[{token}]({BASE}/commit/{sha})"
     return None
 
 
@@ -87,7 +87,7 @@ def link_path(token):
     if hit is None:
         return None
     path, anchor = hit
-    return "[%s](%s/blob/%s/%s%s)" % (token, BASE, REF, quote(path, safe="/"), anchor)
+    return f"[{token}]({BASE}/blob/{REF}/{quote(path, safe='/')}{anchor})"
 
 
 def outside_links(text, fn):
@@ -176,7 +176,7 @@ def configure(args):
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not repo or not args.ref:
         return False
-    BASE = "%s/%s" % (os.environ.get("GITHUB_SERVER_URL") or "https://github.com", repo)
+    BASE = f"{os.environ.get('GITHUB_SERVER_URL') or 'https://github.com'}/{repo}"
     BASE = BASE.rstrip("/")
     REF = args.ref
     if args.tracked:

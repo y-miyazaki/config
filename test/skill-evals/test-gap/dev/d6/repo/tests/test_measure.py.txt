@@ -1,0 +1,36 @@
+import pytest
+
+from textkit import clamp_ratio, collapse_spaces, longest_word_run
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("  a \t b\n\nc  ", "a b c"), ("", ""), ("one", "one")],
+)
+def test_collapse_spaces(text, expected):
+    assert collapse_spaces(text) == expected
+
+
+def test_longest_word_run_counts_consecutive_case_insensitive():
+    assert longest_word_run("go Go GO stop go", "go") == 3
+
+
+def test_longest_word_run_resets_on_other_word():
+    assert longest_word_run("go stop go", "go") == 1
+
+
+def test_longest_word_run_returns_zero_when_absent():
+    assert longest_word_run("stop wait", "go") == 0
+
+
+def test_longest_word_run_rejects_empty_word():
+    with pytest.raises(ValueError):
+        longest_word_run("go", "")
+
+
+@pytest.mark.parametrize(
+    ("part", "whole", "expected"),
+    [(1, 4, 0.25), (5, 4, 1.0), (-1, 4, 0.0), (3, 0, 0.0)],
+)
+def test_clamp_ratio(part, whole, expected):
+    assert clamp_ratio(part, whole) == expected

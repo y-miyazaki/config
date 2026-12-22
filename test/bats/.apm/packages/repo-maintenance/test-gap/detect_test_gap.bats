@@ -5,6 +5,10 @@
 #
 # Use cases:
 # - detect_test_gap accepts --scope range with --since and echoes since and commit_range
+# - detect_test_gap coverage sensor sums records of one file, drops paths outside the checkout, test files and missing files, and tolerates CRLF
+# - detect_test_gap falls back with a warning on invalid TOP or MAX_PCT values and emits nothing for TOP=0
+# - detect_test_gap unpaired sensor matches a mention as a whole word and works from a subdirectory
+# - detect_test_gap coverage sensor emits files below the threshold from an LCOV report, lowest first, and warns on a missing or empty report
 # - detect_test_gap defaults to scope all and returns skip false on an empty repo
 # - detect_test_gap emits churn hotspots for frequently edited files
 # - detect_test_gap emits error JSON outside a git repository
@@ -22,6 +26,7 @@
 # - detect_test_gap reports processed ledger entries within the retention window
 # - detect_test_gap treats a missing ledger file as empty
 # - detect_test_gap verifier_context is returned by verifier_context_build_from_result for a ledger with entries
+# - detect_test_gap unpaired sensor emits edited source files that no test names or mentions, for any language
 # - detect_test_gap warns and continues on a corrupt ledger file
 # - detect_test_gap warns and falls back to 30 days when TEST_GAP_RETENTION_DAYS is not a non-negative integer
 # - detect_test_gap warns and returns empty hotspots when since is not a valid ref
@@ -52,6 +57,66 @@ make_churn_repo() {
     git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since HEAD~1"
     [ "$status" -eq 0 ]
     run jq -e '.scope == "range" and .since == "HEAD~1" and .commit_range == "HEAD~1..HEAD"' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap coverage sensor emits files below the threshold from an LCOV report, lowest first" {
+    make_churn_repo "src/a.py" 1
+    mkdir -p "${GIT_TEST_REPO}/src"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/b.py"
+    printf '%s\n' \
+        "SF:${GIT_TEST_REPO}/src/a.py" "LF:10" "LH:5" "end_of_record" \
+        "SF:src/b.py" "LF:4" "LH:1" "end_of_record" \
+        "SF:src/full.py" "LF:4" "LH:4" "end_of_record" \
+        "SF:tests/test_a.py" "LF:4" "LH:0" "end_of_record" > "${GIT_TEST_REPO}/lcov.info"
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=lcov.info bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '[.gaps[] | select(.kind == "coverage")] | map([.path, .pct, .lines_found, .lines_hit]) == [["src/b.py", 25, 4, 1], ["src/a.py", 50, 10, 5]]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap coverage sensor honors TEST_GAP_COVERAGE_MAX_PCT and ignores the report when unset" {
+    make_churn_repo "src/a.py" 1
+    printf '%s\n' "SF:src/a.py" "LF:10" "LH:5" "end_of_record" > "${GIT_TEST_REPO}/lcov.info"
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=lcov.info TEST_GAP_COVERAGE_MAX_PCT=50 bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '([.gaps[] | select(.kind == "coverage")] | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '([.gaps[] | select(.kind == "coverage")] | length) == 0 and (.warnings | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap coverage sensor sums records of one file, drops paths outside the checkout, test files and missing files, and strips CRLF" {
+    make_churn_repo "src/a.py" 1
+    local outside="${BATS_TEST_TMPDIR}/outside"
+    mkdir -p "${outside}" "${GIT_TEST_REPO}/tests"
+    printf 'x\n' > "${outside}/x.py"
+    printf 'x\n' > "${GIT_TEST_REPO}/tests/test_a.py"
+    printf '%s\r\n' "SF:src/a.py" "LF:10" "LH:2" "end_of_record" > "${GIT_TEST_REPO}/lcov.info"
+    printf '%s\n' \
+        "SF:${GIT_TEST_REPO}/src/a.py" "LF:5" "LH:3" "end_of_record" \
+        "SF:./src/a.py" "LF:5" "LH:3" "end_of_record" \
+        "SF:${outside}/x.py" "LF:4" "LH:0" "end_of_record" \
+        "SF:tests/test_a.py" "LF:4" "LH:0" "end_of_record" \
+        "SF:src/deleted.py" "LF:4" "LH:0" "end_of_record" >> "${GIT_TEST_REPO}/lcov.info"
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=lcov.info bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '[.gaps[] | select(.kind == "coverage") | [.path, .pct, .lines_found, .lines_hit]] == [["src/a.py", 40, 20, 8]]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap coverage sensor warns on a missing report and on a report without records" {
+    make_churn_repo "src/a.py" 1
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=nope.info bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '.warnings | map(test("coverage file not found")) | any' <<< "${output}"
+    [ "$status" -eq 0 ]
+    printf 'not lcov\n' > "${GIT_TEST_REPO}/empty.info"
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=empty.info bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '.warnings | map(test("no LCOV records")) | any' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -104,6 +169,19 @@ make_churn_repo() {
     git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}'"
     [ "$status" -eq 0 ]
     run jq -e '(.hotspots | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap falls back with a warning on a non-integer or leading-zero TOP and MAX_PCT value, and emits nothing for TOP=0" {
+    make_churn_repo "src/a.py" 1
+    printf '%s\n' "SF:src/a.py" "LF:10" "LH:5" "end_of_record" > "${GIT_TEST_REPO}/lcov.info"
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=lcov.info TEST_GAP_COVERAGE_TOP=abc TEST_GAP_UNPAIRED_TOP=07 TEST_GAP_COVERAGE_MAX_PCT=080 bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '(.warnings | length) == 3 and ([.gaps[] | .kind] | sort) == ["coverage", "unpaired"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "env TEST_GAP_COVERAGE_FILE=lcov.info TEST_GAP_COVERAGE_TOP=0 TEST_GAP_UNPAIRED_TOP=0 bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '(.gaps | length) == 0 and (.warnings | length) == 0' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -229,6 +307,51 @@ make_churn_repo() {
     git_test_repo_run "bash '${DETECT_SCRIPT}'"
     [ "$status" -eq 0 ]
     run jq -e '(.ledger.processed | length) == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap unpaired sensor emits edited source files that no test names or mentions, for any language" {
+    make_churn_repo "src/untested.go" 2
+    mkdir -p "${GIT_TEST_REPO}/src" "${GIT_TEST_REPO}/tests"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/named.py"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/mentioned.rb"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/camel.java"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/notes.md"
+    printf 'x\n' > "${GIT_TEST_REPO}/tests/test_named.py"
+    printf 'covers mentioned.rb\n' > "${GIT_TEST_REPO}/tests/misc.sh"
+    printf 'x\n' > "${GIT_TEST_REPO}/src/CamelTest.java"
+    git_test_repo_git add .
+    git_test_repo_git commit -q -m "chore: add sources and tests"
+    git_test_repo_run "bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '[.gaps[] | select(.kind == "unpaired") | [.path, .count]] == [["src/untested.go", 2]]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap unpaired sensor honors --paths and TEST_GAP_UNPAIRED_TOP" {
+    make_churn_repo "src/one.go" 1
+    printf 'x\n' > "${GIT_TEST_REPO}/src/two.go"
+    printf 'x\n' > "${GIT_TEST_REPO}/lib.go"
+    git_test_repo_git add .
+    git_test_repo_git commit -q -m "chore: more sources"
+    git_test_repo_run "env TEST_GAP_UNPAIRED_TOP=1 bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '[.gaps[] | select(.kind == "unpaired")] | length == 1' <<< "${output}"
+    [ "$status" -eq 0 ]
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --paths src"
+    run jq -e '[.gaps[] | select(.kind == "unpaired") | .path] | sort == ["src/one.go", "src/two.go"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap unpaired sensor matches a mention as a whole word and works from a subdirectory" {
+    make_churn_repo "src/main.go" 1
+    mkdir -p "${GIT_TEST_REPO}/tests"
+    printf 'covers domain.go only\n' > "${GIT_TEST_REPO}/tests/misc.sh"
+    git_test_repo_git add .
+    git_test_repo_git commit -q -m "chore: add test"
+    git_test_repo_run "cd src && bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e '[.gaps[] | select(.kind == "unpaired") | .path] == ["src/main.go"]' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 

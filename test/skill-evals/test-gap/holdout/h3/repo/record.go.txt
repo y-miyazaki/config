@@ -1,0 +1,63 @@
+package csvx
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+var ErrUnterminated = errors.New("csvx: unterminated quote")
+
+func SplitRecord(line string, sep rune) ([]string, error) {
+	var fields []string
+	var cur strings.Builder
+	inQuotes := false
+	runes := []rune(line)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+		switch {
+		case r == '"' && inQuotes && i+1 < len(runes) && runes[i+1] == '"':
+			cur.WriteRune('"')
+			i++
+		case r == '"':
+			inQuotes = !inQuotes
+		case r == sep && !inQuotes:
+			fields = append(fields, cur.String())
+			cur.Reset()
+		default:
+			cur.WriteRune(r)
+		}
+	}
+	if inQuotes {
+		return nil, ErrUnterminated
+	}
+	return append(fields, cur.String()), nil
+}
+
+func JoinRecord(fields []string, sep rune) string {
+	out := make([]string, len(fields))
+	for i, f := range fields {
+		if strings.ContainsAny(f, string(sep)+"\"\n") {
+			f = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
+		}
+		out[i] = f
+	}
+	return strings.Join(out, string(sep))
+}
+
+func NormalizeHeader(names []string) ([]string, error) {
+	seen := make(map[string]int, len(names))
+	out := make([]string, len(names))
+	for i, name := range names {
+		key := strings.ToLower(strings.Join(strings.Fields(name), "_"))
+		if key == "" {
+			return nil, fmt.Errorf("csvx: column %d has an empty name", i+1)
+		}
+		seen[key]++
+		if n := seen[key]; n > 1 {
+			key = fmt.Sprintf("%s_%d", key, n)
+		}
+		out[i] = key
+	}
+	return out, nil
+}

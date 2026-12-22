@@ -1,0 +1,43 @@
+export function formatCents(cents: number, currency = "USD"): string {
+    if (!Number.isInteger(cents)) {
+        throw new RangeError(`cents must be an integer: ${cents}`);
+    }
+    const sign = cents < 0 ? "-" : "";
+    const abs = Math.abs(cents);
+    const whole = Math.floor(abs / 100)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const frac = String(abs % 100).padStart(2, "0");
+    return `${sign}${whole}.${frac} ${currency}`;
+}
+
+export function parseAmount(text: string): number {
+    const match = /^(-)?(\d+)(?:\.(\d{1,2}))?$/.exec(text.trim());
+    if (!match) {
+        throw new SyntaxError(`not an amount: ${text}`);
+    }
+    const cents =
+        Number(match[2]) * 100 + Number((match[3] ?? "0").padEnd(2, "0"));
+    return match[1] ? -cents : cents;
+}
+
+export function allocateCents(total: number, weights: number[]): number[] {
+    if (weights.length === 0) {
+        throw new RangeError("weights must not be empty");
+    }
+    const sum = weights.reduce((a, b) => a + b, 0);
+    if (sum <= 0 || weights.some((w) => w < 0)) {
+        throw new RangeError(
+            "weights must be non-negative with a positive sum",
+        );
+    }
+    const shares = weights.map((w) => Math.floor((total * w) / sum));
+    let remainder = total - shares.reduce((a, b) => a + b, 0);
+    for (let i = 0; remainder > 0; i = (i + 1) % shares.length) {
+        if (weights[i] > 0) {
+            shares[i] += 1;
+            remainder -= 1;
+        }
+    }
+    return shares;
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Score review-skill runs against seeded-defect fixtures and decide keep/revert.
+"""Score skill runs against seeded-defect and task fixtures and decide keep/revert.
 
 Scorer for the skill-tuner loop; the skill's references describe when each command runs.
 
-  tally.py score  --fixtures FILE --findings DIR [--split dev|holdout] --out FILE
+  tally.py score  --fixtures FILE [--findings DIR] [--task-runs DIR] [--judgments DIR]
+                  [--split dev|holdout] --out FILE
   tally.py decide --old FILE --new FILE --old-bytes N --new-bytes N
                   --phase dev|holdout --round N --ledger FILE [--max-rounds N] --out FILE
 
@@ -17,6 +18,8 @@ import json
 import sys
 from pathlib import Path
 
+import tasks as task_fixtures
+
 EXIT_OK = 0
 EXIT_INVALID = 2
 EXIT_INTEGRITY = 3
@@ -27,6 +30,8 @@ FP_DELTA = 2
 DEFECT_DROP = 2
 SHRINK_RATIO = 0.03
 DEFAULT_MAX_ROUNDS = 8
+# Rubric (model-judged) items move the decision only by this much, because a judge is noisier than a scorer.
+RUBRIC_GAIN = 0.10
 
 
 class InvalidInput(Exception):
@@ -65,6 +70,8 @@ def parse_fixtures(path: str, split: str | None = None) -> tuple[dict, set, dict
         seen.add(fid)
         if split is not None and fx.get("split") != split:
             continue
+        if fx.get("kind") == "task":
+            continue  # scored by tasks.py
         if isinstance(fx.get("file"), str):
             files[fid] = str(Path(path).parent / fx["file"])
         length = fx.get("length")
@@ -91,8 +98,6 @@ def parse_fixtures(path: str, split: str | None = None) -> tuple[dict, set, dict
                 raise InvalidInput(f"fixture {fid}: range start after end for {did}")
         if fx.get("kind") == "negative":
             negatives.add(fid)
-    if not defects:
-        raise InvalidInput("fixtures define no defects" + (f" for split {split}" if split else ""))
     return defects, negatives, lengths, files
 
 
@@ -136,14 +141,15 @@ def resolve_snippets(findings: list, files: dict, sources: dict) -> int:
     return resolved
 
 
-def cmd_score(args: argparse.Namespace) -> None:
-    defects, negatives, lengths, files = parse_fixtures(args.fixtures, args.split)
+def score_seeded(args: argparse.Namespace, defects: dict, negatives: set, lengths: dict, files: dict) -> dict:
+    if not args.findings:
+        raise InvalidInput("--findings is required when the split has seeded-defect fixtures")
     sources: dict = {}
     scope = {fid for fid, _ in defects.values()} | negatives
     run_files = sorted(Path(args.findings).glob("*.json"))
     if not run_files:
         raise InvalidInput(f"no findings files in {args.findings}")
-    hits = {d: 0 for d in defects}
+    hits = dict.fromkeys(defects, 0)
     negative_findings = off_target = unanchored = snippet_resolved = total = 0
     for path in run_files:
         findings = load_json(str(path), "findings").get("findings")
@@ -166,18 +172,48 @@ def cmd_score(args: argparse.Namespace) -> None:
                 unanchored += 1  # the line number lies beyond the file, so it names no code
             elif not any(in_ranges(f, fid, rs) for fid, rs in defects.values()):
                 off_target += 1
-    runs = len(run_files)
-    metrics = {
-        "runs": runs,
-        "recall": round(sum(hits.values()) / (runs * len(defects)), 4),
-        "defect_hits": hits,
-        "negative_findings": negative_findings,
-        "off_target": off_target,
-        "unanchored": unanchored,
-        "snippet_resolved": snippet_resolved,
-        "total_findings": total,
-    }
+    return {"runs": len(run_files), "hits": hits, "negative_findings": negative_findings, "off_target": off_target,
+            "unanchored": unanchored, "snippet_resolved": snippet_resolved, "total_findings": total}
+
+
+def cmd_score(args: argparse.Namespace) -> None:
+    defects, negatives, lengths, files = parse_fixtures(args.fixtures, args.split)
+    try:
+        tasks = task_fixtures.parse_tasks(args.fixtures, args.split, set(defects))
+    except task_fixtures.TaskInvalid as exc:
+        raise InvalidInput(str(exc)) from exc
+    positives = sum(1 for t in tasks.values() for a in t["assertions"] if not a.get("guard"))
+    if not defects and not positives and not any(t["rubric"] for t in tasks.values()):
+        raise InvalidInput("fixtures define no defects" + (f" for split {split_name(args)}" if args.split else ""))
+    metrics: dict = {}
+    hits: dict = {}
+    runs = None
+    if defects or negatives:
+        seeded = score_seeded(args, defects, negatives, lengths, files)
+        runs, hits = seeded.pop("runs"), dict(seeded.pop("hits"))
+        metrics.update(seeded)
+    if tasks:
+        if not args.task_runs:
+            raise InvalidInput("--task-runs is required when the split has task fixtures")
+        try:
+            scored = task_fixtures.score_assertions(tasks, args.task_runs)
+            if runs is not None and runs != scored["runs"]:
+                raise InvalidInput(f"seeded runs ({runs}) and task runs ({scored['runs']}) differ")
+            runs = scored["runs"]
+            if set(scored["hits"]) & set(hits):
+                raise InvalidInput("a task assertion id repeats a defect id")
+            hits.update(scored["hits"])
+            metrics["negative_findings"] = metrics.get("negative_findings", 0) + scored["negative"]
+            metrics.update(task_fixtures.score_rubric(tasks, args.judgments, runs))
+        except task_fixtures.TaskInvalid as exc:
+            raise InvalidInput(str(exc)) from exc
+    recall = round(sum(hits.values()) / (runs * len(hits)), 4) if hits else 0.0
+    metrics.update({"runs": runs, "recall": recall, "defect_hits": hits})
     write_text(args.out, json.dumps(metrics, indent=2) + "\n")
+
+
+def split_name(args: argparse.Namespace) -> str:
+    return args.split or "all"
 
 
 def write_text(path: str, text: str) -> None:
@@ -193,8 +229,13 @@ def load_metrics(path: str) -> dict:
         if key not in data:
             raise InvalidInput(f"metrics {path} lacks '{key}'")
     hits = data["defect_hits"]
-    if not isinstance(hits, dict) or not hits or not all(is_int(v) for v in hits.values()):
+    if not isinstance(hits, dict) or not all(is_int(v) for v in hits.values()) or (not hits and "rubric_hits" not in data):
         raise InvalidInput(f"metrics {path}: defect_hits must be a non-empty object of integers")
+    rubric = data.get("rubric_hits")
+    if rubric is not None and (not isinstance(rubric, dict) or not rubric or not all(is_int(v) for v in rubric.values())):
+        raise InvalidInput(f"metrics {path}: rubric_hits must be a non-empty object of integers")
+    if rubric is not None and not isinstance(data.get("rubric_unstable", []), list):
+        raise InvalidInput(f"metrics {path}: rubric_unstable must be a list")
     if not is_int(data["runs"]) or not is_int(data["negative_findings"]):
         raise InvalidInput(f"metrics {path}: runs and negative_findings must be integers")
     if isinstance(data["recall"], bool) or not isinstance(data["recall"], (int, float)):
@@ -219,9 +260,22 @@ def read_ledger(path: str) -> list:
     return entries
 
 
+def rubric_delta(old: dict, new: dict) -> float | None:
+    """Change of the pass rate over the rubric items both measurements judged stably; None without a rubric."""
+    if "rubric_hits" not in old or "rubric_hits" not in new:
+        return None
+    unstable = set(old.get("rubric_unstable", [])) | set(new.get("rubric_unstable", []))
+    stable = [r for r in old["rubric_hits"] if r not in unstable]
+    if not stable:
+        return 0.0  # every item is unstable: the judge cannot separate a change from noise
+    rate = lambda m: sum(m["rubric_hits"][r] for r in stable) / (m["runs"] * len(stable))  # noqa: E731
+    return round(rate(new) - rate(old), 4)
+
+
 def decide(old: dict, new: dict, old_bytes: int, new_bytes: int) -> tuple[str, list]:
     reasons = []
-    worst_drop = max(old["defect_hits"][d] - n for d, n in new["defect_hits"].items())
+    worst_drop = max((old["defect_hits"][d] - n for d, n in new["defect_hits"].items()), default=0)
+    rubric_move = rubric_delta(old, new)
     fp_delta = new["negative_findings"] - old["negative_findings"]
     # Round so a gain of exactly RECALL_GAIN is not lost to float error (0.85 - 0.80 < 0.05).
     recall_delta = round(new["recall"] - old["recall"], 4)
@@ -231,10 +285,14 @@ def decide(old: dict, new: dict, old_bytes: int, new_bytes: int) -> tuple[str, l
         return "revert", [f"negative findings grew by {fp_delta} (limit {FP_DELTA - 1})"]
     if recall_delta >= RECALL_GAIN:
         return "keep", [f"recall gained {recall_delta:.2f}"]
+    if rubric_move is not None and rubric_move <= -RUBRIC_GAIN:
+        return "revert", [f"rubric pass rate fell by {-rubric_move:.2f} (limit {RUBRIC_GAIN:.2f})"]
+    if rubric_move is not None and rubric_move >= RUBRIC_GAIN and recall_delta >= 0:
+        return "keep", [f"rubric pass rate gained {rubric_move:.2f} without losing recall"]
     if -fp_delta >= FP_DELTA and recall_delta >= 0:
         return "keep", [f"negative findings fell by {-fp_delta} without losing recall"]
     reasons.append("no clear gain or loss")
-    no_regression = recall_delta >= 0 and worst_drop <= 0 and fp_delta <= 0
+    no_regression = recall_delta >= 0 and worst_drop <= 0 and fp_delta <= 0 and (rubric_move or 0) >= 0
     if old_bytes > 0 and (old_bytes - new_bytes) / old_bytes >= SHRINK_RATIO and no_regression:
         return "keep", reasons + [f"tie; skill is {SHRINK_RATIO:.0%} or more smaller"]
     return "revert", reasons + ["tie and not shorter"]
@@ -250,6 +308,11 @@ def cmd_decide(args: argparse.Namespace) -> None:
         raise IntegrityViolation(f"old has {old['runs']} runs but new has {new['runs']}; counts are not comparable")
     if set(old["defect_hits"]) != set(new["defect_hits"]):
         raise IntegrityViolation("old and new metrics cover different defect ids")
+    if set(old.get("rubric_hits", {})) != set(new.get("rubric_hits", {})):
+        raise IntegrityViolation("old and new metrics cover different rubric items")
+    for key in ("judge_model", "judge_repeats"):
+        if old.get(key) != new.get(key):
+            raise IntegrityViolation(f"old and new metrics were judged with different {key}: {old.get(key)!r} vs {new.get(key)!r}")
     ledger = read_ledger(args.ledger)
     entry_key = {"phase": args.phase, "round": args.round}
     if args.phase == "holdout" and any(e.get("phase") == "holdout" for e in ledger):
@@ -278,7 +341,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     score = sub.add_parser("score", help="compute metrics from findings files")
     score.add_argument("--fixtures", required=True)
-    score.add_argument("--findings", required=True)
+    score.add_argument("--findings", help="directory of run JSON files (seeded-defect fixtures)")
+    score.add_argument("--task-runs", help="directory of r<N>/ run directories (task fixtures)")
+    score.add_argument("--judgments", help="directory of r<N>/<fixture>.j<K>.json judge verdicts (rubric items)")
     score.add_argument("--split", choices=("dev", "holdout"), help="score only fixtures of this split")
     score.add_argument("--out", required=True)
     dec = sub.add_parser("decide", help="decide keep/revert/stop from two metrics files")
