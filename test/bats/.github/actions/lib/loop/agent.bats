@@ -10,6 +10,7 @@ bats_require_minimum_version 1.5.0
 # - agent_run forwards EFFORT to claude and warns when the engine has no effort flag
 # - agent_run opens one usage session per invocation and tags it with USAGE_ROLE
 # - agent_run loads project settings but never grants workspace trust
+# - agent_run disables the host review gate hook and gives the checker the verifier skill directory
 # - agent_run passes the fixed read baseline plus caller rules, and the fixed deny list
 # - the fixed deny list blocks --output writes from git diff/log/show and env dumps,
 #   leaves the platform's read commands and the read-only gh rules callers declare
@@ -245,6 +246,30 @@ STUB
     DETECT_JSON_FILE=""
     agent_run "true" > /dev/null
     run ! grep -q -- "--add-dir" "${args_file}"
+}
+
+@test "agent_run claude grants the checker read access to the verifier skill directory only" {
+    local args_file
+
+    args_file="${BATS_TEST_TMPDIR}/claude-skill-dir-args.txt"
+    _stub_claude_engine "${args_file}"
+    VERIFIER_SKILL_ROOT="${BATS_TEST_TMPDIR}/skills/loop-verifier"
+    agent_run "false" > /dev/null
+    grep -q -- "--add-dir ${VERIFIER_SKILL_ROOT}" "${args_file}"
+    agent_run "true" > /dev/null
+    run ! grep -q -- "--add-dir" "${args_file}"
+}
+
+@test "agent_run claude disables the host review gate hook for the session" {
+    local args_file env_file
+
+    args_file="${BATS_TEST_TMPDIR}/claude-gate-args.txt"
+    env_file="${BATS_TEST_TMPDIR}/claude-gate-env.txt"
+    _stub_claude_engine "${args_file}"
+    printf '%s\n' '#!/usr/bin/env bash' "printf '%s\n' \"\${REVIEW_GATE_DISABLED:-unset}\" > \"${env_file}\"" > "${BATS_TEST_TMPDIR}/bin/claude"
+    unset REVIEW_GATE_DISABLED
+    agent_run "true" > /dev/null
+    [ "$(cat "${env_file}")" = "1" ]
 }
 
 @test "agent_run claude appends caller rules after the read baseline" {

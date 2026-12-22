@@ -244,6 +244,10 @@ function agent_run_engine {
     case "${AGENT_ENGINE:-}" in
         claude)
             export ANTHROPIC_API_KEY="${AGENT_TOKEN}"
+            # --setting-sources project also loads the host repository's Stop hooks; a review
+            # gate there makes the session end on a review hand-back, not the report the
+            # output contract requires.
+            export REVIEW_GATE_DISABLED=1
             # stream-json (not --bare) so usage.sh can read the usage event;
             # the wrapper restores the final text on stdout for report parsing.
             local -a ARGS=(-p "${session_prompt}" --output-format stream-json --verbose)
@@ -253,6 +257,9 @@ function agent_run_engine {
             # agent cannot read the path the prompt points at.
             if [[ -n ${DETECT_JSON_FILE:-} ]]; then ARGS+=(--add-dir "$(dirname "${DETECT_JSON_FILE}")"); fi
             if [[ -n ${LOOP_MESSAGE_DIR:-} ]]; then ARGS+=(--add-dir "${LOOP_MESSAGE_DIR}"); fi
+            # The checker prompt points at the verifier skill's output contract, which lives in
+            # the trusted checkout, outside the checker worktree; dontAsk denies the Read otherwise.
+            if [[ ${allow_writes} != "true" && -n ${VERIFIER_SKILL_ROOT:-} ]]; then ARGS+=(--add-dir "${VERIFIER_SKILL_ROOT}"); fi
             if [[ -n ${EFFORT:-} ]]; then ARGS+=(--effort "${EFFORT}"); fi
             if [[ -n ${MAX_TURNS:-} ]]; then ARGS+=(--max-turns "${MAX_TURNS}"); fi
             if [[ -n ${MODEL:-} ]]; then ARGS+=(--model "${MODEL}"); fi
