@@ -24,6 +24,12 @@ source "${_bats_support}/support/common.bash"
 
 DETECT_SCRIPT="$(apm_skill_script_path github-pr-revise detect_pr_revise.sh)"
 
+# The runner's event payload (a pull_request event with the PR author as sender) would hydrate
+# PR_ACTOR* in tests that do not set them; tests that need an event pass GITHUB_EVENT_PATH themselves.
+setup() {
+    unset GITHUB_EVENT_PATH
+}
+
 # gate_verdict: Evaluate the result.gate of the last detect output with the admission gate and print the skip reason.
 # loop-detect decided the PR scope (head origin included) while listing PRs, so it passes the PR target as already scoped.
 gate_verdict() {
