@@ -2317,7 +2317,7 @@ dependencies:
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
     .agents/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml: sha256:5fe51eda90002ce2b49421c6de5ae43dd9fcf9043b82415eeaef1acad91bc392
-    .agents/skills/skill-tuner/references/category-fixtures.md: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+    .agents/skills/skill-tuner/references/category-fixtures.md: sha256:777dc769e0cd81f77f5b14de7a6e5cfdbef7abab65ee652a710b08cb04c97b57
     .agents/skills/skill-tuner/references/category-measurement.md: sha256:5cb62780995a53c2998029e3a48519f675e1265018ea3f60aefb8d5de6b78d40
     .agents/skills/skill-tuner/references/common-checklist.md: sha256:8de8cb537e69a105c01635b1420009caec69070fb8174fe5ffbda692c30e074d
     .agents/skills/skill-tuner/references/common-output-format.md: sha256:1a460580fc3c3b505aae4167daa89b68519cf3145175b4d4b4a8a25a186a10b2
@@ -2336,22 +2336,22 @@ dependencies:
     .agents/skills/skill-tuner/scripts/run_arms.py: sha256:d69b878504b033642648efddb631a086d2b91d62fde93234d1d63b569e07af92
     .agents/skills/skill-tuner/scripts/tally.py: sha256:37c595b632297578a3dc6dca93cc9b175477be21e4cd4043925a5facda683820
     .agents/skills/skill-tuner/scripts/tasks.py: sha256:e4918bee5f34babc2f6118e8a7c3f84e348318cdc93a065e3b04162134659eb5
-    .agents/skills/tech-debt/SKILL.md: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
+    .agents/skills/tech-debt/SKILL.md: sha256:0e6bd90329301188abea09b942570915151f42efa0a277076f7e9a838d21b380
     .agents/skills/tech-debt/assets/pr-body-template-survey.md: sha256:826019257dbac701de6e51f9d1c88981d4b77c7c7654e252efdbfe221157c419
     .agents/skills/tech-debt/assets/pr-body-template.md: sha256:f39c676a9f6c2a5a3e80e6bd547e9ce98eddcc5dffd68ec7203fb94603621055
     .agents/skills/tech-debt/eval.yaml: sha256:a6d6dc6e06c19a56fea30bbed4663294c1edd4296bfac08fc571e6791e6b1dc5
     .agents/skills/tech-debt/evals/files/README.md: sha256:72115b1eeabe18a192e21dc65b707f07d2ddb699e2f4c90c7dff2b438028961f
     .agents/skills/tech-debt/evals/files/go.mod.txt: sha256:6337da5cc0454697de17006a91847d56e62dd5cd9fd3a245f2e873ecc1246395
     .agents/skills/tech-debt/evals/files/noise.go.txt: sha256:095a192120fd822a7a7e2034ae84fbc6fdfdf7e4dbee7160266295e9e372c154
-    .agents/skills/tech-debt/evals/files/previous-report.sample.md: sha256:98c283fffe6da93c1c3b783e8173c47c27be518ceec0d0fe0021f10056579e21
+    .agents/skills/tech-debt/evals/files/previous-report.sample.md: sha256:15a45ac98cb68bea612c9da09c5ef2cd355e39c618b64064184504689aa5f558
     .agents/skills/tech-debt/evals/files/sample_service.go.txt: sha256:5a4aeb7c5caf81a5f86e46e54e135d39634103f012fdf90afcf1bbc942325bb3
     .agents/skills/tech-debt/evals/tasks/tech-debt-agent-edit-allowed-false.yaml: sha256:04621a9f599f25cf4161b34dba57945753f2e0738b906185578a645f1d439405
     .agents/skills/tech-debt/evals/tasks/tech-debt-agent-edit-allowed-true-write.yaml: sha256:bd7f56c3e60658f9cd7056c14a9b18dbbf1bcd6fdd908a736587e3c2dc3a5f4e
     .agents/skills/tech-debt/evals/tasks/tech-debt-automation-dist01-negative.yaml: sha256:f8108c443f427ef0ab73f64996e3d469265f843eff5676244fcb9c040eadeb51
     .agents/skills/tech-debt/evals/tasks/tech-debt-automation-production-constraints.yaml: sha256:c8e707d5649ea1b6c703aa48bb3a017d8b2a0f9c5bb63b4eebd01aa8bc809697
     .agents/skills/tech-debt/evals/tasks/tech-debt-basic.yaml: sha256:d034e3147d9474aa195dbf25a40fbd40fd82dc7de41ced94e04f05b137373f52
-    .agents/skills/tech-debt/evals/tasks/tech-debt-classification.yaml: sha256:1b63a3976e174e1ab1f03e4ecd07a82d2ef84257b4fe7b2a9e9385276472edd4
-    .agents/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml: sha256:1b064766fd414f2e3d1987ccc0ff400de18037e58f29ceeb4b6e680ca741f389
+    .agents/skills/tech-debt/evals/tasks/tech-debt-classification.yaml: sha256:4b090bcf6d9df5e342c951bbc098a248881ed6fab35e2b7e0d86d99e5f7b9dc1
+    .agents/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml: sha256:cb12f9a99cdf9094e933431e1cefd69ad1dd258ee78c1b15b342db2d78f37028
     .agents/skills/tech-debt/evals/tasks/tech-debt-interactive-bare-fix-applies.yaml: sha256:83072d43f94311a8ea6d21819ebffc811b19ff79273df66d23a4a47242e13778
     .agents/skills/tech-debt/evals/tasks/tech-debt-interactive-fix-follow-up.yaml: sha256:eca976557fe3b0a7bcc9562ae681ace1bd3728737336a827bacabde6115645db
     .agents/skills/tech-debt/evals/tasks/tech-debt-interactive-fix-same-turn.yaml: sha256:87b0e3073b889aed3ad8989368e9bd8228653c4eabda33be9a2d0f95c51f2e0b
@@ -2362,13 +2362,13 @@ dependencies:
     .agents/skills/tech-debt/evals/tasks/tech-debt-trigger-negative.yaml: sha256:8a35415fce1ab15382e17192e02cc780eb2a7a1ac21ee2d79d02f84034dbef38
     .agents/skills/tech-debt/evals/tasks/tech-debt-truncation-cap.yaml: sha256:ab2d846e684336d0cbaf935def686f81e9ac134608f2e2e0f141213967f8763d
     .agents/skills/tech-debt/references/category-automation-envelope.md: sha256:6bea8bbe0f0ab67c08a358f3007a7b62b7aa6d07c5f75b1aba0beb34acc45114
-    .agents/skills/tech-debt/references/category-debt-taxonomy.md: sha256:e2814a3cfae32c1259fd317c977478757699600e7c09850a8ff60552fb477220
+    .agents/skills/tech-debt/references/category-debt-taxonomy.md: sha256:a7a7d33094a763945730f46ee12be521a121be87e7cbb75c02c3d433e833a402
     .agents/skills/tech-debt/references/category-detect-scope.md: sha256:aa588a17b6061b7001e8e724c61976911b15fa039a22ed6eae388951dba9e21b
-    .agents/skills/tech-debt/references/category-input-schema.md: sha256:fc8f1ee7c532cad3e2124ba41d6695a7a896882491f7c5a586bae7e9fb6629a0
+    .agents/skills/tech-debt/references/category-input-schema.md: sha256:6c8753714a0ade40623b305fde7d4f0ee7d940902f0ce20e8acbf9727daf036a
     .agents/skills/tech-debt/references/category-pr-body-links.md: sha256:a49120df50a2d5438d5f90726e3d3596393002ef840aa55e52c9329652e425c3
     .agents/skills/tech-debt/references/category-scope.md: sha256:5d124605ba3d779b19a8ab27420f77d50979b9c9bf2b9b1964b6d3f3977511a6
-    .agents/skills/tech-debt/references/common-checklist.md: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
-    .agents/skills/tech-debt/references/common-output-format.md: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
+    .agents/skills/tech-debt/references/common-checklist.md: sha256:63c7693f7112543cda3601fb4638eb6f5f7bc581b8fb0f9beb3d042f0abb5849
+    .agents/skills/tech-debt/references/common-output-format.md: sha256:9f0c6df1f957a5cc328ac4352b64c047b4ac4c7014b9b567d5183227dd79b2ca
     .agents/skills/tech-debt/references/common-troubleshooting.md: sha256:a49054f1decd472144593a6df27050ccebabcb104a59fa648921eff35c3ee417
     .agents/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
     .agents/skills/tech-debt/scripts/detect_tech_debt_sensors.sh: sha256:8b4d27095d2ed3881eab49f27d11cf8cf459cc956b6a170de7b40e286d0a458c
@@ -2577,7 +2577,7 @@ dependencies:
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-survey-default.yaml: sha256:461df2497458b91dc0f9f2574b2b4e74e1236f0a2aeb022b7720a90186596b60
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-task-fixtures-judge-model.yaml: sha256:16f3c92d33d2ed0c64af65aca87cb5e52cfb8bb4b04f47722557e17c7e656a8a
     .claude/skills/skill-tuner/evals/tasks/skill-tuner-trigger-negative.yaml: sha256:5fe51eda90002ce2b49421c6de5ae43dd9fcf9043b82415eeaef1acad91bc392
-    .claude/skills/skill-tuner/references/category-fixtures.md: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+    .claude/skills/skill-tuner/references/category-fixtures.md: sha256:777dc769e0cd81f77f5b14de7a6e5cfdbef7abab65ee652a710b08cb04c97b57
     .claude/skills/skill-tuner/references/category-measurement.md: sha256:5cb62780995a53c2998029e3a48519f675e1265018ea3f60aefb8d5de6b78d40
     .claude/skills/skill-tuner/references/common-checklist.md: sha256:8de8cb537e69a105c01635b1420009caec69070fb8174fe5ffbda692c30e074d
     .claude/skills/skill-tuner/references/common-output-format.md: sha256:1a460580fc3c3b505aae4167daa89b68519cf3145175b4d4b4a8a25a186a10b2
@@ -2596,22 +2596,22 @@ dependencies:
     .claude/skills/skill-tuner/scripts/run_arms.py: sha256:d69b878504b033642648efddb631a086d2b91d62fde93234d1d63b569e07af92
     .claude/skills/skill-tuner/scripts/tally.py: sha256:37c595b632297578a3dc6dca93cc9b175477be21e4cd4043925a5facda683820
     .claude/skills/skill-tuner/scripts/tasks.py: sha256:e4918bee5f34babc2f6118e8a7c3f84e348318cdc93a065e3b04162134659eb5
-    .claude/skills/tech-debt/SKILL.md: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
+    .claude/skills/tech-debt/SKILL.md: sha256:0e6bd90329301188abea09b942570915151f42efa0a277076f7e9a838d21b380
     .claude/skills/tech-debt/assets/pr-body-template-survey.md: sha256:826019257dbac701de6e51f9d1c88981d4b77c7c7654e252efdbfe221157c419
     .claude/skills/tech-debt/assets/pr-body-template.md: sha256:f39c676a9f6c2a5a3e80e6bd547e9ce98eddcc5dffd68ec7203fb94603621055
     .claude/skills/tech-debt/eval.yaml: sha256:a6d6dc6e06c19a56fea30bbed4663294c1edd4296bfac08fc571e6791e6b1dc5
     .claude/skills/tech-debt/evals/files/README.md: sha256:72115b1eeabe18a192e21dc65b707f07d2ddb699e2f4c90c7dff2b438028961f
     .claude/skills/tech-debt/evals/files/go.mod.txt: sha256:6337da5cc0454697de17006a91847d56e62dd5cd9fd3a245f2e873ecc1246395
     .claude/skills/tech-debt/evals/files/noise.go.txt: sha256:095a192120fd822a7a7e2034ae84fbc6fdfdf7e4dbee7160266295e9e372c154
-    .claude/skills/tech-debt/evals/files/previous-report.sample.md: sha256:98c283fffe6da93c1c3b783e8173c47c27be518ceec0d0fe0021f10056579e21
+    .claude/skills/tech-debt/evals/files/previous-report.sample.md: sha256:15a45ac98cb68bea612c9da09c5ef2cd355e39c618b64064184504689aa5f558
     .claude/skills/tech-debt/evals/files/sample_service.go.txt: sha256:5a4aeb7c5caf81a5f86e46e54e135d39634103f012fdf90afcf1bbc942325bb3
     .claude/skills/tech-debt/evals/tasks/tech-debt-agent-edit-allowed-false.yaml: sha256:04621a9f599f25cf4161b34dba57945753f2e0738b906185578a645f1d439405
     .claude/skills/tech-debt/evals/tasks/tech-debt-agent-edit-allowed-true-write.yaml: sha256:bd7f56c3e60658f9cd7056c14a9b18dbbf1bcd6fdd908a736587e3c2dc3a5f4e
     .claude/skills/tech-debt/evals/tasks/tech-debt-automation-dist01-negative.yaml: sha256:f8108c443f427ef0ab73f64996e3d469265f843eff5676244fcb9c040eadeb51
     .claude/skills/tech-debt/evals/tasks/tech-debt-automation-production-constraints.yaml: sha256:c8e707d5649ea1b6c703aa48bb3a017d8b2a0f9c5bb63b4eebd01aa8bc809697
     .claude/skills/tech-debt/evals/tasks/tech-debt-basic.yaml: sha256:d034e3147d9474aa195dbf25a40fbd40fd82dc7de41ced94e04f05b137373f52
-    .claude/skills/tech-debt/evals/tasks/tech-debt-classification.yaml: sha256:1b63a3976e174e1ab1f03e4ecd07a82d2ef84257b4fe7b2a9e9385276472edd4
-    .claude/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml: sha256:1b064766fd414f2e3d1987ccc0ff400de18037e58f29ceeb4b6e680ca741f389
+    .claude/skills/tech-debt/evals/tasks/tech-debt-classification.yaml: sha256:4b090bcf6d9df5e342c951bbc098a248881ed6fab35e2b7e0d86d99e5f7b9dc1
+    .claude/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml: sha256:cb12f9a99cdf9094e933431e1cefd69ad1dd258ee78c1b15b342db2d78f37028
     .claude/skills/tech-debt/evals/tasks/tech-debt-interactive-bare-fix-applies.yaml: sha256:83072d43f94311a8ea6d21819ebffc811b19ff79273df66d23a4a47242e13778
     .claude/skills/tech-debt/evals/tasks/tech-debt-interactive-fix-follow-up.yaml: sha256:eca976557fe3b0a7bcc9562ae681ace1bd3728737336a827bacabde6115645db
     .claude/skills/tech-debt/evals/tasks/tech-debt-interactive-fix-same-turn.yaml: sha256:87b0e3073b889aed3ad8989368e9bd8228653c4eabda33be9a2d0f95c51f2e0b
@@ -2622,13 +2622,13 @@ dependencies:
     .claude/skills/tech-debt/evals/tasks/tech-debt-trigger-negative.yaml: sha256:8a35415fce1ab15382e17192e02cc780eb2a7a1ac21ee2d79d02f84034dbef38
     .claude/skills/tech-debt/evals/tasks/tech-debt-truncation-cap.yaml: sha256:ab2d846e684336d0cbaf935def686f81e9ac134608f2e2e0f141213967f8763d
     .claude/skills/tech-debt/references/category-automation-envelope.md: sha256:6bea8bbe0f0ab67c08a358f3007a7b62b7aa6d07c5f75b1aba0beb34acc45114
-    .claude/skills/tech-debt/references/category-debt-taxonomy.md: sha256:e2814a3cfae32c1259fd317c977478757699600e7c09850a8ff60552fb477220
+    .claude/skills/tech-debt/references/category-debt-taxonomy.md: sha256:a7a7d33094a763945730f46ee12be521a121be87e7cbb75c02c3d433e833a402
     .claude/skills/tech-debt/references/category-detect-scope.md: sha256:aa588a17b6061b7001e8e724c61976911b15fa039a22ed6eae388951dba9e21b
-    .claude/skills/tech-debt/references/category-input-schema.md: sha256:fc8f1ee7c532cad3e2124ba41d6695a7a896882491f7c5a586bae7e9fb6629a0
+    .claude/skills/tech-debt/references/category-input-schema.md: sha256:6c8753714a0ade40623b305fde7d4f0ee7d940902f0ce20e8acbf9727daf036a
     .claude/skills/tech-debt/references/category-pr-body-links.md: sha256:a49120df50a2d5438d5f90726e3d3596393002ef840aa55e52c9329652e425c3
     .claude/skills/tech-debt/references/category-scope.md: sha256:5d124605ba3d779b19a8ab27420f77d50979b9c9bf2b9b1964b6d3f3977511a6
-    .claude/skills/tech-debt/references/common-checklist.md: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
-    .claude/skills/tech-debt/references/common-output-format.md: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
+    .claude/skills/tech-debt/references/common-checklist.md: sha256:63c7693f7112543cda3601fb4638eb6f5f7bc581b8fb0f9beb3d042f0abb5849
+    .claude/skills/tech-debt/references/common-output-format.md: sha256:9f0c6df1f957a5cc328ac4352b64c047b4ac4c7014b9b567d5183227dd79b2ca
     .claude/skills/tech-debt/references/common-troubleshooting.md: sha256:a49054f1decd472144593a6df27050ccebabcb104a59fa648921eff35c3ee417
     .claude/skills/tech-debt/scripts/detect_tech_debt.sh: sha256:32d0707f1fa35077bdcab12fcfc1548ffa6b564d51893c61193d1f7d913a9794
     .claude/skills/tech-debt/scripts/detect_tech_debt_sensors.sh: sha256:8b4d27095d2ed3881eab49f27d11cf8cf459cc956b6a170de7b40e286d0a458c
@@ -2670,7 +2670,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:3d961af9e580501e4ea280c3178320fe37da81cf4df5d953b61eac9b0dc86f8e
+  content_hash: sha256:94793cc212e9e1f84a1670f6a0ffed988af88156cfb1591082ac1864074bd9d9
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -8350,7 +8350,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+  content_hash: sha256:777dc769e0cd81f77f5b14de7a6e5cfdbef7abab65ee652a710b08cb04c97b57
 - kind: project-relative
   target: claude
   value: .claude/skills/skill-tuner/references/category-measurement.md
@@ -8530,7 +8530,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
+  content_hash: sha256:0e6bd90329301188abea09b942570915151f42efa0a277076f7e9a838d21b380
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/assets/pr-body-template-survey.md
@@ -8593,7 +8593,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:98c283fffe6da93c1c3b783e8173c47c27be518ceec0d0fe0021f10056579e21
+  content_hash: sha256:15a45ac98cb68bea612c9da09c5ef2cd355e39c618b64064184504689aa5f558
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/evals/files/sample_service.go.txt
@@ -8656,7 +8656,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1b63a3976e174e1ab1f03e4ecd07a82d2ef84257b4fe7b2a9e9385276472edd4
+  content_hash: sha256:4b090bcf6d9df5e342c951bbc098a248881ed6fab35e2b7e0d86d99e5f7b9dc1
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml
@@ -8665,7 +8665,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1b064766fd414f2e3d1987ccc0ff400de18037e58f29ceeb4b6e680ca741f389
+  content_hash: sha256:cb12f9a99cdf9094e933431e1cefd69ad1dd258ee78c1b15b342db2d78f37028
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/evals/tasks/tech-debt-interactive-bare-fix-applies.yaml
@@ -8764,7 +8764,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:e2814a3cfae32c1259fd317c977478757699600e7c09850a8ff60552fb477220
+  content_hash: sha256:a7a7d33094a763945730f46ee12be521a121be87e7cbb75c02c3d433e833a402
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/references/category-detect-scope.md
@@ -8782,7 +8782,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:fc8f1ee7c532cad3e2124ba41d6695a7a896882491f7c5a586bae7e9fb6629a0
+  content_hash: sha256:6c8753714a0ade40623b305fde7d4f0ee7d940902f0ce20e8acbf9727daf036a
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/references/category-pr-body-links.md
@@ -8809,7 +8809,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
+  content_hash: sha256:63c7693f7112543cda3601fb4638eb6f5f7bc581b8fb0f9beb3d042f0abb5849
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/references/common-output-format.md
@@ -8818,7 +8818,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
+  content_hash: sha256:9f0c6df1f957a5cc328ac4352b64c047b4ac4c7014b9b567d5183227dd79b2ca
 - kind: project-relative
   target: claude
   value: .claude/skills/tech-debt/references/common-troubleshooting.md
@@ -14353,7 +14353,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:8c2f7a838c4c534646be74dbe7352b5e3fdd94cb6c6ef5629c4cbfcfad2cf070
+  content_hash: sha256:777dc769e0cd81f77f5b14de7a6e5cfdbef7abab65ee652a710b08cb04c97b57
 - kind: project-relative
   target: cursor
   value: .agents/skills/skill-tuner/references/category-measurement.md
@@ -14533,7 +14533,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:6e119f0984dcf0348159ade1289539de411879c2077ffe56af9d6b7c94686f6e
+  content_hash: sha256:0e6bd90329301188abea09b942570915151f42efa0a277076f7e9a838d21b380
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/assets/pr-body-template-survey.md
@@ -14596,7 +14596,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:98c283fffe6da93c1c3b783e8173c47c27be518ceec0d0fe0021f10056579e21
+  content_hash: sha256:15a45ac98cb68bea612c9da09c5ef2cd355e39c618b64064184504689aa5f558
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/evals/files/sample_service.go.txt
@@ -14659,7 +14659,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1b63a3976e174e1ab1f03e4ecd07a82d2ef84257b4fe7b2a9e9385276472edd4
+  content_hash: sha256:4b090bcf6d9df5e342c951bbc098a248881ed6fab35e2b7e0d86d99e5f7b9dc1
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/evals/tasks/tech-debt-hotspot-only.yaml
@@ -14668,7 +14668,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:1b064766fd414f2e3d1987ccc0ff400de18037e58f29ceeb4b6e680ca741f389
+  content_hash: sha256:cb12f9a99cdf9094e933431e1cefd69ad1dd258ee78c1b15b342db2d78f37028
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/evals/tasks/tech-debt-interactive-bare-fix-applies.yaml
@@ -14767,7 +14767,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:e2814a3cfae32c1259fd317c977478757699600e7c09850a8ff60552fb477220
+  content_hash: sha256:a7a7d33094a763945730f46ee12be521a121be87e7cbb75c02c3d433e833a402
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/references/category-detect-scope.md
@@ -14785,7 +14785,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:fc8f1ee7c532cad3e2124ba41d6695a7a896882491f7c5a586bae7e9fb6629a0
+  content_hash: sha256:6c8753714a0ade40623b305fde7d4f0ee7d940902f0ce20e8acbf9727daf036a
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/references/category-pr-body-links.md
@@ -14812,7 +14812,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:f3d374c6cf17130d814cd51a0f483c52a0afe7e7cdb50b6e709f655698e6524c
+  content_hash: sha256:63c7693f7112543cda3601fb4638eb6f5f7bc581b8fb0f9beb3d042f0abb5849
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/references/common-output-format.md
@@ -14821,7 +14821,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:c2f40d24f03d3858371acd0ffc290f61712bfa5badb5e9e14b7b20309ae3d93d
+  content_hash: sha256:9f0c6df1f957a5cc328ac4352b64c047b4ac4c7014b9b567d5183227dd79b2ca
 - kind: project-relative
   target: cursor
   value: .agents/skills/tech-debt/references/common-troubleshooting.md

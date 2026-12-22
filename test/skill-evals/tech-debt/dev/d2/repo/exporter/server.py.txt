@@ -1,0 +1,23 @@
+"""Start the metrics HTTP endpoint."""
+
+import argparse
+import sys
+
+from prometheus_client import start_http_server
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Serve metrics until interrupted."""
+    parser = argparse.ArgumentParser(prog="metrics-exporter")
+    parser.add_argument("--port", type=int, default=9105)
+    args = parser.parse_args(argv)
+    start_http_server(args.port)
+    try:
+        input()
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

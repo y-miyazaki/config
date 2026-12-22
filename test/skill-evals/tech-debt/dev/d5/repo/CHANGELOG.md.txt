@@ -1,0 +1,8 @@
+# Changelog
+
+Entry format: `- <summary> (#XXX)`.
+
+## 0.3.0
+
+- Link dotfiles from `home/` (#41)
+- Add marker report (#38)

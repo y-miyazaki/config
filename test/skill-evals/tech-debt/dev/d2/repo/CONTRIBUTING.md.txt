@@ -1,0 +1,6 @@
+# Contributing
+
+1. Open an issue or pull request at https://github.com/<owner>/<repo>/pulls.
+2. Keep each pull request to one change.
+3. Add a line to the changelog in the form `- Fix exporter port parsing (#XXX)`.
+4. Releases follow the [deployment runbook](docs/runbooks/deploy.md).

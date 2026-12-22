@@ -1,0 +1,18 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const sessions = require('../src/session');
+
+test('created token resolves to its user', () => {
+  const token = sessions.create('ana');
+  assert.strictEqual(sessions.lookup(token), 'ana');
+});
+
+test('fixture users each get distinct tokens', () => {
+  const items = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'todos.json'), 'utf8'));
+  const tokens = new Set(items.map((item) => sessions.create(item.owner)));
+  assert.strictEqual(tokens.size, items.length);
+});

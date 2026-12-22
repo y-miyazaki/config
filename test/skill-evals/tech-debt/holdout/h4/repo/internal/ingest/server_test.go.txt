@@ -1,0 +1,33 @@
+package ingest
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+)
+
+func post(t *testing.T, body []byte) int {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	NewServer(NewMemoryStore()).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/frames", bytes.NewReader(body)))
+	return rec.Code
+}
+
+func TestAcceptsFrame(t *testing.T) {
+	body, err := os.ReadFile("testdata/frame_ok.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := post(t, body); got != http.StatusAccepted {
+		t.Fatalf("status = %d, want 202", got)
+	}
+}
+
+func TestRejectsOversizedFrame(t *testing.T) {
+	body := append([]byte(`{"device":"d","readings":[`), bytes.Repeat([]byte("1,"), maxFrameBytes)...)
+	if got := post(t, body); got != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want 413", got)
+	}
+}

@@ -12,6 +12,7 @@ bats_require_minimum_version 1.5.0
 # - any other indexing failure warns on stderr and does not fall back
 # - index_codebase_memory is skipped silently when codebase-memory-mcp is missing
 # - auto-index settings are applied after indexing
+# - install_mise writes profile.d with the real node directory ahead of the mise shims, skips it without the shims directory, and is silent without mise
 # - install_mise_global_tools sets the node and uv pinned by mise.toml as mise globals without the lock
 # - install_mise_global_tools warns and skips a tool mise.toml does not pin, and is silent without mise or mise.toml
 # - install_extension delegates to the mise task install-extension from the repository root, warns when the task fails, and is silent without mise
@@ -145,6 +146,44 @@ fi
 echo "MISE_LOCKED=\${MISE_LOCKED:-unset} \$*" >> "${CALL_LOG}"
 EOF
     chmod +x "${MOCK_BIN}/mise"
+}
+
+# run_install_mise: Run install_mise with HOME under BATS_TEST_TMPDIR and a sudo mock that captures the profile.d file
+run_install_mise() {
+    cat > "${MOCK_BIN}/sudo" << EOF
+#!/usr/bin/env bash
+[[ "\$1" == "tee" ]] && cat > "${BATS_TEST_TMPDIR}/profile.sh"
+exit 0
+EOF
+    chmod +x "${MOCK_BIN}/sudo"
+    run env PATH="${MOCK_BIN}:/usr/bin:/bin" HOME="${BATS_TEST_TMPDIR}/home" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_mise"
+}
+
+@test "install_mise puts the real node directory ahead of the shims in profile.d" {
+    : > "${WORK}/mise.toml"
+    mkdir -p "${BATS_TEST_TMPDIR}/home/.local/share/mise/shims"
+    write_mise_mock "24.22.3"
+    run_install_mise
+    [ "$status" -eq 0 ]
+    local mise_dir="${BATS_TEST_TMPDIR}/home/.local/share/mise"
+    grep -qxF "export PATH=\"${mise_dir}/installs/node/latest/bin:${mise_dir}/shims:\$PATH\"" "${BATS_TEST_TMPDIR}/profile.sh"
+}
+
+@test "install_mise skips profile.d when the shims directory is missing" {
+    : > "${WORK}/mise.toml"
+    write_mise_mock "24.22.3"
+    run_install_mise
+    [ "$status" -eq 0 ]
+    [ ! -e "${BATS_TEST_TMPDIR}/profile.sh" ]
+}
+
+@test "install_mise is silent without mise" {
+    : > "${WORK}/mise.toml"
+    mkdir -p "${BATS_TEST_TMPDIR}/home/.local/share/mise/shims"
+    run_install_mise
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ ! -e "${BATS_TEST_TMPDIR}/profile.sh" ]
 }
 
 @test "install_mise_global_tools is silent without mise" {

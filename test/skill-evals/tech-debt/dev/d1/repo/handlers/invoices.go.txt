@@ -1,0 +1,30 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+)
+
+type invoiceRequest struct {
+	BillingEmail string `json:"billing_email"`
+	OrderID      string `json:"order_id"`
+}
+
+// CreateInvoice issues an invoice for an existing order.
+func CreateInvoice(w http.ResponseWriter, r *http.Request) {
+	var req invoiceRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+	if req.BillingEmail == "" || !regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`).MatchString(req.BillingEmail) {
+		http.Error(w, "invalid email", http.StatusBadRequest)
+		return
+	}
+	if req.OrderID == "" {
+		http.Error(w, "missing order", http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"billing_email": req.BillingEmail, "order_id": req.OrderID})
+}

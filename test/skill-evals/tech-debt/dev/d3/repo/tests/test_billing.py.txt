@@ -1,0 +1,16 @@
+import json
+from decimal import Decimal
+from pathlib import Path
+
+from app.billing import format_amount
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_format_amount_groups_thousands():
+    assert format_amount(Decimal("1234.5")) == "1,234.50"
+
+
+def test_format_amount_of_fixture_prices():
+    lines = json.loads((FIXTURES / "lines.json").read_text(encoding="utf-8"))
+    assert [format_amount(line["price"]) for line in lines] == ["4.99", "12.00"]

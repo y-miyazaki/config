@@ -1,0 +1,17 @@
+import csv
+from pathlib import Path
+
+from etl.transform import normalise
+
+DATA = Path(__file__).parent / "data" / "customers.csv"
+
+
+def test_normalise_lowercases_email():
+    row = {"id": " c-1 ", "email": " Ana@Example.COM ", "phone": "555-0100"}
+    assert normalise(row)["email"] == "ana@example.com"
+
+
+def test_normalise_keeps_masked_phone():
+    with DATA.open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert normalise(rows[1])["phone"] == "555-XXX-0142"

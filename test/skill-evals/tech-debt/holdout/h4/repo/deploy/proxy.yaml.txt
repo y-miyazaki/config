@@ -1,0 +1,8 @@
+listeners:
+  - name: ingest
+    port: 443
+    routes:
+      - path_prefix: /frames
+        upstream: ingestd:8080
+        max_request_bytes: 524288
+        timeout: 10s

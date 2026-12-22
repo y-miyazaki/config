@@ -1,0 +1,7 @@
+#!/usr/bin/env bats
+
+@test "reports a marker with its line" {
+  run scripts/find_markers.sh tests/fixtures
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"sample.sh:3:"* ]]
+}

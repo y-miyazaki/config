@@ -1,0 +1,12 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"example.com/telemetry/internal/ingest"
+)
+
+func main() {
+	log.Fatal(http.ListenAndServe(":8080", ingest.NewServer(ingest.NewMemoryStore())))
+}

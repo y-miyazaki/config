@@ -9,7 +9,7 @@
   holdout/<id>/<file>.txt
 ```
 
-Sources carry a `.txt` suffix so language tooling ignores them; strip it in the work copy. Task `inputs` follow the same rule: a file `name.ext.txt` is copied as `name.ext` (a plain `notes.txt` stays). Fixture ids are neutral, never descriptive, and number from 1 inside each split with the split as prefix: `d1`, `d2` in dev, `h1`, `h2` in holdout; assertion, rubric and defect ids append to the fixture id (`d1-A1`, `d1-R1`, `d1-D1`), so ids stay unique across the file.
+Sources carry a `.txt` suffix so language tooling ignores them; strip it in the work copy. Task `inputs` follow the same rule: a file `name.ext.txt` is copied as `name.ext` (a plain `notes.txt` stays). A task input whose name has no extension of its own (`Makefile`, `Dockerfile`, `.nvmrc`) keeps its `.txt`, so store such inputs without the suffix. Fixture ids are neutral, never descriptive, and number from 1 inside each split with the split as prefix: `d1`, `d2` in dev, `h1`, `h2` in holdout; assertion, rubric and defect ids append to the fixture id (`d1-A1`, `d1-R1`, `d1-D1`), so ids stay unique across the file.
 
 ## fixtures.json
 

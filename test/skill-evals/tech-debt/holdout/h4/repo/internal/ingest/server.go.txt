@@ -1,0 +1,63 @@
+// Package ingest receives device telemetry frames.
+package ingest
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"sync"
+)
+
+const maxFrameBytes = 1 << 20
+
+// Frame is one batch of readings from a device.
+type Frame struct {
+	Device   string    `json:"device"`
+	Readings []float64 `json:"readings"`
+}
+
+// Store keeps received frames.
+type Store interface {
+	Put(Frame) error
+}
+
+// MemoryStore is an in-process Store for single-node deployments.
+type MemoryStore struct {
+	mu     sync.Mutex
+	frames []Frame
+}
+
+// NewMemoryStore returns an empty MemoryStore.
+func NewMemoryStore() *MemoryStore { return &MemoryStore{} }
+
+// Put appends f.
+func (m *MemoryStore) Put(f Frame) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.frames = append(m.frames, f)
+	return nil
+}
+
+// NewServer returns the frame ingestion handler.
+func NewServer(s Store) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /frames", func(w http.ResponseWriter, r *http.Request) {
+		var f Frame
+		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFrameBytes)).Decode(&f)
+		var tooLarge *http.MaxBytesError
+		switch {
+		case errors.As(err, &tooLarge):
+			http.Error(w, "frame too large", http.StatusRequestEntityTooLarge)
+			return
+		case err != nil || f.Device == "":
+			http.Error(w, "invalid frame", http.StatusBadRequest)
+			return
+		}
+		if err := s.Put(f); err != nil {
+			http.Error(w, "store failed", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	})
+	return mux
+}

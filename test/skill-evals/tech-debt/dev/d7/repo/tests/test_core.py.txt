@@ -1,0 +1,25 @@
+import pytest
+
+from slugkit import slugify
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Hello, World!", "hello-world"),
+        ("FIXME later!", "fixme-later"),
+        ("Crème brûlée", "creme-brulee"),
+        ("---", ""),
+    ],
+)
+def test_slugify(text, expected):
+    assert slugify(text) == expected
+
+
+def test_slugify_truncates_without_trailing_dash():
+    assert slugify("ab cd", max_length=3) == "ab"
+
+
+def test_slugify_rejects_non_positive_length():
+    with pytest.raises(ValueError, match="positive"):
+        slugify("x", max_length=0)

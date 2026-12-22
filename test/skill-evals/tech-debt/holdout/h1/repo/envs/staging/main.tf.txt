@@ -1,0 +1,27 @@
+terraform {
+  required_version = ">= 1.9"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+
+  backend "s3" {
+    bucket = "acme-tfstate"
+    key    = "static-sites/staging.tfstate"
+    region = "eu-west-1"
+  }
+}
+
+provider "aws" {
+  region = "eu-west-1"
+}
+
+module "site" {
+  source = "git::https://git.example.com/platform/terraform-modules.git//static-site?ref=main"
+
+  domain      = "staging.acme.example"
+  bucket_name = "acme-site-staging"
+}

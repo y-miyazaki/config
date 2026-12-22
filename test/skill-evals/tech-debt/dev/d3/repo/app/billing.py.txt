@@ -1,0 +1,41 @@
+"""Invoice and credit calculations."""
+
+import json
+import sqlite3
+import urllib.request
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+
+RATES_URL = "https://rates.internal.example/v1/tax"
+
+
+def fetch_tax_rate(region):
+    with urllib.request.urlopen(f"{RATES_URL}?region={region}", timeout=5) as resp:
+        return Decimal(str(json.load(resp)["rate"]))
+
+
+def invoice_total(lines, region, db_path):
+    subtotal = sum(Decimal(str(line["price"])) * line["qty"] for line in lines)
+    tax = (subtotal * fetch_tax_rate(region)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    total = (subtotal + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("INSERT INTO invoices(total, region) VALUES (?, ?)", (str(total), region))
+    return total
+
+
+def credit_note_total(lines, region, db_path):
+    subtotal = sum(Decimal(str(line["price"])) * line["qty"] for line in lines)
+    tax = (subtotal * fetch_tax_rate(region)).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    total = -(subtotal + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("INSERT INTO credit_notes(total, region) VALUES (?, ?)", (str(total), region))
+    return total
+
+
+def prorate(amount, days_used, days_in_period, region):
+    share = Decimal(str(amount)) * Decimal(days_used) / Decimal(days_in_period)
+    tax = (share * fetch_tax_rate(region)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return (share + tax).quantize(Decimal("0.01"))
+
+
+def format_amount(value):
+    return f"{Decimal(value):,.2f}"

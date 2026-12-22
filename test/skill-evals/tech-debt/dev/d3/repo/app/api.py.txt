@@ -1,0 +1,22 @@
+"""HTTP routes for billing."""
+
+from flask import Flask, jsonify, request
+
+from app.billing import credit_note_total, format_amount, invoice_total
+
+app = Flask(__name__)
+DB_PATH = "billing.db"
+
+
+@app.post("/invoices")
+def create_invoice():
+    body = request.get_json()
+    total = invoice_total(body["lines"], body["region"], DB_PATH)
+    return jsonify({"total": format_amount(total)}), 201
+
+
+@app.post("/credit-notes")
+def create_credit_note():
+    body = request.get_json()
+    total = credit_note_total(body["lines"], body["region"], DB_PATH)
+    return jsonify({"total": format_amount(total)}), 201

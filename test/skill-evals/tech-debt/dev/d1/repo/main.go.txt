@@ -1,0 +1,16 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"example.com/storefront/handlers"
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /users", handlers.CreateUser)
+	mux.HandleFunc("POST /orders", handlers.CreateOrder)
+	mux.HandleFunc("POST /invoices", handlers.CreateInvoice)
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}

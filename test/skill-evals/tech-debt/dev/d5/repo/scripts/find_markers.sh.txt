@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly MARKER_PATTERN='(TODO|FIXME|HACK|XXX)'
+
+main() {
+    local dir="${1:?usage: find_markers.sh DIR}"
+    grep -rnE "#\s*${MARKER_PATTERN}\b" "$dir" || true
+}
+
+main "$@"

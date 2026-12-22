@@ -1,0 +1,4 @@
+# Contributing
+
+Reference the issue in the pull request body, for example `Fixes #XXX`.
+Run `go test ./...` before pushing.

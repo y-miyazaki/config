@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly PACKAGES=(git curl jq shellcheck)
+
+main() {
+    if command -v apt-get > /dev/null 2>&1; then
+        sudo apt-get update
+        sudo apt-get install -y "${PACKAGES[@]}"
+    fi
+    local file
+    for file in home/.*; do
+        [[ -f $file ]] || continue
+        ln -sf "$PWD/$file" "$HOME/$(basename "$file")"
+    done
+}
+
+main "$@"

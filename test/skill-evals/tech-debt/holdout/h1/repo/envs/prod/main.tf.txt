@@ -1,0 +1,10 @@
+module "site" {
+  source = "git::https://git.example.com/platform/terraform-modules.git//static-site?ref=main"
+
+  domain      = "www.acme.example"
+  bucket_name = "acme-site-prod"
+}
+
+provider "aws" {
+  region = "eu-west-1"
+}

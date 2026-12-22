@@ -1,0 +1,3 @@
+# HACK night recap
+
+Twelve people built small tools in one evening.

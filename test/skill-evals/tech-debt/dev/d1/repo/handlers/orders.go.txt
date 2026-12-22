@@ -1,0 +1,35 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+)
+
+type orderRequest struct {
+	CustomerEmail string `json:"customer_email"`
+	SKU           string `json:"sku"`
+	Quantity      int    `json:"quantity"`
+}
+
+// CreateOrder places an order for a single SKU.
+func CreateOrder(w http.ResponseWriter, r *http.Request) {
+	var req orderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+	if req.CustomerEmail == "" || !regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`).MatchString(req.CustomerEmail) {
+		http.Error(w, "invalid email", http.StatusBadRequest)
+		return
+	}
+	if req.SKU == "" || req.Quantity < 1 {
+		http.Error(w, "invalid line", http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"customer_email": req.CustomerEmail,
+		"sku":            req.SKU,
+		"quantity":       req.Quantity,
+	})
+}

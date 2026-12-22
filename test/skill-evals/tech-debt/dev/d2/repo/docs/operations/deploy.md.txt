@@ -1,0 +1,12 @@
+# Deployment runbook
+
+## Rollout
+
+1. Tag the release: `git tag vX.Y.Z && git push --tags`.
+2. Wait for the release workflow to publish the wheel.
+3. Update the version in the fleet inventory and apply it.
+
+## Smoke checks
+
+- `curl -fsS http://HOST:9105/metrics | head` returns metric lines.
+- The `process_start_time_seconds` gauge is newer than the rollout time.

@@ -1,0 +1,4 @@
+import type { Message } from "../client.ts";
+
+export const sampleMessage: Message = { to: "user@example.com", body: "Your order has shipped" };
+export const templateMessage: Message = { to: "user@example.com", body: "TODO: replace with your template" };

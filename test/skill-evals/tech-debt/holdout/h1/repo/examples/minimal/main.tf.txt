@@ -1,0 +1,6 @@
+module "site" {
+  source = "git::https://git.example.com/platform/terraform-modules.git//static-site?ref=v2.4.0"
+
+  domain      = "example.com"
+  bucket_name = "TODO-your-bucket-name"
+}

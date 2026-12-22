@@ -1,0 +1,4 @@
+[
+  {"description": "TODO list app - monthly plan", "price": "4.99", "qty": 1},
+  {"description": "Team workspace seat", "price": "12.00", "qty": 3}
+]

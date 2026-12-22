@@ -1,0 +1,14 @@
+import { test } from "node:test";
+import assert from "node:assert";
+import { sendMessage, getStatus } from "../src/client.ts";
+import { sampleMessage } from "../src/__fixtures__/messages.ts";
+
+test("sendMessage posts JSON and returns the id", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ id: "m-1" }), { status: 201 });
+  assert.strictEqual(await sendMessage(sampleMessage), "m-1");
+});
+
+test("getStatus returns the state", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ state: "delivered" }));
+  assert.strictEqual(await getStatus("m-1"), "delivered");
+});

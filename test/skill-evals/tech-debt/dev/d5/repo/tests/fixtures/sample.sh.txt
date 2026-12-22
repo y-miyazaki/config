@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+echo start
+# HACK: sample marker for the report test
+echo "done"

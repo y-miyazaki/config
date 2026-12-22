@@ -1,0 +1,27 @@
+'use strict';
+
+const express = require('express');
+const sessions = require('./session');
+
+const app = express();
+app.use(express.json());
+
+app.post('/login', (req, res) => {
+  const { user } = req.body;
+  if (typeof user !== 'string' || user === '') {
+    res.status(400).json({ error: 'user required' });
+    return;
+  }
+  res.json({ token: sessions.create(user) });
+});
+
+app.get('/me', (req, res) => {
+  const user = sessions.lookup(req.get('authorization'));
+  if (!user) {
+    res.status(401).end();
+    return;
+  }
+  res.json({ user });
+});
+
+app.listen(8080);

@@ -1,0 +1,19 @@
+from pathlib import Path
+
+from sitegen.build import render, title_of
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_title_of_first_heading():
+    assert title_of((FIXTURES / "post.md").read_text(encoding="utf-8")) == "HACK night recap"
+
+
+def test_title_of_without_heading():
+    assert title_of("no heading") == "Untitled"
+
+
+def test_render_escapes_html(tmp_path):
+    post = tmp_path / "x.md"
+    post.write_text("# <b>Hi</b>\n", encoding="utf-8")
+    assert "&lt;b&gt;" in render(post, tmp_path).read_text(encoding="utf-8")

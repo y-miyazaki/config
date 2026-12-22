@@ -1,0 +1,14 @@
+variable "name" {
+  description = "Name prefix for network resources."
+  type        = string
+}
+
+variable "cidr_block" {
+  description = "VPC CIDR block."
+  type        = string
+}
+
+variable "azs" {
+  description = "Availability zones for the private subnets."
+  type        = list(string)
+}

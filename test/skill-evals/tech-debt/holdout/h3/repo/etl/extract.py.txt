@@ -1,0 +1,12 @@
+"""Read the customer export."""
+
+import csv
+from datetime import datetime, timedelta
+from pathlib import Path
+
+
+def recent_rows(path: Path, days: int = 1) -> list[dict[str, str]]:
+    """Return rows updated within the last `days` days."""
+    cutoff = datetime.utcnow() - timedelta(days=days)
+    with path.open(newline="", encoding="utf-8") as fh:
+        return [row for row in csv.DictReader(fh) if datetime.fromisoformat(row["updated_at"]) >= cutoff]

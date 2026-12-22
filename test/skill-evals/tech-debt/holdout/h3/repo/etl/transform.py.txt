@@ -1,0 +1,13 @@
+"""Normalise customer rows."""
+
+from datetime import datetime
+
+
+def normalise(row: dict[str, str]) -> dict[str, str]:
+    """Trim fields and lower-case the email address."""
+    return {
+        "id": row["id"].strip(),
+        "email": row["email"].strip().lower(),
+        "phone": row["phone"].strip(),
+        "processed_at": datetime.utcnow().isoformat(),
+    }

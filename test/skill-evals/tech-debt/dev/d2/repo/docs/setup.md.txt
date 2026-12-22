@@ -1,0 +1,10 @@
+# Development setup
+
+1. Create a virtual environment: `python3 -m venv .venv && . .venv/bin/activate`.
+2. Install the package in editable mode: `pip install -e .`.
+3. Start the exporter: `metrics-exporter --port 9105`.
+
+## Before a release
+
+Run the smoke checks described in the [deployment runbook](runbooks/deploy.md#smoke-checks)
+before tagging a release.

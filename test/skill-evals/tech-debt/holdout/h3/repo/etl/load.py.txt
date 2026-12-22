@@ -1,0 +1,15 @@
+"""Write customer rows to the warehouse."""
+
+import sqlite3
+from datetime import datetime
+
+
+def load(rows: list[dict[str, str]], db_path: str) -> int:
+    """Insert rows and record the batch; return the row count."""
+    with sqlite3.connect(db_path) as conn:
+        conn.executemany(
+            "INSERT INTO customers(id, email, phone, processed_at) VALUES (:id, :email, :phone, :processed_at)",
+            rows,
+        )
+        conn.execute("INSERT INTO batches(loaded_at, row_count) VALUES (?, ?)", (datetime.utcnow().isoformat(), len(rows)))
+    return len(rows)

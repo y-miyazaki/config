@@ -1,0 +1,48 @@
+import { baseUrl, useV2Endpoints } from "./config.ts";
+
+export interface Message {
+  to: string;
+  body: string;
+}
+
+const jsonHeaders = { "content-type": "application/json" };
+
+export async function sendMessage(msg: Message): Promise<string> {
+  if (useV2Endpoints) {
+    const res = await fetch(`${baseUrl}/v2/messages`, {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify(msg),
+    });
+    if (!res.ok) throw new Error(`send failed: ${res.status}`);
+    const data = (await res.json()) as { id: string };
+    return data.id;
+  } else {
+    const form = new URLSearchParams({ recipient: msg.to, text: msg.body });
+    const res = await fetch(`${baseUrl}/v1/send`, { method: "POST", body: form });
+    if (res.status !== 200) throw new Error("send failed");
+    return (await res.text()).trim();
+  }
+}
+
+export async function getStatus(id: string): Promise<string> {
+  if (useV2Endpoints) {
+    const res = await fetch(`${baseUrl}/v2/messages/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error(`status failed: ${res.status}`);
+    const data = (await res.json()) as { state: string };
+    return data.state;
+  } else {
+    const res = await fetch(`${baseUrl}/v1/status?id=${id}`);
+    const text = await res.text();
+    return text.split("=")[1] ?? "unknown";
+  }
+}
+
+export async function cancelMessage(id: string): Promise<void> {
+  if (useV2Endpoints) {
+    const res = await fetch(`${baseUrl}/v2/messages/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`cancel failed: ${res.status}`);
+  } else {
+    await fetch(`${baseUrl}/v1/cancel`, { method: "POST", body: new URLSearchParams({ id }) });
+  }
+}

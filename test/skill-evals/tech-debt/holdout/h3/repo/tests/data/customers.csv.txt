@@ -1,0 +1,3 @@
+id,email,phone,updated_at
+c-001,ana@example.com,555-0100,2026-12-01T09:30:00
+c-002,bo@example.com,555-XXX-0142,2026-11-30T08:00:00

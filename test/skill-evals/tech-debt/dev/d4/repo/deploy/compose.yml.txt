@@ -1,0 +1,7 @@
+services:
+  web:
+    image: registry.example.com/taskboard:1.8.0
+    deploy:
+      replicas: 3
+    ports:
+      - "8080:8080"
