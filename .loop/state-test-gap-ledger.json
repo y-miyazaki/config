@@ -1,10 +1,1 @@
-{
-  "entries": {
-    "test/bats/scripts/go/clean_binaries.bats": {
-      "attempts": 1,
-      "last_loop_run_id": "39174072466",
-      "outcome": "pr_created",
-      "processed_at": "2026-10-18T23:09:33Z"
-    }
-  }
-}
+{"entries":{"test/bats/scripts/self/apm/check_apm_skill_install_drift.bats":{"attempts":1,"last_loop_run_id":"50933552376","outcome":"pr_created","processed_at":"2026-12-22T00:21:17Z"}}}
