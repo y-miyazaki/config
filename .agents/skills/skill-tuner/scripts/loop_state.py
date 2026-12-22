@@ -56,7 +56,11 @@ def state_ignore(state: Path) -> tuple[str, ...]:
 
 def files(skill: Path, editable: bool) -> set[Path]:
     """Relative file paths of a skill copy: the editable ones (SKILL.md, references/) or all the others."""
-    return {f.relative_to(skill) for f in skill.rglob("*") if f.is_file() and (f.relative_to(skill).parts[0] in SKILL_FILES) == editable}
+    return {
+        f.relative_to(skill)
+        for f in skill.rglob("*")
+        if f.is_file() and (f.relative_to(skill).parts[0] in SKILL_FILES) == editable
+    }
 
 
 def check_untouched(skill: Path, snapshot: Path) -> None:
@@ -67,7 +71,12 @@ def check_untouched(skill: Path, snapshot: Path) -> None:
 
 
 def size(skill: Path) -> int:
-    return sum(f.stat().st_size for n in SKILL_FILES for f in ([skill / n] if (skill / n).is_file() else (skill / n).rglob("*")) if f.is_file())
+    return sum(
+        f.stat().st_size
+        for n in SKILL_FILES
+        for f in ([skill / n] if (skill / n).is_file() else (skill / n).rglob("*"))
+        if f.is_file()
+    )
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
@@ -76,9 +85,28 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 def measure(state: Path, name: str, skill: Path, split: str, opts: argparse.Namespace) -> Path:
     """Run one arm with run_arms.py and return its metrics file."""
-    cmd = [sys.executable, str(HERE / "run_arms.py"), "--fixtures", opts.fixtures, "--split", split, "--work", str(state / "work"),
-           "--arm", f"{name}={skill}", "--executor-cmd", opts.executor_cmd, "--model", opts.model, "--runs", str(opts.runs),
-           "--parallel", str(opts.parallel), "--timeout", str(opts.timeout)]
+    cmd = [
+        sys.executable,
+        str(HERE / "run_arms.py"),
+        "--fixtures",
+        opts.fixtures,
+        "--split",
+        split,
+        "--work",
+        str(state / "work"),
+        "--arm",
+        f"{name}={skill}",
+        "--executor-cmd",
+        opts.executor_cmd,
+        "--model",
+        opts.model,
+        "--runs",
+        str(opts.runs),
+        "--parallel",
+        str(opts.parallel),
+        "--timeout",
+        str(opts.timeout),
+    ]
     if opts.judge_cmd:
         cmd += ["--judge-cmd", opts.judge_cmd, "--judge-model", opts.judge_model, "--judge-repeats", str(opts.judge_repeats)]
     res = run(cmd)
@@ -97,9 +125,30 @@ def measure(state: Path, name: str, skill: Path, split: str, opts: argparse.Name
 
 def decide(state: Path, old: Path, new: Path, old_bytes: int, new_bytes: int, phase: str, rnd: int, max_rounds: int) -> dict:
     out = state / f"decision_{phase}_{rnd}.json"
-    res = run([sys.executable, str(HERE / "tally.py"), "decide", "--old", str(old), "--new", str(new),
-               "--old-bytes", str(old_bytes), "--new-bytes", str(new_bytes), "--phase", phase, "--round", str(rnd),
-               "--ledger", str(state / "ledger.jsonl"), "--out", str(out)] + (["--max-rounds", str(max_rounds)] if max_rounds else []))
+    res = run(
+        [
+            sys.executable,
+            str(HERE / "tally.py"),
+            "decide",
+            "--old",
+            str(old),
+            "--new",
+            str(new),
+            "--old-bytes",
+            str(old_bytes),
+            "--new-bytes",
+            str(new_bytes),
+            "--phase",
+            phase,
+            "--round",
+            str(rnd),
+            "--ledger",
+            str(state / "ledger.jsonl"),
+            "--out",
+            str(out),
+        ]
+        + (["--max-rounds", str(max_rounds)] if max_rounds else [])
+    )
     if res.returncode != 0:
         raise Fail(f"decide failed: {res.stderr.strip()}", res.returncode)
     return json.loads(out.read_text(encoding="utf-8"))
@@ -202,8 +251,13 @@ def main() -> int:
         p.add_argument("--state", required=True)
         if target:
             p.add_argument("--target", required=True)
-            p.add_argument("--skill-ignore", action="append", default=[], metavar="PATTERN",
-                           help="file or directory name pattern (fnmatch, any depth) left out of the skill copies, e.g. scripts or *.png")
+            p.add_argument(
+                "--skill-ignore",
+                action="append",
+                default=[],
+                metavar="PATTERN",
+                help="file or directory name pattern (fnmatch, any depth) left out of the skill copies, e.g. scripts or *.png",
+            )
         if run_opts:
             p.add_argument("--fixtures", required=True)
             p.add_argument("--executor-cmd", required=True)

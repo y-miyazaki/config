@@ -75,6 +75,7 @@
     "npm view",
     "printf",
     "pwd",
+    "pytest",
     "readlink",
     "realpath",
     "rg",

@@ -46,6 +46,11 @@
       "_apm_source": "_local/go-hooks-cursor"
     },
     {
+      "command": ".cursor/hooks/python-hooks-cursor/scripts/pytest.sh",
+      "timeout": 120,
+      "_apm_source": "_local/python-hooks-cursor"
+    },
+    {
       "command": ".cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh",
       "timeout": 120,
       "_apm_source": "_local/python-hooks-cursor"

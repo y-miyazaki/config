@@ -67,9 +67,7 @@ FIXED_ORDER_KEYS = {  # blocks whose leading arguments have a fixed order in the
 }
 LIFECYCLE = "lifecycle"
 
-BLOCK_RE = re.compile(
-    r'^((resource|data|module|output|variable)\s+"[^"]+"(\s+"[^"]+")?|locals)\s*\{\s*(#.*|//.*)?$'
-)
+BLOCK_RE = re.compile(r'^((resource|data|module|output|variable)\s+"[^"]+"(\s+"[^"]+")?|locals)\s*\{\s*(#.*|//.*)?$')
 ATTR_RE = re.compile(r"^\s*([A-Za-z_][\w-]*)\s*=(?!=)")
 NESTED_RE = re.compile(r'^\s*([A-Za-z_][\w-]*)(\s+("[^"]*"|[\w-]+))*\s*\{')
 HEREDOC_RE = re.compile(r"<<-?\s*([A-Za-z_]\w*)\s*$")
@@ -169,9 +167,7 @@ def line_depths(lines: list[str]) -> list[int]:
     return depths
 
 
-def split_items(
-    lines: list[str], depths: list[int], indexes: list[int]
-) -> tuple[list[Item], list[str], bool] | None:
+def split_items(lines: list[str], depths: list[int], indexes: list[int]) -> tuple[list[Item], list[str], bool] | None:
     """Split a block body into items.
 
     Returns (items, trailing_comments, has_section_comment) or None when the body
@@ -306,9 +302,7 @@ def reorder_body(
     return out, "changed"
 
 
-def process_text(
-    text: str, meta_keys: bool = False, alphabetical: bool = False
-) -> tuple[str, list[str], list[str]]:
+def process_text(text: str, meta_keys: bool = False, alphabetical: bool = False) -> tuple[str, list[str], list[str]]:
     """Rewrite text. Returns (new_text, changed_block_headers, skipped_descriptions)."""
     lines = text.split("\n")
     depths = line_depths(lines)

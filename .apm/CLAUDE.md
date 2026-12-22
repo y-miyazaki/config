@@ -57,21 +57,21 @@ Every skill's `argument-hint` and `## Input` section describe the same arguments
 | Path arguments       | A path-taking skill accepts one or more paths, files or directories, and glob patterns; the hint spells it `paths or globs`. Name the one argument that way in every sibling; a skill narrower than that (symbols, a single PR) names its own noun instead                                                                                                                                                                                             |
 | PR / Issue arguments | `<PR number or URL>` and `<issue number or URL>`; a bare number resolves the repository from the working directory unless `owner/repo` is given                                                                                                                                                                                                                                                                                                        |
 | Edit mode            | Skills with an edit gate end the hint with `[survey\|apply]`                                                                                                                                                                                                                                                                                                                                                                                           |
-| Validator flags      | Validation skills share one flag set, each flag meaning the same everywhere: `-h/--help`, `-v/--verbose`, `-q/--quiet` (suppress non-error output), `-f/--fix` (only where the tool has a fixer; read-only otherwise and the flag is rejected), `--changed-only` (scope to files with uncommitted git changes), `--skip-tests` (only where the validator runs tests). Tool-specific flags come after the shared ones. An unknown option exits non-zero |
+| Validator flags      | Validation skills share one flag set, each flag meaning the same everywhere: `-h/--help`, `-v/--verbose`, `-q/--quiet` (suppress non-error output), `-f/--fix` (only where the tool has a fixer; read-only otherwise and the flag is rejected), `--changed-only` (scope to files with uncommitted git changes), `--skip-tests` (only where the validator runs tests). Tool-specific flags come after the shared ones. An unknown option exits non-zero. Exception: `python-validation` applies `--changed-only` to ruff only; pytest always runs the project's configured suite, because a source change can break a test in another file |
 | Script follows hint  | A flag or argument appears in a hint only when the script parses it, and every script flag in the shared set appears in the hint                                                                                                                                                                                                                                                                                                                       |
 
 ## Package placement (MUST)
 
 Place new skills by **forge/runtime**, never by “this is a loop skill”:
 
-| If the skill requires                        | Package                             |
-| -------------------------------------------- | ----------------------------------- |
-| No forge API; in-repo files                  | `repo-maintenance`                  |
-| GitHub Issue/PR / `gh`                       | `github`                            |
-| GitHub Actions YAML only                     | `github-actions`                    |
-| Generic loop checker (not a domain)          | `loop`                              |
-| Review/markdown/docs authoring with no forge | `common`                            |
-| Language stack                               | `go` / `shell-script` / `terraform` |
+| If the skill requires                        | Package                                        |
+| -------------------------------------------- | ---------------------------------------------- |
+| No forge API; in-repo files                  | `repo-maintenance`                             |
+| GitHub Issue/PR / `gh`                       | `github`                                       |
+| GitHub Actions YAML only                     | `github-actions`                               |
+| Generic loop checker (not a domain)          | `loop`                                         |
+| Review/markdown/docs authoring with no forge | `common`                                       |
+| Language stack                               | `go` / `python` / `shell-script` / `terraform` |
 
 Loop-capable skills (Interactive + Automation) are a **family**. Cross-cutting envelope, report shape, description triggers, and detect JSON changes MUST follow [Loop-Capable Skills](../docs/explanation/loop-engineering/loop-capable-skills.md) — do not patch a single loop entry skill’s shared contract in isolation.
 

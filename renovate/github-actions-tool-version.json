@@ -159,6 +159,37 @@
       "datasourceTemplate": "npm"
     },
     {
+      "description": "CustomManager: Update ruff version in workflow inputs",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "ruff_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+      ],
+      "depNameTemplate": "ruff",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "CustomManager: Update pytest version in workflow inputs",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "pytest_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+      ],
+      "depNameTemplate": "pytest",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "CustomManager: Update Python version in workflow inputs (X.Y.Z defaults only; ranges such as 3.x are not matched)",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "python_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?"
+      ],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "python-version",
+      "versioningTemplate": "python"
+    },
+    {
       "description": "CustomManager: Update renovate version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],

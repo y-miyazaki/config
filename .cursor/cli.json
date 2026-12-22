@@ -75,6 +75,7 @@
       "Shell(npm view)",
       "Shell(printf)",
       "Shell(pwd)",
+      "Shell(pytest)",
       "Shell(readlink)",
       "Shell(realpath)",
       "Shell(rg)",

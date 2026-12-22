@@ -22,6 +22,7 @@ dependencies:
     # - github.com/y-miyazaki/config/.apm/packages/go-hooks-claude#v1.x.y
     # - github.com/y-miyazaki/config/.apm/packages/go-hooks-copilot#v1.x.y
     # - github.com/y-miyazaki/config/.apm/packages/go-hooks-cursor#v1.x.y
+    # - github.com/y-miyazaki/config/.apm/packages/python#v1.x.y
     # - github.com/y-miyazaki/config/.apm/packages/python-hooks-claude#v1.x.y
     # - github.com/y-miyazaki/config/.apm/packages/python-hooks-copilot#v1.x.y
     # - github.com/y-miyazaki/config/.apm/packages/python-hooks-cursor#v1.x.y
@@ -47,6 +48,7 @@ dependencies:
     - ./.apm/packages/go-hooks-claude
     # - ./.apm/packages/go-hooks-copilot
     - ./.apm/packages/go-hooks-cursor
+    - ./.apm/packages/python
     - ./.apm/packages/python-hooks-claude
     # - ./.apm/packages/python-hooks-copilot
     - ./.apm/packages/python-hooks-cursor

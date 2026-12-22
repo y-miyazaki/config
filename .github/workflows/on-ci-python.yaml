@@ -1,0 +1,119 @@
+#######################################
+# Description:
+#   CI workflow: Python tests on push/PR
+#   Runs pytest for the Python scripts and their tests under test/pytest.
+#
+# Usage:
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   - The Python and pytest versions are read from mise.toml so CI follows local development
+#   - A version missing from mise.toml or not in X.Y.Z form fails the run (no fallback to the reusable defaults)
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - mise.toml
+#   - pytest.ini
+#######################################
+name: on-ci-python
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**/*.py"
+      - ".github/actions/**/*.py"
+      - ".github/workflows/ci-python.yaml"
+      - ".github/workflows/on-ci-python.yaml"
+      - "mise.toml"
+      - "pytest.ini"
+      - "ruff.toml"
+      - "scripts/**/*.py"
+      - "test/pytest/**"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - ".apm/**/*.py"
+      - ".github/actions/**/*.py"
+      - ".github/workflows/ci-python.yaml"
+      - ".github/workflows/on-ci-python.yaml"
+      - "mise.toml"
+      - "pytest.ini"
+      - "ruff.toml"
+      - "scripts/**/*.py"
+      - "test/pytest/**"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect-python-versions:
+    outputs:
+      pytest-version: ${{ steps.read-versions.outputs.pytest_version }}
+      python-version: ${{ steps.read-versions.outputs.python_version }}
+      ruff-version: ${{ steps.read-versions.outputs.ruff_version }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Python, pytest and ruff versions from mise.toml
+        id: read-versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import re
+          import sys
+          import tomllib
+
+          with open("mise.toml", "rb") as f:
+              tools = tomllib.load(f).get("tools", {})
+          pytest = tools.get("pipx:pytest")
+          ruff = tools.get("aqua:astral-sh/ruff")
+          versions = {
+              "python_version": tools.get("python"),
+              "pytest_version": pytest.get("version") if isinstance(pytest, dict) else pytest,
+              "ruff_version": ruff.get("version") if isinstance(ruff, dict) else ruff,
+          }
+          for key, value in versions.items():
+              if not isinstance(value, str) or not re.fullmatch(r"\d+\.\d+\.\d+", value):
+                  sys.exit(f"::error::{key} in mise.toml is missing or not X.Y.Z: {value!r}")
+              print(f"{key}={value}")
+          EOF
+    timeout-minutes: 5
+
+  python-ci:
+    needs: detect-python-versions
+    permissions:
+      contents: read
+    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@de6fa4cb25527a1a462db71226ce96cd120f7c03 # v1.12.18
+    with:
+      pytest_version: ${{ needs.detect-python-versions.outputs.pytest-version }}
+      python_version: ${{ needs.detect-python-versions.outputs.python-version }}
+      ruff_version: ${{ needs.detect-python-versions.outputs.ruff-version }}

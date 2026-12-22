@@ -36,8 +36,7 @@ AGREEMENT_MIN = 0.7
 
 PATH_TYPES = ("file_exists", "file_absent", "file_contains")
 PATTERN_TYPES = ("file_contains", "output_matches", "output_absent", "transcript_matches")
-TYPES = ("file_exists", "file_absent", "file_contains", "output_matches", "output_absent",
-         "transcript_matches", "command_exits")
+TYPES = ("file_exists", "file_absent", "file_contains", "output_matches", "output_absent", "transcript_matches", "command_exits")
 
 
 class TaskInvalid(Exception):
@@ -113,8 +112,12 @@ def parse_tasks(fixtures_file: str, split: str | None, taken_ids: set) -> dict:
         assertions = [parse_assertion(fid, a, seen) for a in fx.get("assertions", [])]
         rubric = []
         for item in fx.get("rubric", []):
-            if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not isinstance(item.get("text"), str) \
-                    or not item["text"].strip():
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str)
+                or not isinstance(item.get("text"), str)
+                or not item["text"].strip()
+            ):
                 raise TaskInvalid(f"fixture {fid}: every rubric item needs a string id and text")
             if item["id"] in seen:
                 raise TaskInvalid(f"duplicate defect id {item['id']}")
@@ -122,8 +125,7 @@ def parse_tasks(fixtures_file: str, split: str | None, taken_ids: set) -> dict:
             rubric.append({"id": item["id"], "text": item["text"]})
         if not assertions and not rubric:
             raise TaskInvalid(f"fixture {fid}: a task fixture needs assertions or a rubric")
-        tasks[fid] = {"prompt": prompt, "inputs": (base / inputs) if inputs else None,
-                      "assertions": assertions, "rubric": rubric}
+        tasks[fid] = {"prompt": prompt, "inputs": (base / inputs) if inputs else None, "assertions": assertions, "rubric": rubric}
     return tasks
 
 
@@ -152,8 +154,9 @@ def check_assertion(a: dict, workdir: Path, answer: str, transcript: str) -> boo
     if kind == "transcript_matches":
         return re.search(a["pattern"], transcript, re.MULTILINE) is not None
     try:
-        res = subprocess.run(a["argv"], cwd=workdir, stdin=subprocess.DEVNULL, capture_output=True,
-                             timeout=COMMAND_TIMEOUT, check=False)
+        res = subprocess.run(
+            a["argv"], cwd=workdir, stdin=subprocess.DEVNULL, capture_output=True, timeout=COMMAND_TIMEOUT, check=False
+        )
     except (OSError, subprocess.TimeoutExpired):
         return False
     return res.returncode == a.get("code", 0)
@@ -207,8 +210,11 @@ def score_rubric(tasks: dict, judgments_dir: str, runs: int) -> dict:
                 except (OSError, ValueError) as exc:
                     raise TaskInvalid(f"judgment {path} is unreadable: {exc}") from exc
                 # one vote per judgment file, so a duplicated id cannot outvote the other files
-                mine = [e["pass"] for e in (data.get("items", []) if isinstance(data, dict) else [])
-                        if isinstance(e, dict) and e.get("id") == rid and isinstance(e.get("pass"), bool)]
+                mine = [
+                    e["pass"]
+                    for e in (data.get("items", []) if isinstance(data, dict) else [])
+                    if isinstance(e, dict) and e.get("id") == rid and isinstance(e.get("pass"), bool)
+                ]
                 if mine:
                     votes.append(mine[0])
             if not votes:

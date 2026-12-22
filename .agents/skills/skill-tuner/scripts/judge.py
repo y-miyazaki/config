@@ -57,8 +57,9 @@ def check_template(template: list[str]) -> None:
     try:
         rendered = [t.format_map(probe) for t in template]
     except (KeyError, ValueError, IndexError, AttributeError, TypeError) as exc:
-        raise UsageError(f"--judge-cmd: unusable placeholder or brace ({exc!r}); known: "
-                         f"{', '.join('{' + k + '}' for k in PLACEHOLDERS)}") from exc
+        raise UsageError(
+            f"--judge-cmd: unusable placeholder or brace ({exc!r}); known: {', '.join('{' + k + '}' for k in PLACEHOLDERS)}"
+        ) from exc
     if not any("<prompt>" in t for t in rendered):
         raise UsageError("--judge-cmd must pass {prompt} to the judge")
     if not any("<model>" in t for t in rendered):
@@ -94,19 +95,27 @@ def judge_one(args: argparse.Namespace, out_dir: Path, task: dict, fid: str, run
     out.parent.mkdir(parents=True, exist_ok=True)
     ids = [r["id"] for r in task["rubric"]]
     prompt = PROMPT.format(
-        task=task["prompt"], answer=tail(task_fixtures.read_text(run / f"{fid}.answer.txt")), limit=EXCERPT_CHARS,
-        transcript=tail(task_fixtures.read_text(run / f"{fid}.transcript.txt")), files=list_files(run / fid),
-        rubric="\n".join(f"- {r['id']}: {r['text']}" for r in task["rubric"]), out=out)
+        task=task["prompt"],
+        answer=tail(task_fixtures.read_text(run / f"{fid}.answer.txt")),
+        limit=EXCERPT_CHARS,
+        transcript=tail(task_fixtures.read_text(run / f"{fid}.transcript.txt")),
+        files=list_files(run / fid),
+        rubric="\n".join(f"- {r['id']}: {r['text']}" for r in task["rubric"]),
+        out=out,
+    )
     values = {"prompt": prompt, "model": args.judge_model, "work": str(out_dir), "out": str(out), "out_dir": str(out.parent)}
     cmd = [t.format_map(values) for t in args.judge_cmd]
     for attempt in (1, 2):
         out.unlink(missing_ok=True)
         try:
-            res = subprocess.run(cmd, cwd=out_dir, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                 timeout=args.timeout, check=False)
+            res = subprocess.run(
+                cmd, cwd=out_dir, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=args.timeout, check=False
+            )
             if res.returncode != 0 and not out.is_file():
-                print(f"WARN: judge {run.name}/{fid}.j{k} attempt {attempt}: exited {res.returncode}: "
-                      f"{res.stderr.strip()[:200]}", file=sys.stderr)
+                print(
+                    f"WARN: judge {run.name}/{fid}.j{k} attempt {attempt}: exited {res.returncode}: {res.stderr.strip()[:200]}",
+                    file=sys.stderr,
+                )
         except (OSError, subprocess.TimeoutExpired) as exc:
             print(f"WARN: judge {run.name}/{fid}.j{k} attempt {attempt}: {exc}", file=sys.stderr)
         if valid_verdict(out, ids):
@@ -149,8 +158,11 @@ def main() -> int:
     jobs = [(fid, run, k) for run in runs for fid in tasks for k in range(1, args.repeats + 1)]
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
         done = list(pool.map(lambda j: judge_one(args, out_dir, tasks[j[0]], j[0], j[1], j[2]), jobs))
-    print(json.dumps({"judgments": sum(done), "missing": len(done) - sum(done), "repeats": args.repeats,
-                      "judge_model": args.judge_model}))
+    print(
+        json.dumps(
+            {"judgments": sum(done), "missing": len(done) - sum(done), "repeats": args.repeats, "judge_model": args.judge_model}
+        )
+    )
     return 0
 
 

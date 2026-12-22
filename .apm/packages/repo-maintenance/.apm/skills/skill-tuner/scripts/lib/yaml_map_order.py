@@ -33,9 +33,7 @@ KEY_RE = re.compile(
 )
 
 
-def parse_block(
-    lines: list[str], start: int, header_indent: int
-) -> tuple[list[tuple[str, list[str]]], int]:
+def parse_block(lines: list[str], start: int, header_indent: int) -> tuple[list[tuple[str, list[str]]], int]:
     key_indent = header_indent + 2
     entries: list[tuple[str, list[str]]] = []
     pending_prefix: list[str] = []
@@ -155,9 +153,7 @@ def check_maps_in_text(text: str, path: str) -> list[str]:
             entries, next_i = parse_block(lines, i + 1, indent)
             keys = [key for key, _ in entries if key]
             if len(keys) > 1 and keys != sorted(keys):
-                errors.append(
-                    f"{path}:{header_line}: {header.rstrip(':')} block keys not alphabetically ordered"
-                )
+                errors.append(f"{path}:{header_line}: {header.rstrip(':')} block keys not alphabetically ordered")
             i = next_i
             continue
 
@@ -249,9 +245,7 @@ def cmd_fix(paths: list[str]) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Check or fix alphabetical map key order in GitHub Actions YAML (ORD-01)."
-    )
+    parser = argparse.ArgumentParser(description="Check or fix alphabetical map key order in GitHub Actions YAML (ORD-01).")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     check_parser = subparsers.add_parser("check", help="Verify map key order")

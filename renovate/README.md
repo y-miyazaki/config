@@ -48,7 +48,7 @@ This section defines the intended update policy first, independent from implemen
 - Python: `python`
 - Terraform: `terraform`
 - tflint plugins: `tflint`
-- Cross-file grouped tools: `apm`, `ecspresso`, `ecschedule`, `betterleaks`, `golangci-lint`, `goreleaser`, `markdownlint-cli2`, `mise`, `semgrep`, `terraform`, `tflint`, `trivy`, `zizmor`
+- Cross-file grouped tools: `apm`, `ecspresso`, `ecschedule`, `betterleaks`, `golangci-lint`, `goreleaser`, `markdownlint-cli2`, `mise`, `pytest`, `ruff`, `semgrep`, `terraform`, `tflint`, `trivy`, `zizmor`
 - Automerged updates: `automerge`
 - Baseline for dependency PRs: `dependencies`
 
@@ -175,6 +175,8 @@ Tools that appear in GitHub Actions workflow inputs (`github-actions-tool-versio
 | golangci-lint | `golangci/golangci-lint`                     | `aqua:golangci/golangci-lint`   | —                              |
 | goreleaser    | `goreleaser/goreleaser`                      | `aqua:goreleaser/goreleaser`    | —                              |
 | mise          | `jdx/mise` (workflow input + Dockerfile ARG) | —                               | —                              |
+| pytest        | `pytest` (pypi)                              | `pipx:pytest`                   | —                              |
+| ruff          | `ruff` (pypi)                                | `aqua:astral-sh/ruff`           | —                              |
 | semgrep       | `semgrep` (pypi)                             | `pipx:semgrep`                  | `semgrep/pre-commit`           |
 | terraform     | `hashicorp/terraform`                        | `aqua:hashicorp/terraform`      | —                              |
 | tflint        | `terraform-linters/tflint`                   | `aqua:terraform-linters/tflint` | —                              |
@@ -231,6 +233,9 @@ Enabled managers include:
 - `golangci/golangci-lint`
 - `golang/vuln` (uses `extractVersionTemplate` to parse `govulncheck/vX.Y.Z` tags)
 - `golang/go`
+- `python` (`python_version` input, `python-version` datasource; only `X.Y.Z` defaults, so `3.x` is left alone)
+- `pytest`
+- `ruff` (`ruff_version` input, pypi)
 - `goreleaser/goreleaser`
 - `koalaman/shellcheck`
 - `schemaspy/schemaspy`

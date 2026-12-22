@@ -2,6 +2,8 @@
 # line-length follows the existing Python sources; E501 stays off, so it only steers the formatter.
 line-length = 130
 target-version = "py310"
+# Sync targets and vendored copies are materialized from .apm/packages and scripts/; lint the sources only.
+extend-exclude = [".agents", ".claude", ".codex", ".cursor", ".kiro", ".vscode", "apm_modules"]
 
 [lint]
 # Broad baseline: bugs (F, B), security (S), modernization (UP, PTH, FURB, C4, PIE, PERF), simplification
@@ -9,8 +11,15 @@ target-version = "py310"
 select = ["A", "B", "C4", "E", "F", "FURB", "I", "N", "PERF", "PIE", "PTH", "RET", "RUF", "S", "SIM", "UP", "W"]
 ignore = [
   "E501",  # line length is the formatter's job (line-length above)
+  "E111",  # indentation rules below conflict with the formatter (ruff docs: rules to avoid with `ruff format`)
+  "E114",
+  "E117",
+  "W191",
   "N818",  # exception classes here are named for the condition (UsageError, TaskInvalid), not always `*Error`
   "RUF005",  # `a + [b]` is the readable form for the short list building done here
   "S603",  # CLI wrappers call subprocess with a fixed argv list and no shell, by design
   "S607",  # the wrapped tools (git, claude, python3) are resolved through PATH by design
 ]
+
+[lint.per-file-ignores]
+"test/pytest/**" = ["S101"]  # pytest tests use plain assert

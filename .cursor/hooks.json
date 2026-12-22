@@ -42,6 +42,10 @@
         "timeout": 120
       },
       {
+        "command": ".cursor/hooks/python-hooks-cursor/scripts/pytest.sh",
+        "timeout": 120
+      },
+      {
         "command": ".cursor/hooks/python-hooks-cursor/scripts/ruff_check.sh",
         "timeout": 120
       },

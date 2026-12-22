@@ -87,8 +87,10 @@ def check_template(template: list[str], name: str = "--executor-cmd", need_model
     try:
         rendered = [t.format_map(probe) for t in template]
     except (KeyError, ValueError, IndexError, AttributeError, TypeError) as exc:
-        raise UsageError(f"{name}: unusable placeholder or brace ({exc!r}); known: "
-                         f"{', '.join('{' + k + '}' for k in PLACEHOLDERS)}; write a literal brace as {{{{ or }}}}") from exc
+        raise UsageError(
+            f"{name}: unusable placeholder or brace ({exc!r}); known: "
+            f"{', '.join('{' + k + '}' for k in PLACEHOLDERS)}; write a literal brace as {{{{ or }}}}"
+        ) from exc
     if not any("<prompt>" in t for t in rendered):
         raise UsageError(f"{name} must pass {{prompt}} to the model")
     if need_model and not any("<model>" in t for t in rendered):
@@ -160,12 +162,20 @@ def run_one(args: argparse.Namespace, work: Path, arm: str, skill: Path | None, 
     out.unlink(missing_ok=True)
     sentence = SKILL_SENTENCE.format(skill=work / f"skill_{arm}") if skill else BARE_SENTENCE
     prompt = PROMPT.format(fx=work / "fx", arm_sentence=sentence, out=out)
-    values = {"prompt": prompt, "model": args.model, "work": str(work), "fx": str(work / "fx"), "out": str(out),
-              "out_dir": str(out_dir), "skill_dir": str(work / f"skill_{arm}") if skill else str(work / "fx")}
+    values = {
+        "prompt": prompt,
+        "model": args.model,
+        "work": str(work),
+        "fx": str(work / "fx"),
+        "out": str(out),
+        "out_dir": str(out_dir),
+        "skill_dir": str(work / f"skill_{arm}") if skill else str(work / "fx"),
+    }
     cmd = [token.format_map(values) for token in args.executor_cmd]
     try:
-        res = subprocess.run(cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                             timeout=args.timeout, check=False)
+        res = subprocess.run(
+            cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=args.timeout, check=False
+        )
         if res.returncode != 0 and not out.is_file():
             print(f"WARN: {arm} run {i}: executor exited {res.returncode}: {res.stderr.strip()[:200]}", file=sys.stderr)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -198,13 +208,21 @@ def run_task(args: argparse.Namespace, work: Path, arm: str, skill: Path | None,
         return False
     sentence = TASK_SKILL_SENTENCE.format(skill=work / f"skill_{arm}") if skill else TASK_BARE_SENTENCE
     prompt = TASK_PROMPT.format(task=task["prompt"], arm_sentence=sentence, fx=workdir, out=answer)
-    values = {"prompt": prompt, "model": args.model, "work": str(work), "fx": str(workdir), "out": str(answer),
-              "out_dir": str(run_dir), "skill_dir": str(work / f"skill_{arm}") if skill else str(workdir)}
+    values = {
+        "prompt": prompt,
+        "model": args.model,
+        "work": str(work),
+        "fx": str(workdir),
+        "out": str(answer),
+        "out_dir": str(run_dir),
+        "skill_dir": str(work / f"skill_{arm}") if skill else str(workdir),
+    }
     cmd = [token.format_map(values) for token in args.executor_cmd]
     transcript = run_dir / f"{fid}.transcript.txt"
     try:
-        res = subprocess.run(cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                             timeout=args.timeout, check=False)
+        res = subprocess.run(
+            cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=args.timeout, check=False
+        )
         transcript.write_text(res.stdout + "\n" + res.stderr, encoding="utf-8")
         if res.returncode != 0 and not answer.is_file():
             print(f"WARN: {arm} run {i} {fid}: executor exited {res.returncode}: {res.stderr.strip()[:200]}", file=sys.stderr)
@@ -222,8 +240,13 @@ def main() -> int:
     ap.add_argument("--executor-cmd", required=True, type=shlex.split)
     ap.add_argument("--model", default="")
     ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--skill-ignore", action="append", default=[], metavar="PATTERN",
-                    help="file or directory name pattern (fnmatch, any depth) left out of the skill copy, e.g. scripts or *.png")
+    ap.add_argument(
+        "--skill-ignore",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="file or directory name pattern (fnmatch, any depth) left out of the skill copy, e.g. scripts or *.png",
+    )
     ap.add_argument("--parallel", type=int, default=8)
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--judge-cmd", type=shlex.split, default=None)
@@ -250,13 +273,17 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    seeded = any(f.get("split") == args.split and f.get("kind") != "task"
-                 for f in json.loads(Path(args.fixtures).read_text(encoding="utf-8"))["fixtures"])
+    seeded = any(
+        f.get("split") == args.split and f.get("kind") != "task"
+        for f in json.loads(Path(args.fixtures).read_text(encoding="utf-8"))["fixtures"]
+    )
     jobs = [(arm, skill, i, None) for arm, skill in arms.items() for i in range(1, args.runs + 1)] if seeded else []
     jobs += [(arm, skill, i, fid) for arm, skill in arms.items() for i in range(1, args.runs + 1) for fid in tasks]
 
     def go(j: tuple) -> bool:
-        return run_one(args, work, j[0], j[1], j[2]) if j[3] is None else run_task(args, work, j[0], j[1], j[2], j[3], tasks[j[3]])
+        return (
+            run_one(args, work, j[0], j[1], j[2]) if j[3] is None else run_task(args, work, j[0], j[1], j[2], j[3], tasks[j[3]])
+        )
 
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
         done = list(pool.map(go, jobs))
@@ -279,19 +306,45 @@ def main() -> int:
         if tasks:
             cmd += ["--task-runs", str(work / f"task_{arm}")]
         if any(t["rubric"] for t in tasks.values()):
-            res = subprocess.run([sys.executable, str(JUDGE), "--fixtures", args.fixtures, "--split", args.split,
-                                  "--task-runs", str(work / f"task_{arm}"), "--out", str(work / f"judge_{arm}"),
-                                  "--judge-cmd", shlex.join(args.judge_cmd), "--judge-model", args.judge_model,
-                                  "--executor-model", args.model, "--repeats", str(args.judge_repeats),
-                                  "--parallel", str(args.parallel), "--timeout", str(args.timeout)],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    str(JUDGE),
+                    "--fixtures",
+                    args.fixtures,
+                    "--split",
+                    args.split,
+                    "--task-runs",
+                    str(work / f"task_{arm}"),
+                    "--out",
+                    str(work / f"judge_{arm}"),
+                    "--judge-cmd",
+                    shlex.join(args.judge_cmd),
+                    "--judge-model",
+                    args.judge_model,
+                    "--executor-model",
+                    args.model,
+                    "--repeats",
+                    str(args.judge_repeats),
+                    "--parallel",
+                    str(args.parallel),
+                    "--timeout",
+                    str(args.timeout),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             if res.returncode != 0:
                 print(f"ERROR: judging arm {arm} failed: {res.stderr.strip()}", file=sys.stderr)
                 return 2
             judged[arm] = json.loads(res.stdout.strip().splitlines()[-1])
             if judged[arm].get("missing"):
-                print(f"ERROR: judging arm {arm}: {judged[arm]['missing']} judgment(s) missing; re-run, a partial "
-                      "judgment set would skew the rubric score", file=sys.stderr)
+                print(
+                    f"ERROR: judging arm {arm}: {judged[arm]['missing']} judgment(s) missing; re-run, a partial "
+                    "judgment set would skew the rubric score",
+                    file=sys.stderr,
+                )
                 return 2
             cmd += ["--judgments", str(work / f"judge_{arm}")]
         res = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -302,8 +355,18 @@ def main() -> int:
         if arm in judged:  # recorded so `decide` can refuse to compare measurements judged differently
             summary[arm].update({"judge_model": args.judge_model, "judge_repeats": args.judge_repeats})
             metrics.write_text(json.dumps(summary[arm], indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"split": args.split, "model": args.model, "judge_model": args.judge_model,
-                      "judged": judged, "missing": missing, "arms": summary}))
+    print(
+        json.dumps(
+            {
+                "split": args.split,
+                "model": args.model,
+                "judge_model": args.judge_model,
+                "judged": judged,
+                "missing": missing,
+                "arms": summary,
+            }
+        )
+    )
     return 0
 
 

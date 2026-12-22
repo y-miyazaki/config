@@ -106,6 +106,7 @@ claude = { version = "2.1.347", lazy = true, lazy_bins = ["claude"] }           
   "node",
 ], install_env = { PNPM_CONFIG_IGNORE_SCRIPTS = "true" }, lazy = true, lazy_bins = ["prettier"] } # Code formatter
 "aqua:astral-sh/ruff" = { version = "0.17.7", lazy = true, lazy_bins = ["ruff"] } # Python linter and formatter
+"pipx:pytest" = { version = "9.2.0", depends = ["python"], lazy = true, lazy_bins = ["pytest"] }                               # Python test runner
 
 # Shell / test tools (moved from env/common/Dockerfile apt packages)
 "aqua:bats-core/bats-core" = { version = "1.14.0", lazy = true, lazy_bins = ["bats"] }                             # Bats shell test runner

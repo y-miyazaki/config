@@ -10,6 +10,7 @@ bats_require_minimum_version 1.5.0
 # - sync omits Check: children from always-on Guidelines (thin instructions)
 # - sync regenerates common-checklist.md from category rule titles
 # - sync appends Code Modification Guidelines when configured for the skill
+# - go-review and python-review keep TEST/TAP categories out of instructions Guidelines but in the checklist
 # - a level written in the category file wins over the instructions level
 # - skipped skills are reported instead of a plain "sync completed"
 # - a missing Guidelines block in the instructions file is reported
@@ -226,6 +227,67 @@ EOF
 
     grep -q 'TEST-01 (SHOULD): Fixture test rule' "${ref}/common-checklist.md"
     grep -q 'TAP-01 (SHOULD): Fixture tap rule' "${ref}/common-checklist.md"
+}
+@test "python-review excludes its testing category from python.instructions Guidelines and appends its code modification default" {
+    local root="${BATS_TEST_TMPDIR}/python-split-root"
+    local ref="${root}/.apm/packages/python/.apm/skills/python-review/references"
+    local instr="${root}/.apm/packages/python/.apm/instructions/python.instructions.md"
+    mkdir -p "${ref}" "$(dirname "${instr}")"
+
+    cat > "${ref}/category-error-handling.md" << 'EOF'
+# Error Handling (ERR)
+
+**ERR-01 (SHOULD): Fixture error rule**
+
+Check: Is the error rule present?
+Why: Domain rules belong in python.instructions Guidelines.
+Fix: Keep ERR in instructions output.
+EOF
+
+    cat > "${ref}/category-testing.md" << 'EOF'
+# Testing (TEST)
+
+**TEST-01 (SHOULD): Fixture test rule**
+
+Check: Is the test rule excluded from python.instructions?
+Why: Test rules belong in pytest.instructions only.
+Fix: Exclude category-testing.md from python.instructions sync.
+EOF
+
+    cat > "${ref}/common-checklist.md" << 'EOF'
+# Python Review Checklist
+EOF
+
+    cat > "${instr}" << 'EOF'
+# Python Development Instructions
+
+## Scope
+
+- Scope covers Python source.
+
+## Standards
+
+## Guidelines
+
+### Stale
+
+- STALE (MUST): replaced by sync
+
+## Testing and Validation
+
+On-demand validation: see python-validation skill SKILL.md.
+EOF
+
+    run bash -c "cd '${root}' && perl '${SYNC_SCRIPT}'"
+    [ "$status" -eq 0 ]
+
+    guidelines_block="$(awk '/^## Guidelines$/{p=1;next} /^## /{p=0} p' "${instr}")"
+    [[ ${guidelines_block} == *"ERR-01 (SHOULD): Fixture error rule"* ]]
+    [[ ${guidelines_block} != *"TEST-01"* ]]
+    [[ ${guidelines_block} != *"STALE"* ]]
+    [[ ${guidelines_block} == *"### Code Modification Guidelines"*"add or update pytest tests in the same change"* ]]
+
+    grep -q 'TEST-01 (SHOULD): Fixture test rule' "${ref}/common-checklist.md"
 }
 
 @test "shell-script excludes TEST-00 from Guidelines while keeping review checklist" {

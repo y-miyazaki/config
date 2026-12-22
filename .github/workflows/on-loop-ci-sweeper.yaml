@@ -34,6 +34,7 @@ on:
       - on-ci-go
       - on-ci-markdown
       - on-ci-mise-update-lock
+      - on-ci-python
       - on-ci-shell-script
       - on-ci-security
 
@@ -110,6 +111,7 @@ jobs:
         | on-ci-apm-audit              | (apm install/audit; CI re-checks)     |
         | on-ci-github-actions-workflow  | (workflow files are outside the allowlist; classify Watch) |
         | on-ci-go                       | go-validation (run by CI, not the maker)        |
+        | on-ci-python                   | python-validation (run by CI, not the maker)    |
         | on-ci-shell-script             | shell-script-validation                         |
         | on-ci-markdown, on-cd-mkdocs    | markdown-validation                             |
         | on-ci-apm-update-lock          | (minimal lockfile edit; CI re-checks) |

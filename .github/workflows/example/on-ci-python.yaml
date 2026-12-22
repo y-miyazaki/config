@@ -1,0 +1,62 @@
+#######################################
+# Description:
+#   CI workflow: Python tests on push/PR
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository; pass python_version, pytest_version or ruff_version via with: to override the defaults.
+#   Runs on: push, pull_request, workflow_dispatch
+#
+# Design Rules:
+#   None
+#
+# Dependencies:
+#   None
+#
+# References:
+#   None
+#######################################
+name: on-ci-python
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.py"
+      - "pyproject.toml"
+      - "pytest.ini"
+      - "ruff.toml"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+      - "hotfix/**"
+      - "release/**"
+      - "develop"
+      - "feature/**"
+    paths:
+      - "**/*.py"
+      - "pyproject.toml"
+      - "pytest.ini"
+      - "ruff.toml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python-ci:
+    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@de6fa4cb25527a1a462db71226ce96cd120f7c03 # v1.12.18
+    permissions:
+      contents: read

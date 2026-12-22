@@ -1,0 +1,105 @@
+#######################################
+# Description:
+#   Reusable workflow: Python lint and tests (ruff, pytest)
+#   Two jobs: ruff (check and format --check) and pytest, each with its pinned tool, run from the repository root.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-python.yaml@<commit SHA>
+#   Pass inputs via with: (pytest_version, python_version, ruff_version); no secrets are needed.
+#
+# Design Rules:
+#   - ruff and pytest read their own configuration (ruff.toml, pytest.ini, pyproject.toml, ...) from the checkout; this workflow passes no paths
+#   - NOTE: accepted: ruff and pytest are installed with pip pinned by version only, not by hash, so the wheel content is not verified against a known digest. Why: there is no lockfile or hash list to verify against, and the job holds only contents: read with no secrets. Revisit: when callers can pass a hash-pinned requirements file.
+#   - NOTE: accepted: the dependencies of pytest (and the pip bundled with the setup-python interpreter) are resolved unpinned at install time. Why: they come from the same package index at the same moment, and pinning them needs the lockfile named above. Revisit: when callers can pass a hash-pinned requirements file.
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - renovate/github-actions-tool-version.json
+#######################################
+name: ci-python
+
+on:
+  workflow_call:
+    inputs:
+      pytest_version:
+        default: "9.2.0"
+        description: "pytest version installed with pip"
+        required: false
+        type: string
+      python_version:
+        default: "3.14.6"
+        description: "Python version for setup-python"
+        required: false
+        type: string
+      ruff_version:
+        default: "0.17.7"
+        description: "ruff version installed with pip"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Install ruff
+        env:
+          RUFF_VERSION: ${{ inputs.ruff_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "ruff==${RUFF_VERSION}"
+
+      - name: Run ruff check
+        shell: bash
+        run: ruff check .
+
+      - name: Run ruff format check
+        shell: bash
+        run: ruff format --check .
+
+  pytest:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Install pytest
+        env:
+          PYTEST_VERSION: ${{ inputs.pytest_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "pytest==${PYTEST_VERSION}"
+
+      - name: Run pytest
+        shell: bash
+        run: pytest

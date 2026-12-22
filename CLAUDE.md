@@ -8,7 +8,7 @@
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.apm/packages/<pkg>/` (instructions, skills, hooks, MCP config)                                                                                                                                      | `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.kiro/`, `.vscode/`, `apm_modules/` — materialized by `apm install`; commit after sync, edit only under `.apm/packages/` |
 | `scripts/lib/`                                                                                                                                                                                        | `.apm/packages/*/.apm/skills/*/scripts/lib/`                                                                                                                             |
-| `scripts/{shell-script,go,terraform}/validate.sh`, `scripts/shell-script/fix_function_doc_order.sh`, `scripts/terraform/check_attr_order.py`                                                          | Paired skill `scripts/` copy                                                                                                                                             |
+| `scripts/{shell-script,go,python,terraform}/validate.sh`, `scripts/shell-script/fix_function_doc_order.sh`, `scripts/terraform/check_attr_order.py`                                                   | Paired skill `scripts/` copy                                                                                                                                             |
 | `.apm/packages/<pkg>/.apm/skills/<skill>-review/references/category-*.md`                                                                                                                             | Generated `## Guidelines` in instructions (unless accepting overwrite on next sync)                                                                                      |
 | Repo-only paths (for example `cmd/terraform/` (source of the committed `scripts/terraform/module_updater` binary — rebuild with `make build` there), `.github/actions/**/lib/`, `.github/workflows/`) | —                                                                                                                                                                        |
 
@@ -44,6 +44,7 @@ Do not run a tool directly when a hook in `.claude/settings.json` already runs i
 | `markdown-link-check` | `Stop`                      |
 | `markdownlint-cli2`   | `Stop`                      |
 | `prettier`            | `PostToolUse` (Edit, Write) |
+| `pytest`              | `Stop`                      |
 | `ruff check`          | `Stop`                      |
 | `ruff format`         | `PostToolUse` (Edit, Write) |
 | `shellcheck`          | `Stop`                      |

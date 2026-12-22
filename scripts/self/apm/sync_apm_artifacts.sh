@@ -17,7 +17,7 @@
 #
 # Source-of-truth map (edit canonical files, then run this script):
 #   skill-lib         → scripts/lib/
-#   validate-mirror   → scripts/{shell-script,go,terraform}/
+#   validate-mirror   → scripts/{shell-script,go,python,terraform}/
 #   guidelines        → category-*.md under *-review skills (via Perl sync)
 #   loop-contract     → loop PR body templates/envelopes under .apm/packages/
 #   apm-install       → apm install --update (.apm/packages → agent install dirs)

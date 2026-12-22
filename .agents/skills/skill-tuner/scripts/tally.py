@@ -172,8 +172,15 @@ def score_seeded(args: argparse.Namespace, defects: dict, negatives: set, length
                 unanchored += 1  # the line number lies beyond the file, so it names no code
             elif not any(in_ranges(f, fid, rs) for fid, rs in defects.values()):
                 off_target += 1
-    return {"runs": len(run_files), "hits": hits, "negative_findings": negative_findings, "off_target": off_target,
-            "unanchored": unanchored, "snippet_resolved": snippet_resolved, "total_findings": total}
+    return {
+        "runs": len(run_files),
+        "hits": hits,
+        "negative_findings": negative_findings,
+        "off_target": off_target,
+        "unanchored": unanchored,
+        "snippet_resolved": snippet_resolved,
+        "total_findings": total,
+    }
 
 
 def cmd_score(args: argparse.Namespace) -> None:
@@ -312,7 +319,9 @@ def cmd_decide(args: argparse.Namespace) -> None:
         raise IntegrityViolation("old and new metrics cover different rubric items")
     for key in ("judge_model", "judge_repeats"):
         if old.get(key) != new.get(key):
-            raise IntegrityViolation(f"old and new metrics were judged with different {key}: {old.get(key)!r} vs {new.get(key)!r}")
+            raise IntegrityViolation(
+                f"old and new metrics were judged with different {key}: {old.get(key)!r} vs {new.get(key)!r}"
+            )
     ledger = read_ledger(args.ledger)
     entry_key = {"phase": args.phase, "round": args.round}
     if args.phase == "holdout" and any(e.get("phase") == "holdout" for e in ledger):

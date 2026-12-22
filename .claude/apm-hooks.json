@@ -139,6 +139,17 @@
       "hooks": [
         {
           "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/python-hooks-claude/scripts/pytest.sh\"",
+          "timeout": 120
+        }
+      ],
+      "_apm_source": "_local/python-hooks-claude"
+    },
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
           "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/python-hooks-claude/scripts/ruff_check.sh\"",
           "timeout": 120
         }

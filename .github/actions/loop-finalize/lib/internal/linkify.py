@@ -49,9 +49,7 @@ SUFFIX = re.compile(r"(?:#L(\d+)(?:-L(\d+))?|:(\d+)(?:-(\d+))?)$")
 SKIP = re.compile(r"(\[[^\]\n]*\]\([^)\n]*\))|(https?://[^\s<>)]+)|(<!--.*?-->)")
 CODE = re.compile(r"`([^`\n]+)`")
 LEAD = r"(?<![\w/.:@#=\[-])"
-PLAIN_PATH = re.compile(
-    LEAD + r"(?:\./)?[A-Za-z0-9_.@+-]+(?:/[A-Za-z0-9_.@+-]+)*(?:#L\d+(?:-L\d+)?)?(?![\w/(-])"
-)
+PLAIN_PATH = re.compile(LEAD + r"(?:\./)?[A-Za-z0-9_.@+-]+(?:/[A-Za-z0-9_.@+-]+)*(?:#L\d+(?:-L\d+)?)?(?![\w/(-])")
 BARE_NAME = re.compile(LEAD + r"[\w.-]+\." + EXT + r"(?:#L\d+(?:-L\d+)?)?(?![\w/(-])")
 BARE_SHA = re.compile(r"(?<![\w/#=.-])([0-9a-f]{7,40})(?![\w/-])")
 
@@ -157,9 +155,7 @@ def convert_line(line):
 
 
 def load_tracked(ref):
-    out = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", ref], capture_output=True, text=True, check=True
-    ).stdout
+    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], capture_output=True, text=True, check=True).stdout
     return {p for p in out.split("\n") if p}
 
 

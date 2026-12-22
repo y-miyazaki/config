@@ -1,6 +1,6 @@
 name: python-hooks-cursor
 version: 1.0.0
-description: Python hooks for Cursor (ruff check, ruff format)
+description: Python hooks for Cursor (ruff check, ruff format, pytest)
 author: y-miyazaki
 license: Apache-2.0
 targets: [cursor]

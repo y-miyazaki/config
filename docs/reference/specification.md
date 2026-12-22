@@ -60,6 +60,7 @@ The repository structure is function-oriented.
   - `terraform-hooks-claude/`, `terraform-hooks-copilot/`, `terraform-hooks-cursor/`: target-specific Terraform hooks
   - `go/`: Go development (hook + instruction + skills)
   - `go-hooks-claude/`, `go-hooks-copilot/`, `go-hooks-cursor/`: target-specific Go hooks
+  - `python/`: Python development (instructions + skills)
   - `python-hooks-claude/`, `python-hooks-copilot/`, `python-hooks-cursor/`: target-specific Python hooks
   - `shell-script/`: Shell script development (hook + instruction + skills)
   - `shell-script-hooks-claude/`, `shell-script-hooks-copilot/`, `shell-script-hooks-cursor/`: target-specific shell script hooks
@@ -128,6 +129,11 @@ The repository uses a multi-package structure under `.apm/packages/`. Each packa
 ├── go-hooks-claude/       # Go hooks for Claude Code (2 hooks)
 ├── go-hooks-copilot/      # Go hooks for GitHub Copilot CLI (2 hooks)
 ├── go-hooks-cursor/       # Go hooks for Cursor (2 hooks)
+├── python/          # Python development
+│   ├── apm.yml      # 0 MCP servers
+│   └── .apm/
+│       ├── instructions/  # 2 instruction files
+│       └── skills/        # 2 skills
 ├── python-hooks-claude/   # Python hooks for Claude Code (2 hooks)
 ├── python-hooks-copilot/  # Python hooks for GitHub Copilot CLI (2 hooks)
 ├── python-hooks-cursor/   # Python hooks for Cursor (2 hooks)
@@ -242,6 +248,7 @@ Hooks are defined as JSON files under each hooks package's `.apm/hooks/` directo
 | go-hooks-\*           | go-test                   | Stop                                                        | Run `go test -short` on changed Go packages; with `GO_TEST_PAIRING=1` it also blocks when a changed non-test Go file has no changed `*_test.go` in its directory                                                                                                                                                                                                                                                                                |
 | python-hooks-\*       | ruff-check                | Stop                                                        | Run ruff check on changed Python files                                                                                                                                                                                                                                                                                                                                                                                                          |
 | python-hooks-\*       | ruff-format               | PostToolUse / postToolUse / afterFileEdit                   | Auto-format changed Python files with ruff format                                                                                                                                                                                                                                                                                                                                                                                               |
+| python-hooks-\*       | pytest                    | Stop                                                        | Run pytest (pytest.ini) when Python files changed                                                                                                                                                                                                                                                                                                                                                                                               |
 | terraform-hooks-\*    | terraform-fmt             | PostToolUse                                                 | Run terraform fmt on changed files                                                                                                                                                                                                                                                                                                                                                                                                              |
 | terraform-hooks-\*    | tflint                    | Stop                                                        | Run tflint on the modules of changed files                                                                                                                                                                                                                                                                                                                                                                                                      |
 | shell-script-hooks-\* | shellcheck                | Stop                                                        | Run shellcheck on changed shell scripts                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -307,6 +314,8 @@ Skills are defined under each package's `.apm/skills/` directory. Each skill con
 | loop             | loop-verifier             |
 | go               | go-review                 |
 | go               | go-validation             |
+| python           | python-review             |
+| python           | python-validation         |
 | terraform        | terraform-review          |
 | terraform        | terraform-validation      |
 | shell-script     | shell-script-review       |
@@ -326,6 +335,8 @@ Instructions are defined under each package's `.apm/instructions/` directory.
 | common         | markdown                | Markdown files                                                                               |
 | go             | go                      | `**/*.go`                                                                                    |
 | go             | go-test                 | `**/*.go`                                                                                    |
+| python         | python                  | `**/*.py`                                                                                    |
+| python         | pytest                  | `**/test_*.py`, `**/*_test.py`, `**/conftest.py`                                             |
 | terraform      | terraform               | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
 | terraform-aws  | terraform-aws           | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
 | shell-script   | shell-script            | `**/*.sh`                                                                                    |

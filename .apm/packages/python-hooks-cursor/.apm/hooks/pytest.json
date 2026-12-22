@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "stop": [
+      {
+        "command": "./scripts/pytest.sh",
+        "timeout": 120
+      }
+    ]
+  },
+  "version": 1
+}

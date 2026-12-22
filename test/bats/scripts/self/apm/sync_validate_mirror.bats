@@ -9,6 +9,7 @@
 # - --check / sync / --from-skill work against fixture trees (no live repo mutation)
 # - path transforms rewrite shellcheck source and WORKSPACE_ROOT for shell-script validate.sh
 # - terraform domain check and sync are covered
+# - python domain check and drift detection are covered
 # - check_attr_order.py mirrors follow the same sync/check path
 # - fix_function_doc_order.sh mirrors follow the same sync/check path
 
@@ -95,14 +96,34 @@ echo repo-tf-validate
 EOF
 }
 
+repo_py_validate_body() {
+    cat << 'EOF'
+#!/bin/bash
+# shellcheck source=../lib/all.sh
+source "${SCRIPT_DIR}/../lib/all.sh"
+echo repo-py-validate
+EOF
+}
+
+skill_py_validate_body() {
+    cat << 'EOF'
+#!/bin/bash
+# shellcheck source=./lib/all.sh
+source "${SCRIPT_DIR}/lib/all.sh"
+echo repo-py-validate
+EOF
+}
+
 setup_fixture_tree() {
     FIXTURE_ROOT="${BATS_TEST_TMPDIR}/mirror-root"
     mkdir -p \
         "${FIXTURE_ROOT}/scripts/shell-script" \
         "${FIXTURE_ROOT}/scripts/go" \
+        "${FIXTURE_ROOT}/scripts/python" \
         "${FIXTURE_ROOT}/scripts/terraform" \
         "${FIXTURE_ROOT}/.apm/packages/shell-script/.apm/skills/shell-script-validation/scripts" \
         "${FIXTURE_ROOT}/.apm/packages/go/.apm/skills/go-validation/scripts" \
+        "${FIXTURE_ROOT}/.apm/packages/python/.apm/skills/python-validation/scripts" \
         "${FIXTURE_ROOT}/.apm/packages/terraform/.apm/skills/terraform-validation/scripts"
 
     REPO_VALIDATE="${FIXTURE_ROOT}/scripts/shell-script/validate.sh"
@@ -125,6 +146,11 @@ setup_fixture_tree() {
     printf '#!/usr/bin/env python3\nprint("attr order")\n' > "${TF_REPO_ATTR}"
     cp "${TF_REPO_ATTR}" "${TF_SKILL_ATTR}"
 
+    PY_REPO_VALIDATE="${FIXTURE_ROOT}/scripts/python/validate.sh"
+    PY_SKILL_VALIDATE="${FIXTURE_ROOT}/.apm/packages/python/.apm/skills/python-validation/scripts/validate.sh"
+    repo_py_validate_body > "${PY_REPO_VALIDATE}"
+    skill_py_validate_body > "${PY_SKILL_VALIDATE}"
+
     repo_tf_validate_body > "${TF_REPO_VALIDATE}"
     skill_tf_validate_body > "${TF_SKILL_VALIDATE}"
 
@@ -145,6 +171,20 @@ setup() {
     run bash "${SYNC_SCRIPT}" --check --domain go
     [ "$status" -eq 0 ]
     [[ $output == *"OK: All validation mirrors are in sync."* ]]
+}
+
+@test "sync_validate_mirror --check passes when python mirror is in sync" {
+    run bash "${SYNC_SCRIPT}" --check --domain python
+    [ "$status" -eq 0 ]
+    [[ $output == *"OK: All validation mirrors are in sync."* ]]
+}
+
+@test "sync_validate_mirror --check reports drift when python skill copy differs" {
+    echo "# drift-marker" >> "${PY_SKILL_VALIDATE}"
+
+    run bash "${SYNC_SCRIPT}" --check --domain python
+    [ "$status" -eq 1 ]
+    [[ $output == *"DRIFT: python/validate.sh"* ]]
 }
 
 @test "sync_validate_mirror --check passes when terraform mirror is in sync" {

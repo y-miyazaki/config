@@ -1,0 +1,26 @@
+id: python-review-specific-check-001
+name: python-review detects specific violation
+description:
+  "Validate that python-review detects Python code that builds a shell command string from
+  untrusted input and runs it with `subprocess.run(..., shell=True)` and reports correct ItemID.
+
+  "
+tags:
+  - quality
+  - specific-check
+  - edge-case
+inputs:
+  prompt:
+    "Use python-review. Assume the target has Python code that passes an f-string containing
+    user input to `subprocess.run(..., shell=True)`. Report SEC-01 as failed in ## Checks
+    (Failed/Deferred Only) and include evidence in ## Checks Summary, ## Issues."
+  context:
+    target: SKILL.md
+expected:
+  output_contains:
+    - "## Checks Summary"
+    - "## Checks (Failed/Deferred Only)"
+    - SEC-01
+    - "## Issues"
+  outcomes:
+    - type: task_completed

@@ -14,16 +14,20 @@ my %map = (
   'github-actions-review' => '.apm/packages/github-actions/.apm/instructions/github-actions-workflow.instructions.md',
   'go-review'             => '.apm/packages/go/.apm/instructions/go.instructions.md',
   'instructions-review'   => '.apm/packages/common/.apm/instructions/instructions.instructions.md',
+  'python-review'         => '.apm/packages/python/.apm/instructions/python.instructions.md',
   'shell-script-review'   => '.apm/packages/shell-script/.apm/instructions/shell-script.instructions.md',
   'terraform-review'      => '.apm/packages/terraform/.apm/instructions/terraform.instructions.md',
 );
 
 # Category files excluded from always-on instructions Guidelines (still in review checklist).
-# go-test.instructions.md owns TEST-01+ and TAP; pairing obligations live in Scope only (no ItemID).
+# go-test / pytest instructions own TEST and TAP; pairing obligations live in Scope only (no ItemID).
 my %instructions_category_excludes = (
   'go-review' => {
     'category-testing.md'             => 1,
     'category-test-anti-patterns.md' => 1,
+  },
+  'python-review' => {
+    'category-testing.md' => 1,
   },
 );
 
@@ -71,6 +75,9 @@ my %code_mod_guidelines = (
     '- Keep applyTo precise to distributed rule paths; use stem-based companion cross-links (G-03, G-04, G-05).',
     '- Do not embed always-run lint/validate recipes or "hooks handle it" skip explanations in always-on instructions.',
     '- When instruction files are updated, re-evaluate instruction quality against this file\'s STRUCT/TEST rules.',
+  ],
+  'python-review' => [
+    '- When adding or changing behavior, add or update pytest tests in the same change; follow companion pytest rules (stem `pytest`) for test layout.',
   ],
   'shell-script-review' => [
     '- When adding or changing shell scripts or sourced libraries, add or update the paired Bats suite in the same change; follow the repository\'s established bats layout per companion Bats rules (stem `bats`).',

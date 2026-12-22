@@ -5,7 +5,7 @@
 # Usage: ./sync_validate_mirror.sh [--check] [--from-skill] [--domain <name>]
 #   --check       Dry-run: report drift without copying (for CI)
 #   --from-skill  Sync skill copy → scripts/<domain>/ (default: scripts → skill)
-#   --domain      Limit to one domain: shell-script, go, or terraform
+#   --domain      Limit to one domain: shell-script, go, python, or terraform
 #
 # Design Rules:
 # - Source of truth for behavior: keep both sides aligned via this script
@@ -28,23 +28,26 @@ CHECK_MODE="false"
 FROM_SKILL="false"
 DOMAIN_FILTER=""
 
-declare -a DOMAINS=(shell-script go terraform)
+declare -a DOMAINS=(shell-script go python terraform)
 
 declare -A REPO_SCRIPTS_DIR=(
     ["shell-script"]="${WORKSPACE_ROOT}/scripts/shell-script"
     [go]="${WORKSPACE_ROOT}/scripts/go"
+    [python]="${WORKSPACE_ROOT}/scripts/python"
     [terraform]="${WORKSPACE_ROOT}/scripts/terraform"
 )
 
 declare -A SKILL_SCRIPTS_DIR=(
     ["shell-script"]="${WORKSPACE_ROOT}/.apm/packages/shell-script/.apm/skills/shell-script-validation/scripts"
     [go]="${WORKSPACE_ROOT}/.apm/packages/go/.apm/skills/go-validation/scripts"
+    [python]="${WORKSPACE_ROOT}/.apm/packages/python/.apm/skills/python-validation/scripts"
     [terraform]="${WORKSPACE_ROOT}/.apm/packages/terraform/.apm/skills/terraform-validation/scripts"
 )
 
 declare -A DOMAIN_MIRROR_FILES=(
     ["shell-script"]="validate.sh fix_function_doc_order.sh"
     [go]="validate.sh"
+    [python]="validate.sh"
     [terraform]="validate.sh check_attr_order.py"
 )
 
@@ -63,7 +66,7 @@ Description:
 Options:
     --check       Dry-run: report drift without copying (for CI)
     --from-skill  Sync skill copy → scripts/<domain>/ (default: scripts → skill)
-    --domain      Limit to shell-script, go, or terraform
+    --domain      Limit to shell-script, go, python, or terraform
 
 Examples:
     ./sync_validate_mirror.sh
@@ -107,7 +110,7 @@ function parse_arguments {
 
     if [[ -n ${DOMAIN_FILTER} ]]; then
         case "${DOMAIN_FILTER}" in
-            shell-script | go | terraform) ;;
+            shell-script | go | python | terraform) ;;
             *)
                 echo "ERROR: Invalid domain: ${DOMAIN_FILTER}" >&2
                 exit 1

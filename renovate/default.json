@@ -289,6 +289,20 @@
       "addLabels": ["mise"]
     },
     {
+      "description": "Rules: Group ruff updates across GitHub Actions workflow inputs and mise",
+      "groupName": "ruff",
+      "matchPackageNames": ["ruff", "astral-sh/ruff", "aqua:astral-sh/ruff"],
+      "commitMessagePrefix": "renovate(ruff):",
+      "addLabels": ["ruff"]
+    },
+    {
+      "description": "Rules: Group pytest updates across GitHub Actions workflow inputs and mise",
+      "groupName": "pytest",
+      "matchPackageNames": ["pytest", "pipx:pytest"],
+      "commitMessagePrefix": "renovate(pytest):",
+      "addLabels": ["pytest"]
+    },
+    {
       "description": "Rules: Group semgrep updates across GitHub Actions workflow inputs and mise",
       "groupName": "semgrep",
       "matchPackageNames": ["semgrep", "pipx:semgrep", "semgrep/pre-commit"],

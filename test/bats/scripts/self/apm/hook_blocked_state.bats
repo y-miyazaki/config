@@ -110,7 +110,7 @@ run_hook() {
 
 @test "all Stop hook scripts define the blocked-state gate functions" {
     local script count=0
-    local -a names=(actionlint ghalint betterleaks markdown_link_check markdownlint_cli2 zizmor golangci_lint go_test ruff_check shellcheck tflint)
+    local -a names=(actionlint ghalint betterleaks markdown_link_check markdownlint_cli2 pytest zizmor golangci_lint go_test ruff_check shellcheck tflint)
     for script in "${ROOT}"/.apm/packages/*-hooks-*/.apm/hooks/scripts/*.sh; do
         [[ " ${names[*]} " == *" $(basename "${script}" .sh) "* ]] || continue
         count=$((count + 1))
@@ -122,7 +122,7 @@ run_hook() {
         grep -q '    record_blocked_state$' "${script}"
         grep -q '    clear_blocked_state$' "${script}"
     done
-    [ "${count}" -eq 33 ]
+    [ "${count}" -eq 36 ]
 }
 
 @test "an unchanged failing state blocks twice by default and is then skipped" {
