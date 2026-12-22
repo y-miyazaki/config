@@ -1,12 +1,37 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-22T08:21:33Z",
-      "outcome": "pr_closed",
-      "consecutive_failures": 1,
+      "last_run": "2026-12-22T08:39:16Z",
+      "outcome": "rejected",
+      "consecutive_failures": 2,
       "last_sha": "b1ea71f18b3c65ed2042cd3267db583a2b5fdda1",
-      "open_rejections": [],
-      "last_reject_reason": "Single allowlisted report file; 4 High broken_doc_ref findings cite real files and lines that match the report, Watch items cover the signals and hotspots, no fixes applied, no denylist changes."
+      "open_rejections": [
+        {
+          "attempt": 1,
+          "files": [
+            "docs/report/tech-debt/2026-12-22.md"
+          ],
+          "issue": "1. Scope line 'Commit range' has a corrupted SHA (39 chars: b1ea71f18b3c65ed2042d3267db583a2b5fdda1; the prior value was b1ea71f18b3c65ed2042cd3267db583a2b5fdda1). 2. Scope line 'Signals: 59' contradicts detect input signal_count: 61. 3. The paths and counts in the Dismissed table, TD-006 (17 workflow files), and TD-003 (the .loop ledger file being absent from main) could not be verified in this check.",
+          "fix": "1. Restore the full 40-char SHA b1ea71f18b3c65ed2042cd3267db583a2b5fdda1. 2. Set Signals to 61 and keep the note that marker signals were truncated. 3. Verify each cited path and line, the workflow-file count, and the TD-003 claim against the repository, and drop or correct any that fail."
+        },
+        {
+          "attempt": 2,
+          "files": [
+            "docs/report/tech-debt/2026-12-22.md"
+          ],
+          "issue": "Agent report output format or Changes/Deferred consistency failed",
+          "fix": "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis"
+        },
+        {
+          "attempt": 3,
+          "files": [
+            "docs/report/tech-debt/2026-12-22.md"
+          ],
+          "issue": "Agent report output format or Changes/Deferred consistency failed",
+          "fix": "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis"
+        }
+      ],
+      "last_reject_reason": "Missing ## Overview in agent output\nMissing ## Summary in agent output\nMissing ## Verification in agent output\nMissing ### Changes under ## Summary while branch has file changes\nBranch diff includes docs/report/tech-debt/2026-12-22.md but ### Changes table omits it"
     }
   }
 }
