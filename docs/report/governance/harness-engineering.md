@@ -165,7 +165,7 @@ Reusable workflow は、ローカルのセットアップに関係なく push/PR
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                                             |
 | commitlint は pre-commit のみ (Agent hook なし)               | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                         |
-| 共通の lint 設定はリポジトリで配布 (APM では配布しない)       | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type terraform`) で配布する。 |
+| 共通の lint 設定はリポジトリで配布 (APM では配布しない)       | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`ruff.toml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type python` / `--type terraform`) で配布する。 |
 
 ## 既知のギャップと今後の方向性
 

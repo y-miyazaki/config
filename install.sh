@@ -1,15 +1,16 @@
 #!/bin/bash
 #######################################
 # Description:
-#   Downloads shared lint configs and pre-commit configuration for Go or Terraform
-#   projects from the config distribution repository.
+#   Downloads shared lint configs and pre-commit configuration for Go, Python or
+#   Terraform projects from the config distribution repository.
 #
 # Usage:
-#   bash install.sh --type go|terraform [OPTIONS] [target_dir]
+#   bash install.sh --type go|python|terraform [OPTIONS] [target_dir]
 #   bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go
 #
 # Design Rules:
 #   - Existing files are not overwritten unless --force is given (idempotent).
+#   - ruff.toml is never placed (even with --force) when the project has its own ruff configuration.
 #   - All files are fetched from the commit REPO_REF, never from a moving branch.
 #   - REPO_REF is rewritten by scripts/self/ci/pin_config_actions.sh on each release.
 #   - A file is downloaded to <dest>.part and moved into place only after curl succeeds,
@@ -46,6 +47,11 @@ readonly GO_FILE_PAIRS=(
     ".golangci.yaml:.golangci.yaml"
     ".pre-commit-config.yaml:.pre-commit-config-go.yaml"
 )
+# pytest.ini is project-specific, so it is not distributed
+readonly PYTHON_FILE_PAIRS=(
+    ".pre-commit-config.yaml:.pre-commit-config-python.yaml"
+    "ruff.toml:ruff.toml"
+)
 readonly TERRAFORM_FILE_PAIRS=(
     ".pre-commit-config.yaml:.pre-commit-config-terraform.yaml"
     ".tflint.hcl:.tflint.hcl"
@@ -72,20 +78,21 @@ PART_FILE=""
 #######################################
 show_usage() {
     cat << EOF
-Usage: install.sh --type go|terraform [OPTIONS] [target_dir]
+Usage: install.sh --type go|python|terraform [OPTIONS] [target_dir]
 
 Install shared project configurations from y-miyazaki/config.
 
 Options:
   -h, --help          Show this help message
   -f, --force         Overwrite existing files
-  -t, --type TYPE     Project type: go or terraform (required)
+  -t, --type TYPE     Project type: go, python or terraform (required)
 
 Arguments:
   target_dir    Target directory (default: current directory)
 
 Examples:
   install.sh --type go
+  install.sh --type python
   install.sh --type terraform /path/to/project
   install.sh --type go --force .
 EOF
@@ -102,7 +109,7 @@ EOF
 #   TARGET_DIR - target directory for installation
 #   TARGET_SET - whether a target_dir argument was given
 #   FORCE - whether to overwrite existing files
-#   TYPE - project type (go or terraform)
+#   TYPE - project type (go, python or terraform)
 #
 # Outputs:
 #   Error messages to stderr
@@ -151,13 +158,13 @@ parse_arguments() {
     done
 
     case "${TYPE}" in
-        go | terraform) ;;
+        go | python | terraform) ;;
         "")
-            echo "Error: --type is required (go or terraform)" >&2
+            echo "Error: --type is required (go, python or terraform)" >&2
             show_usage 1
             ;;
         *)
-            echo "Error: Unknown type: ${TYPE} (expected go or terraform)" >&2
+            echo "Error: Unknown type: ${TYPE} (expected go, python or terraform)" >&2
             show_usage 1
             ;;
     esac
@@ -183,6 +190,33 @@ cleanup() {
     if [[ -n ${PART_FILE} ]]; then
         rm -f "${PART_FILE}"
     fi
+}
+
+#######################################
+# has_external_ruff_config: Detect a ruff configuration the project already owns
+#
+# Description:
+#   ruff reads .ruff.toml before ruff.toml before pyproject.toml. A ruff.toml placed next to a
+#   pyproject.toml [tool.ruff] table would silently override the project's own settings, and next to
+#   a .ruff.toml it would be ignored; either way the project's configuration is kept as it is.
+#
+# Arguments:
+#   $1 - target directory
+#
+# Globals:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the project has its own ruff configuration, 1 otherwise
+#
+#######################################
+has_external_ruff_config() {
+    local dir="$1"
+    [[ -f "${dir}/.ruff.toml" ]] && return 0
+    [[ -f "${dir}/pyproject.toml" ]] && grep -Eq '^[[:space:]]*\[[[:space:]]*tool\.ruff([].[:space:]]|$)' "${dir}/pyproject.toml"
 }
 
 #######################################
@@ -234,8 +268,8 @@ install_file() {
 #
 # Globals:
 #   TARGET_DIR - target directory for installation
-#   TYPE - project type (go or terraform)
-#   COMMON_FILE_PAIRS, GO_FILE_PAIRS, TERRAFORM_FILE_PAIRS - destination:source mappings
+#   TYPE - project type (go, python or terraform)
+#   COMMON_FILE_PAIRS, GO_FILE_PAIRS, PYTHON_FILE_PAIRS, TERRAFORM_FILE_PAIRS - destination:source mappings
 #
 # Outputs:
 #   Progress messages to stdout, errors to stderr
@@ -262,11 +296,11 @@ main() {
     fi
 
     local -a pairs
-    if [[ ${TYPE} == "go" ]]; then
-        pairs=("${COMMON_FILE_PAIRS[@]}" "${GO_FILE_PAIRS[@]}")
-    else
-        pairs=("${COMMON_FILE_PAIRS[@]}" "${TERRAFORM_FILE_PAIRS[@]}")
-    fi
+    case "${TYPE}" in
+        go) pairs=("${COMMON_FILE_PAIRS[@]}" "${GO_FILE_PAIRS[@]}") ;;
+        python) pairs=("${COMMON_FILE_PAIRS[@]}" "${PYTHON_FILE_PAIRS[@]}") ;;
+        *) pairs=("${COMMON_FILE_PAIRS[@]}" "${TERRAFORM_FILE_PAIRS[@]}") ;;
+    esac
 
     echo "Installing ${TYPE} project configurations to: ${TARGET_DIR}"
 
@@ -275,6 +309,11 @@ main() {
     for pair in "${pairs[@]}"; do
         dest="${pair%%:*}"
         src="${pair#*:}"
+
+        if [[ ${dest} == "ruff.toml" ]] && has_external_ruff_config "${TARGET_DIR}"; then
+            echo "  [skip] ruff.toml (the project already has its own ruff configuration)" >&2
+            continue
+        fi
 
         if ! install_file "${src}" "${TARGET_DIR}/${dest}"; then
             error_count=$((error_count + 1))
@@ -292,6 +331,10 @@ main() {
     if [[ ${TYPE} == "go" ]]; then
         echo "  1. Run 'prek install && prek install --hook-type commit-msg'"
         echo "  2. Customize .golangci.yaml for your project if needed"
+    elif [[ ${TYPE} == "python" ]]; then
+        echo "  1. Run 'prek install && prek install --hook-type commit-msg'"
+        echo "  2. Customize ruff.toml for your project if needed"
+        echo "  3. Add a pytest.ini (or [tool.pytest.ini_options]) for your project's tests"
     else
         echo "  1. Run 'terraform init' to initialize providers"
         echo "  2. Run 'tflint --init' to initialize tflint plugins"

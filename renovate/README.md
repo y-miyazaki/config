@@ -285,7 +285,7 @@ PyPI (`datasource: pypi`):
 ### Scope
 
 - Uses `custom.regex` managers
-- Targets `.pre-commit-config.yaml` and its variants `.pre-commit-config-*.yaml` (for example `-go`, `-terraform`)
+- Targets `.pre-commit-config.yaml` and its variants `.pre-commit-config-*.yaml` (for example `-go`, `-python`, `-terraform`)
 - Detects `rev:` values for each remote repository hook
 - Every managed tool matches both the tag form (`rev: vX.Y.Z`) and the frozen form (`rev: <sha> # frozen: vX.Y.Z`, SHA pin). The configs use the frozen form; end the line with `# pragma: allowlist secret` or the `betterleaks` hook flags the SHA
 

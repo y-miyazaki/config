@@ -1,8 +1,8 @@
-# Ruff settings for the python-hooks-* ruff_check.sh / ruff_format.sh hooks.
-# line-length follows the existing Python sources; E501 stays off, so it only steers the formatter.
+# Shared ruff settings (lint and format). Portable: nothing here assumes one repository layout.
+# E501 stays off, so line-length only steers the formatter.
 line-length = 130
 target-version = "py310"
-# Sync targets and vendored copies are materialized from .apm/packages and scripts/; lint the sources only.
+# Agent install targets and vendored copies are generated; lint the sources only.
 extend-exclude = [".agents", ".claude", ".codex", ".cursor", ".kiro", ".vscode", "apm_modules"]
 
 [lint]
@@ -15,11 +15,15 @@ ignore = [
   "E114",
   "E117",
   "W191",
-  "N818",  # exception classes here are named for the condition (UsageError, TaskInvalid), not always `*Error`
-  "RUF005",  # `a + [b]` is the readable form for the short list building done here
-  "S603",  # CLI wrappers call subprocess with a fixed argv list and no shell, by design
-  "S607",  # the wrapped tools (git, claude, python3) are resolved through PATH by design
+  "N818",  # exception classes may be named for the condition they signal, not always `*Error`
+  "RUF005",  # `a + [b]` is the readable form for short list building
+  "S603",  # subprocess calls use a fixed argv list and no shell; review untrusted input separately
+  "S607",  # wrapped tools (git, python3, ...) are resolved through PATH by design
 ]
 
 [lint.per-file-ignores]
-"test/pytest/**" = ["S101"]  # pytest tests use plain assert
+"**/conftest.py" = ["S101"]  # pytest tests use plain assert
+"**/test/**" = ["S101"]
+"**/test_*.py" = ["S101"]
+"**/tests/**" = ["S101"]
+"**/*_test.py" = ["S101"]

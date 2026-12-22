@@ -135,17 +135,20 @@ apm install y-miyazaki/config/.apm/packages/shell-script-hooks-cursor#<commit SH
 
 ## Lint Configs
 
-Shared lint configuration files (`.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, etc.) for consumer projects. Install with one command:
+Shared lint configuration files (`.golangci.yaml`, `ruff.toml`, `.tflint.hcl`, `trivy.yaml`, etc.) for consumer projects. Install with one command:
 
 ```sh
 # Go projects
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go
 
+# Python projects
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type python
+
 # Terraform projects
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type terraform
 ```
 
-Existing files are not overwritten. To force overwrite with the latest configs:
+Existing files are not overwritten. With `--type python`, `ruff.toml` is also left out when the project already has its own ruff configuration (`.ruff.toml`, or a `[tool.ruff]` table in `pyproject.toml`), because the installed file would override a `[tool.ruff]` table and be ignored next to a `.ruff.toml`. To force overwrite with the latest configs:
 
 ```sh
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go --force

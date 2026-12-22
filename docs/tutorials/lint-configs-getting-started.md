@@ -12,7 +12,7 @@ Install shared lint configuration files and pre-commit hooks for your project. T
 
 After completing this tutorial you will have:
 
-1. Shared lint configs (`.golangci.yaml` or `.tflint.hcl`, `trivy.yaml`, etc.) in your repository
+1. Shared lint configs (`.golangci.yaml`, `ruff.toml` or `.tflint.hcl`, `trivy.yaml`, etc.) in your repository
 2. A pre-commit configuration with all hooks active
 3. Commit message validation via commitlint
 
@@ -24,13 +24,19 @@ For Go projects:
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go
 ```
 
+For Python projects:
+
+```bash
+bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type python
+```
+
 For Terraform projects:
 
 ```bash
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type terraform
 ```
 
-Existing files are skipped. To overwrite with the latest configs:
+Existing files are skipped (with `--type python`, `ruff.toml` is also skipped when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`, even with `--force`). To overwrite with the latest configs:
 
 ```bash
 bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install.sh) --type go --force
@@ -66,6 +72,7 @@ All checks should pass (or show only pre-existing issues in your code).
 | `.pre-commit-config.yaml` | Pre-commit hook definitions          |
 | `.golangci.yaml` (Go)     | golangci-lint configuration          |
 | `.tflint.hcl` (Terraform) | tflint configuration                 |
+| `ruff.toml` (Python)      | ruff lint and format configuration   |
 | `trivy.yaml`              | Trivy security scanner configuration |
 | `.markdownlint-cli2.yaml` | Markdown linting rules               |
 | `.betterleaks.toml`       | Secret detection rules               |

@@ -1,0 +1,252 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+# Use the mise-managed node instead of letting nodeenv resolve "latest",
+# which breaks when the newest node release is a pre-release (e.g. "x.0.0-alpha").
+default_language_version:
+  node: system
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0 # pragma: allowlist secret
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=10240"]
+      - id: check-case-conflict
+      - id: check-json
+        exclude: '(^.*(\.devcontainer/(.+/)?devcontainer(\.[a-z-]+|-lock)?\.json|settings\.json|settings-example\.json)$)'
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: check-toml
+      - id: check-xml
+      - id: check-yaml
+        exclude: '^(lambda/template\.yaml|mkdocs\.yml)$'
+      - id: destroyed-symlinks
+      - id: detect-aws-credentials
+        args: [--allow-missing-credentials]
+      - id: detect-private-key
+        exclude: '(?:^|/)(?:.*/)?terraform\.(?!example\.)[^.]+\.tfvars$'
+      - id: end-of-file-fixer
+        exclude: '(^.*(\.devcontainer/(.+/)?devcontainer(\.[a-z-]+|-lock)?\.json|settings\.json|settings-example\.json|.*\.md)$)'
+      - id: requirements-txt-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76 # frozen: v2.0.3 # pragma: allowlist secret
+    hooks:
+      # betterleaks-system uses the mise-installed binary and scans the staged diff.
+      - id: betterleaks-system
+        args:
+          - --config=.betterleaks.toml
+          - --allow-signature=betterleaks:allow
+          - "--allow-signature=pragma: allowlist secret"
+  - repo: https://github.com/semgrep/pre-commit
+    rev: 4d4783a59d394cd5ec148149cfb84f7c163a5e42 # frozen: v1.189.0 # pragma: allowlist secret
+    hooks:
+      - id: semgrep
+        # pass_filenames must be false so .semgrepignore applies; explicit file
+        # targets bypass semgrepignore (semgrep/pre-commit#4978).
+        pass_filenames: false
+        args: [--config, auto, --error]
+  # --------------------------------------------------------------
+  # For Commit Message
+  # --------------------------------------------------------------
+  # - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
+  #   rev: 1d7031e6d0bbfce76e5a625b0cec24fb22e517a0 # frozen: v9.25.0 # pragma: allowlist secret
+  #   hooks:
+  #     - id: commitlint
+  #       stages: [commit-msg]
+  #       additional_dependencies: ["@commitlint/config-conventional"]
+  # --------------------------------------------------------------
+  # For GitHub Actions
+  # --------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: actionlint
+        name: actionlint
+        description: GitHub Actions workflow linter.
+        language: system
+        entry: actionlint -color=false
+        types: [yaml]
+        files: ^\.github/workflows/.*\.(ya?ml)$
+  - repo: local
+    hooks:
+      - id: ghalint
+        name: ghalint
+        description: GitHub Actions workflow linter.
+        language: system
+        entry: ghalint run --log-color never
+        types: [yaml]
+        files: ^\.github/workflows/.*\.(ya?ml)$
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1 # pragma: allowlist secret
+    hooks:
+      # Run the linter.
+      - id: zizmor
+        files: ^\.github/workflows/.*\.(ya?ml)$
+  # --------------------------------------------------------------
+  # For Go
+  # --------------------------------------------------------------
+  # - repo: local
+  #   hooks:
+  #     - id: golangci-lint
+  #       name: golangci-lint
+  #       description: Fast linters runner for Go.
+  #       entry: golangci-lint run --max-same-issues=0 --max-issues-per-linter=0 --fix
+  #       exclude: ^(.*_test.go|tmp/.*\.go)$
+  #       language: system
+  #       pass_filenames: false
+  #       types: [go]
+  # --------------------------------------------------------------
+  # For Jsonnet
+  # --------------------------------------------------------------
+  # - repo: https://github.com/google/go-jsonnet
+  #   rev: 567b61ac4a6c23546a62d79324bb4aaed6bdc941 # frozen: v0.22.0 # pragma: allowlist secret
+  #   hooks:
+  #     - id: jsonnet-format
+  #     - id: jsonnet-lint
+  # --------------------------------------------------------------
+  # For Markdown
+  # --------------------------------------------------------------
+  - repo: https://github.com/tcort/markdown-link-check
+    rev: 275c27c5035a5b4a656fe0e21a4c1403c118c767 # frozen: v3.15.0 # pragma: allowlist secret
+    hooks:
+      - id: markdown-link-check
+        args: [--quiet, -c, .markdown-link-check.json]
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: 916ad0aaa108c64d294101002066f530ea170b10 # frozen: v0.23.3 # pragma: allowlist secret
+    hooks:
+      - id: markdownlint-cli2
+        args: ["--fix"]
+        exclude: '^(terraform|modules)(/.*)?/README\.md$'
+        files: \.md$
+  # --------------------------------------------------------------
+  # For mkdocs
+  # --------------------------------------------------------------
+  # - repo: local
+  #   hooks:
+  #     - id: mkdocs
+  #       name: mkdocs
+  #       description: Build MkDocs site with --strict to validate documentation.
+  #       entry: mkdocs build --strict
+  #       language: system
+  #       pass_filenames: false
+  #       files: ^(docs/.*\.md|mkdocs\.yml)$
+  # --------------------------------------------------------------
+  # For Prettier
+  # --------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        description: Code formatter (respects .editorconfig).
+        entry: prettier --write --ignore-unknown
+        exclude: '(^.*(\.devcontainer/(.+/)?devcontainer(\.[a-z-]+|-lock)?\.json|settings\.json|settings-example\.json|apm\.lock\.yaml|mise\.lock)$|^(terraform|modules)(/.*)?/README\.md$)'
+        files: \.(cjs|css|html|js|json|jsonc|jsx|md|mjs|tsx?|ya?ml)$
+        language: system
+  # --------------------------------------------------------------
+  # For Python
+  # --------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        description: Python linter (rules from ruff.toml).
+        entry: ruff check --force-exclude
+        language: system
+        files: \.pyi?$
+      - id: ruff-format
+        name: ruff-format
+        description: Python formatter (settings from ruff.toml).
+        entry: ruff format --force-exclude
+        language: system
+        files: \.pyi?$
+      - id: pytest
+        name: pytest
+        description: Python test runner (settings from pytest.ini).
+        entry: pytest
+        language: system
+        pass_filenames: false
+        files: (\.py|(^|/)(pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini))$
+  # --------------------------------------------------------------
+  # For Renovate
+  # --------------------------------------------------------------
+  - repo: https://github.com/renovatebot/pre-commit-hooks
+    rev: 04dc41125e5766edcde52fc5785a73bc3d360b59 # frozen: 45.35.2 # pragma: allowlist secret
+    hooks:
+      - id: renovate-config-validator
+        # The hook default only matches renovate.json(c|5) / .renovaterc; also cover shared presets under renovate/.
+        files: '^(renovate/.*\.json|\.github/renovate\.json)$'
+        args: [--strict]
+  # --------------------------------------------------------------
+  # For Shell Script
+  # --------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck
+        description: Shell script static analysis tool.
+        language: system
+        entry: shellcheck
+        files: \.(sh|bats)$
+      - id: shfmt
+        name: shfmt
+        description: Shell script formatter.
+        language: system
+        entry: shfmt -w -s -i 4 -ci -bn -sr
+        files: \.(sh|bats)$
+  # --------------------------------------------------------------
+  # For SQL
+  # --------------------------------------------------------------
+  # - repo: https://github.com/sqlfluff/sqlfluff
+  #   rev: b623d891afe88ca7866fed41c57175db8f027867 # frozen: 4.6.0 # pragma: allowlist secret
+  #   hooks:
+  #     - id: sqlfluff-lint
+  #       args: [--dialect, mysql]
+  #     - id: sqlfluff-fix
+  #       args: [--dialect, mysql]
+  # --------------------------------------------------------------
+  # For Terraform
+  # --------------------------------------------------------------
+  # - repo: https://github.com/terraform-docs/terraform-docs
+  #   rev: d73141fa37317d84d924366385fb2a8552c0812b # frozen: v0.25.1 # pragma: allowlist secret
+  #   hooks:
+  #     - id: terraform-docs-go
+  #       args:
+  #         [
+  #           "markdown",
+  #           "table",
+  #           "--output-file",
+  #           "README.md",
+  #           "--recursive",
+  #           "--recursive-path",
+  #           ".",
+  #           "terraform",
+  #         ]
+  # - repo: https://github.com/terraform-docs/terraform-docs
+  #   rev: d73141fa37317d84d924366385fb2a8552c0812b # frozen: v0.25.1 # pragma: allowlist secret
+  #   hooks:
+  #     - id: terraform-docs-go
+  #       args:
+  #         [
+  #           "markdown",
+  #           "table",
+  #           "--output-file",
+  #           "README.md",
+  #           "--recursive",
+  #           "--recursive-path",
+  #           ".",
+  #           "modules",
+  #         ]
+  # - repo: https://github.com/antonbabenko/pre-commit-terraform
+  #   rev: 52c56ec8f239981bed34adb0ef9bfc07d80639df # frozen: v1.110.0 # pragma: allowlist secret
+  #   hooks:
+  #     - id: terraform_fmt
+  #     - id: terraform_tflint
+  #       args:
+  #         - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
+  #         - --args=--no-color
+  #         - --args=--fix
+  #     - id: terraform_trivy
+  #       args:
+  #         - --args=--config=__GIT_WORKING_DIR__/trivy.yaml
+  #         - --args=--format=table
+  #         - --args=--skip-dirs=**/.terraform

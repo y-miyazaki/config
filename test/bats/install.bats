@@ -7,6 +7,8 @@
 # - every download URL is pinned to the REPO_REF commit, not a branch
 # - the next-steps message tells the user to run prek install
 # - --type go fetches the Go pre-commit variant and golangci config only
+# - --type python fetches the Python pre-commit variant and ruff config only
+# - --type python does not place ruff.toml next to a project's own ruff configuration (.ruff.toml or a [tool.ruff] table in pyproject.toml), even with --force
 # - --type terraform fetches the Terraform pre-commit variant and tflint config only
 # - a missing or unknown --type exits non-zero without downloading
 # - existing files are skipped without any download
@@ -22,6 +24,8 @@ while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
 done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
+
+bats_require_minimum_version 1.5.0
 
 setup() {
     REPO_ROOT="$(bats_workspace_root)"
@@ -96,7 +100,55 @@ EOF2
     [ "${status}" -eq 0 ]
     grep -Eq '/\.pre-commit-config-go\.yaml$' "${CURL_LOG}"
     grep -Eq '/\.golangci\.yaml$' "${CURL_LOG}"
-    run ! grep -Eq 'tflint|pre-commit-config-terraform' "${CURL_LOG}"
+    run ! grep -Eq 'tflint|ruff|pre-commit-config-(python|terraform)' "${CURL_LOG}"
+}
+
+@test "install: --type python fetches the Python variants only" {
+    run bash "${SCRIPT}" --type python "${TARGET}"
+    [ "${status}" -eq 0 ]
+    grep -Eq '/\.pre-commit-config-python\.yaml$' "${CURL_LOG}"
+    grep -Eq '/ruff\.toml$' "${CURL_LOG}"
+    run ! grep -Eq 'golangci|tflint|pytest|pre-commit-config-(go|terraform)' "${CURL_LOG}"
+    [ -f "${TARGET}/.pre-commit-config.yaml" ]
+    [ -f "${TARGET}/ruff.toml" ]
+}
+
+@test "install: --type python keeps the project's own ruff configuration" {
+    printf '[tool.ruff]\nline-length = 100\n' > "${TARGET}/pyproject.toml"
+    run bash "${SCRIPT}" --type python --force "${TARGET}"
+    [ "${status}" -eq 0 ]
+    [[ ${output} == *"ruff.toml (the project already has its own ruff configuration)"* ]]
+    run ! grep -Eq '/ruff\.toml$' "${CURL_LOG}"
+    [ ! -e "${TARGET}/ruff.toml" ]
+    grep -Eq '/\.pre-commit-config-python\.yaml$' "${CURL_LOG}"
+
+    rm "${TARGET}/pyproject.toml"
+    : > "${TARGET}/.ruff.toml"
+    : > "${CURL_LOG}"
+    run bash "${SCRIPT}" --type python --force "${TARGET}"
+    [ "${status}" -eq 0 ]
+    run ! grep -Eq '/ruff\.toml$' "${CURL_LOG}"
+    [ ! -e "${TARGET}/ruff.toml" ]
+}
+
+@test "install: --type python places ruff.toml when pyproject.toml has no ruff table" {
+    printf '[project]\nname = "x"\n' > "${TARGET}/pyproject.toml"
+    run bash "${SCRIPT}" --type python "${TARGET}"
+    [ "${status}" -eq 0 ]
+    grep -Eq '/ruff\.toml$' "${CURL_LOG}"
+    [ -f "${TARGET}/ruff.toml" ]
+}
+
+@test "install: --type python recognises a [tool.ruff.lint] table and an indented table as ruff configuration" {
+    printf '[tool.ruff.lint]\nselect = ["E"]\n' > "${TARGET}/pyproject.toml"
+    run bash "${SCRIPT}" --type python "${TARGET}"
+    [ "${status}" -eq 0 ]
+    [ ! -e "${TARGET}/ruff.toml" ]
+
+    printf '  [ tool.ruff ]\nline-length = 90\n' > "${TARGET}/pyproject.toml"
+    run bash "${SCRIPT}" --type python "${TARGET}"
+    [ "${status}" -eq 0 ]
+    [ ! -e "${TARGET}/ruff.toml" ]
 }
 
 @test "install: --type terraform fetches the Terraform variants only" {
@@ -104,7 +156,7 @@ EOF2
     [ "${status}" -eq 0 ]
     grep -Eq '/\.pre-commit-config-terraform\.yaml$' "${CURL_LOG}"
     grep -Eq '/\.tflint\.hcl$' "${CURL_LOG}"
-    run ! grep -Eq 'golangci|pre-commit-config-go' "${CURL_LOG}"
+    run ! grep -Eq 'golangci|ruff|pre-commit-config-(go|python)' "${CURL_LOG}"
 }
 
 @test "install: missing --type exits non-zero without download" {
@@ -138,7 +190,7 @@ EOF2
 @test "install: unknown type exits non-zero without download" {
     run bash "${SCRIPT}" --type rust "${TARGET}"
     [ "${status}" -ne 0 ]
-    [[ ${output} == *"Unknown type: rust"* ]]
+    [[ ${output} == *"Unknown type: rust (expected go, python or terraform)"* ]]
     [ ! -s "${CURL_LOG}" ]
 }
 

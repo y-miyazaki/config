@@ -353,33 +353,35 @@ This repository provides shared lint configuration files for consumer projects. 
 
 ### Install Script
 
-`install.sh --type go|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
+`install.sh --type go|python|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
 
 | `--type`    | Target             | Distributed Files                                                                                                               |
 | ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
+| `python`    | Python projects    | `.pre-commit-config.yaml`, `ruff.toml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` (no `pytest.ini`: project-specific; `ruff.toml` is skipped when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`) |
 | `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
 
 ### Pre-commit Config Variants
 
 | File                                | Description                                                                 |
 | ----------------------------------- | --------------------------------------------------------------------------- |
-| `.pre-commit-config.yaml`           | Base config used by this repository (Terraform hooks commented out)         |
+| `.pre-commit-config.yaml`           | Base config used by this repository (Go, Python and Terraform hooks commented out) |
 | `.pre-commit-config-go.yaml`        | Go projects: golangci-lint active, commitlint active                        |
+| `.pre-commit-config-python.yaml`    | Python projects: ruff, ruff-format, pytest active |
 | `.pre-commit-config-terraform.yaml` | Terraform projects: terraform_fmt, terraform_tflint, terraform_trivy active |
 
 ### Behavior
 
 - Install scripts download files from this repository's `main` branch
-- Existing files are not overwritten unless `--force` is passed
+- Existing files are not overwritten unless `--force` is passed; `ruff.toml` is never placed when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`
 - Scripts require `curl` and an internet connection
 - After installation, projects run `prek install` (or `pre-commit install`) to activate hooks
 
 ### Scope
 
 - `install.sh`: install script at repository root
-- `.pre-commit-config-go.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
-- `.golangci.yaml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`: shared lint configs
+- `.pre-commit-config-go.yaml`, `.pre-commit-config-python.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
+- `.golangci.yaml`, `ruff.toml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`: shared lint configs
 
 ## GitHub Actions
 
