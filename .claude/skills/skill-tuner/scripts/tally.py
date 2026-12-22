@@ -7,6 +7,8 @@ Scorer for the skill-tuner loop; the skill's references describe when each comma
                   [--split dev|holdout] --out FILE
   tally.py decide --old FILE --new FILE --old-bytes N --new-bytes N
                   --phase dev|holdout --round N --ledger FILE [--max-rounds N] --out FILE
+  tally.py verdict --bare FILE --original FILE [--final FILE] [--original-bytes N --final-bytes N]
+                   --split dev|holdout --out FILE
 
 Exit status: 0 success, 2 invalid input or usage, 3 integrity violation.
 """
@@ -245,6 +247,8 @@ def load_metrics(path: str) -> dict:
         raise InvalidInput(f"metrics {path}: rubric_unstable must be a list")
     if not is_int(data["runs"]) or not is_int(data["negative_findings"]):
         raise InvalidInput(f"metrics {path}: runs and negative_findings must be integers")
+    if data["runs"] <= 0:
+        raise InvalidInput(f"metrics {path}: metrics need at least one run")
     if isinstance(data["recall"], bool) or not isinstance(data["recall"], (int, float)):
         raise InvalidInput(f"metrics {path}: recall must be a number")
     return data
@@ -305,12 +309,8 @@ def decide(old: dict, new: dict, old_bytes: int, new_bytes: int) -> tuple[str, l
     return "revert", reasons + ["tie and not shorter"]
 
 
-def cmd_decide(args: argparse.Namespace) -> None:
-    if args.round < 1 or args.max_rounds < 1:
-        raise InvalidInput("--round and --max-rounds must be at least 1")
-    old, new = load_metrics(args.old), load_metrics(args.new)
-    if old["runs"] <= 0 or new["runs"] <= 0:
-        raise InvalidInput("metrics need at least one run")
+def check_comparable(old: dict, new: dict) -> None:
+    """Refuse two measurements that were not made under the same conditions (exit 3)."""
     if old["runs"] != new["runs"]:
         raise IntegrityViolation(f"old has {old['runs']} runs but new has {new['runs']}; counts are not comparable")
     if set(old["defect_hits"]) != set(new["defect_hits"]):
@@ -322,6 +322,68 @@ def cmd_decide(args: argparse.Namespace) -> None:
             raise IntegrityViolation(
                 f"old and new metrics were judged with different {key}: {old.get(key)!r} vs {new.get(key)!r}"
             )
+
+
+def at_ceiling(m: dict) -> bool:
+    """True when an arm leaves no room for a clear gain: no false positives and every measured part near full marks."""
+    if m["negative_findings"] != 0:
+        return False
+    if m["defect_hits"] and round(m["recall"], 4) < round(1 - RECALL_GAIN, 4):
+        return False
+    return "rubric_hits" not in m or round(m.get("rubric_recall", 0.0), 4) >= round(1 - RUBRIC_GAIN, 4)
+
+
+def cell(m: dict, key: str) -> str:
+    value = m.get(key)
+    if value is None:
+        return "n/a"
+    return f"{value:.2f}" if isinstance(value, float) else str(value)
+
+
+def cmd_verdict(args: argparse.Namespace) -> None:
+    bare, original = load_metrics(args.bare), load_metrics(args.original)
+    final = load_metrics(args.final) if args.final else original
+    check_comparable(bare, original)
+    check_comparable(original, final)
+    if at_ceiling(bare):
+        value = "inconclusive: fixtures too easy"
+    elif decide(bare, original, 0, 0)[0] == "keep":  # bare has no bytes, so the size tie-break never applies
+        value = "skill helps"
+    else:
+        value = "skill does not help"
+    improved = args.final and decide(original, final, args.original_bytes, args.final_bytes)[0] == "keep"
+    arms = {"bare": bare, "original": original, "final": final}
+    columns = [
+        ("Runs", "runs"),
+        ("Recall", "recall"),
+        ("Negative findings", "negative_findings"),
+        ("Off-target findings", "off_target"),
+        ("Unanchored", "unanchored"),
+    ]
+    if any("rubric_hits" in m for m in arms.values()):
+        columns.append(("Rubric recall", "rubric_recall"))
+    lines = [
+        "| Arm | " + " | ".join(c for c, _ in columns) + " |",
+        "| --- | " + " | ".join("---" for _ in columns) + " |",
+    ]
+    lines += [f"| {name} | " + " | ".join(cell(m, k) for _, k in columns) + " |" for name, m in arms.items()]
+    missed = [
+        f"{did}: {name} hit {n}/{m['runs']}"
+        for name, m in arms.items()
+        for hits in (m["defect_hits"], m.get("rubric_hits", {}))
+        for did, n in hits.items()
+        if n * 2 < m["runs"]
+    ]
+    lines += ["", *missed, ""] if missed else [""]
+    lines.append(f"**Verdict ({args.split}):** {value}; {'improved' if improved else 'no change'}")
+    write_text(args.out, "\n".join(lines) + "\n")
+
+
+def cmd_decide(args: argparse.Namespace) -> None:
+    if args.round < 1 or args.max_rounds < 1:
+        raise InvalidInput("--round and --max-rounds must be at least 1")
+    old, new = load_metrics(args.old), load_metrics(args.new)
+    check_comparable(old, new)
     ledger = read_ledger(args.ledger)
     entry_key = {"phase": args.phase, "round": args.round}
     if args.phase == "holdout" and any(e.get("phase") == "holdout" for e in ledger):
@@ -365,6 +427,14 @@ def build_parser() -> argparse.ArgumentParser:
     dec.add_argument("--ledger", required=True)
     dec.add_argument("--max-rounds", type=int, default=DEFAULT_MAX_ROUNDS)
     dec.add_argument("--out", required=True)
+    ver = sub.add_parser("verdict", help="compare bare, original and final metrics and label the result")
+    ver.add_argument("--bare", required=True)
+    ver.add_argument("--original", required=True)
+    ver.add_argument("--final", help="the changed skill's metrics; omitted means unchanged")
+    ver.add_argument("--original-bytes", type=int, default=0)
+    ver.add_argument("--final-bytes", type=int, default=0)
+    ver.add_argument("--split", choices=("dev", "holdout"), required=True)
+    ver.add_argument("--out", required=True)
     return parser
 
 
@@ -374,7 +444,7 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as exc:
         return EXIT_OK if exc.code == 0 else EXIT_INVALID
     try:
-        {"score": cmd_score, "decide": cmd_decide}[args.command](args)
+        {"score": cmd_score, "decide": cmd_decide, "verdict": cmd_verdict}[args.command](args)
     except InvalidInput as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_INVALID

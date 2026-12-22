@@ -2,13 +2,14 @@
 
 ## Arms
 
-| Arm       | Skill visible to the executor                      | Use                                        |
-| --------- | -------------------------------------------------- | ------------------------------------------ |
-| `bare`    | none                                               | baseline; shows what the model finds alone |
-| `current` | the snapshot of the target skill before any change | baseline for keep/revert                   |
-| `trial`   | the working copy with the proposed change          | candidate                                  |
+| Arm        | Skill visible to the executor                                                  | Use                                                               |
+| ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `bare`     | none                                                                           | label only: does the skill help at all, are the fixtures too easy |
+| `original` | the snapshot of the target skill before any change (`current` in survey mode)  | baseline for keep/revert                                          |
+| `final`    | the last kept skill; equals `original` in survey mode or when nothing was kept | what the run produced                                             |
+| `trial`    | the working copy with the proposed change                                      | candidate                                                         |
 
-Run every arm the same number of times on the same split. A change is judged against `current`, never against `bare`; `bare` explains whether the skill helps at all.
+Run every arm the same number of times on the same split. `bare` is measured in both modes, on dev and on the holdout, and never moves keep/revert: a change is judged against `original` (or the last kept state), never against `bare`. `tally.py verdict` turns `bare`, `original` and `final` into one fixed table and verdict line per split; the report pastes it as it is.
 
 ## Executors
 
@@ -43,7 +44,10 @@ Rubric items are graded by `scripts/judge.py` (`run_arms.py` calls it when the f
 ```text
 python3 scripts/tally.py score --fixtures <fixtures.json> --findings <dir of run JSON> --split dev --out <metrics.json>
 python3 scripts/tally.py decide --old <metrics current> --new <metrics trial> --old-bytes <N> --new-bytes <N> --phase dev --round <N> --ledger <ledger.jsonl> --out <decision.json>
+python3 scripts/tally.py verdict --bare <metrics bare> --original <metrics original> [--final <metrics final> --original-bytes <N> --final-bytes <N>] --split dev --out <verdict.md>
 ```
+
+`verdict` labels, first match wins: `inconclusive: fixtures too easy` when `bare` is already at the ceiling (no negative findings, recall within `RECALL_GAIN` of 1 when there are deterministic hits, rubric recall within `RUBRIC_GAIN` of 1 when there is a rubric); `skill helps` when `decide` would keep `original` over `bare`; `skill does not help` otherwise. It then appends `improved` when `decide` would keep `final` over `original`, and `no change` otherwise. It writes no ledger entry.
 
 `tally.py` owns every threshold; read the constants at the top of the file instead of copying numbers. Exit status: 0 success, 2 invalid input, 3 integrity violation. The ledger enforces that a round and the holdout are each decided once. The round limit applies to the dev phase only; pass `--round 1` for the holdout.
 

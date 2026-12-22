@@ -5,6 +5,7 @@
   loop_state.py baseline --state DIR RUN_OPTIONS
   loop_state.py round    --state DIR RUN_OPTIONS [--max-rounds N]
   loop_state.py finish   --state DIR RUN_OPTIONS
+  loop_state.py report   --state DIR
 
 RUN_OPTIONS: --fixtures FILE --executor-cmd TEMPLATE [--model NAME] [--runs N] [--parallel N] [--timeout S]
 [--judge-cmd TEMPLATE --judge-model NAME [--judge-repeats N]] (passed to run_arms.py; the judge options
@@ -12,7 +13,10 @@ are required when the fixtures have rubric items, and the judge model must diffe
 original and `DIR/kept/` the last kept state. `round` measures `trial` on the dev split, calls
 `tally.py decide` against the kept metrics, then keeps the trial or restores it from `kept/`.
 `finish` measures `snapshot` against `kept` once on the holdout split and copies `kept/` into the
-target recorded by `init` only when that decision is `keep`. A run that fails twice makes a command exit 2 before any decision is recorded. `--runs` must be the same in every command. Each command prints one JSON line.
+target recorded by `init` only when that decision is `keep`. `baseline` and `finish` also measure the `bare` arm
+(no skill), which only labels the result and never moves keep/revert; `finish` writes `DIR/verdict_holdout.md` and
+`report` writes `DIR/verdict_dev.md` (bare / original / final table and verdict line from `tally.py verdict`,
+no executor runs). A run that fails twice makes a command exit 2 before any decision is recorded. `--runs` must be the same in every command. Each command prints one JSON line.
 
 Exit status: 0 success, 2 invalid input or a failed step, 3 integrity violation (from tally.py).
 """
@@ -83,8 +87,8 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
 
-def measure(state: Path, name: str, skill: Path, split: str, opts: argparse.Namespace) -> Path:
-    """Run one arm with run_arms.py and return its metrics file."""
+def measure(state: Path, name: str, skill: Path | None, split: str, opts: argparse.Namespace) -> Path:
+    """Run one arm with run_arms.py and return its metrics file; skill None runs the bare arm (no skill)."""
     cmd = [
         sys.executable,
         str(HERE / "run_arms.py"),
@@ -95,7 +99,7 @@ def measure(state: Path, name: str, skill: Path, split: str, opts: argparse.Name
         "--work",
         str(state / "work"),
         "--arm",
-        f"{name}={skill}",
+        name if skill is None else f"{name}={skill}",
         "--executor-cmd",
         opts.executor_cmd,
         "--model",
@@ -154,6 +158,36 @@ def decide(state: Path, old: Path, new: Path, old_bytes: int, new_bytes: int, ph
     return json.loads(out.read_text(encoding="utf-8"))
 
 
+def verdict(state: Path, split: str, final: Path) -> dict:
+    """Write state/verdict_<split>.md with tally.py verdict (bare / original / final) and return its path and last line."""
+    out = state / f"verdict_{split}.md"
+    original = state / ("metrics_original_dev.json" if split == "dev" else "metrics_original_holdout.json")
+    res = run(
+        [
+            sys.executable,
+            str(HERE / "tally.py"),
+            "verdict",
+            "--bare",
+            str(state / f"metrics_bare_{split}.json"),
+            "--original",
+            str(original),
+            "--final",
+            str(final),
+            "--original-bytes",
+            str(size(state / "snapshot")),
+            "--final-bytes",
+            str(size(state / "kept")),
+            "--split",
+            split,
+            "--out",
+            str(out),
+        ]
+    )
+    if res.returncode != 0:
+        raise Fail(f"verdict failed: {res.stderr.strip()}", res.returncode)
+    return {"verdict": str(out), "line": out.read_text(encoding="utf-8").splitlines()[-1]}
+
+
 def ledger_entries(state: Path) -> list:
     ledger = state / "ledger.jsonl"
     if not ledger.is_file():
@@ -189,8 +223,20 @@ def cmd_init(args: argparse.Namespace) -> dict:
 def cmd_baseline(args: argparse.Namespace) -> dict:
     state = Path(args.state)
     need_state(state)
+    measure(state, "bare", None, "dev", args)
     metrics = measure(state, "kept", state / "kept", "dev", args)
+    original = state / "metrics_original_dev.json"
+    if not original.is_file():  # round overwrites the kept metrics on keep; a later baseline measures the kept skill
+        shutil.copy(metrics, original)
     return {"metrics": str(metrics), "bytes": size(state / "kept")}
+
+
+def cmd_report(args: argparse.Namespace) -> dict:
+    state = Path(args.state)
+    need_state(state)
+    if not all((state / f"metrics_{n}_dev.json").is_file() for n in ("bare", "original", "kept")):
+        raise Fail("no baseline metrics; run baseline first")
+    return verdict(state, "dev", state / "metrics_kept_dev.json")
 
 
 def cmd_round(args: argparse.Namespace) -> dict:
@@ -223,9 +269,12 @@ def cmd_finish(args: argparse.Namespace) -> dict:
     if not (target / "SKILL.md").is_file():
         raise Fail(f"recorded target {target} has no SKILL.md")
     check_untouched(state / "kept", state / "snapshot")
+    measure(state, "bare", None, "holdout", args)
     original = measure(state, "original", state / "snapshot", "holdout", args)
     final = measure(state, "final", state / "kept", "holdout", args)
+    labels = verdict(state, "holdout", final)  # before decide: a failure here must not use up the holdout
     decision = decide(state, original, final, size(state / "snapshot"), size(state / "kept"), "holdout", 1, 0)
+    decision.update(labels)
     applied = decision["decision"] == "keep"
     if applied:
         try:
@@ -276,9 +325,12 @@ def main() -> int:
     add("baseline", True)
     add("round", True, rounds=True)
     add("finish", True)
+    add("report", False)
     args = ap.parse_args()
     try:
-        result = {"init": cmd_init, "baseline": cmd_baseline, "round": cmd_round, "finish": cmd_finish}[args.cmd](args)
+        result = {"init": cmd_init, "baseline": cmd_baseline, "round": cmd_round, "finish": cmd_finish, "report": cmd_report}[
+            args.cmd
+        ](args)
     except Fail as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return exc.code

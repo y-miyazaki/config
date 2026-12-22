@@ -9,6 +9,9 @@
   refuses mismatched rubric sets with exit 3
 - decide refuses a second holdout use, a repeated round, mismatched defect sets and unequal run counts with exit 3
 - decide refuses metrics judged with a different judge model or repeat count (exit 3)
+- verdict writes a bare / original / final table and one verdict line: fixtures too easy when bare is at the ceiling
+  (recall ignored for rubric-only metrics), skill helps or does not help from decide(bare, original), and improved or
+  no change from decide(original, final); it refuses incomparable metrics with exit 3 and never writes a ledger
 """
 
 from __future__ import annotations
@@ -537,6 +540,145 @@ def test_score_treats_range_edges_as_inclusive_and_rejects_a_line_just_outside(w
 
 
 # --- CLI ---
+
+
+# --- verdict ---
+
+
+def run_verdict(w: Path, *extra: str):
+    return run_script(
+        TALLY,
+        "verdict",
+        "--bare",
+        str(w / "bare.json"),
+        "--original",
+        str(w / "orig.json"),
+        *extra,
+        "--split",
+        "dev",
+        "--out",
+        str(w / "v.md"),
+    )
+
+
+def verdict_line(w: Path, *extra: str) -> str:
+    result = run_verdict(w, *extra)
+    assert result.returncode == 0, result.stderr
+    return (w / "v.md").read_text().splitlines()[-1]
+
+
+def test_verdict_says_skill_helps_when_original_beats_bare_and_no_change_without_final(w):
+    metrics(w / "bare.json", 0.0, 0, 0, 0)
+    metrics(w / "orig.json", 0.8, 4, 4, 0)
+    assert verdict_line(w) == "**Verdict (dev):** skill helps; no change"
+
+
+def test_verdict_says_skill_does_not_help_when_original_ties_bare(w):
+    metrics(w / "bare.json", 0.4, 2, 2, 0)
+    metrics(w / "orig.json", 0.4, 2, 2, 0)
+    assert verdict_line(w) == "**Verdict (dev):** skill does not help; no change"
+
+
+@pytest.mark.parametrize(("negative", "label"), [(0, "inconclusive: fixtures too easy"), (1, "skill does not help")])
+def test_verdict_says_fixtures_too_easy_when_bare_is_at_the_ceiling(w, negative, label):
+    metrics(w / "bare.json", 0.95, 5, 5, negative)
+    metrics(w / "orig.json", 0.95, 5, 5, 0)
+    assert verdict_line(w) == f"**Verdict (dev):** {label}; no change"
+
+
+def rubric_only(path: Path, rubric_recall: float) -> None:
+    write_json(
+        path,
+        {
+            "runs": 5,
+            "recall": 0.0,
+            "defect_hits": {},
+            "negative_findings": 0,
+            "rubric_hits": {"R1": 5},
+            "rubric_unstable": [],
+            "rubric_recall": rubric_recall,
+        },
+    )
+
+
+@pytest.mark.parametrize(("rubric_recall", "too_easy"), [(0.9, True), (0.89, False)])
+def test_verdict_ceiling_ignores_recall_for_rubric_only_metrics(w, rubric_recall, too_easy):
+    rubric_only(w / "bare.json", rubric_recall)
+    rubric_only(w / "orig.json", 1.0)
+    assert ("inconclusive: fixtures too easy" in verdict_line(w)) is too_easy
+
+
+@pytest.mark.parametrize(
+    ("final_recall", "final_hits", "bytes_", "change"),
+    [
+        (0.9, (5, 4), ("1000", "1000"), "improved"),
+        (0.8, (4, 4), ("1000", "960"), "improved"),
+        (0.8, (4, 4), ("1000", "1000"), "no change"),
+    ],
+    ids=["recall-gain", "shorter-tie", "plain-tie"],
+)
+def test_verdict_says_improved_when_final_is_kept_against_original(w, final_recall, final_hits, bytes_, change):
+    metrics(w / "bare.json", 0.0, 0, 0, 0)
+    metrics(w / "orig.json", 0.8, 4, 4, 0)
+    metrics(w / "final.json", final_recall, *final_hits, 0)
+    line = verdict_line(w, "--final", str(w / "final.json"), "--original-bytes", bytes_[0], "--final-bytes", bytes_[1])
+    assert line == f"**Verdict (dev):** skill helps; {change}"
+
+
+def test_verdict_table_has_bare_original_final_rows_and_na_for_missing_columns(w):
+    metrics(w / "bare.json", 0.0, 0, 0, 0)
+    metrics(w / "orig.json", 0.8, 4, 4, 0)
+    assert run_verdict(w).returncode == 0
+    lines = (w / "v.md").read_text().splitlines()
+    rows = [line.split("|")[1].strip() for line in lines if line.startswith("| ") and "---" not in line]
+    assert rows[1:] == ["bare", "original", "final"]
+    assert "n/a" in next(line for line in lines if line.startswith("| bare "))
+    assert "D1: bare hit 0/5" in lines
+
+
+@pytest.mark.parametrize("field", ["runs", "judge_model"])
+def test_verdict_exits_3_when_runs_or_judge_settings_differ_and_writes_nothing(w, field):
+    metrics(w / "bare.json", 0.0, 0, 0, 0)
+    write_json(
+        w / "orig.json",
+        {"runs": 4, "recall": 0.8, "defect_hits": {"D1": 4, "D2": 4}, "negative_findings": 0}
+        if field == "runs"
+        else {"runs": 5, "recall": 0.8, "defect_hits": {"D1": 4, "D2": 4}, "negative_findings": 0, "judge_model": "x"},
+    )
+    assert run_verdict(w).returncode == 3
+    assert not (w / "v.md").exists()
+
+
+def test_verdict_exits_2_on_metrics_with_zero_runs(w):
+    rubric_only(w / "bare.json", 1.0)
+    rubric_only(w / "orig.json", 1.0)
+    for name in ("bare.json", "orig.json"):
+        data = json.loads((w / name).read_text())
+        data["runs"] = 0
+        write_json(w / name, data)
+    result = run_verdict(w)
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+
+
+def test_verdict_lists_a_missed_defect_even_when_a_rubric_item_shares_its_id(w):
+    write_json(
+        w / "bare.json",
+        {"runs": 5, "recall": 0.0, "defect_hits": {"X1": 0}, "negative_findings": 0, "rubric_hits": {"X1": 5}},
+    )
+    write_json(
+        w / "orig.json",
+        {"runs": 5, "recall": 1.0, "defect_hits": {"X1": 5}, "negative_findings": 0, "rubric_hits": {"X1": 5}},
+    )
+    assert run_verdict(w).returncode == 0
+    assert "X1: bare hit 0/5" in (w / "v.md").read_text().splitlines()
+
+
+def test_verdict_writes_no_ledger(w):
+    metrics(w / "bare.json", 0.0, 0, 0, 0)
+    metrics(w / "orig.json", 0.8, 4, 4, 0)
+    assert run_verdict(w).returncode == 0
+    assert not list(w.glob("*.jsonl"))
 
 
 def test_unknown_option_exits_2_and_help_exits_0():

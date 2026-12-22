@@ -11,22 +11,11 @@
 
 ## Metrics
 
-One row per arm and split.
+One `### dev` and, when the holdout ran, one `### holdout` subsection. Paste the `tally.py verdict` output for that split as it is: the `bare` / `original` / `final` table, the lines for items an arm hit in fewer than half of its runs, and the verdict line. Do not add arms, rows or columns, and do not restate the verdict in other words. For task fixtures, "Recall" counts assertion hits and "Negative findings" counts failed guard assertions; `n/a` marks a column the fixtures do not produce.
 
-| Arm     | Split | Runs | Recall | Negative findings | Off-target findings | Unanchored |
-| ------- | ----- | ---- | ------ | ----------------- | ------------------- | ---------- |
-| bare    | dev   | 5    | 0.00   | 0                 | 0                   | 0          |
-| current | dev   | 5    | 0.00   | 0                 | 0                   | 0          |
+The verdict line reads `**Verdict (<split>):** <value>; <change>`: `<value>` is `skill helps`, `skill does not help` or `inconclusive: fixtures too easy` (the skill's worth cannot be measured with these fixtures; add harder ones); `<change>` is `improved` or `no change`. Only the holdout `improved` means the skill got better.
 
-Follow with one line per defect or assertion that any arm missed in more than half of its runs: `<id>: <arm> hit <n>/<runs>`. For task fixtures a row counts assertion hits as "Recall" and failed guard assertions under "Negative findings".
-
-When the fixtures have rubric items, add a second table, kept apart from the deterministic one because a judge is noisier than a scorer.
-
-| Arm     | Split | Rubric recall | Unstable items | Items |
-| ------- | ----- | ------------- | -------------- | ----- |
-| current | dev   | 0.00          | 0              | 0     |
-
-`Rubric recall` and `Unstable items` come from `rubric_recall` and `rubric_unstable` of `tally.py`; list each unstable id with its `rubric_agreement`.
+When the fixtures have rubric items, list each id in `rubric_unstable` with its `rubric_agreement` below the table.
 
 ## Rounds
 
@@ -41,7 +30,7 @@ Apply mode only: the `decide --phase holdout` result for the original and the fi
 
 ## Findings
 
-Numbered list of what the measurement showed: rules that changed no result, a rule that produced false positives in a negative fixture, a defect no arm found.
+Numbered list of what the measurement showed, starting with the verdict line of the last split measured: rules that changed no result, a rule that produced false positives in a negative fixture, a defect no arm found.
 
 ## Limits
 

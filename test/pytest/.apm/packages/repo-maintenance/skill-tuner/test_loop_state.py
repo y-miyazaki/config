@@ -10,6 +10,8 @@
 - baseline and finish exit 2 without a ledger entry when a run failed twice
 - finish refuses a second holdout with exit 3 before measuring, applies the kept skill only when the holdout decision
   is keep, and keeps target files that --skill-ignore left out of the copies
+- baseline also measures bare and keeps the original dev metrics after a kept round; finish also measures bare on the
+  holdout and writes the holdout verdict; report writes the dev verdict without running executors
 """
 
 from __future__ import annotations
@@ -129,6 +131,66 @@ def test_baseline_measures_kept_on_dev_and_exits_2_before_init(loop: Loop) -> No
     loop.init()
     assert loop("baseline", *loop.opts).returncode == 0
     assert (loop.state / "metrics_kept_dev.json").is_file()
+
+
+def test_baseline_also_measures_bare_and_keeps_the_original_dev_metrics(loop: Loop) -> None:
+    loop.ready()
+    assert (loop.state / "metrics_bare_dev.json").is_file()
+    loop.set_trial("rule A GOOD")
+    loop.ok("round", *loop.opts)
+    assert json.loads((loop.state / "metrics_original_dev.json").read_text())["recall"] == 0.0
+    assert json.loads((loop.state / "metrics_kept_dev.json").read_text())["recall"] == 1.0
+
+
+def test_report_writes_the_dev_verdict_without_running_executors(loop: Loop) -> None:
+    loop.ready()
+    loop.set_trial("rule A GOOD")
+    loop.ok("round", *loop.opts)
+    result = loop("report", fail_match="r1.json")
+    assert result.returncode == 0, result.stderr
+    assert decision(result)["line"] == "**Verdict (dev):** skill does not help; improved"
+    assert (loop.state / "verdict_dev.md").is_file()
+
+
+def test_report_says_no_change_when_no_round_was_kept(loop: Loop) -> None:
+    loop.ready()
+    result = loop("report")
+    assert result.returncode == 0, result.stderr
+    assert decision(result)["line"].endswith("; no change")
+
+
+def test_baseline_run_again_after_a_kept_round_keeps_the_original_dev_metrics(loop: Loop) -> None:
+    loop.ready()
+    loop.set_trial("rule A GOOD")
+    loop.ok("round", *loop.opts)
+    loop.ok("baseline", *loop.opts)
+    assert json.loads((loop.state / "metrics_original_dev.json").read_text())["recall"] == 0.0
+    assert decision(loop("report"))["line"].endswith("; improved")
+
+
+def test_finish_records_no_holdout_when_the_verdict_cannot_be_written(loop: Loop) -> None:
+    loop.ready()
+    (loop.state / "verdict_holdout.md").mkdir()
+    assert loop("finish", *loop.opts).returncode == 2
+    assert loop.ledger_empty()
+    (loop.state / "verdict_holdout.md").rmdir()
+    loop.ok("finish", *loop.opts)
+
+
+def test_report_exits_2_before_a_baseline(loop: Loop) -> None:
+    loop.init()
+    assert loop("report").returncode == 2
+
+
+def test_finish_measures_bare_on_holdout_and_writes_the_holdout_verdict(loop: Loop) -> None:
+    loop.ready()
+    loop.set_trial("rule A GOOD")
+    loop.ok("round", *loop.opts)
+    result = loop("finish", *loop.opts)
+    assert result.returncode == 0, result.stderr
+    assert decision(result)["line"].startswith("**Verdict (holdout):**")
+    assert (loop.state / "verdict_holdout.md").is_file()
+    assert (loop.state / "metrics_bare_holdout.json").is_file()
 
 
 def test_baseline_passes_the_judge_options_and_measures_task_fixtures_with_rubric_items(loop: Loop) -> None:
