@@ -1,0 +1,12 @@
+{
+  "runs": {
+    "50934143151": {
+      "workflow_name": "on-ci-shell-script (pull_request)",
+      "head_sha": "8ab05dbb69e7630f8802f8aa33f8937df446d8ed",
+      "outcome": "rejected",
+      "reject_count": 1,
+      "loop_run_id": "50935027050",
+      "updated_at": "2026-12-22T00:28:42Z"
+    }
+  }
+}
