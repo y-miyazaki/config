@@ -120,7 +120,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
 
       - name: Download and install absc
-        uses: y-miyazaki/config/.github/actions/github-release-install@b484703b06acf3764e0baa3547f31b0f4914bb8e # v1.12.17
+        uses: y-miyazaki/config/.github/actions/github-release-install@9107ed86ee3849908fce60246fe3b7a69d77a051 # v1.12.18
         with:
           asset_pattern: "absc-linux-amd64.tar.gz"
           binary: absc
@@ -197,7 +197,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b484703b06acf3764e0baa3547f31b0f4914bb8e # v1.12.17
+        uses: y-miyazaki/config/.github/actions/summary@9107ed86ee3849908fce60246fe3b7a69d77a051 # v1.12.18
         with:
           artifacts: |
             ${{ steps.setup-parameters.outputs.artifact_name }}
