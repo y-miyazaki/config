@@ -392,6 +392,7 @@ function pin_all_to_head {
 #
 #######################################
 function rebase_onto_origin {
+    local attempt=1
     local branch
 
     branch="$(git rev-parse --abbrev-ref HEAD 2> /dev/null || true)"
@@ -399,11 +400,18 @@ function rebase_onto_origin {
     git rev-parse --verify --quiet "refs/remotes/origin/${branch}" > /dev/null || return 0
 
     echo "=== rebase onto origin/${branch} ==="
-    if ! git rebase --autostash "origin/${branch}"; then
+    # A failed rebase is aborted before each retry: it covers transient object-read errors
+    # right after fetch, while a real conflict fails the same way every time
+    while ! git rebase --autostash "origin/${branch}"; do
         git rebase --abort 2> /dev/null || true
-        echo "git rebase origin/${branch} failed; resolve it and re-run" >&2
-        return 1
-    fi
+        if [[ ${attempt} -ge ${GIT_RETRY_ATTEMPTS} ]]; then
+            echo "git rebase origin/${branch} failed; resolve it and re-run" >&2
+            return 1
+        fi
+        echo "git rebase failed (attempt ${attempt}/${GIT_RETRY_ATTEMPTS}); retrying" >&2
+        attempt=$((attempt + 1))
+        sleep "${GIT_RETRY_DELAY}"
+    done
 }
 
 #######################################
