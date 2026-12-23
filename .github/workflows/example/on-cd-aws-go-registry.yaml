@@ -39,7 +39,7 @@ permissions: {}
 
 jobs:
   push:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-go-registry.yaml@002f96b38d9a932b22225e4ec7c61a35362fd8e1 # v1.12.25
+    uses: y-miyazaki/config/.github/workflows/cd-aws-go-registry.yaml@837e86d6086c6caad31c7667127d3e92c1204c48 # v1.12.26
 
     permissions:
       contents: read
