@@ -55,7 +55,7 @@ jobs:
     needs: detect-go-version
     permissions:
       contents: read
-    uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@f1ed7dfa61aebcbc043cf2ebaead5667cf09868d # v1.12.22
+    uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@399edd29a8dc799f4d9aaa6251bbe7d994c95ed0 # v1.12.22
     with:
       component: "base"
       go_project_path: "."
