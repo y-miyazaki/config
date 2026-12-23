@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: y-miyazaki/config/.github/workflows/cd-aws-ecs.yaml@01b77fc5a0efd5f42562aad6e80905b36a81715c # v1.12.26
+    uses: y-miyazaki/config/.github/workflows/cd-aws-ecs.yaml@1d0d4b3fe2aab19a70e9ae3faa050137d6a008aa # v1.12.27
     with:
       ecs_service_base_dir: "ecs/ecs-service/test-server"
       environment: "dev"

@@ -29,7 +29,7 @@ export LC_ALL=C.UTF-8
 # Global variables
 #######################################
 # Commit of y-miyazaki/config that the files are fetched from
-readonly REPO_REF="01b77fc5a0efd5f42562aad6e80905b36a81715c" # v1.12.26 # pragma: allowlist secret
+readonly REPO_REF="1d0d4b3fe2aab19a70e9ae3faa050137d6a008aa" # v1.12.27 # pragma: allowlist secret
 # Source repository raw URL base
 readonly REPO_RAW_BASE="https://raw.githubusercontent.com/y-miyazaki/config/${REPO_REF}"
 
