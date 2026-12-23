@@ -16,7 +16,8 @@
 #
 # Design Rules:
 # - Emit facts only: duplication_block | oversized_unit (closed kinds)
-# - duplication_block compares consecutive non-comment, non-blank lines only
+# - duplication_block compares consecutive non-comment, non-blank lines only; one hint per file pair
+# - Binary files are not scanned; REFACTOR_MAX_HINTS caps each kind separately
 # - No lint/SAST smell scores
 # - Output structured JSON via shared lib/json.sh
 # - Exit 0 on success; fatal errors emit status=error JSON and exit 1
@@ -29,7 +30,7 @@
 #
 # Optional environment:
 #   REFACTOR_DUP_MIN_LINES          Minimum non-comment, non-empty lines for duplication_block (default: 8)
-#   REFACTOR_MAX_HINTS              Cap hints emitted per run (default: 20)
+#   REFACTOR_MAX_HINTS              Cap hints emitted per kind per run (default: 20)
 #   REFACTOR_OVERSIZED_FILE_LINES   File line threshold for oversized_unit (default: 400)
 #   REFACTOR_SCAN_GLOBS             Comma-separated globs to scan (default: empty = all tracked files)
 #######################################
@@ -58,6 +59,7 @@ REFACTOR_OVERSIZED_FILE_LINES="${REFACTOR_OVERSIZED_FILE_LINES:-400}"
 REFACTOR_SCAN_GLOBS="${REFACTOR_SCAN_GLOBS:-}"
 
 declare -a SCAN_FILES=()
+declare -A HINT_COUNT_BY_KIND=()
 declare -a HINTS_JSON=()
 
 #######################################
@@ -161,7 +163,7 @@ function parse_arguments {
 # append_hint_json: Append one hint object string to HINTS_JSON
 #
 # Globals:
-#   HINTS_JSON, REFACTOR_MAX_HINTS
+#   HINTS_JSON, HINT_COUNT_BY_KIND, REFACTOR_MAX_HINTS (cap per kind, so one kind never crowds out another)
 #
 # Arguments:
 #   $1 - kind
@@ -185,15 +187,16 @@ function append_hint_json {
     local detail="$3"
     local lines="$4"
 
-    if [[ ${#HINTS_JSON[@]} -ge ${REFACTOR_MAX_HINTS} ]]; then
+    if [[ ${HINT_COUNT_BY_KIND[${kind}]:-0} -ge ${REFACTOR_MAX_HINTS} ]]; then
         return 0
     fi
 
+    HINT_COUNT_BY_KIND[${kind}]=$((${HINT_COUNT_BY_KIND[${kind}]:-0} + 1))
     HINTS_JSON+=("$(json_object kind "${kind}" path "${path}" detail "${detail}" lines "$(json_number "${lines}")")")
 }
 
 #######################################
-# append_scan_file: Add a unique scan candidate path
+# append_scan_file: Add a unique, non-empty text file as a scan candidate (binary files are skipped)
 #
 # Globals:
 #   SCAN_FILES - Output file list
@@ -221,6 +224,8 @@ function append_scan_file {
     path_matches_scan_globs "${path}" || return 0
     repo_path_in_scope "${PATH_SCOPE}" "${path}" || return 0
     [[ -f ${path} ]] || return 0
+    # grep -I treats a binary file (NUL byte) as no match; an empty file has nothing to scan either
+    grep -qI -- . "${path}" || return 0
 
     for existing in "${SCAN_FILES[@]}"; do
         [[ ${existing} == "${path}" ]] && return 0
@@ -460,7 +465,7 @@ function ensure_dependencies {
 }
 
 #######################################
-# find_duplication_blocks: Emit duplication_block hints across scan set
+# find_duplication_blocks: Emit one duplication_block hint per file pair across scan set
 #
 # Globals:
 #   SCAN_FILES, REFACTOR_DUP_MIN_LINES, HINTS_JSON
@@ -541,9 +546,11 @@ function find_duplication_blocks {
     ' "${SCAN_FILES[@]}" > "${index_file}" || true
 
     if [[ -s ${index_file} ]]; then
-        local first_loc second_loc block_lines rest
-        local first_path first_start first_end second_path second_start second_end detail
-        while IFS=$'\t' read -r first_loc second_loc block_lines; do
+        local first_loc second_loc rest pair
+        local first_path first_start first_end second_path second_start second_end
+        local -A pair_first_start=() pair_first_end=() pair_second_start=() pair_second_end=()
+        local -a pair_order=()
+        while IFS=$'\t' read -r first_loc second_loc _; do
             [[ -z ${first_loc} ]] && continue
             first_path="${first_loc%%:*}"
             rest="${first_loc#*:}"
@@ -553,9 +560,28 @@ function find_duplication_blocks {
             rest="${second_loc#*:}"
             second_start="${rest%%:*}"
             second_end="${rest#*:}"
-            detail="lines ${first_start}-${first_end} duplicate ${second_path}:${second_start}-${second_end}"
-            append_hint_json "duplication_block" "${first_path}" "${detail}" "${block_lines}"
+            pair="${first_path}"$'\t'"${second_path}"
+            if [[ -z ${pair_first_start[${pair}]:-} ]]; then
+                pair_order+=("${pair}")
+                pair_first_start[${pair}]="${first_start}"
+                pair_first_end[${pair}]="${first_end}"
+                pair_second_start[${pair}]="${second_start}"
+                pair_second_end[${pair}]="${second_end}"
+                continue
+            fi
+            # One hint per file pair: widen the span over every overlapping block of the pair
+            ((first_start < pair_first_start[${pair}])) && pair_first_start[${pair}]="${first_start}"
+            ((first_end > pair_first_end[${pair}])) && pair_first_end[${pair}]="${first_end}"
+            ((second_start < pair_second_start[${pair}])) && pair_second_start[${pair}]="${second_start}"
+            ((second_end > pair_second_end[${pair}])) && pair_second_end[${pair}]="${second_end}"
         done < "${index_file}"
+        for pair in "${pair_order[@]}"; do
+            first_path="${pair%%$'\t'*}"
+            second_path="${pair#*$'\t'}"
+            append_hint_json "duplication_block" "${first_path}" \
+                "lines ${pair_first_start[${pair}]}-${pair_first_end[${pair}]} duplicate ${second_path}:${pair_second_start[${pair}]}-${pair_second_end[${pair}]}" \
+                "$((pair_first_end[${pair}] - pair_first_start[${pair}] + 1))"
+        done
     fi
 
     rm -rf "${tmp_dir}"

@@ -11,7 +11,10 @@
 # - detect_refactor.sh reports duplication_block for repeated line blocks in one file
 # - detect_refactor.sh reports duplication_block across files in the scan set
 # - detect_refactor.sh reports physical line ranges when blank lines separate blocks
-# - detect_refactor.sh prioritizes duplication_block hints before oversized_unit cap
+# - detect_refactor.sh caps hints per kind so duplication_block never crowds out oversized_unit
+# - detect_refactor.sh emits one duplication_block hint per file pair, widening overlapping windows and counting separate regions
+# - detect_refactor.sh keeps legacy-encoded text files (invalid UTF-8) in the scan
+# - detect_refactor.sh skips binary files
 # - detect_refactor.sh reports oversized_unit when file exceeds line threshold
 # - detect_refactor.sh scans all tracked files when REFACTOR_SCAN_GLOBS is blank or unset
 # - detect_refactor.sh skips lockfiles when scanning all tracked files
@@ -257,7 +260,7 @@ EOF
     [ "$status" -eq 0 ]
 }
 
-@test "detect_refactor.sh prioritizes duplication_block hints before oversized_unit cap" {
+@test "detect_refactor.sh caps hints per kind so duplication_block never crowds out oversized_unit" {
     local i
     mkdir -p "${GIT_TEST_REPO}/scripts"
     for i in $(seq 1 25); do
@@ -288,9 +291,50 @@ EOF
     assert_detect_refactor_ok_json "${output}" "all"
     run jq -e '
         .skip == false
-        and ([.hints[] | select(.kind == "duplication_block")] | length) >= 1
-        and ([.hints[0].kind] | index("duplication_block")) != null
+        and ([.hints[] | select(.kind == "duplication_block")] | length) == 5
+        and ([.hints[] | select(.kind == "oversized_unit")] | length) == 5
     ' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh emits one duplication_block hint per file pair, widening overlapping windows and counting separate regions" {
+    mkdir -p "${GIT_TEST_REPO}/scripts"
+    {
+        seq 1 6 | sed 's/^/echo first_/'
+        echo 'echo only_a'
+        seq 1 6 | sed 's/^/echo second_/'
+    } > "${GIT_TEST_REPO}/scripts/pair_a.sh"
+    {
+        seq 1 6 | sed 's/^/echo first_/'
+        echo 'echo only_b'
+        seq 1 6 | sed 's/^/echo second_/'
+    } > "${GIT_TEST_REPO}/scripts/pair_b.sh"
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add a file pair with two shared blocks"
+
+    git_test_repo_run "REFACTOR_SCAN_GLOBS='scripts/**' REFACTOR_DUP_MIN_LINES='4' bash '${TARGET_SCRIPT}' --scope all"
+    [ "$status" -eq 0 ]
+    run jq -e '
+        ([.hints[] | select(.kind == "duplication_block")] | length) == 1
+        and (.hints[0].detail | startswith("lines 1-6 duplicate scripts/pair_b.sh:1-6"))
+        and (.hints[0].detail | contains("other places"))
+        and .hints[0].lines == 6
+    ' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh skips binary files" {
+    mkdir -p "${GIT_TEST_REPO}/scripts"
+    local i
+    for i in a b; do
+        seq 1 12 | sed 's/^/echo bin_/; s/$/\x00/' > "${GIT_TEST_REPO}/scripts/blob_${i}.bin"
+    done
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add identical binary files"
+
+    git_test_repo_run "REFACTOR_SCAN_GLOBS='scripts/**' REFACTOR_DUP_MIN_LINES='4' REFACTOR_OVERSIZED_FILE_LINES='2' bash '${TARGET_SCRIPT}' --scope all"
+    [ "$status" -eq 0 ]
+    run jq -e '.skip == true and (.hints | length) == 0' <<< "${output}"
     [ "$status" -eq 0 ]
 }
 
@@ -583,5 +627,17 @@ EOF
     git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='10' REFACTOR_DUP_MIN_LINES='50' bash '${TARGET_SCRIPT}' --scope all"
     [ "$status" -eq 0 ]
     run jq -e '[.hints[].path] | unique == ["normal.sh"]' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_refactor.sh keeps legacy-encoded text files in the scan" {
+    mkdir -p "${GIT_TEST_REPO}/scripts"
+    seq 1 12 | sed 's/^/echo \xff\xfe_/' > "${GIT_TEST_REPO}/scripts/legacy.sh"
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "add a file with invalid UTF-8"
+
+    git_test_repo_run "REFACTOR_SCAN_GLOBS='scripts/**' REFACTOR_OVERSIZED_FILE_LINES='5' LC_ALL=C.UTF-8 bash '${TARGET_SCRIPT}' --scope all"
+    [ "$status" -eq 0 ]
+    run jq -e '[.hints[] | select(.kind == "oversized_unit")] | length == 1' <<< "${output}"
     [ "$status" -eq 0 ]
 }

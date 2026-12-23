@@ -155,7 +155,10 @@ Schedule: **`0 10 * * 0`** (Sunday 10:00 UTC, weekly), plus `workflow_dispatch` 
 | ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `REFACTOR_DUP_MIN_LINES`        | Minimum consecutive non-empty lines for `duplication_block` | `8`                                                                                   |
 | `REFACTOR_OVERSIZED_FILE_LINES` | File line count threshold for `oversized_unit` (size only)  | `400`                                                                                 |
+| `REFACTOR_MAX_HINTS`            | Cap on hints per kind (each of the two kinds)               | `20` (default)                                                                        |
 | `REFACTOR_SCAN_GLOBS`           | Comma-separated globs for scan roots                        | unset (all tracked files); `on-loop-refactor.yaml` sets `.apm/packages/**,scripts/**` |
+
+Detect skips binary files and emits one `duplication_block` hint per file pair (the span widens over every shared block of that pair). The cap applies per kind (at most twice the cap in total), so duplicates never crowd out `oversized_unit`. A pair with several separate shared regions reports the first region and counts the others in `detail`. On a first run with no `last_sha`, `loop-detect` runs detect with `--scope all`.
 
 The prompt key `agent_edit_allowed` is not a caller input: the platform derives it from `level` (`true` at L2 and L3).
 
