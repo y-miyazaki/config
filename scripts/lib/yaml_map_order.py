@@ -110,6 +110,13 @@ def parse_block(lines: list[str], start: int, header_indent: int) -> tuple[list[
     return entries, i
 
 
+def map_header_of(line: str) -> str | None:
+    """Return the normalized map header (with trailing colon) when line opens a tracked map, else None."""
+    stripped = line.strip()
+    header = stripped if stripped.endswith(":") else f"{stripped}:"
+    return header if header in MAP_HEADERS else None
+
+
 def sort_maps_in_text(text: str) -> str:
     lines = text.splitlines(keepends=True)
     out: list[str] = []
@@ -118,11 +125,10 @@ def sort_maps_in_text(text: str) -> str:
 
     while i < n:
         line = lines[i]
-        stripped = line.strip()
         indent = len(line) - len(line.lstrip())
-        header = stripped if stripped.endswith(":") else f"{stripped}:"
+        header = map_header_of(line)
 
-        if header in MAP_HEADERS:
+        if header is not None:
             out.append(line)
             entries, next_i = parse_block(lines, i + 1, indent)
             for _, entry_lines in sorted(entries, key=lambda item: item[0]):
@@ -144,11 +150,10 @@ def check_maps_in_text(text: str, path: str) -> list[str]:
 
     while i < n:
         line = lines[i]
-        stripped = line.strip()
         indent = len(line) - len(line.lstrip())
-        header = stripped if stripped.endswith(":") else f"{stripped}:"
+        header = map_header_of(line)
 
-        if header in MAP_HEADERS:
+        if header is not None:
             header_line = i + 1
             entries, next_i = parse_block(lines, i + 1, indent)
             keys = [key for key, _ in entries if key]
