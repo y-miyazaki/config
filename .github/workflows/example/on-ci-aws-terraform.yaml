@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: y-miyazaki/config/.github/workflows/ci-aws-terraform.yaml@aa73e4b92c299d98331ee121e194db9b50366885 # v1.12.20
+    uses: y-miyazaki/config/.github/workflows/ci-aws-terraform.yaml@b7bb8a9ab58c925ffc23757401a3b4395443eef7 # v1.12.21
 
     permissions:
       contents: read
