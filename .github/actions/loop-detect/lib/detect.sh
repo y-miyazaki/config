@@ -108,7 +108,7 @@ function append_detect_candidate {
     shift 5
     local builder_args=("$@")
     local target_state last_sha detect_result verifier_context consecutive
-    local verify_reachable="" pr_scope_decided="false"
+    local verify_reachable="" pr_scope_decided="false" detect_scope="range"
 
     if [[ -n $checkout_ref ]]; then
         checkout_context "${head_branch}" "${checkout_ref}" || return 0
@@ -132,7 +132,9 @@ function append_detect_candidate {
     last_sha="$(state_target_last_sha "${target_state}" "${TARGET_COMMIT}" "${verify_reachable}")"
     export CI_SWEEPER_HEAD_BRANCH="${head_branch}"
     export STATE_BRANCH
-    detect_result="$(invoke_detect_script "${last_sha}" "${target_key}")"
+    # Only an integration target has a first-run cursor gap; PR and issue targets keep the range call.
+    [[ ${target_key} == integration:* ]] && detect_scope="$(state_target_detect_scope "${target_state}")"
+    detect_result="$(invoke_detect_script "${last_sha}" "${target_key}" "${detect_scope}")"
 
     if detect_result_skip "${detect_result}"; then
         record_skip_detail "${target_key}: $(jq -r '.message // "detect skip=true"' <<< "${detect_result}")"
@@ -992,6 +994,7 @@ function enrich_target_json_with_ci_context {
 # Arguments:
 #   $1 - since ref for --scope range
 #   $2 - target key for error context (optional)
+#   $3 - detect scope for a custom DETECT_SCRIPT: range (default) or all (no cursor yet, so no since ref)
 #
 # Outputs:
 #   Detect JSON on stdout when successful; on failure, detect stdout echoed to stderr then exit
@@ -1003,14 +1006,17 @@ function enrich_target_json_with_ci_context {
 function invoke_detect_script {
     local last_sha="$1"
     local target_key="${2:-}"
+    local scope="${3:-range}"
     local detect_status=0
     local detect_result
+    local -a scope_args=(--scope range --since "${last_sha}")
+    [[ ${scope} == "all" ]] && scope_args=(--scope all)
 
     if [[ -z ${DETECT_SCRIPT} ]]; then
         detect_result="$(range_detect_run "${last_sha}" "${TARGET_COMMIT}" "${STATE_FILE}" "${RUN_LOG_FILE:-}")" || detect_status=$?
     else
         # The pinned script (trusted checkout) runs with the target tree as its working directory.
-        detect_result="$(cd "${TARGET_TREE_DIR}" && env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}" --scope range --since "${last_sha}")" || detect_status=$?
+        detect_result="$(cd "${TARGET_TREE_DIR}" && env "${LOOP_DETECT_ENV_ARGS[@]}" bash "${DETECT_SCRIPT}" "${scope_args[@]}")" || detect_status=$?
     fi
     # set -e: without ||, a non-zero detect exit aborts before we can log context or echo stdout to stderr.
 
@@ -1461,7 +1467,7 @@ function write_legacy_outputs {
     fi
 
     first=$(jq -c '.[0]' <<< "${target_matrix_json}")
-    last_sha=$(jq -r '.result.since // .result.commit_range // empty' <<< "${first}")
+    last_sha=$(jq -r '.result.since // .result.commit_range // .target_json.from.since // empty' <<< "${first}")
     current_sha=$(jq -r '.target_json.from.ref' <<< "${first}")
     target_key=$(jq -r '.target_json.key' <<< "${first}")
     target_state="$(state_read_target "$(state_read_path)" "${target_key}" "${STATE_BRANCH}")"

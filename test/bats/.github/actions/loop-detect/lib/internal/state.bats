@@ -7,6 +7,7 @@ bats_require_minimum_version 1.5.0
 # Use cases:
 # - state_target_pending_pr_state reports none, OPEN, CLOSED, MERGED or unknown (a fact; admission decides what blocks)
 # - state_target_apply_merged_pending promotes pending.sha only for a MERGED pending PR
+# - state_target_detect_scope is range with a stored last_sha and all on a first run
 # - state_target_last_sha returns the stored sha unchanged unless verification is requested
 # - state_target_last_sha falls back to HEAD~10 with a stderr warning for an unreachable sha when verifying
 # - state_target_last_sha resolves the fallback from the given head commit and never switches the checkout
@@ -102,6 +103,15 @@ make_last_sha_repo() {
     git -C "${REPO}" commit -q --allow-empty -m one
     git -C "${REPO}" commit -q --allow-empty -m two
     git -C "${REPO}" commit -q --allow-empty -m three
+}
+
+@test "state_target_detect_scope is range with a stored last_sha and all on a first run" {
+    run state_target_detect_scope '{"last_sha":"abc123"}'
+    [ "$output" = "range" ]
+    run state_target_detect_scope '{}'
+    [ "$output" = "all" ]
+    run state_target_detect_scope '{"last_sha":"","outcome":"error"}'
+    [ "$output" = "all" ]
 }
 
 @test "state_target_last_sha falls back to HEAD~10 for an unreachable sha when verifying" {

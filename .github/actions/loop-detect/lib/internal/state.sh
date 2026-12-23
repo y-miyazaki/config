@@ -197,6 +197,29 @@ function state_target_last_sha {
 }
 
 #######################################
+# state_target_detect_scope: Choose the detect scope of a custom detect script
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Target state JSON
+#
+# Outputs:
+#   range when the target has a stored last_sha cursor; all on a first run, because the
+#   HEAD~10 fallback window holds only loop bookkeeping commits on a quiet branch
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function state_target_detect_scope {
+    local last_sha
+    last_sha=$(jq -r '.last_sha // empty' <<< "$1")
+    if [[ -n ${last_sha} ]]; then echo "range"; else echo "all"; fi
+}
+
+#######################################
 # state_target_open_rejections_prompt: Format open rejections for prompt injection
 #
 # Globals:

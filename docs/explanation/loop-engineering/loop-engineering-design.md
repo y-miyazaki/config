@@ -334,7 +334,7 @@ State and observability files under `.loop/` (multi-loop coordination principle)
 - `loop-detect` aggregates today's entries from `loop-run-log.md` against `loop-budget.json` (or `budget_max_*` inputs) and may set `skip_reason=budget`
 - With `detect_items`, state targets are keyed `integration:<branch>#<key>`, one per item. Both autofix jobs use `integration:main#issue:<N>`: the scheduled job (L2) for each Issue it picks up, and the Webhook job for the Issue a human named. They share the pending state and the circuit breaker of an Issue. `loop-finalize` removes a `#` key when it has no `pending` and `last_run` is older than 30 days, whatever the outcome. `write_state` retries the state push up to 3 times on `fetch first` / `non-fast-forward`, only when `finalize_commit_paths` is empty; a `[remote rejected]` ruleset rejection is not retried
 - `.gitattributes` is configured with `merge=ours` to prevent merge conflicts
-- On first run, `loop-detect` resolves `last_sha` with a default (`HEAD~10`) when the state file or target entry is absent (`lib/internal/state.sh`)
+- On first run (no stored `last_sha`), `loop-detect` runs a custom detect script with `--scope all` (`state_target_detect_scope` in `lib/internal/state.sh`): a `HEAD~10` window holds only loop bookkeeping commits on a quiet branch. The built-in range detect and the recorded `from.since` still use the `HEAD~10` default (`state_target_last_sha`)
 
 ## L2 Promotion Requirements
 

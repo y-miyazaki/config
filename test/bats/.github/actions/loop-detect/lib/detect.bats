@@ -46,11 +46,13 @@ bats_require_minimum_version 1.5.0
 # - record_skip_detail keeps the first detail on one redacted line
 # - matrix_write_detect_outputs publishes skip_detail only for a skip
 # - checkout_context checks a target out in a separate worktree and never switches the trusted checkout
+# - invoke_detect_script passes --scope all on a first run (no cursor) and --scope range --since otherwise
 # - invoke_detect_script runs the pinned trusted script inside the target tree, never the copy a PR head ships
 # - append_detect_candidate passes a pull request target to admission_evaluate as already scoped (prs_list_open decided it) and an integration target as not
 # - materialize_target_state replaces the state paths in the target tree with the state branch copies and removes the rest
 # - append_detect_candidate counts a state branch read failure as a checkout failure instead of a silent no_changes
 # - resolve_target_state_paths collects relative state paths, skips an absolute path and refuses an unsafe one so a forged copy is never left in place
+# - write_legacy_outputs falls back to from.since for last_sha when the detect result has no range
 # - write_legacy_outputs reports the checked-out target commit (TARGET_COMMIT) as current_sha for an empty matrix, and an empty value without one
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -1361,6 +1363,21 @@ run_in_work() {
     git -C "${TT_WORK}" diff --quiet
 }
 
+@test "invoke_detect_script passes the scope arguments for a cursor and for a first run" {
+    DETECT_SCRIPT="${DETECT_TMP}/detect-args.sh"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*"\n' > "${DETECT_SCRIPT}"
+    chmod +x "${DETECT_SCRIPT}"
+    TARGET_TREE_DIR="${DETECT_TMP}"
+    LOOP_DETECT_ENV_ARGS=()
+
+    run invoke_detect_script "deadbeef" "integration:main" "range"
+    [ "$output" = "--scope range --since deadbeef" ]
+    run invoke_detect_script "deadbeef" "integration:main"
+    [ "$output" = "--scope range --since deadbeef" ]
+    run invoke_detect_script "deadbeef" "integration:main" "all"
+    [ "$output" = "--scope all" ]
+}
+
 @test "invoke_detect_script runs the pinned trusted script inside the target tree" {
     make_target_tree_repos
 
@@ -1425,6 +1442,16 @@ run_in_work() {
     run --separate-stderr resolve_target_state_paths
     [ "$status" -eq 1 ]
     [[ $stderr == *"unsafe state path: ../log.md"* ]]
+}
+
+@test "write_legacy_outputs falls back to from.since for last_sha when the detect result has no range" {
+    export GITHUB_OUTPUT="${DETECT_TMP}/legacy_output"
+    : > "${GITHUB_OUTPUT}"
+    state_read_path() { echo "state.json"; }
+    state_read_target() { echo '{}'; }
+    STATE_BRANCH=main
+    write_legacy_outputs '[{"result":{"skip":false},"prompt":"p","target_json":{"key":"integration:main","from":{"ref":"cur","since":"abc123"}}}]'
+    grep -qx 'last_sha=abc123' "${GITHUB_OUTPUT}"
 }
 
 @test "write_legacy_outputs reports the checked-out target commit as current_sha for an empty matrix" {
