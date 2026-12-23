@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 1.0.0
+apm_version: 0.40.1
 manifest_targets:
 - claude
 - cursor
@@ -1082,7 +1082,7 @@ dependencies:
     .agents/skills/github-actions-validation/references/category-security.md: sha256:9a05100078805c71886697cc4dbac3befeab41adaef5323ff042647e38a0b4c3
     .agents/skills/github-actions-validation/references/common-checklist.md: sha256:f83fb641fe6f232eef7e390118060b175ed4c343dea4282c990d1da0aa842701
     .agents/skills/github-actions-validation/references/common-individual-commands.md: sha256:47edb78debc92e50185fb8de1ebfcd83cad075d8ba82defa909507e321aed2ea
-    .agents/skills/github-actions-validation/references/common-output-format.md: sha256:10878897b6d6f3099dd06124b14e72abc246541d480636ad545b813fee63e19f
+    .agents/skills/github-actions-validation/references/common-output-format.md: sha256:b05e8c89d48f7e129608ce1aca1111b19ed0108d6918a6218344b1eeee98e151
     .agents/skills/github-actions-validation/references/common-troubleshooting.md: sha256:09790523ec279235de018dbc205faa060f737daba3b39ae2a2f5b700f59c0de5
     .agents/skills/github-actions-validation/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/github-actions-validation/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -1123,7 +1123,7 @@ dependencies:
     .claude/skills/github-actions-validation/references/category-security.md: sha256:9a05100078805c71886697cc4dbac3befeab41adaef5323ff042647e38a0b4c3
     .claude/skills/github-actions-validation/references/common-checklist.md: sha256:f83fb641fe6f232eef7e390118060b175ed4c343dea4282c990d1da0aa842701
     .claude/skills/github-actions-validation/references/common-individual-commands.md: sha256:47edb78debc92e50185fb8de1ebfcd83cad075d8ba82defa909507e321aed2ea
-    .claude/skills/github-actions-validation/references/common-output-format.md: sha256:10878897b6d6f3099dd06124b14e72abc246541d480636ad545b813fee63e19f
+    .claude/skills/github-actions-validation/references/common-output-format.md: sha256:b05e8c89d48f7e129608ce1aca1111b19ed0108d6918a6218344b1eeee98e151
     .claude/skills/github-actions-validation/references/common-troubleshooting.md: sha256:09790523ec279235de018dbc205faa060f737daba3b39ae2a2f5b700f59c0de5
     .claude/skills/github-actions-validation/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/github-actions-validation/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
@@ -1138,7 +1138,7 @@ dependencies:
     .cursor/rules/github-actions-workflow.mdc: sha256:ba4eba3a22ff29769b49bda36f89db00537f83249feb0c25fe6091aa0a3e80d1
   source: local
   local_path: ./.apm/packages/github-actions
-  content_hash: sha256:f1d7b8600c4d675036856e58feedaac1810e9d2a4ec241b7b27c8d26a21adbca
+  content_hash: sha256:da425b05c270ec41016211980f59da25308aa9010faf062b9094dd6be85621ed
   declared_license: Apache-2.0
 - repo_url: _local/go
   name: config-go
@@ -4948,7 +4948,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:10878897b6d6f3099dd06124b14e72abc246541d480636ad545b813fee63e19f
+  content_hash: sha256:b05e8c89d48f7e129608ce1aca1111b19ed0108d6918a6218344b1eeee98e151
 - kind: project-relative
   target: claude
   value: .claude/skills/github-actions-validation/references/common-troubleshooting.md
@@ -10951,7 +10951,7 @@ deployments:
   owners:
   - ./.apm/packages/github-actions
   active_owner: ./.apm/packages/github-actions
-  content_hash: sha256:10878897b6d6f3099dd06124b14e72abc246541d480636ad545b813fee63e19f
+  content_hash: sha256:b05e8c89d48f7e129608ce1aca1111b19ed0108d6918a6218344b1eeee98e151
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-actions-validation/references/common-troubleshooting.md
