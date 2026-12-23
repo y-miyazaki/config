@@ -51,7 +51,7 @@ permissions: {}
 
 jobs:
   control:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ec2.yaml@fcad28d6d0e44427edee13e8535d0f4e276a2f48 # v1.12.20
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ec2.yaml@3cdad1a4aaa72c06aba7d892def0b74af006b048 # v1.12.20
     with:
       action: ${{ inputs.action }}
       auto_discover: false
