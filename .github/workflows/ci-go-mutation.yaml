@@ -98,7 +98,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
 
       - name: Setup gremlins
-        uses: y-miyazaki/config/.github/actions/github-release-install@3cdad1a4aaa72c06aba7d892def0b74af006b048 # v1.12.20
+        uses: y-miyazaki/config/.github/actions/github-release-install@aa73e4b92c299d98331ee121e194db9b50366885 # v1.12.20
         with:
           binary: gremlins
           checksum: ${{ env.GREMLINS_CHECKSUM }}
@@ -149,7 +149,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@3cdad1a4aaa72c06aba7d892def0b74af006b048 # v1.12.20
+        uses: y-miyazaki/config/.github/actions/summary@aa73e4b92c299d98331ee121e194db9b50366885 # v1.12.20
         with:
           artifacts: |
             mutation-${{ env.COMPONENT }}
