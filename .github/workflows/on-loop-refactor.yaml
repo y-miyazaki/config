@@ -101,7 +101,7 @@ jobs:
       agent_tool_denylist: |
         Edit(.claude/skills/**)
       agent_unchanged_verdict: REJECT
-      budget_max_runs_per_day: 1
+      budget_max_runs_per_day: 2
       budget_max_tokens_per_day: 1000000
       delivery: pr_create
       detect_branch_match: main
