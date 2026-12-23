@@ -75,7 +75,7 @@ jobs:
     steps:
       - name: Detect CodeQL Support
         id: detect
-        uses: y-miyazaki/config/.github/actions/codeql-detect-support@dd16a87d1bb9f6898cb3bc602424f14dd32815fc # v1.12.23
+        uses: y-miyazaki/config/.github/actions/codeql-detect-support@b965218fda95299250f6cfac88db6c2182cd41e4 # v1.12.23
 
       - name: Checkout Code
         if: steps.detect.outputs.skip != 'true'
@@ -108,7 +108,7 @@ jobs:
     steps:
       - name: Detect SARIF Upload Support
         id: detect
-        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@dd16a87d1bb9f6898cb3bc602424f14dd32815fc # v1.12.23
+        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@b965218fda95299250f6cfac88db6c2182cd41e4 # v1.12.23
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,7 +213,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@dd16a87d1bb9f6898cb3bc602424f14dd32815fc # v1.12.23
+        uses: y-miyazaki/config/.github/actions/summary@b965218fda95299250f6cfac88db6c2182cd41e4 # v1.12.23
         with:
           artifacts: |
             semgrep-report
