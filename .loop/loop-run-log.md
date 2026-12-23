@@ -255,3 +255,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-23T05:51:08Z","loop_name":"ci-sweeper","duration_s":24,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51258601617","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-23T06:02:20Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51261700915","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-23T06:05:19Z","loop_name":"changelog","duration_s":24,"outcome":"skipped","skip_reason":"budget","tokens_total":0,"workflow_run":"51262122386"}
+{"run_id":"2026-12-23T06:07:15Z","loop_name":"ci-sweeper","duration_s":25,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51262485457","skip_detail":"integration:main: consecutive_failures 3"}
