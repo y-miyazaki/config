@@ -1,11 +1,39 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-23T06:24:49Z",
+      "last_run": "2026-12-23T07:18:55Z",
       "outcome": "rejected",
-      "consecutive_failures": 1,
-      "open_rejections": [],
-      "last_reject_reason": "No file changes produced; 1 tool call(s) denied by permission settings"
+      "consecutive_failures": 2,
+      "open_rejections": [
+        {
+          "attempt": 1,
+          "files": [
+            "scripts/lib/yaml_map_order.py",
+            "scripts/nodejs/validate.sh"
+          ],
+          "issue": "Agent report output format or Changes/Deferred consistency failed",
+          "fix": "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis"
+        },
+        {
+          "attempt": 2,
+          "files": [
+            "scripts/lib/yaml_map_order.py",
+            "scripts/nodejs/validate.sh"
+          ],
+          "issue": "1. The prior open rejection (agent report output format and Changes/Deferred consistency) is not shown to be fixed: this attempt has no new commit and no corrected maker report was supplied to verify the required ## Overview, ## Summary (### Changes + ### Deferred) and ## Verification sections.",
+          "fix": "1. Emit the report with ## Overview (naming the substance), ## Summary with ### Changes listing both diff paths and ### Deferred for unfixed hints, and ## Verification listing the checks run with outcomes; reconcile with the branch diff before writing it."
+        },
+        {
+          "attempt": 3,
+          "files": [
+            "scripts/lib/yaml_map_order.py",
+            "scripts/nodejs/validate.sh"
+          ],
+          "issue": "1. The prior open rejection (agent report format and Changes/Deferred consistency) is still not shown to be fixed: attempt 3 has no new commit and no corrected maker report with ## Overview, ## Summary (### Changes + ### Deferred) and ## Verification was available to verify.",
+          "fix": "1. Emit the report with ## Overview naming the substance, ## Summary with ### Changes listing both diff paths and ### Deferred for unfixed hints (no deferred path in the diff), and ## Verification listing checks run with outcomes; reconcile with the branch diff before writing it."
+        }
+      ],
+      "last_reject_reason": "Prior report-format rejection remains unfixed; attempt 3 delivered no change or corrected report."
     }
   }
 }
