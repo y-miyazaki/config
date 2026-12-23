@@ -250,7 +250,7 @@ jobs:
 
       - name: Resolve TFLint config path
         id: tflint-config
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@2bc6d171102a885fabae3c0f508a9530949072e3 # v1.12.25
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@a5945e0abf96e6692392d798d677d25c47a2bf02 # v1.12.25
         with:
           mode: config
           terraform_path: ${{ env.TERRAFORM_PATH }}
@@ -333,7 +333,7 @@ jobs:
           TFLINT_RESOLVED_CONFIG: ${{ steps.tflint-config.outputs.path }}
 
       - name: Lint Terraform modules
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@2bc6d171102a885fabae3c0f508a9530949072e3 # v1.12.25
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@a5945e0abf96e6692392d798d677d25c47a2bf02 # v1.12.25
         with:
           github_token: ${{ github.token }}
           mode: modules
@@ -410,7 +410,7 @@ jobs:
 
       - name: Setup tfcmt
         if: ${{ github.event_name == 'pull_request' }}
-        uses: y-miyazaki/config/.github/actions/github-release-install@2bc6d171102a885fabae3c0f508a9530949072e3 # v1.12.25
+        uses: y-miyazaki/config/.github/actions/github-release-install@a5945e0abf96e6692392d798d677d25c47a2bf02 # v1.12.25
         with:
           asset_pattern: "{binary}_linux_amd64.tar.gz"
           binary: tfcmt
@@ -459,7 +459,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@2bc6d171102a885fabae3c0f508a9530949072e3 # v1.12.25
+        uses: y-miyazaki/config/.github/actions/summary@a5945e0abf96e6692392d798d677d25c47a2bf02 # v1.12.25
         with:
           artifacts: |
             ${{ github.event_name != 'pull_request' && env.DEPLOY == 'true' && env.PLAN_ARTIFACT || '(none)' }}
@@ -555,7 +555,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@2bc6d171102a885fabae3c0f508a9530949072e3 # v1.12.25
+        uses: y-miyazaki/config/.github/actions/summary@a5945e0abf96e6692392d798d677d25c47a2bf02 # v1.12.25
         with:
           artifacts: |
             (none)
