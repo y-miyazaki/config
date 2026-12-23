@@ -5,6 +5,7 @@
 # Use cases:
 # - the step runs right before Run Finalize Hook whenever finalize_commit_paths is non-empty, with or without a finalize_script
 # - the step writes the state branch copies over the checked-out copies and removes paths the branch does not have
+# - the step outputs the state branch commit the copies came from, for Write State
 # - the step fails on an unsafe finalize_commit_paths entry
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -45,7 +46,7 @@ setup() {
 
 # run_step runs the extracted step script in MS_WORK with the given FINALIZE_COMMIT_PATHS.
 run_step() {
-    run bash -c "cd '${MS_WORK}' && FINALIZE_COMMIT_PATHS='$1' STATE_BRANCH=main GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' bash '${STEP_SCRIPT}'"
+    run bash -c "cd '${MS_WORK}' && FINALIZE_COMMIT_PATHS='$1' STATE_BRANCH=main GITHUB_OUTPUT='${BATS_TEST_TMPDIR}/output' GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' bash '${STEP_SCRIPT}'"
 }
 
 @test "materialize step runs right before the finalize hook whenever finalize_commit_paths is set" {
@@ -61,6 +62,9 @@ run_step() {
     [ "$status" -eq 0 ]
     [ "$(cat "${MS_WORK}/.loop/ledger.json")" = '{"v":"state"}' ]
     [ ! -e "${MS_WORK}/.loop/absent.json" ]
+    [ "$(cat "${BATS_TEST_TMPDIR}/output")" = "base_sha=$(git -C "${MS_BARE}" rev-parse main)" ]
+    # shellcheck disable=SC2016 # literal GitHub Actions expression
+    grep -qF 'STATE_PATHS_BASE_SHA: ${{ steps.state_paths.outputs.base_sha }}' "${ACTION_YML}"
 }
 
 @test "materialize step fails on an unsafe path" {

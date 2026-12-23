@@ -54,7 +54,7 @@ on:
         type: string
       db_ssl_mode:
         default: "require"
-        description: "Database SSL mode. PostgreSQL: require|verify-full|verify-ca|disable (default: require). MySQL: true|false. Redshift: true|false."
+        description: "Database SSL mode. PostgreSQL: require|verify-full|verify-ca|disable (default: require). MySQL and Redshift: true|false (the default require means true)."
         required: false
         type: string
       db_threads:
@@ -367,6 +367,10 @@ jobs:
 
           # Build base SchemaSpy arguments (use runtime env vars set earlier)
           SSL_MODE="${DB_SSL_MODE}"
+          # The MySQL driver rejects "require" and the Redshift driver reads it as false (no SSL): both take a boolean
+          if [[ "${SSL_MODE}" == "require" && ("${DB_TYPE}" == "mysql" || "${DB_TYPE}" == "redshift") ]]; then
+            SSL_MODE="true"
+          fi
           echo "SSL Mode: ${SSL_MODE}"
 
           SCHEMASPY_ARGS=(

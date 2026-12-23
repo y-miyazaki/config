@@ -1557,6 +1557,12 @@ function main {
         write_legacy_outputs "[]"
         return 0
     fi
+    # Before the migration, which would turn a corrupt file into an empty state.
+    if ! state_snapshot_check_state "${STATE_READ_FILE}" "${STATE_FILE}"; then
+        matrix_write_detect_outputs "false" "config_error" "[]"
+        write_legacy_outputs "[]"
+        return 0
+    fi
     state_migrate_targets "${STATE_READ_FILE}" "${STATE_BRANCH}"
     if ! resolve_target_state_paths; then
         matrix_write_detect_outputs "false" "config_error" "[]"

@@ -96,12 +96,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdocs build --config-file "${CONFIG_FILE}" --strict
+          # MkDocs resolves site_dir against the config file directory; the upload below reads site/ of the workspace
+          mkdocs build --config-file "${CONFIG_FILE}" --site-dir "${GITHUB_WORKSPACE}/site" --strict
           echo "✅ MkDocs build complete"
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          if-no-files-found: error
           name: ${{ inputs.artifact_name }}
           path: site/
           retention-days: 1

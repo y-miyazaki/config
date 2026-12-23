@@ -208,7 +208,8 @@ function deliver_issue_create_sanitize_body {
     local zwsp=$'\xe2\x80\x8b'
     local body="$2"
 
-    body="${body//<!--/&lt;!--}"
+    # Quoted: bash 5.2+ expands an unquoted & in the replacement to the matched text
+    body=${body//<!--/"&lt;!--"}
     body="$(redact_sensitive_text "${body}")"
     sed -E "s/@([A-Za-z0-9_])/@${zwsp}\\1/g" <<< "${body}"
 }

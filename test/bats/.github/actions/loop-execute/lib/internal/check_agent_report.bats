@@ -6,6 +6,7 @@ bats_require_minimum_version 1.5.0
 # Tests for .github/actions/loop-execute/lib/internal/check_agent_report.sh
 
 # Use cases:
+# - check_agent_report_run accepts changed paths that contain spaces
 # - check_agent_report_requires_check matches only the paths and commits modes
 # - check_agent_report_run skips all checks when the report check is empty
 # - check_agent_report_run accepts canonical apply output with matching git diff
@@ -282,6 +283,49 @@ EOF
     run check_agent_report_run "${out}" $'Rootfs/entry.sh\nChecker.sh\n' "paths"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
+}
+
+@test "check_agent_report_run accepts changed paths that contain spaces" {
+    local out="${TEST_TMP}/space.txt"
+    cat > "${out}" << 'EOF'
+## Overview
+
+Updated two guides and one script.
+
+## Summary
+
+### Changes
+
+| File | What was wrong | What changed |
+| ---- | -------------- | ------------ |
+| `docs/my file.md` | stale | updated |
+| [docs/my guide.md](https://github.com/o/r/blob/main/docs/my%20guide.md) | stale | updated |
+| `lib/a.sh` main | stale | updated |
+
+### Deferred
+
+| File | Why deferred |
+| ---- | ------------ |
+| docs/my other.md | later |
+
+## Verification
+
+| Check | Result |
+| ----- | ------ |
+| markdownlint | pass |
+EOF
+    run check_agent_report_run "${out}" $'docs/my file.md\ndocs/my guide.md\nlib/a.sh\n' "paths"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+
+    run check_agent_report_run "${out}" $'docs/my file.md\ndocs/my guide.md\ndocs/my missing.md\nlib/a.sh\n' "paths"
+    [ "$status" -eq 1 ]
+    [[ $output == *"docs/my missing.md"* ]]
+
+    check_agent_report_reconcile_with_branch_diff "${out}" $'docs/my file.md\ndocs/my guide.md\ndocs/my missing.md\nlib/a.sh' "paths"
+    [ "$(grep -c 'Updated in an earlier loop attempt' "${out}")" -eq 1 ]
+    run check_agent_report_run "${out}" $'docs/my file.md\ndocs/my guide.md\ndocs/my missing.md\nlib/a.sh\n' "paths"
+    [ "$status" -eq 0 ]
 }
 
 @test "check_agent_report_run ignores multi-word header cells in the Changes table" {

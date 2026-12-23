@@ -1,0 +1,44 @@
+#######################################
+# Description:
+#   Composite action: commit generated files and push them to a branch
+#   Commits as the maintenance bot and pushes, rebasing and retrying when another push came first.
+#
+# Usage:
+#   uses: y-miyazaki/config/.github/actions/git-commit-push@<commit SHA>
+#   Called by: ci-apm-update-lock.yaml, ci-aqua-update-checksum.yaml, ci-mise-update-lock.yaml
+#
+# Design Rules:
+#   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Takes no token: the calling workflow configures git-auth before this action and clears it after
+#   - Never force-pushes; a rebase conflict fails the step
+#
+# Dependencies:
+#   - A checkout of the target branch with git auth configured (git-auth action)
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#   - docs/reference/specification.md
+#######################################
+name: git-commit-push
+description: "Commit changed files as the maintenance bot and push them to a branch, retrying after a rebase."
+inputs:
+  branch:
+    description: "Branch to push to"
+    required: true
+  message:
+    description: "Commit message"
+    required: true
+  path:
+    default: "."
+    description: "Path to commit (default: every change in the checkout, untracked files included)"
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Commit and push
+      shell: bash
+      env:
+        COMMIT_MESSAGE: ${{ inputs.message }}
+        COMMIT_PATH: ${{ inputs.path }}
+        PUSH_BRANCH: ${{ inputs.branch }}
+      run: bash "${GITHUB_ACTION_PATH}/lib/run.sh"

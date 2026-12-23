@@ -9,7 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - An AWS API error fails the run; only a resource that does not exist is skipped
+#   - The desired count a service had before stop is not remembered: start uses desired_count, or default_desired_count when the discovered count is 0
 #
 # Dependencies:
 #   None
@@ -43,7 +44,7 @@ on:
         type: number
       default_desired_count:
         default: 1
-        description: "Default desired count for starting services (used when auto-discovering or not specified)"
+        description: "Desired count for starting services without autoscaling when a services entry has no desired_count, or when auto-discovery finds a service at 0 (stopped). A discovered service already above 0 keeps its current count. The count before a stop is not remembered."
         required: false
         type: number
       environment:
@@ -62,7 +63,7 @@ on:
         type: string
       services:
         default: "[]"
-        description: "JSON array of ECS services to control [{cluster: 'name', service: 'name', desired_count: 1}]"
+        description: "JSON array of ECS services to control [{cluster: 'name', service: 'name', desired_count: 1}]. A service with a scalable target is controlled through its min/max capacity, so its desired_count is ignored"
         required: false
         type: string
       wait_for_stable:
@@ -122,7 +123,8 @@ jobs:
           echo "🔍 Discovering ECS services..."
 
           # List all ECS clusters
-          mapfile -t clusters < <(aws ecs list-clusters --query 'clusterArns[]' --output text | tr '\t' '\n')
+          cluster_arns=$(aws ecs list-clusters --query 'clusterArns[]' --output text | tr '\t' '\n')
+          mapfile -t clusters <<< "$cluster_arns"
 
           CANDIDATES=()
 
@@ -131,7 +133,8 @@ jobs:
             cluster_name="${cluster_arn##*/}"
 
             # List services in this cluster
-            mapfile -t services < <(aws ecs list-services --cluster "$cluster_arn" --query 'serviceArns[]' --output text | tr '\t' '\n')
+            service_arns=$(aws ecs list-services --cluster "$cluster_arn" --query 'serviceArns[]' --output text | tr '\t' '\n')
+            mapfile -t services <<< "$service_arns"
 
             # Batch describe-services (max 10 per call)
             declare -A desired_counts=()
@@ -148,7 +151,7 @@ jobs:
                 --cluster "$cluster_arn" \
                 --services "${valid_batch[@]}" \
                 --query 'services[].{arn:serviceArn,desired:desiredCount}' \
-                --output json 2>/dev/null || echo "[]")
+                --output json)
 
               while IFS=$'\t' read -r svc_arn svc_desired; do
                 [[ -z "$svc_arn" ]] && continue
@@ -174,7 +177,7 @@ jobs:
                 --resource-ids "${batch[@]}" \
                 --scalable-dimension "ecs:service:DesiredCount" \
                 --query 'ScalableTargets[].{id:ResourceId,min:MinCapacity,max:MaxCapacity}' \
-                --output json 2>/dev/null || echo "[]")
+                --output json)
 
               while IFS=$'\t' read -r res_id res_min res_max; do
                 [[ -z "$res_id" ]] && continue
@@ -188,7 +191,8 @@ jobs:
 
               # Get desired count from batch result
               desired_count="${desired_counts[$service_arn]:-$DEFAULT_DESIRED_COUNT}"
-              if [[ -z "$desired_count" || "$desired_count" == "None" || "$desired_count" == "null" ]]; then
+              # A stopped service reports 0: starting it with 0 would start nothing
+              if [[ -z "$desired_count" || "$desired_count" == "None" || "$desired_count" == "null" || ("$ACTION" == "start" && "$desired_count" == "0") ]]; then
                 desired_count="$DEFAULT_DESIRED_COUNT"
               fi
 
@@ -307,20 +311,33 @@ jobs:
 
           echo "Cluster: [$CLUSTER], Service: [$SERVICE]"
 
-          # Check if cluster exists
-          CLUSTER_CHECK=$(aws ecs describe-clusters --clusters "$CLUSTER" --query 'clusters[0].status' --output text 2>/dev/null || echo "")
+          # Check if cluster exists (a missing cluster or service is an empty list; an AWS error fails the job)
+          CLUSTER_CHECK=$(aws ecs describe-clusters --clusters "$CLUSTER" --query 'clusters[0].status' --output text)
           check_resource_exists "$CLUSTER_CHECK" "Cluster $CLUSTER"
 
           # Check if service exists
-          SERVICE_CHECK=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].status' --output text 2>/dev/null || echo "")
+          SERVICE_CHECK=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].status' --output text)
           check_resource_exists "$SERVICE_CHECK" "Service $SERVICE in cluster $CLUSTER"
 
           RESOURCE_ID="service/$CLUSTER/$SERVICE"
 
-          # Use discovered autoscaling configuration (defaults to 0 if not provided)
-          HAS_AUTOSCALING_FLAG="${HAS_AUTOSCALING:-0}"
+          # Auto-discovery passes the autoscaling configuration; a manual services entry does not, so look it up
+          HAS_AUTOSCALING_FLAG="${HAS_AUTOSCALING:-}"
           MIN_CAP="${AUTOSCALING_MIN:-0}"
           MAX_CAP="${AUTOSCALING_MAX:-0}"
+          if [[ -z "$HAS_AUTOSCALING_FLAG" ]]; then
+            HAS_AUTOSCALING_FLAG="0"
+            SCALABLE_TARGET=$(aws application-autoscaling describe-scalable-targets \
+              --service-namespace ecs \
+              --resource-ids "$RESOURCE_ID" \
+              --scalable-dimension "ecs:service:DesiredCount" \
+              --query 'ScalableTargets[0].[MinCapacity,MaxCapacity]' \
+              --output text)
+            if [[ -n "$SCALABLE_TARGET" && "$SCALABLE_TARGET" != "None" ]]; then
+              HAS_AUTOSCALING_FLAG="1"
+              read -r MIN_CAP MAX_CAP <<< "$SCALABLE_TARGET"
+            fi
+          fi
 
           # Manually supplied services may omit desired_count; fall back to the default input
           DESIRED_COUNT="${DESIRED_COUNT:-$DEFAULT_DESIRED_COUNT}"

@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - A configured artifact that is missing from the run fails the job: a deploy replaces the whole site, so skipping it would remove its pages
 #
 # Dependencies:
 #   None
@@ -28,7 +28,7 @@ on:
           - name: Artifact name (required)
           - display_name: Display name for index page (required)
           - path: Subdirectory path in artifact (optional, defaults to artifact name)
-          Example: '[{"name":"schemaspy-aurora_dev-dev","display_name":"Aurora Dev (PostgreSQL)","path":"aurora_dev"}]'
+          Example: '[{"name":"schemaspy-pgsql11-aurora_dev-dev.zip","display_name":"Aurora Dev (PostgreSQL)","path":"schemaspy-pgsql11-aurora_dev-dev"}]'
         required: true
         type: string
       index_description:
@@ -86,6 +86,7 @@ jobs:
           echo "Total artifacts: $(wc -l < /tmp/artifacts.jsonl)"
 
       - name: Validate artifacts configuration
+        id: config
         shell: bash
         run: |
           set -euo pipefail
@@ -107,12 +108,17 @@ jobs:
               exit 1
             fi
           done < /tmp/artifacts.jsonl
+          # download-artifact makes no <name>/ directory when the run has a single artifact, so name it explicitly
+          if [ "${artifact_count}" -eq 1 ]; then
+            echo "single_name=$(jq -r '.name' /tmp/artifacts.jsonl)" >> "${GITHUB_OUTPUT}"
+          fi
           echo "✅ Artifacts configuration is valid (${artifact_count} artifacts)"
 
       - name: Download all artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: all-artifacts
+          name: ${{ steps.config.outputs.single_name }}
+          path: all-artifacts/${{ steps.config.outputs.single_name }}
 
       - name: Extract zip archives if present
         shell: bash
@@ -142,8 +148,8 @@ jobs:
 
             artifact_dir="all-artifacts/${artifact_name}"
             if [ ! -d "${artifact_dir}" ]; then
-              echo "⚠️  Warning: Artifact directory not found: ${artifact_dir}"
-              continue
+              echo "::error::Artifact not found in this run: ${artifact_name}"
+              exit 1
             fi
 
             # Determine path
@@ -174,7 +180,7 @@ jobs:
 
             target_dir="merged-pages/${artifact_path_in_archive}"
             mkdir -p "${target_dir}"
-            cp -r "${source_dir}/." "${target_dir}/"
+            cp -R "${source_dir}/." "${target_dir}/"
             echo "${artifact_name}|${display_name}|${artifact_path_in_archive}" >> /tmp/artifact-paths.txt
             echo "✅ ${display_name} → ${artifact_path_in_archive}"
           done < /tmp/artifacts.jsonl

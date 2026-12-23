@@ -158,6 +158,29 @@ function state_target_consecutive_failures {
 }
 
 #######################################
+# state_target_detect_scope: Choose the detect scope of a custom detect script
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Target state JSON
+#
+# Outputs:
+#   range when the target has a stored last_sha cursor; all on a first run, because the
+#   HEAD~10 fallback window holds only loop bookkeeping commits on a quiet branch
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function state_target_detect_scope {
+    local last_sha
+    last_sha=$(jq -r '.last_sha // empty' <<< "$1")
+    if [[ -n ${last_sha} ]]; then echo "range"; else echo "all"; fi
+}
+
+#######################################
 # state_target_last_sha: Resolve last_sha for target with fallback
 #
 # Globals:
@@ -197,30 +220,11 @@ function state_target_last_sha {
 }
 
 #######################################
-# state_target_detect_scope: Choose the detect scope of a custom detect script
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Target state JSON
-#
-# Outputs:
-#   range when the target has a stored last_sha cursor; all on a first run, because the
-#   HEAD~10 fallback window holds only loop bookkeeping commits on a quiet branch
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function state_target_detect_scope {
-    local last_sha
-    last_sha=$(jq -r '.last_sha // empty' <<< "$1")
-    if [[ -n ${last_sha} ]]; then echo "range"; else echo "all"; fi
-}
-
-#######################################
 # state_target_open_rejections_prompt: Format open rejections for prompt injection
+#
+# Description:
+#   The entries come from an agent job, so one with an unexpected shape is dropped: failing here would
+#   stop every later detect of the loop until the state file is repaired by hand.
 #
 # Globals:
 #   None
@@ -238,11 +242,11 @@ function state_target_detect_scope {
 function state_target_open_rejections_prompt {
     local target_state="$1"
     local open_json
-    open_json=$(jq -c '.open_rejections // []' <<< "${target_state}")
+    open_json=$(jq -c '.open_rejections | if type == "array" then map(select(type == "object")) else [] end' <<< "${target_state}")
     if [[ "$(jq 'length' <<< "${open_json}")" -eq 0 ]]; then
         return 0
     fi
-    jq -r '.[] | "### Attempt \(.attempt // "-")\n- **Files:** " + (if (.files | length) > 0 then (.files | join(", ")) else "not specified" end) + "\n- **Issue:** \(.issue)\n- **Required fix:** \(.fix)\n"' \
+    jq -r '.[] | "### Attempt \(.attempt // "-")\n- **Files:** " + (if (.files | type) == "array" and (.files | length) > 0 then (.files | map(tostring) | join(", ")) else "not specified" end) + "\n- **Issue:** \(.issue)\n- **Required fix:** \(.fix)\n"' \
         <<< "${open_json}"
 }
 

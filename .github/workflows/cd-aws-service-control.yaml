@@ -103,7 +103,7 @@ on:
         type: boolean
       default_desired_count:
         default: 1
-        description: "Default desired count for starting ECS services"
+        description: "Desired count for starting ECS services without autoscaling when an entry has no desired_count or auto-discovery finds the service at 0 (the count before a stop is not remembered)"
         required: false
         type: number
       ec2_instances:
@@ -118,7 +118,7 @@ on:
         type: string
       ecs_services:
         default: "[]"
-        description: "JSON array of ECS services to control [{cluster: 'name', service: 'name', desired_count: 1}]"
+        description: "JSON array of ECS services to control [{cluster: 'name', service: 'name', desired_count: 1}]. A service with a scalable target is controlled through its min/max capacity, so its desired_count is ignored"
         required: false
         type: string
       environment:

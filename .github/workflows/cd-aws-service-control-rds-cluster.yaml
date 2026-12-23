@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - An AWS API error fails the run; only a resource that does not exist is skipped
 #
 # Dependencies:
 #   None
@@ -104,7 +104,8 @@ jobs:
           echo "🔍 Discovering RDS clusters..."
 
           # List all RDS DB clusters (JSON output enables automatic pagination)
-          mapfile -t clusters < <(aws rds describe-db-clusters --output json | jq -r '.DBClusters[].DBClusterIdentifier')
+          cluster_ids=$(aws rds describe-db-clusters --output json | jq -r '.DBClusters[].DBClusterIdentifier')
+          mapfile -t clusters <<< "$cluster_ids"
 
           CANDIDATES=()
 
@@ -177,10 +178,17 @@ jobs:
           set -euo pipefail
 
           # Check current cluster status before operation
-          CURRENT_STATUS=$(aws rds describe-db-clusters \
+          # A missing resource is skipped; every other AWS error (for example AccessDenied) fails the job
+          if ! CURRENT_STATUS=$(aws rds describe-db-clusters \
             --db-cluster-identifier "$CLUSTER" \
             --query 'DBClusters[0].Status' \
-            --output text 2>/dev/null || echo "unknown")
+            --output text 2> "${RUNNER_TEMP}/aws-error.txt"); then
+            cat "${RUNNER_TEMP}/aws-error.txt" >&2
+            grep -qF "(DBClusterNotFoundFault)" "${RUNNER_TEMP}/aws-error.txt" || exit 1
+            echo "ℹ️ RDS cluster $CLUSTER not found (skipping)"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
           echo "Current cluster status: $CURRENT_STATUS"
 

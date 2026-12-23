@@ -171,7 +171,7 @@ function edit_paths_component_to_ere {
             '.') fragment+='\.' ;;
             '+') fragment+='\+' ;;
             $'\\') fragment+="\\${character}" ;;
-            '(' | ')' | '[' | ']' | '^' | '$' | '|') fragment+="\\${character}" ;;
+            '(' | ')' | '[' | ']' | '{' | '}' | '^' | '$' | '|') fragment+="\\${character}" ;;
             *) fragment+="${character}" ;;
         esac
         index=$((index + 1))

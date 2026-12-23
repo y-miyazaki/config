@@ -65,8 +65,8 @@ if [[ "$1" == "label" && "$2" == "create" ]]; then
     exit 0
 fi
 if [[ "$1" == "pr" && "$2" == "view" ]]; then
-    echo '{"number":42}'
-    exit 0
+    echo "HTTP 502: Bad Gateway" >&2
+    exit 1
 fi
 printf 'unexpected gh: %s\n' "$*" >&2
 exit 1
@@ -124,6 +124,8 @@ teardown() {
     run bash "${script}"
     [ "$status" -eq 0 ]
     grep -qxF 'url=https://github.com/example/repo/pull/42' "${out}"
+    # The number comes from the URL: a failing gh pr view must not lose the created PR.
+    grep -qxF 'number=42' "${out}"
 }
 
 @test "create_pr records redacted failure when gh pr create fails" {

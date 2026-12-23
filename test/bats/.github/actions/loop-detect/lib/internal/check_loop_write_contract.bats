@@ -10,7 +10,7 @@
 # - finalize_label_allowlist is allowed only with issue_comment or pr_review
 # - L2 and L3 require agent_edit_target fix or report
 # - L2 and L3 require a non-empty agent_edit_allowlist and accept ** as unrestricted
-# - L2 and L3 accept any agent_edit_denylist including empty
+# - L2 and L3 accept any agent_edit_denylist without a brace group, including empty
 # - L2 and L3 require agent_unchanged_verdict APPROVE or REJECT
 # - empty or unknown level is rejected at every call
 
@@ -330,4 +330,12 @@ setup() {
     done
     run check_loop_write_contract_finalize_issue_limit pr_create "abc"
     [ "$status" -eq 0 ]
+}
+
+@test "validate rejects a brace group in agent_edit_allowlist and agent_edit_denylist" {
+    run check_loop_write_contract_all "L2" "none" "fix" "src/**" "infra/**/*.{tf,tfvars}" "APPROVE" "" ""
+    [ "$status" -eq 1 ]
+    [[ ${output} == *"do not support {a,b} groups"* ]]
+    run check_loop_write_contract_all "L2" "none" "fix" "src/*.{go,mod}" "" "APPROVE" "" ""
+    [ "$status" -eq 1 ]
 }

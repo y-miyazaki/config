@@ -471,8 +471,9 @@ function truncate_text_at_boundary {
 
     head="${text:0:max}"
 
-    # Prefer the last sentence end so the reader never lands mid-clause.
-    cut="$(sed -E 's/^(.*([.!?。！？]))[^.!?。！？]*$/\1/' <<< "${head}")"
+    # Prefer the last sentence end so the reader never lands mid-clause. -z: the text may
+    # hold several lines, and only the last one is cut.
+    cut="$(sed -zE 's/^(.*([.!?。！？]))[^.!?。！？]*$/\1/' <<< "${head}")"
     if [[ ${cut} == "${head}" || -z ${cut} ]]; then
         # No sentence end in range: fall back to the last word boundary.
         cut="${head% *}"

@@ -71,16 +71,23 @@ jobs:
       - name: Detect Dependency Review Support
         id: detect
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          status="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.security_and_analysis.dependency_graph.status // empty' 2>/dev/null || true)"
-          if [ "${status}" = "enabled" ]; then
+          # Ask the API the review itself uses: 200 when the review can run, 403/404 when it cannot, on public and
+          # private repositories alike. The repository API reports no dependency graph status.
+          rc=0
+          err="$(gh api "repos/${GITHUB_REPOSITORY}/dependency-graph/compare/${BASE_SHA}...${BASE_SHA}" 2>&1 > /dev/null)" || rc=$?
+          if [ "${rc}" -eq 0 ]; then
             echo "supported=true" >> "${GITHUB_OUTPUT}"
-            echo "Dependency graph is enabled; dependency review will run."
-          else
+            echo "Dependency graph is available; dependency review will run."
+          elif grep -qE 'HTTP 40[34]' <<< "${err}" && ! grep -qi 'rate limit' <<< "${err}"; then
             echo "supported=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice title=Dependency review skipped::Dependency graph is not enabled on ${GITHUB_REPOSITORY}. Enable it under Settings > Code security and analysis (public repos: free; private repos require GitHub Advanced Security)."
+            echo "::warning title=Dependency review skipped::Dependency graph is not available on ${GITHUB_REPOSITORY}. Enable it under Settings > Code security and analysis (public repos: free; private repos require a GitHub Code Security license)."
+          else
+            echo "::error::Could not check dependency graph support: ${err}"
+            exit 1
           fi
 
       - name: Checkout Code
@@ -121,7 +128,7 @@ jobs:
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
           cache: true
-          version: ${{ env.TRIVY_VERSION }} # zizmor: ignore[unpinned-tools] pinned via input default v0.72.0
+          version: ${{ env.TRIVY_VERSION }} # zizmor: ignore[unpinned-tools] pinned via input default
 
       - name: Exec Trivy scans
         run: |

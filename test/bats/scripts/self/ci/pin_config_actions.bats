@@ -72,7 +72,7 @@ EOF
 
 @test "pin_config_actions refuses an existing origin tag before pushing anything" {
     local origin="${BATS_TEST_TMPDIR}/origin.git"
-    git init -q --bare "${origin}"
+    git init -q --bare -b main "${origin}"
     git_test_repo_commit "init"
     git_test_repo_git remote add origin "${origin}"
     git_test_repo_git branch -M main
@@ -100,7 +100,7 @@ push_from_other_clone() {
 }
 
 @test "pin_config_actions rebases onto origin before pinning" {
-    git init -q --bare "${BATS_TEST_TMPDIR}/origin.git"
+    git init -q --bare -b main "${BATS_TEST_TMPDIR}/origin.git"
     git_test_repo_commit "init"
     git_test_repo_git remote add origin "${BATS_TEST_TMPDIR}/origin.git"
     git_test_repo_git branch -M main
@@ -121,7 +121,7 @@ push_from_other_clone() {
 }
 
 @test "pin_config_actions stops before pinning when the rebase conflicts" {
-    git init -q --bare "${BATS_TEST_TMPDIR}/origin.git"
+    git init -q --bare -b main "${BATS_TEST_TMPDIR}/origin.git"
     git_test_repo_commit "init"
     git_test_repo_git remote add origin "${BATS_TEST_TMPDIR}/origin.git"
     git_test_repo_git branch -M main

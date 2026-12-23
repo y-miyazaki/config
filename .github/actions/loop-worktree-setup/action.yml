@@ -33,10 +33,6 @@ inputs:
   agent_maker_skill_name:
     description: "Skill name used in branch naming"
     required: true
-  branch:
-    default: ""
-    description: "Existing agent branch to check out (empty = create new branch)"
-    required: false
   from_branch:
     description: "Branch to fetch and create the worktree from (target_json.from.branch)"
     required: true
@@ -68,7 +64,6 @@ runs:
       env:
         AGENT_BRANCH_PREFIX: ${{ inputs.agent_branch_prefix }}
         AGENT_MAKER_SKILL_NAME: ${{ inputs.agent_maker_skill_name }}
-        BRANCH: ${{ inputs.branch }}
         FROM_BRANCH: ${{ inputs.from_branch }}
         FROM_REF: ${{ inputs.from_ref }}
         GITHUB_TOKEN: ${{ inputs.github_token }}
@@ -98,37 +93,21 @@ runs:
           exit 1
         fi
 
-        if [[ -n "${BRANCH}" ]]; then
-          if ! check_names_branch "${BRANCH}"; then
-            echo "::error::Invalid branch name: ${BRANCH}"
-            exit 1
-          fi
-          if ! AGENT_COMMIT="$(target_tree_resolve "${BRANCH}")"; then
-            echo "::error::Cannot resolve the agent branch ${BRANCH}"
-            exit 1
-          fi
-          target_tree_remove "${WORKTREE_PATH}"
-          if ! target_tree_checkout "${WORKTREE_PATH}" "${AGENT_COMMIT}"; then
-            echo "::error::Cannot check out the agent branch ${BRANCH}"
-            exit 1
-          fi
-        else
-          DATE=$(date -u +%Y%m%d-%H%M%S)
-          BRANCH="${AGENT_BRANCH_PREFIX}/${AGENT_MAKER_SKILL_NAME}/${DATE}"
-          # Only per-item keys (containing '#') get a slug suffix; other keys keep the plain name.
-          if [[ ${TARGET_KEY:-} == *"#"* ]]; then
-            BRANCH="${BRANCH}-$(target_slug_from_key "${TARGET_KEY}")"
-          fi
+        DATE=$(date -u +%Y%m%d-%H%M%S)
+        BRANCH="${AGENT_BRANCH_PREFIX}/${AGENT_MAKER_SKILL_NAME}/${DATE}"
+        # Only per-item keys (containing '#') get a slug suffix; other keys keep the plain name.
+        if [[ ${TARGET_KEY:-} == *"#"* ]]; then
+          BRANCH="${BRANCH}-$(target_slug_from_key "${TARGET_KEY}")"
+        fi
 
-          if ! check_names_branch "${BRANCH}"; then
-            echo "::error::Invalid branch name: ${BRANCH}"
-            exit 1
-          fi
+        if ! check_names_branch "${BRANCH}"; then
+          echo "::error::Invalid branch name: ${BRANCH}"
+          exit 1
+        fi
 
-          if ! target_tree_checkout_branch "${WORKTREE_PATH}" "${BRANCH}" "${START_COMMIT}"; then
-            echo "::error::Cannot create the agent worktree on ${BRANCH}"
-            exit 1
-          fi
+        if ! target_tree_checkout_branch "${WORKTREE_PATH}" "${BRANCH}" "${START_COMMIT}"; then
+          echo "::error::Cannot create the agent worktree on ${BRANCH}"
+          exit 1
         fi
 
         {

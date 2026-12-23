@@ -8,7 +8,7 @@
 #   Runs on: schedule, workflow_dispatch
 #
 # Design Rules:
-#   - The artifact name is returned as the artifact_name output; pass it to cd-github-pages to publish (see example/on-cd-github-pages.yaml).
+#   - The artifact name is returned as the artifact_name output; the artifact is a zip, so publish it with cd-github-pages-multi, which extracts it (see example/on-cd-github-pages-multi.yaml).
 #
 # Dependencies:
 #   - Repository secrets AWS_IAM_ROLE_ARN and AWS_REGION

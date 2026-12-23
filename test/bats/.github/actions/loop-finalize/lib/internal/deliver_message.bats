@@ -2,6 +2,7 @@
 # shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # Tests for .github/actions/loop-finalize/lib/internal/deliver_message.sh
+# Tests for .github/actions/loop-finalize/lib/internal/deliver_issue_create.sh
 #
 # Use cases:
 # - deliver_message_send does nothing (outcome unchanged) without a message or with a blank one
@@ -638,6 +639,7 @@ marker_for() {
     body="$(cat "${BATS_TEST_TMPDIR}/gh.body.3")"
     [ "$(count_of "${body}" '<!-- code-review:fp:')" -eq 1 ]
     [[ ${body} != *"<!--x-->"* ]]
+    [[ ${body} == *"&lt;!--x-->"* ]]
     [[ ${body} != *"@octocat"* ]]
     [[ ${body} != *"@org/team"* ]]
     [[ ${body} == *"octocat"* ]]

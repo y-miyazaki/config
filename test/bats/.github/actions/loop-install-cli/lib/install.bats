@@ -15,7 +15,7 @@
 # - install.sh skips npm install scripts for copilot and codex
 # - install.sh warns when an npm CLI is installed unpinned (latest)
 # - install.sh does not warn when an npm CLI is pinned
-# - install.sh appends the npm package bindir to GITHUB_PATH
+# - install.sh installs npm packages under RUNNER_TEMP, not the checkout, and appends the bindir to GITHUB_PATH
 # - install.sh fails when the npm package provides no bindir
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -31,7 +31,8 @@ setup() {
     MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
     TEST_HOME="${BATS_TEST_TMPDIR}/home"
     WORKDIR="${BATS_TEST_TMPDIR}/workdir"
-    mkdir -p "${MOCK_BIN}" "${TEST_HOME}" "${WORKDIR}"
+    RUNNER_TEMP="${BATS_TEST_TMPDIR}/runner_temp"
+    mkdir -p "${MOCK_BIN}" "${TEST_HOME}" "${WORKDIR}" "${RUNNER_TEMP}"
     GITHUB_OUTPUT="${BATS_TEST_TMPDIR}/github_output"
     GITHUB_PATH="${BATS_TEST_TMPDIR}/github_path"
     : > "${GITHUB_OUTPUT}"
@@ -47,6 +48,7 @@ install_run() {
         GITHUB_OUTPUT='${GITHUB_OUTPUT}' \
         GITHUB_PATH='${GITHUB_PATH}' \
         HOME='${TEST_HOME}' \
+        RUNNER_TEMP='${RUNNER_TEMP}' \
         bash '${INSTALL_SCRIPT}'"
 }
 
@@ -54,7 +56,7 @@ install_run() {
     cat > "${MOCK_BIN}/npm" << 'EOF2'
 #!/usr/bin/env bash
 if [[ $1 == "install" ]]; then
-    mkdir -p "$(pwd)/node_modules/.bin"
+    mkdir -p "${RUNNER_TEMP}/agent-cli/node_modules/.bin"
     exit 0
 fi
 echo "unexpected npm invocation: $*" >&2
@@ -69,6 +71,7 @@ EOF2
         GITHUB_OUTPUT='${GITHUB_OUTPUT}' \
         GITHUB_PATH='${GITHUB_PATH}' \
         HOME='${TEST_HOME}' \
+        RUNNER_TEMP='${RUNNER_TEMP}' \
         bash '${INSTALL_SCRIPT}'"
     [ "$status" -ne 0 ]
     [[ ${output} == *"AGENT_ENGINE"* ]]
@@ -83,6 +86,7 @@ EOF2
         GITHUB_OUTPUT='${GITHUB_OUTPUT}' \
         GITHUB_PATH='${GITHUB_PATH}' \
         HOME='${TEST_HOME}' \
+        RUNNER_TEMP='${RUNNER_TEMP}' \
         bash '${INSTALL_SCRIPT}'"
     [ "$status" -eq 0 ]
     [ "$(cat "${GITHUB_OUTPUT}")" = $'package=@anthropic-ai/claude-code\nversion=1.2.3' ]
@@ -99,7 +103,7 @@ EOF2
     cat > "${MOCK_BIN}/npm" << 'EOF'
 #!/usr/bin/env bash
 if [[ $1 == "install" ]]; then
-    mkdir -p "$(pwd)/node_modules/.bin"
+    mkdir -p "${RUNNER_TEMP}/agent-cli/node_modules/.bin"
     exit 0
 fi
 echo "unexpected npm invocation: $*" >&2
@@ -123,7 +127,7 @@ case "$1" in
         echo "9.9.9"
         ;;
     install)
-        mkdir -p "$(pwd)/node_modules/.bin"
+        mkdir -p "${RUNNER_TEMP}/agent-cli/node_modules/.bin"
         exit 0
         ;;
     *)
@@ -170,9 +174,9 @@ EOF
     cat > "${MOCK_BIN}/npm" << 'EOF'
 #!/usr/bin/env bash
 if [[ $1 == "install" ]]; then
-    mkdir -p "$(pwd)/node_modules/.bin"
-    printf '#!/bin/sh\nexit 0\n' > "$(pwd)/node_modules/.bin/claude"
-    chmod +x "$(pwd)/node_modules/.bin/claude"
+    mkdir -p "${RUNNER_TEMP}/agent-cli/node_modules/.bin"
+    printf '#!/bin/sh\nexit 0\n' > "${RUNNER_TEMP}/agent-cli/node_modules/.bin/claude"
+    chmod +x "${RUNNER_TEMP}/agent-cli/node_modules/.bin/claude"
     exit 0
 fi
 echo "unexpected npm invocation: $*" >&2
@@ -184,7 +188,9 @@ EOF
     AGENT_CLI_VERSION="1.2.3"
     install_run
     [ "$status" -eq 0 ]
-    grep -Fx "${WORKDIR}/node_modules/.bin" "${GITHUB_PATH}"
+    grep -Fx "${RUNNER_TEMP}/agent-cli/node_modules/.bin" "${GITHUB_PATH}"
+    # Nothing is installed into the checkout: harvest would commit it as maker edits.
+    [ -z "$(ls -A "${WORKDIR}")" ]
 }
 
 @test "install.sh fails when the npm package provides no bindir" {
@@ -212,7 +218,7 @@ case "$1" in
     view) echo "9.9.9" ;;
     install)
         echo "$*" > "${NPM_ARGS_FILE}"
-        mkdir -p "$(pwd)/node_modules/.bin"
+        mkdir -p "${RUNNER_TEMP}/agent-cli/node_modules/.bin"
         ;;
     *) exit 1 ;;
 esac
@@ -227,7 +233,7 @@ EOF2
     AGENT_CLI_VERSION="1.2.3"
     install_run
     [ "$status" -eq 0 ]
-    [ "$(cat "${NPM_ARGS_FILE}")" = "install @anthropic-ai/claude-code@1.2.3 --no-save" ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @anthropic-ai/claude-code@1.2.3 --prefix ${RUNNER_TEMP}/agent-cli --no-save" ]
 }
 
 @test "install.sh skips npm install scripts for copilot and codex" {
@@ -236,11 +242,11 @@ EOF2
     AGENT_CLI_VERSION="1.2.3"
     install_run
     [ "$status" -eq 0 ]
-    [ "$(cat "${NPM_ARGS_FILE}")" = "install @github/copilot@1.2.3 --no-save --ignore-scripts" ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @github/copilot@1.2.3 --prefix ${RUNNER_TEMP}/agent-cli --no-save --ignore-scripts" ]
     AGENT_ENGINE="codex"
     install_run
     [ "$status" -eq 0 ]
-    [ "$(cat "${NPM_ARGS_FILE}")" = "install @openai/codex@1.2.3 --no-save --ignore-scripts" ]
+    [ "$(cat "${NPM_ARGS_FILE}")" = "install @openai/codex@1.2.3 --prefix ${RUNNER_TEMP}/agent-cli --no-save --ignore-scripts" ]
 }
 
 @test "install.sh warns when an npm CLI is installed unpinned" {

@@ -77,6 +77,9 @@ function admission_actor_trusted {
 #######################################
 # admission_budget_exceeded: Return 0 when daily budget is exceeded
 #
+# Description:
+#   A budget file that exists but cannot be read as JSON counts as exceeded (fail closed): its caps are unknown.
+#
 # Globals:
 #   None
 #
@@ -91,7 +94,7 @@ function admission_actor_trusted {
 #   None
 #
 # Returns:
-#   0 when budget exceeded, 1 otherwise
+#   0 when budget exceeded or the budget file is invalid, 1 otherwise
 #
 #######################################
 function admission_budget_exceeded {
@@ -101,6 +104,11 @@ function admission_budget_exceeded {
     local default_runs="$4"
     local default_tokens="$5"
     local limits max_runs max_tokens max_cost today runs_today tokens_today cost_today line
+
+    if [[ -f ${budget_file} ]] && ! jq -e 'type == "object" and ((.loops // {}) | type == "object")' "${budget_file}" > /dev/null 2>&1; then
+        echo "::error::Budget file ${budget_file} is not a JSON object with an object .loops; skipping ${loop_name} because its caps are unknown"
+        return 0
+    fi
 
     # Split on the single separator space rather than with `read`, which would
     # collapse a leading empty field and shift max_tokens into max_runs when

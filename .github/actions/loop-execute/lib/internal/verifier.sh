@@ -434,7 +434,7 @@ function verifier_run {
         verdict="REJECT"
         [[ -n ${issue} ]] || issue="${reason}"
         [[ -n ${fix} ]] || fix="${reason}"
-        files="$(paths_infer_files_from_text "${issue} ${reason}" "${changed_files//$'\n'/,}")"
+        [[ -n ${files} ]] || files="$(paths_infer_files_from_text "${issue} ${reason}" "${changed_files//$'\n'/,}")"
         summary="${reason}"
         rejections_record_structured "${attempt_dir}" "${attempt_num}" "${files}" "${issue}" "${fix}" "${summary}"
     else

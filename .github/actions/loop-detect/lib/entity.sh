@@ -59,11 +59,12 @@ DETECT_OUT="${RUNNER_TEMP:-/tmp}/entity-detect.json"
 # read_entity_target_state: Read one target's state from a state file snapshot
 #
 # Description:
-#   Reads the given file (the state-branch snapshot made by main). A missing file, an unreadable file or a missing
-#   target gives {} (no state), so the circuit breaker is not open for a target without history.
+#   Reads the given file (the state-branch snapshot made by main). A missing or empty file, or a missing target,
+#   gives {} (no state), so the circuit breaker is not open for a target without history. A corrupt file fails
+#   (fail closed): its failure counters are unknown.
 #
 # Globals:
-#   None
+#   STATE_FILE - State file path shown in the error (read)
 #
 # Arguments:
 #   $1 - State file path (may be empty)
@@ -73,18 +74,19 @@ DETECT_OUT="${RUNNER_TEMP:-/tmp}/entity-detect.json"
 #   Target state JSON on stdout ({} when none)
 #
 # Returns:
-#   0 always
+#   0 on success, 1 when the file is corrupt (state_snapshot_check_state)
 #
 #######################################
 function read_entity_target_state {
     local state_file="${1:-}"
     local target_key="$2"
 
-    if [[ -z ${state_file} || ! -f ${state_file} ]]; then
+    if [[ -z ${state_file} || ! -s ${state_file} ]]; then
         printf '{}'
         return 0
     fi
-    jq -c --arg key "${target_key}" '.targets[$key] // {}' "${state_file}" 2> /dev/null || printf '{}'
+    state_snapshot_check_state "${state_file}" "${STATE_FILE:-}" || return 1
+    jq -c --arg key "${target_key}" '.targets[$key] // {}' "${state_file}"
 }
 
 #######################################
@@ -162,7 +164,7 @@ function write_entity_skip_outputs {
 #
 #######################################
 function main {
-    local full_matrix target_matrix candidate detect_status handoff_key skip_reason verdict
+    local full_matrix target_matrix candidate detect_status handoff_key skip_reason target_state verdict
 
     if [[ -z ${LOOP_NAME} || -z ${AGENT_MAKER_SKILL_NAME} ]]; then
         echo "::error::LOOP_NAME and AGENT_MAKER_SKILL_NAME are required" >&2
@@ -241,8 +243,9 @@ function main {
     fi
 
     handoff_key="$(jq -r '.[0].target_json.key' <<< "${full_matrix}")"
+    target_state="$(read_entity_target_state "${state_read_file}" "${handoff_key}")" || exit 1
     verdict="$(admission_evaluate "$(jq -c '.result.gate // null' "${DETECT_OUT}")" \
-        "$(read_entity_target_state "${state_read_file}" "${handoff_key}")" "${DETECT_PR_DENYLIST:-}")"
+        "${target_state}" "${DETECT_PR_DENYLIST:-}")"
     if [[ $(jq -r '.admit' <<< "${verdict}") != "true" ]]; then
         write_entity_skip_outputs "$(jq -r '.skip_reason' <<< "${verdict}")" \
             "$(jq -r '.detail' <<< "${verdict}")"

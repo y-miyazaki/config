@@ -469,10 +469,30 @@ target_scope"
     [ "$status" -eq 0 ]
 }
 
+@test "main fails when the state file on the state branch is corrupt" {
+    entity_publish_file ".loop/state-test.json" '{"targets":'
+    entity_detect_write_mock_script "${BATS_TEST_TMPDIR}/detect.sh" \
+        '{"status":"ok","skip":false,"result":{"handoff_key":"entity:issue:1","entity":{"kind":"issue"},"gate":{"entity":{"kind":"issue","number":1,"state":"open"}}}}'
+    run_main STATE_FILE=".loop/state-test.json"
+    [ "$status" -eq 1 ]
+    [[ ${stderr} == *"refusing to use or overwrite it"* ]]
+    run grep -F 'should_run=true' "${GITHUB_OUTPUT}"
+    [ "$status" -eq 1 ]
+}
+
 @test "main fails when STATE_BRANCH is missing" {
     entity_detect_write_mock_script "${BATS_TEST_TMPDIR}/detect.sh" '{"status":"ok","skip":true}'
     run_main STATE_BRANCH=""
     [ "$status" -ne 0 ]
+}
+
+@test "read_entity_target_state fails for a corrupt state file" {
+    local content
+    for content in '{"targets":' '[]' '{"targets":[]}'; do
+        printf '%s\n' "${content}" > "${BATS_TEST_TMPDIR}/state.json"
+        run read_entity_target_state "${BATS_TEST_TMPDIR}/state.json" "entity:issue:1"
+        [ "$status" -eq 1 ]
+    done
 }
 
 @test "read_entity_target_state returns the target state or an empty object" {

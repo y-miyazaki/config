@@ -22,6 +22,7 @@
 # - run_bounded_loop sets the error override only when the final attempt's maker exited
 #   non-zero without spending tokens, with no diff and no watch outcome (a zero exit, a
 #   diff, spent tokens, or a watch outcome keeps the override empty)
+# - run_bounded_loop rejects without running the checker when the maker commit fails, and retries
 # - usage_tokens_total sums the four usage counters and treats unset counters as 0
 # - usage_is_measured is true for claude and cursor only; an unmeasured engine keeps rejected
 
@@ -241,6 +242,30 @@ prepare_no_change_loop() {
     [ "${VERIFIER_CALLS}" -eq 1 ]
     [ "${VERDICT}" = "REJECT" ]
     [ "${DENYLIST_BLOCKED}" = "true" ]
+}
+
+@test "run_bounded_loop rejects without running the checker when the maker commit fails, and retries" {
+    prepare_no_change_loop 2
+    VERIFIER_CALLS=0
+    COMMIT_CALLS=0
+    HAS_CHANGES="true"
+    function agent_run_capture { : > "$1"; }
+    function maker_commit_worktree_if_needed {
+        COMMIT_CALLS=$((COMMIT_CALLS + 1))
+        return 2
+    }
+    function promote_has_changes_after_attempt { :; }
+    function verifier_run {
+        VERIFIER_CALLS=$((VERIFIER_CALLS + 1))
+        printf 'APPROVE\n' > "$1/verdict"
+        printf 'ok\n' > "$1/reason"
+    }
+
+    run_bounded_loop > /dev/null
+    [ "${COMMIT_CALLS}" -eq 2 ]
+    [ "${VERIFIER_CALLS}" -eq 0 ]
+    [ "${VERDICT}" = "REJECT" ]
+    [ "${REASON}" = "Failed to commit maker edits in the worktree" ]
 }
 
 @test "run_bounded_loop keeps the override empty when the maker exits zero with no diff" {

@@ -271,7 +271,9 @@ function common_render_template {
     while [[ $# -gt 0 ]]; do
         key="$1"
         value="$2"
-        result="${result//\{\{${key}\}\}/${value}}"
+        # bash 5.2+ expands an unquoted & in the replacement to the matched text, so the value is
+        # quoted; the assignment itself stays unquoted so older versions drop these quotes too.
+        result=${result//\{\{${key}\}\}/"${value}"}
         shift 2
     done
     printf '%s' "${result}"

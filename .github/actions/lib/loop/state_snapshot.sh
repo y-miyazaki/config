@@ -31,6 +31,36 @@ if ! declare -f text_split_csv > /dev/null 2>&1; then
 fi
 
 #######################################
+# state_snapshot_check_state: Check the shape of a state file snapshot
+#
+# Description:
+#   The one definition of a readable state file: absent or empty (no state yet), or a JSON object whose
+#   .targets, when present, is an object. Anything else is corrupt: its cursors and failure counters are
+#   unknown, so the caller fails closed.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Snapshot file path (may be empty)
+#   $2 - State file path (and branch, when known) shown in the error
+#
+# Outputs:
+#   STDERR: ::error:: annotation when the file is corrupt
+#
+# Returns:
+#   0 when readable, 1 when corrupt
+#
+#######################################
+function state_snapshot_check_state {
+    [[ -s ${1:-} ]] || return 0
+    if ! jq -e -s 'length == 1 and (.[0] | type == "object" and (.targets | . == null or type == "object"))' "$1" > /dev/null 2>&1; then
+        echo "::error::State file $2 is not a JSON object with an object .targets; refusing to use or overwrite it" >&2
+        return 1
+    fi
+}
+
+#######################################
 # state_snapshot_from_branch: Copy files as they are on origin/<branch> to the given destinations
 #
 # Globals:

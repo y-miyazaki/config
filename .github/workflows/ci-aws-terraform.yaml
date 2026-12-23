@@ -165,8 +165,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Every *.tf of the repository: a local module can live anywhere, and a new nested module call needs a new init
           # shellcheck disable=SC2016,SC2086
-          echo "key=terraform-init-${ENVIRONMENT}-${COMPONENT}-${{ runner.os }}-${{ hashFiles(format('{0}/{1}', env.TERRAFORM_PATH, env.TFBACKEND_FILE), format('{0}/.terraform.lock.hcl', env.TERRAFORM_PATH), format('{0}/**/*.tf', env.TERRAFORM_PATH), 'modules/**/*.tf') }}" >> "$GITHUB_OUTPUT"
+          echo "key=terraform-init-${ENVIRONMENT}-${COMPONENT}-${{ runner.os }}-${{ hashFiles(format('{0}/{1}', env.TERRAFORM_PATH, env.TFBACKEND_FILE), format('{0}/.terraform.lock.hcl', env.TERRAFORM_PATH), '**/*.tf') }}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Terraform plugin cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

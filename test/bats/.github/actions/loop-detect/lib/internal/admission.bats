@@ -7,6 +7,7 @@
 # - admission_circuit_breaker_open trips at three consecutive failures
 # - admission_circuit_breaker_open closes after 30 days and stays open without a valid last_run
 # - admission_read_budget_limits prefers budget file over defaults
+# - admission_budget_exceeded trips when the budget file is not a valid budget object (fail closed)
 # - admission_budget_exceeded trips when daily run count reaches max
 # - admission_budget_exceeded allows runs under the daily cap
 # - admission_budget_exceeded trips when daily token count reaches max
@@ -87,6 +88,16 @@ teardown() {
     run admission_read_budget_limits "ci-sweeper" "${budget_file}" "5" "1000000"
     [ "$status" -eq 0 ]
     [ "$output" = "2 100" ]
+}
+
+@test "admission_budget_exceeded trips when the budget file is not a valid budget object" {
+    local content budget_file="${GUARDS_TMP}/loop-budget.json"
+    for content in '{"loops":{"ci-sweeper":{"max_cost_usd_per_day":1,}}}' '[]' '{"loops":[]}'; do
+        printf '%s\n' "${content}" > "${budget_file}"
+        run admission_budget_exceeded "ci-sweeper" "${budget_file}" "/nonexistent" "" ""
+        [ "$status" -eq 0 ]
+        [[ ${output} == *"caps are unknown"* ]]
+    done
 }
 
 @test "admission_budget_exceeded trips when daily run count reaches max" {

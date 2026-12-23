@@ -202,7 +202,7 @@ function promote_has_changes_after_attempt {
 #
 #######################################
 function run_bounded_loop {
-    local attempt_dir agent_prompt attempt_committed branch_ahead_files pre_head tokens_before
+    local attempt_dir agent_prompt attempt_committed branch_ahead_files pre_head tokens_before commit_rc
 
     while [[ ${ATTEMPT} -lt ${AGENT_LOOP_MAX_ATTEMPTS} ]]; do
         ATTEMPT=$((ATTEMPT + 1))
@@ -257,7 +257,18 @@ function run_bounded_loop {
             continue
         fi
 
-        if maker_commit_worktree_if_needed "${AGENT_COMMIT_MESSAGE} (attempt ${ATTEMPT})"; then
+        commit_rc=0
+        maker_commit_worktree_if_needed "${AGENT_COMMIT_MESSAGE} (attempt ${ATTEMPT})" || commit_rc=$?
+        if [[ ${commit_rc} -gt 1 ]]; then
+            # The edits are not in the branch, so the checker would review an older diff.
+            echo "::error::Failed to commit maker edits in the worktree"
+            VERDICT="REJECT"
+            REASON="Failed to commit maker edits in the worktree"
+            echo "Verdict: ${VERDICT} — ${REASON}"
+            echo "::endgroup::"
+            continue
+        fi
+        if [[ ${commit_rc} -eq 0 ]]; then
             HAS_CHANGES="true"
             attempt_committed="true"
         elif [[ ${ATTEMPT} -gt 1 && -n ${REJECT_FEEDBACK} ]]; then

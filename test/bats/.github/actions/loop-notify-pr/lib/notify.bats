@@ -22,6 +22,7 @@
 # - resolve_actor falls back when gh api user fails with error JSON on stdout
 # - redact_sensitive_text redacts bearer tokens
 # - text_truncate truncates to max
+# - truncate_text_at_boundary keeps every line before the cut intact
 # - truncate_text_at_boundary returns short text unchanged
 # - truncate_text_at_boundary cuts at the last sentence end before max
 # - truncate_text_at_boundary cuts at a word boundary when no sentence end fits
@@ -288,6 +289,12 @@ EOF
     [ "$status" -eq 0 ]
     [[ $output == *"…" ]]
     [[ $output != *"delt…" ]]
+}
+
+@test "truncate_text_at_boundary keeps every line before the cut intact" {
+    run truncate_text_at_boundary $'- Updated lib/foo.sh for the case\n- Second item ends here.\n- Third item runs past the limit' 70
+    [ "$status" -eq 0 ]
+    [ "$output" = $'- Updated lib/foo.sh for the case\n- Second item ends here. …' ]
 }
 
 @test "truncate_text_at_boundary honors Japanese sentence endings" {

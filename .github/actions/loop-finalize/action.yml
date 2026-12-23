@@ -10,7 +10,7 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - pr_push MUST land by merge into the latest to.branch and fail closed (see .github/workflows/CLAUDE.md)
-#   - The finalize hook and the state commit start from the state branch copies of finalize_commit_paths (lib/loop/state_snapshot.sh), never the checked-out copies
+#   - The finalize hook and the state commit start from the state branch copies of finalize_commit_paths (lib/loop/state_snapshot.sh), never the checked-out copies; Write State commits on the state branch commit they came from
 #
 # Dependencies:
 #   - Required inputs current_sha, delivery, github_token, state_branch, target_json
@@ -281,6 +281,7 @@ runs:
         echo "mode=$(resolve_state_write_mode "${VERDICT}" "${HAS_CHANGES}" "${DELIVERY}" "${PUSH_FAILED}" "${PUSHED}")" >> "$GITHUB_OUTPUT"
 
     - name: Materialize State Paths
+      id: state_paths
       if: inputs.finalize_commit_paths != '' && steps.agent_push.outputs.failed != 'true'
       shell: bash
       env:
@@ -294,6 +295,8 @@ runs:
         [[ -n ${paths} ]] || exit 0
         mapfile -t state_paths <<< "${paths}"
         state_snapshot_materialize "${STATE_BRANCH}" "." "${state_paths[@]}"
+        # Write State commits on this commit: the copies above may be newer than the checked-out tree
+        echo "base_sha=$(git rev-parse --verify --quiet "refs/remotes/origin/${STATE_BRANCH}" || true)" >> "$GITHUB_OUTPUT"
 
     - name: Run Finalize Hook
       if: inputs.finalize_script != '' && steps.agent_push.outputs.failed != 'true'
@@ -410,9 +413,9 @@ runs:
         SHA: ${{ inputs.current_sha }}
         STATE_BRANCH: ${{ inputs.state_branch }}
         STATE_FILE: ${{ steps.state_path.outputs.state_file }}
+        STATE_PATHS_BASE_SHA: ${{ steps.state_paths.outputs.base_sha }}
         STATE_WRITE_MODE: ${{ steps.state_mode.outputs.mode }}
         TARGET_KEY: ${{ steps.target.outputs.target_key }}
-        WRITE_TARGET_STATE: "true"
       run: bash "${GITHUB_ACTION_PATH}/lib/write_state.sh"
 
     - name: Delete Agent Branch

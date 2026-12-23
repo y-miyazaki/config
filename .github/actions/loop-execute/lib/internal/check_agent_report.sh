@@ -171,11 +171,16 @@ function check_agent_report_is_survey_output {
 #######################################
 # check_agent_report_normalize_path: Normalize a path cell for comparison
 #
+# Description:
+#   A cell that names a changed path in full wins, so a path with spaces is kept whole;
+#   otherwise everything after the first space is a symbol suffix and is dropped.
+#
 # Globals:
 #   None
 #
 # Arguments:
 #   $1 - Raw path cell (may include symbol suffix)
+#   $2 - Changed files (newline-separated, repository-relative; optional)
 #
 # Outputs:
 #   Normalized repository-relative path
@@ -186,6 +191,18 @@ function check_agent_report_is_survey_output {
 #######################################
 function check_agent_report_normalize_path {
     local raw="$1"
+    local changed_files="${2:-}"
+    local full="${raw//\`/}"
+
+    if [[ ${full} =~ ^\[(.*)\]\(.+\)$ ]]; then
+        full="${BASH_REMATCH[1]}"
+    fi
+    full="${full#./}"
+    if [[ -n ${full} ]] && grep -qxF -- "${full}" <<< "${changed_files}"; then
+        printf '%s' "${full}"
+        return 0
+    fi
+
     raw="${raw%% *}"
     raw="${raw#./}"
     raw="${raw//\`/}"
@@ -247,7 +264,7 @@ function check_agent_report_reconcile_with_branch_diff {
         found=false
         for path in "${change_paths[@]}"; do
             [[ -z ${path} ]] && continue
-            if [[ $(check_agent_report_normalize_path "${path}") == "${changed_path}" ]]; then
+            if [[ $(check_agent_report_normalize_path "${path}" "${changed_files}") == "${changed_path}" ]]; then
                 found=true
                 break
             fi
@@ -485,10 +502,10 @@ function check_agent_report_run {
 
     for path in "${change_paths[@]}"; do
         [[ -z ${path} ]] && continue
-        norm="$(check_agent_report_normalize_path "${path}")"
+        norm="$(check_agent_report_normalize_path "${path}" "${changed_files}")"
         for dep in "${deferred_paths[@]}"; do
             [[ -z ${dep} ]] && continue
-            if [[ $(check_agent_report_normalize_path "${dep}") == "${norm}" ]]; then
+            if [[ $(check_agent_report_normalize_path "${dep}" "${changed_files}") == "${norm}" ]]; then
                 violations+=("Path ${norm} appears in both ### ${primary} and ### ${deferred}")
             fi
         done
@@ -501,7 +518,7 @@ function check_agent_report_run {
             local found=false
             for path in "${change_paths[@]}"; do
                 [[ -z ${path} ]] && continue
-                if [[ $(check_agent_report_normalize_path "${path}") == "${changed_path}" ]]; then
+                if [[ $(check_agent_report_normalize_path "${path}" "${changed_files}") == "${changed_path}" ]]; then
                     found=true
                     break
                 fi
@@ -513,7 +530,7 @@ function check_agent_report_run {
 
         for dep in "${deferred_paths[@]}"; do
             [[ -z ${dep} ]] && continue
-            norm="$(check_agent_report_normalize_path "${dep}")"
+            norm="$(check_agent_report_normalize_path "${dep}" "${changed_files}")"
             while IFS= read -r changed_path; do
                 [[ -z ${changed_path} ]] && continue
                 changed_path="${changed_path#./}"

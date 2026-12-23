@@ -5,6 +5,7 @@
 
 # Use cases:
 # - common_render_template replaces placeholders
+# - common_render_template keeps an ampersand, quotes and backslashes of a value literally
 # - common_check_agent_report_check accepts empty, paths, and commits and rejects other values
 # - common_check_agent_unchanged_verdict accepts APPROVE and REJECT
 # - common_check_agent_unchanged_verdict fails on empty (no REJECT default) and ignores
@@ -32,6 +33,12 @@ setup() {
 @test "common_render_template replaces placeholders" {
     result=$(common_render_template "Hello {{name}}, attempt {{n}}" name "world" n "2")
     [ "${result}" = "Hello world, attempt 2" ]
+}
+
+@test "common_render_template keeps an ampersand, quotes and backslashes of a value literally" {
+    local value='run a && b "c" \& d'
+    result=$(common_render_template "x {{base_prompt}} y {{n}}" base_prompt "${value}" n "2")
+    [ "${result}" = "x ${value} y 2" ]
 }
 
 @test "common_parse_output_field extracts legacy line fields" {

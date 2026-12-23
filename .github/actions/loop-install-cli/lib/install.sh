@@ -13,6 +13,8 @@
 #     @anthropic-ai/claude-code needs its postinstall (install.cjs) to link the native binary
 #   - latest is accepted but warned as unpinned; pin AGENT_CLI_VERSION to an exact version
 #   - Cursor installs are never version-pinned, so the version output is "unpinned"
+#   - npm packages go under RUNNER_TEMP, never the checkout: loop-execute harvests untracked checkout
+#     files as maker edits, so a node_modules there would be committed
 #   - Unsupported AGENT_ENGINE values fail with a clear error
 #
 # Output:
@@ -108,6 +110,7 @@ function install_cursor_cli {
 #   PATH - Prepended with the package bindir
 #   PKG - npm package name
 #   RESOLVED - Resolved package version
+#   RUNNER_TEMP - Parent of the install directory (agent-cli)
 #
 # Arguments:
 #   None
@@ -121,7 +124,8 @@ function install_cursor_cli {
 #######################################
 function install_npm_package {
     local bindir
-    local -a npm_flags=(--no-save)
+    local install_dir="${RUNNER_TEMP:?}/agent-cli"
+    local -a npm_flags=(--prefix "${install_dir}" --no-save)
 
     # Only claude needs its postinstall (links the native binary); see Design Rules.
     if [[ ${AGENT_ENGINE} != "claude" ]]; then
@@ -134,11 +138,12 @@ function install_npm_package {
     # the tarball hash are not pinned.
     # Why: a pnpm move needs a committed lockfile per CLI.
     # Revisit: when a lockfile per CLI exists.
+    mkdir -p "${install_dir}"
     npm install "${PKG}@${RESOLVED}" "${npm_flags[@]}"
-    # The loop runs the CLI from the isolated worktree, where a local
+    # The loop runs the CLI from the isolated worktree, where this
     # node_modules is not resolvable. Register the bindir like the cursor
     # installer does so the binary is reachable by name from any directory.
-    bindir="$(pwd)/node_modules/.bin"
+    bindir="${install_dir}/node_modules/.bin"
     if [[ ! -d ${bindir} ]]; then
         echo "::error::npm package ${PKG} installed without ${bindir}"
         exit 1

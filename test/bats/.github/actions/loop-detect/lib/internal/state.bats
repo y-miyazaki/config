@@ -11,6 +11,7 @@ bats_require_minimum_version 1.5.0
 # - state_target_last_sha returns the stored sha unchanged unless verification is requested
 # - state_target_last_sha falls back to HEAD~10 with a stderr warning for an unreachable sha when verifying
 # - state_target_last_sha resolves the fallback from the given head commit and never switches the checkout
+# - state_target_open_rejections_prompt drops entries with an unexpected shape
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -156,4 +157,17 @@ make_last_sha_repo() {
     [ "$status" -eq 0 ]
     [ "${lines[0]}" = "${expected}" ]
     [ "${lines[1]}" = "${orig}" ]
+}
+
+@test "state_target_open_rejections_prompt drops entries with an unexpected shape" {
+    local value
+    for value in '[1]' '{"a":1}' '"text"' '[]' 'null'; do
+        run state_target_open_rejections_prompt "{\"open_rejections\":${value}}"
+        [ "$status" -eq 0 ]
+        [ -z "$output" ]
+    done
+    run state_target_open_rejections_prompt '{"open_rejections":[1,{"files":"a.sh","issue":"i","fix":"f"},{"attempt":2,"files":["b.sh"],"issue":"j","fix":"g"}]}'
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"**Files:** not specified"* ]]
+    [[ ${output} == *"### Attempt 2"*"**Files:** b.sh"* ]]
 }

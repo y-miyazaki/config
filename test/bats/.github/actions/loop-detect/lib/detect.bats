@@ -1057,6 +1057,21 @@ output_matrix_keys() {
         | jq -r '[.[].target_json.key] | join(",")'
 }
 
+@test "items corrupt state file stops the run with config_error before the detect script" {
+    local content
+
+    for content in '{"targets":{"a":' '[]'; do
+        make_items_repo "$(items_detect_json 1)"
+        printf '%s' "${content}" > "${STATE_FILE}"
+        run_items_main
+        [ "$status" -eq 0 ]
+        grep -qx 'should_run=false' "${GITHUB_OUTPUT}"
+        grep -qx 'skip_reason=config_error' "${GITHUB_OUTPUT}"
+        [ ! -s "${DETECT_TMP}/detect_calls" ]
+        rm -rf "${ITEMS_REPO}"
+    done
+}
+
 @test "items empty array behaves like skip" {
     local detect_json
 

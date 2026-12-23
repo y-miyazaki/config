@@ -265,3 +265,10 @@ function make_diff_repo {
     [ "$status" -eq 0 ]
     [ "$output" = $'.github/workflows/é.yaml\ndé/notes.txt\nsecrets.txt' ]
 }
+
+@test "edit_paths_path_matches_glob treats a brace as a literal character" {
+    run edit_paths_path_matches_glob "a/{x}.tf" "a/{x}*"
+    [ "$status" -eq 0 ]
+    run edit_paths_path_matches_glob "a/x.tf" "a/{x}*"
+    [ "$status" -eq 1 ]
+}

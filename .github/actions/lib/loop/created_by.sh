@@ -1,17 +1,17 @@
 #!/bin/bash
 #######################################
 # Description:
-#   Format a one-line Created By footer for loop PR bodies and comments.
+#   Format the engine usage labels (model, tokens, cache, rounds) of loop PR bodies and comments.
 #
 # Usage:
 #   loaded through _all.sh: source "${LIB_DIR}/../../../lib/loop/_all.sh" in <action>/lib/internal/_init.sh, or source "${GITHUB_ACTION_PATH}/../lib/loop/_all.sh" in action.yml
-#   created_by_render_line ENGINE USAGE_JSON
+#   created_by_usage_model_label USAGE_JSON
 #
 # Output:
 #   None (library file, sourced by other scripts)
 #
 # Design Rules:
-#   - Omit the line entirely when engine, model, and tokens are all absent
+#   - A label is empty when its figures are absent
 #   - Numeric K/M compaction matches statusline created_by_format_compact_tokens; statusline
 #     prints em dash for empty/null input while this helper returns exit 1 (callers
 #     substitute em dash only in In/Out slots)
@@ -47,47 +47,6 @@ function created_by_format_compact_tokens {
     else
         printf '%d' "${n}"
     fi
-}
-
-#######################################
-# created_by_render_line: Emit Created By engine/model/token footer
-#
-# Description:
-#   Prints one line: Created By {engine} {model} In/Out: {in}/{out}
-#   Omits missing optional segments. Empty when nothing useful is known.
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - Engine slug (optional)
-#   $2 - usage_json string (optional; total_input_tokens, total_output_tokens, model)
-#
-# Outputs:
-#   Footer line to stdout, or empty when all fields absent
-#
-# Returns:
-#   0 on success
-#
-#######################################
-function created_by_render_line {
-    local engine="${1:-}"
-    local usage_json="${2:-}"
-    local model tokens line=""
-
-    model="$(created_by_usage_model_label "${usage_json}")"
-    tokens="$(created_by_usage_tokens_label "${usage_json}")"
-
-    if [[ -z ${engine}${model}${tokens} ]]; then
-        return 0
-    fi
-
-    line="Created By"
-    [[ -n ${engine} ]] && line+=" ${engine}"
-    [[ -n ${model} ]] && line+=" ${model}"
-    [[ -n ${tokens} ]] && line+=" In/Out: ${tokens}"
-
-    printf '%s\n' "${line}"
 }
 
 #######################################

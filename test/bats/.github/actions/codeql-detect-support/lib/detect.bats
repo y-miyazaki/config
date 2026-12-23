@@ -5,6 +5,7 @@
 #
 # Use cases:
 # - active default-setup workflow sets skip=true
+# - the default-setup check reads every page of the workflow list
 # - default-setup workflows API failure emits warning and continues
 # - public repository sets skip=false
 # - private repository with Code Security enabled sets skip=false
@@ -56,6 +57,20 @@ teardown() {
     [ "$status" -eq 0 ]
     grep -q '^skip=true$' "${GITHUB_OUTPUT}"
     [[ ${output} == *"default setup is enabled"* ]]
+}
+
+@test "default-setup check reads every page of the workflow list" {
+    cat > "${BATS_TEST_TMPDIR}/bin/gh" << 'EOS'
+#!/usr/bin/env bash
+case "$*" in
+  *actions/workflows*--paginate*) printf 'configured\n' ;;
+  *private*) printf 'false' ;;
+esac
+EOS
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    run detect_codeql_support
+    [ "$status" -eq 0 ]
+    grep -q '^skip=true$' "${GITHUB_OUTPUT}"
 }
 
 @test "default-setup workflows API failure emits warning and continues" {

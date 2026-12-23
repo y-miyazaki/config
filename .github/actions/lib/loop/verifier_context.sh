@@ -44,12 +44,12 @@ function verifier_context_build_from_result {
             if (.failures | length) == 0 then ""
             else
                 "## CI Failures\n"
-                + (.failures[] |
+                + ([.failures[] |
                     "- **\(.workflow_name // "workflow")** run \(.workflow_run_id // "-") job \(.job_name // "-")\n"
                     + "  - branch: \(.head_branch // "-")\n"
                     + "  - type: \(.failure_type // "-")\n"
                     + "  - excerpt:\n```\n\(.log_excerpt // "" | .[0:2000])\n```\n"
-                )
+                ] | join(""))
             end
         ' <<< "${detect_result}"
         return 0
@@ -64,7 +64,7 @@ function verifier_context_build_from_result {
                 + "- file: " + (.changelog_file // "CHANGELOG.md") + "\n"
                 + "- count: " + ((.commits | length) | tostring) + "\n"
                 + (if ((.compare_url // "") | length) > 0 then "- compare: " + .compare_url + "\n" else "" end)
-                + (.commits[] |
+                + ([.commits[] |
                     "- **\(.type)\(if ((.scope // "") | length) > 0 then "(\(.scope))" else "" end)**: "
                     + .subject
                     + (
@@ -76,7 +76,7 @@ function verifier_context_build_from_result {
                     )
                     + (if .breaking then " [breaking]" else "" end)
                     + "\n"
-                )
+                ] | join(""))
             end
         ' <<< "${detect_result}"
         return 0
@@ -100,9 +100,9 @@ function verifier_context_build_from_result {
                 "## Refactor Hints\n"
                 + "- scope: " + (.scope // "-") + "\n"
                 + "- commit_range: " + (.commit_range // "-") + "\n"
-                + (.hints[] |
+                + ([.hints[] |
                     "- **\(.kind)**: `\(.path)` — \(.detail)\n"
-                )
+                ] | join(""))
             end
         ' <<< "${detect_result}"
         return 0
@@ -124,18 +124,18 @@ function verifier_context_build_from_result {
                 )
                 + (
                     if ((.signals // []) | length) == 0 then ""
-                    else (.signals[:10][] |
+                    else ([.signals[:10][] |
                         "- **\(.kind)**: `\(.path)`:\(.line) — \(.snippet // "" | .[0:120])\n"
-                    )
+                    ] | join(""))
                     end
                 )
                 + (
                     if ((.hotspots // []) | length) == 0 then ""
                     else
                         "\n## Hotspots\n"
-                        + (.hotspots[:5][] |
+                        + ([.hotspots[:5][] |
                             "- `\(.path)` \(.metric)=\(.value) (\(.window))\n"
-                        )
+                        ] | join(""))
                     end
                 )
             end

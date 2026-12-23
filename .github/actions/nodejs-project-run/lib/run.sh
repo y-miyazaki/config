@@ -229,7 +229,7 @@ function run_projects {
             cd "${project_dir}"
             install_dependencies "${pm}"
             "project_${MODE}" "${project_dir}" "${pm}"
-        )
+        ) < /dev/null # a task that reads stdin would swallow the remaining project paths
         rc=$?
         set -e
         if [[ ${rc} -ne 0 ]]; then

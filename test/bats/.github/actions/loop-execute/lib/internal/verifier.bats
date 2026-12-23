@@ -27,6 +27,7 @@
 # - verifier_run rejects and blocks when the checker changed the working tree or HEAD
 # - verifier_run rejects when the checker writes into GITHUB_WORKSPACE, a directory other than the worktree
 # - verifier_run keeps the checker verdict when the checker left the tree untouched
+# - verifier_run records the files the checker names and infers them only when the JSON has none
 # - verifier_run runs the checker in a tree without the maker's instruction files and passes their changes as data
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -396,6 +397,26 @@ _verifier_checker_fixture() {
     AGENT_MAKER_SKILL_NAME="maker"
     function verifier_skill_write_slash { :; }
     function verifier_skill_write_input { :; }
+}
+
+@test "verifier_run records the files the checker names and infers them only when the JSON has none" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-files"
+
+    _verifier_checker_fixture
+    function agent_run_capture {
+        printf '```json\n{"verdict":"REJECT","reason":"bad docs/other.md","files":["docs/a.md"],"issue":"Heading and/or anchor is wrong","fix":"f"}\n```\n' > "$1"
+    }
+    run verifier_run "${attempt_dir}" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}/reject-files")" = "docs/a.md" ]
+
+    function agent_run_capture {
+        printf '```json\n{"verdict":"REJECT","reason":"bad docs/other.md","issue":"wrong","fix":"f"}\n```\n' > "$1"
+    }
+    rm -rf "${attempt_dir}"
+    run verifier_run "${attempt_dir}" 1 "true"
+    [ "$status" -eq 0 ]
+    grep -q 'docs/other.md' "${attempt_dir}/reject-files"
 }
 
 @test "verifier_run rejects and blocks when the checker changed the working tree or HEAD" {

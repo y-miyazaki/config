@@ -448,19 +448,27 @@ jobs:
         shell: bash
         run: go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
 
-      # Do not fail the job on vulnerabilities; save reports as artifacts instead
-      - name: Exec govulncheck (no-fail, save artifacts)
+      # Vulnerabilities do not fail the job (warning and artifacts instead); a govulncheck error does
+      - name: Exec govulncheck (save artifacts)
         working-directory: ${{ env.GO_PROJECT_PATH }}
-        continue-on-error: true
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p security
-          # JSON report for machine processing
-          govulncheck -format=json ./... > "security/govulncheck-${COMPONENT}.json" || true
-          # Text report for easy reading
-          govulncheck ./... > "security/govulncheck-${COMPONENT}.txt" || true
+          # JSON report for machine processing (exits 0 even when vulnerabilities are found)
+          govulncheck -format=json ./... > "security/govulncheck-${COMPONENT}.json"
+          # Text report for easy reading; exit 3 means vulnerabilities were found
+          rc=0
+          govulncheck ./... > "security/govulncheck-${COMPONENT}.txt" || rc=$?
+          if [[ ${rc} -eq 3 ]]; then
+            echo "::warning::govulncheck found vulnerabilities in ${COMPONENT}; see the govulncheck-${COMPONENT} artifact"
+          elif [[ ${rc} -ne 0 ]]; then
+            echo "::error::govulncheck failed (exit ${rc})"
+            exit "${rc}"
+          fi
 
       - name: Upload govulncheck Artifact
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: govulncheck-${{ env.COMPONENT }}

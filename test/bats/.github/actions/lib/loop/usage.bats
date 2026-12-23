@@ -15,6 +15,7 @@
 # - usage_render_cursor_stream_log_summary omits raw ndjson and includes tool summary
 # - usage_run_cursor_agent captures usage from live cursor stream-json
 # - usage_accumulate_claude_line keeps cache tokens out of the token totals
+# - usage_accumulate_claude_line and usage_accumulate_cursor_line ignore a blank line
 # - usage_accumulate_cost_usd sums across sessions and ignores junk
 # - usage_accumulate_cursor_line records cache tokens and no cost
 # - usage_build_json reports cache and cost without folding them into totals
@@ -158,6 +159,15 @@ setup() {
     [ "${USAGE_CACHE_READ_TOTAL}" -eq 2107374 ]
     [ "${USAGE_COST_USD}" = "0.865485" ]
     [ "${USAGE_MODEL}" = "claude-sonnet-5" ]
+}
+
+@test "usage_accumulate_claude_line and usage_accumulate_cursor_line ignore a blank line" {
+    run usage_accumulate_claude_line ""
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run usage_accumulate_cursor_line ""
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
 }
 
 @test "usage_accumulate_cost_usd sums across sessions and ignores junk" {

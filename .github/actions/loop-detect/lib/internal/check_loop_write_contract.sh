@@ -23,6 +23,8 @@
 #   - L2/L3: agent_edit_target must be fix or report (required)
 #   - L2/L3: agent_edit_allowlist is required; empty fails, ** means unrestricted
 #   - L2/L3: agent_edit_denylist is optional; empty uses the default denylist
+#   - L2/L3: neither list accepts a brace: brace groups are not expanded, and the comma split would break them
+#     into patterns that match nothing, so a denylist entry would silently protect no file
 #   - L2/L3: agent_unchanged_verdict must be APPROVE or REJECT (required)
 #   - check_loop_write_contract_agent_tool_denylist: agent_tool_denylist needs L2/L3 and agent_engine claude
 #   - Required values are enforced here, not by composite action required: true
@@ -77,7 +79,7 @@ function check_loop_write_contract_agent_tool_denylist {
 #   $2 - delivery (issue_comment | issue_create | none | pr_create | pr_push | pr_review; L1 allows only none or issue_comment)
 #   $3 - agent_edit_target (fix | report; empty at L1)
 #   $4 - agent_edit_allowlist (non-empty at L2/L3, ** for unrestricted; empty at L1)
-#   $5 - agent_edit_denylist (any at L2/L3 including empty; empty at L1)
+#   $5 - agent_edit_denylist (any without a brace at L2/L3, including empty; empty at L1)
 #   $6 - agent_unchanged_verdict (APPROVE | REJECT; empty at L1)
 #   $7 - finalize_script (required for issue_comment, issue_create and pr_review at L2/L3; empty at L1)
 #   $8 - finalize_label_allowlist (newline-separated; required for issue_create; only with issue_comment, issue_create or pr_review)
@@ -165,6 +167,10 @@ function check_loop_write_contract_all {
 
     if [[ -z ${agent_edit_allowlist} ]]; then
         echo "::error::agent_edit_allowlist is required at ${level} (use ** for unrestricted)" >&2
+        return 1
+    fi
+    if [[ ${agent_edit_allowlist}${agent_edit_denylist} == *[{}]* ]]; then
+        echo "::error::agent_edit_allowlist and agent_edit_denylist do not support {a,b} groups; list each pattern" >&2
         return 1
     fi
 

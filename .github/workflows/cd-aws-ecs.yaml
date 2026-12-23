@@ -11,6 +11,7 @@
 # Design Rules:
 #   - The IAM role in AWS_IAM_ROLE_ARN needs ecs:DescribeServiceRevisions (required by ecspresso v3 for commands that describe a service).
 #   - NOTE: accepted: kayac/ecspresso-action (SHA-pinned) downloads the release binary and checks it against checksums.txt from the same release, which proves integrity but not the publisher; Songmu/ecschedule runs curl | sh of main's install.sh and expands inputs.version into the shell. Both run after AWS credentials are configured, so the SHA pin does not fix what ecschedule executes. Why: no signature-verified release asset is used today. Revisit: when both tools install through github-release-install with a checksum or signature
+#   - ecschedule -prune deletes by trackingId: with several scheduled task directories, set a unique trackingId in each config; without one, removed rules are kept and a warning is shown
 #
 # Dependencies:
 #   None
@@ -274,6 +275,7 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           BATCH_PATH: ${{ matrix.path }}
           MATRIX_NAME: ${{ matrix.name }}
+          SCHEDULED_TASK_DIR_COUNT: ${{ strategy.job-total }}
         run: |
           set -euo pipefail
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -289,6 +291,13 @@ jobs:
             -V ENV="${ENVIRONMENT}" \
             -V NAME="${MATRIX_NAME}" \
             "${ECSCHEDULE_CONFIG}" > "$TMP_CONFIG"
+
+          # Without a trackingId, ecschedule uses the cluster name, so -prune would also claim the rules of the other directories
+          prune=(-prune)
+          if [[ "$SCHEDULED_TASK_DIR_COUNT" -gt 1 && -z "$(jq -r '.trackingId // empty' "$TMP_CONFIG")" ]]; then
+            prune=()
+            echo "::warning::${MATRIX_NAME}: the ecschedule config has no trackingId, so rules removed from it are not detected or deleted. Set a unique trackingId per directory."
+          fi
 
           # Step 1: Check diffs to skip unnecessary deploys
           echo "--- Checking diffs ---"
@@ -323,7 +332,7 @@ jobs:
           # Empty output = no changes; non-empty output = changes detected
           # Filter out log messages to get actual diff content
           schedule_changed=false
-          if schedule_diff=$(ecschedule -conf "$TMP_CONFIG" diff -all -u 2>&1); then
+          if schedule_diff=$(ecschedule -conf "$TMP_CONFIG" diff -all "${prune[@]}" -u 2>&1); then
             actual_schedule_diff=$(echo "$schedule_diff" | grep -vE '^(\[|[0-9]{4}-[0-9]{2}-[0-9]{2}|time=|level=|\s*$)' || true)
             if [[ -n "$actual_schedule_diff" ]]; then
               schedule_changed=true
@@ -356,6 +365,6 @@ jobs:
           # Step 3: Apply EventBridge rules via ecschedule (only if changed)
           if [[ "$schedule_changed" == "true" ]]; then
             echo "--- Applying ecschedule rules ---"
-            ecschedule -conf "$TMP_CONFIG" apply -all -prune
+            ecschedule -conf "$TMP_CONFIG" apply -all "${prune[@]}"
             echo "Deploy completed"
           fi

@@ -12,19 +12,15 @@
 #   value (the 30-day prune cooldown does not erase it); an approved or error run, and a
 #   rejected run on a target below 3, still get the cooldown reset
 # - finalize_commit_paths are committed with the state file
-# - no-op when unchanged
 # - metadata mode: outcome without advancing last_sha
 # - pending mode: record pending without advancing last_sha (delivery pr_create path)
-# - promote mode: pending.sha → last_sha; clear pending
-# - clear_pending mode: clear pending only; last_sha unchanged
+# - an unknown state_write_mode (promote and clear_pending belong to loop-state-promote) is refused
 # - apply_state_patch updates state via write_state_advance helper
 # - write_state_pending records pending without advancing last_sha
-# - write_state_promote promotes pending sha to last_sha
-# - write_state_clear_pending clears pending without advancing last_sha
 # - refuses PR fallback for advance + pr_pushed when push is blocked
 # - opens the state PR fallback for advance + pr_created (the refusal keys on pr_pushed only)
-# - state_pr_skip warns when direct push is blocked, but fails when a raced push cannot be replayed
-#   and still refuses advance + pr_pushed
+# - a state read that fails during a push race retry never replaces the other targets with an empty state
+# - a FINALIZE_COMMIT_PATHS file newer than the job's checkout does not block the state write, and a rival's later change is merged
 # - a FINALIZE_COMMIT_PATHS file the local commit did not change is not carried over a rival's version
 # - load_state_tmp defaults only a missing or empty state file; an invalid one exits 1 and a missing .targets is added
 # - push_race_is_error matches fetch first / non-fast-forward and rejects remote rejected
@@ -34,7 +30,7 @@
 # - write_state retries a raced push and carries the FINALIZE_COMMIT_PATHS files when they did not change on the remote
 # - write_state does not overwrite a FINALIZE_COMMIT_PATHS file that a rival changed to a conflicting value, and opens the state PR instead
 # - write_state merges a keyed JSON FINALIZE_COMMIT_PATHS file that a rival changed with the local version and pushes both
-# - prepare_open_rejections (called directly, never in a subshell) clears stale open_rejections for a non-rejection outcome and replaces invalid JSON with []
+# - prepare_open_rejections (called directly, never in a subshell) clears stale open_rejections for a non-rejection outcome and replaces invalid JSON or a malformed shape with []
 # - resolve_consecutive_failures prints only the count on stdout
 # - run.sh persists an empty open_rejections for an error outcome and survives invalid open_rejections JSON
 # - check_state_file_path accepts only .loop/state-<name>.json (the pattern loop-state-promote lists)
@@ -111,6 +107,15 @@ state_write_seed() {
     git -C "${STATE_WRITE_WORK}" add .loop/state-test.json
     git -C "${STATE_WRITE_WORK}" commit -q -m "test: seed state"
     git -C "${STATE_WRITE_WORK}" push -q origin main
+}
+
+# state_write_seed_ledger pushes the ledger content $1 to main and prints the commit SHA.
+state_write_seed_ledger() {
+    printf '%s\n' "$1" > "${STATE_WRITE_WORK}/.loop/state-test-ledger.json"
+    git -C "${STATE_WRITE_WORK}" add .loop/state-test-ledger.json
+    git -C "${STATE_WRITE_WORK}" commit -q -m "test: ledger"
+    git -C "${STATE_WRITE_WORK}" push -q origin main
+    git -C "${STATE_WRITE_WORK}" rev-parse HEAD
 }
 
 state_write_block_push() {
@@ -191,71 +196,6 @@ setup() {
     run push_race_is_error " ! [remote rejected] HEAD -> main (pre-receive hook declined)"
     [ "$status" -eq 1 ]
 }
-@test "run.sh clear_pending mode clears pending without advancing last_sha" {
-    printf '%s\n' '{"targets":{"integration:main":{"last_sha":"oldsha000000","pending":{"sha":"newsha111111","pr":99}}}}' \
-        > "${STATE_WRITE_WORK}/.loop/state-test.json"
-    state_write_seed
-
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        STATE_WRITE_MODE='clear_pending' \
-        OUTCOME='pr_closed' \
-        PENDING_PR_NUMBER='99' \
-        OPEN_REJECTIONS='[]' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='10' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 0 ]
-    run jq -e \
-        '.targets["integration:main"].last_sha == "oldsha000000"
-         and (.targets["integration:main"] | has("pending") | not)
-         and .targets["integration:main"].outcome == "pr_closed"' \
-        "${STATE_WRITE_WORK}/.loop/state-test.json"
-    [ "$status" -eq 0 ]
-}
-@test "run.sh clear_pending mode no-ops when pending pr does not match" {
-    printf '%s\n' '{"targets":{"integration:main":{"last_sha":"oldsha000000","pending":{"sha":"newsha111111","pr":42}}}}' \
-        > "${STATE_WRITE_WORK}/.loop/state-test.json"
-    state_write_seed
-
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        STATE_WRITE_MODE='clear_pending' \
-        OUTCOME='pr_closed' \
-        PENDING_PR_NUMBER='99' \
-        OPEN_REJECTIONS='[]' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='11' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 0 ]
-    [[ ${output} == *"No matching pending entry"* ]]
-    run jq -e \
-        '.targets["integration:main"].pending.pr == 42
-         and .targets["integration:main"].last_sha == "oldsha000000"' \
-        "${STATE_WRITE_WORK}/.loop/state-test.json"
-    [ "$status" -eq 0 ]
-}
-@test "run.sh exits cleanly when state file has no changes" {
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='false' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='6' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 0 ]
-    [[ $output == *"No state changes to commit."* ]]
-}
 @test "run.sh persists empty open_rejections for an error outcome and survives invalid JSON" {
     local bad
     for bad in '[{"id":"stale"}]' 'not json'; do
@@ -268,7 +208,6 @@ setup() {
             STATE_FILE='.loop/state-test.json' \
             STATE_BRANCH='main' \
             TARGET_KEY='integration:main' \
-            WRITE_TARGET_STATE='true' \
             OUTCOME='error' \
             SHA='def456' \
             OPEN_REJECTIONS="${bad}" \
@@ -292,7 +231,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='rejected' \
         SHA='def456' \
         OPEN_REJECTIONS='[{"id":"r1"}]' \
@@ -320,7 +258,6 @@ setup() {
             STATE_FILE='.loop/state-test.json' \
             STATE_BRANCH='main' \
             TARGET_KEY='integration:main' \
-            WRITE_TARGET_STATE='true' \
             STATE_WRITE_MODE='metadata' \
             OUTCOME="${outcome}" \
             SHA='def456' \
@@ -347,7 +284,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='rejected' \
         SHA='def456' \
         OPEN_REJECTIONS='[]' \
@@ -368,7 +304,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='pr_created' \
         SHA='def456' \
         OPEN_REJECTIONS='[]' \
@@ -393,7 +328,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='error' \
         SHA='def456' \
         OPEN_REJECTIONS='[]' \
@@ -414,7 +348,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='rejected' \
         SHA='def456' \
         OPEN_REJECTIONS='[]' \
@@ -436,7 +369,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='metadata' \
         OUTCOME='reported' \
         SHA='def456' \
@@ -460,7 +392,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='metadata' \
         OUTCOME='rejected' \
         SHA='ignored000000' \
@@ -486,7 +417,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='pending' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -505,32 +435,6 @@ setup() {
         "${STATE_WRITE_WORK}/.loop/state-test.json"
     [ "$status" -eq 0 ]
 }
-@test "run.sh promote mode advances last_sha from pending" {
-    printf '%s\n' '{"targets":{"integration:main":{"last_sha":"oldsha000000","pending":{"sha":"newsha111111","pr":99}}}}' \
-        > "${STATE_WRITE_WORK}/.loop/state-test.json"
-    state_write_seed
-
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        STATE_WRITE_MODE='promote' \
-        OUTCOME='pr_merged' \
-        PENDING_PR_NUMBER='99' \
-        OPEN_REJECTIONS='[]' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='9' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 0 ]
-    run jq -e \
-        '.targets["integration:main"].last_sha == "newsha111111"
-         and (.targets["integration:main"] | has("pending") | not)
-         and .targets["integration:main"].outcome == "pr_merged"' \
-        "${STATE_WRITE_WORK}/.loop/state-test.json"
-    [ "$status" -eq 0 ]
-}
 @test "run.sh opens state PR fallback for advance pr_created when direct push is blocked" {
     state_write_block_push
     state_write_mock_gh
@@ -541,7 +445,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -563,7 +466,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_pushed' \
         SHA='abcdefghi' \
@@ -581,7 +483,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='bad branch' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='false' \
         GITHUB_REPOSITORY='test/repo' \
         GITHUB_RUN_ID='1' \
         GITHUB_RUN_ATTEMPT='1'
@@ -594,7 +495,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='' \
-        WRITE_TARGET_STATE='false' \
         GITHUB_REPOSITORY='test/repo' \
         GITHUB_RUN_ID='1' \
         GITHUB_RUN_ATTEMPT='1'
@@ -606,31 +506,11 @@ setup() {
         GITHUB_TOKEN='test-token' \
         STATE_FILE='.loop/state-test.json' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='false' \
         GITHUB_REPOSITORY='test/repo' \
         GITHUB_RUN_ID='1' \
         GITHUB_RUN_ATTEMPT='1'
     [ "$status" -eq 1 ]
     [[ $output == *"::error::state_branch is required"* ]]
-}
-@test "run.sh skips state PR fallback when state_pr_skip is true" {
-    state_write_block_push
-
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        OUTCOME='pr_merged' \
-        SHA='abcdefghi' \
-        OPEN_REJECTIONS='[]' \
-        STATE_PR_SKIP='true' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='13' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 0 ]
-    [[ $output == *"::warning::Direct push blocked; skipping state PR (state_pr_skip=true)."* ]]
 }
 @test "run.sh writes target state and resets consecutive_failures on pr_created" {
     state_write_run \
@@ -638,7 +518,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
         OPEN_REJECTIONS='[]' \
@@ -664,7 +543,6 @@ setup() {
             STATE_FILE='.loop/state-test.json' \
             STATE_BRANCH='main' \
             TARGET_KEY='integration:main' \
-            WRITE_TARGET_STATE='true' \
             OUTCOME="${outcome}" \
             SHA='abcdefghi' \
             OPEN_REJECTIONS='[]' \
@@ -692,7 +570,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -716,7 +593,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -747,7 +623,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -774,7 +649,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -799,7 +673,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -822,7 +695,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -846,7 +718,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -873,7 +744,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -884,27 +754,6 @@ setup() {
     [ "$status" -eq 0 ]
     [[ $output == *"Push race detected; retry 2/3"* ]]
     [ -z "$(ls -A "${tmpd}")" ]
-}
-@test "write_state_clear_pending clears pending without advancing last_sha" {
-    TARGET_KEY='integration:main'
-    OUTCOME='pr_closed'
-    REJECT_REASON=''
-    OPEN_REJECTIONS='[]'
-    PENDING_PR_NUMBER='42'
-
-    state_write_source_helpers
-    STATE_TMP="$(mktemp)"
-    printf '%s\n' '{"targets":{"integration:main":{"last_sha":"oldsha000000","pending":{"pr":42,"sha":"pendingsha111"}}}}' \
-        > "${STATE_TMP}"
-
-    write_state_clear_pending "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" 0
-
-    run jq -e \
-        '.targets["integration:main"].last_sha == "oldsha000000"
-         and (.targets["integration:main"] | has("pending") | not)' \
-        "${STATE_TMP}"
-    [ "$status" -eq 0 ]
-    rm -f "${STATE_TMP}"
 }
 @test "write_state_pending records pending without advancing last_sha" {
     TARGET_KEY='integration:main'
@@ -930,28 +779,6 @@ setup() {
     [ "$status" -eq 0 ]
     rm -f "${STATE_TMP}"
 }
-@test "write_state_promote promotes pending sha to last_sha" {
-    TARGET_KEY='integration:main'
-    OUTCOME='pr_merged'
-    REJECT_REASON=''
-    OPEN_REJECTIONS='[]'
-    PENDING_PR_NUMBER='42'
-
-    state_write_source_helpers
-    STATE_TMP="$(mktemp)"
-    printf '%s\n' '{"targets":{"integration:main":{"last_sha":"oldsha000000","pending":{"pr":42,"sha":"promotedsha111"}}}}' \
-        > "${STATE_TMP}"
-
-    write_state_promote "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" 0
-
-    run jq -e \
-        '.targets["integration:main"].last_sha == "promotedsha111"
-         and (.targets["integration:main"] | has("pending") | not)' \
-        "${STATE_TMP}"
-    [ "$status" -eq 0 ]
-    rm -f "${STATE_TMP}"
-}
-
 @test "commit_and_push_state refuses an unsafe finalize_commit_paths entry through the shared state path check" {
     state_write_source_helpers
     cd "${STATE_WRITE_WORK}"
@@ -995,7 +822,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
         OPEN_REJECTIONS='[]' \
@@ -1005,46 +831,6 @@ setup() {
     [ "$status" -eq 1 ]
     run git -C "${STATE_WRITE_BARE}" show main:.loop/state-test.json
     [ "$output" = 'not json' ]
-}
-
-@test "run.sh with state_pr_skip fails when a raced push cannot be replayed" {
-    state_write_race_setup 10
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        OUTCOME='pr_created' \
-        SHA='abcdefghi' \
-        OPEN_REJECTIONS='[]' \
-        STATE_PR_SKIP='true' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='31' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 1 ]
-    [[ $output == *"::error::State push to main failed after a push race; state was not written"* ]]
-}
-
-@test "run.sh with state_pr_skip still refuses advance pr_pushed when direct push is blocked" {
-    state_write_block_push
-    state_write_run \
-        GITHUB_TOKEN='test-token' \
-        STATE_FILE='.loop/state-test.json' \
-        STATE_BRANCH='main' \
-        TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
-        STATE_WRITE_MODE='advance' \
-        OUTCOME='pr_pushed' \
-        SHA='abcdefghi' \
-        OPEN_REJECTIONS='[]' \
-        STATE_PR_SKIP='true' \
-        GITHUB_REPOSITORY='test/repo' \
-        GITHUB_RUN_ID='32' \
-        GITHUB_RUN_ATTEMPT='1'
-    [ "$status" -eq 1 ]
-    [[ $output == *"state PR fallback refused: advance mode with pr_pushed outcome."* ]]
-    [[ $output != *"skipping state PR"* ]]
 }
 
 @test "write_state does not carry an unchanged FINALIZE_COMMIT_PATHS file over a rival's version" {
@@ -1065,7 +851,6 @@ setup() {
         STATE_FILE='.loop/state-test.json' \
         STATE_BRANCH='main' \
         TARGET_KEY='integration:main' \
-        WRITE_TARGET_STATE='true' \
         STATE_WRITE_MODE='advance' \
         OUTCOME='pr_created' \
         SHA='abcdefghi' \
@@ -1142,7 +927,7 @@ setup() {
     # Called directly (not in a command substitution) so the assignment is visible here.
     prepare_open_rejections 2> "${BATS_TEST_TMPDIR}/stderr"
     [ "${OPEN_REJECTIONS}" = "[]" ]
-    grep -q "open_rejections is not valid JSON" "${BATS_TEST_TMPDIR}/stderr"
+    grep -q "open_rejections is not a JSON array of rejection objects" "${BATS_TEST_TMPDIR}/stderr"
 }
 
 @test "resolve_consecutive_failures prints only the count on stdout" {
@@ -1166,4 +951,110 @@ setup() {
     [[ $output == *"branches-returned"* ]]
     [[ $output == *"inputs-returned"* ]]
     [[ $output == *"caller-continued"* ]]
+}
+
+@test "prepare_open_rejections replaces JSON the detect reader cannot render with an empty array" {
+    # shellcheck disable=SC1090
+    source "${RUN_SCRIPT}"
+    local value
+    for value in '[1]' '{"a":1}' '[{"files":"a.sh"}]' '[{"files":[{}]}]' '[] []' 'null' ''; do
+        OUTCOME='rejected'
+        OPEN_REJECTIONS="${value}"
+        prepare_open_rejections 2> /dev/null
+        [ "${OPEN_REJECTIONS}" = "[]" ]
+    done
+    OPEN_REJECTIONS='[{"attempt":1,"files":["a.sh"],"issue":"i","fix":"f"},{"files":[]},{"id":"r1"}]'
+    prepare_open_rejections
+    [ "$(jq 'length' <<< "${OPEN_REJECTIONS}")" -eq 3 ]
+}
+
+@test "write_state keeps the other targets when the state cannot be read during a push race retry" {
+    local real_script="${RUN_SCRIPT}"
+    printf '%s\n' '{"targets":{"integration:other":{"last_sha":"keep"}}}' > "${STATE_WRITE_WORK}/.loop/state-test.json"
+    state_write_seed
+    state_write_race_setup 1
+    # The first read succeeds; the read of the retry fails as it does on an unreachable remote.
+    RUN_SCRIPT="${BATS_TEST_TMPDIR}/run.sh"
+    cat > "${RUN_SCRIPT}" << EOF
+source '${real_script}'
+eval "real_\$(declare -f state_snapshot_from_branch)"
+reads=0
+function state_snapshot_from_branch {
+    reads=\$((reads + 1))
+    [[ \${reads} -eq 1 ]] || return 1
+    real_state_snapshot_from_branch "\$@"
+}
+main
+EOF
+    state_write_run \
+        GITHUB_TOKEN='test-token' \
+        STATE_FILE='.loop/state-test.json' \
+        STATE_BRANCH='main' \
+        TARGET_KEY='integration:main' \
+        STATE_WRITE_MODE='advance' \
+        OUTCOME='pr_created' \
+        SHA='abcdefghi' \
+        GITHUB_REPOSITORY='test/repo'
+    [ "$status" -ne 0 ]
+    [[ $output == *"Push race detected; retry 1/3"* ]]
+    [[ $output != *"State pushed to main."* ]]
+    run git --git-dir="${STATE_WRITE_BARE}" show main:.loop/state-test.json
+    jq -e '.targets["integration:other"].last_sha == "keep" and .targets["race-1"].last_sha == "x"' <<< "${output}"
+}
+
+@test "write_state commits a FINALIZE_COMMIT_PATHS file that is newer than the job's checkout" {
+    local mode base
+    for mode in quiet moved; do
+        state_write_git_setup
+        state_write_seed_ledger '{"runs":{"old":1}}' > /dev/null
+        base="$(state_write_seed_ledger '{"runs":{"old":1,"newer":1}}')"
+        # The job checked out the commit before the newest ledger; the hook edited the materialized copy.
+        git -C "${STATE_WRITE_WORK}" checkout -q --detach HEAD~1
+        printf '%s\n' '{"runs":{"old":1,"newer":1,"mine":1}}' > "${STATE_WRITE_WORK}/.loop/state-test-ledger.json"
+        if [[ ${mode} == "moved" ]]; then
+            git clone -q -b main "${STATE_WRITE_BARE}" "${BATS_TEST_TMPDIR}/rival"
+            printf '%s\n' '{"runs":{"old":1,"newer":1,"rival":1}}' > "${BATS_TEST_TMPDIR}/rival/.loop/state-test-ledger.json"
+            git -C "${BATS_TEST_TMPDIR}/rival" -c user.name=r -c user.email=r@example.com commit -q -am rival
+            git -C "${BATS_TEST_TMPDIR}/rival" push -q origin HEAD:main
+        fi
+        state_write_run \
+            FINALIZE_COMMIT_PATHS='.loop/state-test-ledger.json' \
+            GITHUB_TOKEN='test-token' \
+            STATE_FILE='.loop/state-test.json' \
+            STATE_BRANCH='main' \
+            STATE_PATHS_BASE_SHA="${base}" \
+            TARGET_KEY='integration:main' \
+            STATE_WRITE_MODE='advance' \
+            OUTCOME='pr_created' \
+            SHA='abcdefghi' \
+            GITHUB_REPOSITORY='test/repo'
+        [ "$status" -eq 0 ]
+        [[ $output == *"State pushed to main."* ]]
+        run git --git-dir="${STATE_WRITE_BARE}" show main:.loop/state-test-ledger.json
+        if [[ ${mode} == "moved" ]]; then
+            [ "$(jq -c '.runs | keys' <<< "${output}")" = '["mine","newer","old","rival"]' ]
+        else
+            [ "$(jq -c '.runs | keys' <<< "${output}")" = '["mine","newer","old"]' ]
+        fi
+        run git --git-dir="${STATE_WRITE_BARE}" show main:.loop/state-test.json
+        jq -e '.targets["integration:main"].last_sha == "abcdefghi"' <<< "${output}"
+    done
+}
+
+@test "write_target_state refuses a mode that loop-state-promote owns" {
+    local mode
+    for mode in promote clear_pending; do
+        state_write_run \
+            GITHUB_TOKEN='test-token' \
+            STATE_FILE='.loop/state-test.json' \
+            STATE_BRANCH='main' \
+            TARGET_KEY='integration:main' \
+            STATE_WRITE_MODE="${mode}" \
+            OUTCOME='pr_merged' \
+            PENDING_PR_NUMBER='99' \
+            SHA='abcdefghi' \
+            GITHUB_REPOSITORY='test/repo'
+        [ "$status" -eq 1 ]
+        [[ $output == *"Invalid state_write_mode: ${mode}"* ]]
+    done
 }

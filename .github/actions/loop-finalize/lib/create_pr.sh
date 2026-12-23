@@ -157,7 +157,8 @@ function main {
         exit 1
     fi
     url="$(tail -n 1 <<< "${url}")"
-    number="$(gh pr view "${url}" --json number --jq '.number')"
+    # Taken from the URL: an API call that fails here would lose the pending cursor of a PR that exists
+    number="${url##*/}"
     printf '%s\n' "${url}"
 
     if [[ -n ${GITHUB_OUTPUT} ]]; then

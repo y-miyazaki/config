@@ -4,6 +4,7 @@
 # Tests for .github/actions/lib/loop/state_snapshot.sh
 #
 # Use cases:
+# - state_snapshot_check_state accepts absent, empty and valid state and rejects a corrupt file
 # - state_snapshot_from_branch copies files from origin/<state_branch>, not from the checked-out tree
 # - state_snapshot_from_branch copies several files with one fetch
 # - state_snapshot_from_branch leaves a destination absent when the branch has no such file
@@ -170,4 +171,20 @@ setup() {
     [ "$status" -eq 0 ]
     [ -f "${root}/.loop/state-x.json" ]
     [ "$(jq -r '.targets["pull_request:7"].consecutive_failures' "${root}/.loop/state-x.json")" = "3" ]
+}
+
+@test "state_snapshot_check_state accepts absent, empty and valid state and rejects every other shape" {
+    local content file="${BATS_TEST_TMPDIR}/state.json"
+    run state_snapshot_check_state "${BATS_TEST_TMPDIR}/absent.json" "s"
+    [ "$status" -eq 0 ]
+    for content in '' '{}' '{"last_sha":"a"}' '{"targets":{}}'; do
+        printf '%s' "${content}" > "${file}"
+        run state_snapshot_check_state "${file}" "s"
+        [ "$status" -eq 0 ]
+    done
+    for content in '{"targets":{"a":' '[]' '{"targets":[]}' '{"targets":false}' '{} {}'; do
+        printf '%s' "${content}" > "${file}"
+        run state_snapshot_check_state "${file}" "s"
+        [ "$status" -eq 1 ]
+    done
 }

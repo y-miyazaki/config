@@ -28,14 +28,17 @@
 #   None
 #
 # Returns:
-#   0 for "! [rejected] ... (fetch first|non-fast-forward)" without "[remote rejected]", 1 otherwise
+#   0 for "! [rejected] ... (fetch first|non-fast-forward)" without "[remote rejected]", and for a remote
+#   rejection because the ref moved while the server applied the push ("cannot lock ref ... is at X but
+#   expected Y"); 1 otherwise
 #
 #######################################
 function push_race_is_error {
     local text="$1"
 
     if [[ ${text} == *"[remote rejected]"* ]]; then
-        return 1
+        [[ ${text} =~ cannot\ lock\ ref\ .*:\ is\ at\ [0-9a-f]+\ but\ expected\ [0-9a-f]+ ]]
+        return
     fi
     [[ ${text} =~ \!\ \[rejected\].*\((fetch\ first|non-fast-forward)\) ]]
 }

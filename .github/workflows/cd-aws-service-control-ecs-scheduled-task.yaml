@@ -9,7 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - An AWS API error fails the run; only a resource that does not exist is skipped
+#   - The cluster of a scheduled task is the Arn of the ECS target of its EventBridge rule (EcsParameters has no cluster field)
 #
 # Dependencies:
 #   None
@@ -98,7 +99,8 @@ jobs:
           echo "🔍 Discovering ECS scheduled tasks via EventBridge..."
 
           # Find EventBridge rules with ECS RunTask target (JSON output enables automatic pagination)
-          mapfile -t rule_names < <(aws events list-rules --output json | jq -r '.Rules[].Name')
+          rules=$(aws events list-rules --output json | jq -r '.Rules[].Name')
+          mapfile -t rule_names <<< "$rules"
 
           CANDIDATES=()
 
@@ -108,45 +110,23 @@ jobs:
             echo "Processing rule: $rule_name"
 
             # Get targets for this rule
-            targets_rc=0
-            targets_json=$(aws events list-targets-by-rule --rule "$rule_name" --query "Targets[?RoleArn!=null]" --output json) || targets_rc=$?
-            echo "Targets JSON length: ${#targets_json}"
-            if [ $targets_rc -eq 0 ] && echo "$targets_json" | jq empty 2>/dev/null; then
-              targets="$targets_json"
-              echo "Targets valid"
-            else
-              targets="[]"
-              echo "Targets invalid or command failed"
-            fi
+            targets=$(aws events list-targets-by-rule --rule "$rule_name" --query "Targets[?RoleArn!=null]" --output json)
 
-            # Check if this rule has ECS RunTask targets
-            ecs_target_count=$(echo "$targets" | jq '[.[] | select(.EcsParameters != null)] | length')
-            [[ "$ecs_target_count" -eq 0 ]] && continue
-
-            # Extract cluster and task definition from first ECS target
-            first_ecs_target=$(echo "$targets" | jq -r '.[] | select(.EcsParameters != null) | .EcsParameters' | jq -c . | head -1)
-            [[ -z "$first_ecs_target" || "$first_ecs_target" == "null" ]] && continue
+            # Extract cluster and task definition from the first ECS RunTask target
+            first_ecs_target=$(jq -c 'map(select(.EcsParameters != null))[0] // empty' <<< "$targets")
+            [[ -z "$first_ecs_target" ]] && continue
 
             # Get task definition ARN
-            task_def_arn=$(echo "$first_ecs_target" | jq -r '.TaskDefinitionArn // empty')
+            task_def_arn=$(echo "$first_ecs_target" | jq -r '.EcsParameters.TaskDefinitionArn // empty')
             [[ -z "$task_def_arn" ]] && continue
 
             # Parse task family from ARN (arn:aws:ecs:region:account:task-definition/family:revision -> family)
             task_family=${task_def_arn##*/}
             task_family=${task_family%%:*}
 
-            # Get cluster name from EcsParameters
-            cluster_arn=$(echo "$first_ecs_target" | jq -r '.Cluster // empty')
-            if [[ -z "$cluster_arn" || "$cluster_arn" == "null" ]]; then
-              cluster_name="default"
-            else
-              # Parse cluster name from ARN if it's an ARN (arn:aws:ecs:region:account:cluster/name -> name)
-              if [[ "$cluster_arn" == arn:aws:ecs:* ]]; then
-                cluster_name=${cluster_arn##*/}
-              else
-                cluster_name="$cluster_arn"
-              fi
-            fi
+            # The target Arn is the cluster ARN (arn:aws:ecs:region:account:cluster/name -> name)
+            cluster_arn=$(echo "$first_ecs_target" | jq -r '.Arn')
+            cluster_name=${cluster_arn##*/}
 
             CANDIDATES+=("$(jq -nc --arg cluster "$cluster_name" --arg task "$task_family" --arg rule "$rule_name" \
               '{item: {cluster: $cluster, task_definition: $task, rule_name: $rule}, match: [$cluster, $task, $rule], label: "\($cluster)/\($task) (rule: \($rule))"}')")
@@ -226,38 +206,27 @@ jobs:
           else
             # Manual specification: scan EventBridge rules matching cluster + task_definition
             echo "Scanning EventBridge rules for $CLUSTER/$TASK_DEFINITION..."
-            mapfile -t all_rules < <(aws events list-rules --output json | jq -r '.Rules[].Name')
+            rules=$(aws events list-rules --output json | jq -r '.Rules[].Name')
+            mapfile -t all_rules <<< "$rules"
 
             for rule_name in "${all_rules[@]}"; do
               [[ -z "$rule_name" ]] && continue
 
-              targets_rc=0
-              targets_json=$(aws events list-targets-by-rule --rule "$rule_name" --query "Targets[?RoleArn!=null]" --output json) || targets_rc=$?
-              if [ $targets_rc -eq 0 ] && echo "$targets_json" | jq empty 2>/dev/null; then
-                targets="$targets_json"
-              else
-                targets="[]"
-              fi
+              targets=$(aws events list-targets-by-rule --rule "$rule_name" --query "Targets[?RoleArn!=null]" --output json)
 
-              ecs_target=$(echo "$targets" | jq -r '.[] | select(.EcsParameters != null) | .EcsParameters' | jq -c . | head -1)
-              [[ -z "$ecs_target" || "$ecs_target" == "null" ]] && continue
+              ecs_target=$(jq -c 'map(select(.EcsParameters != null))[0] // empty' <<< "$targets")
+              [[ -z "$ecs_target" ]] && continue
 
-              task_def_arn=$(echo "$ecs_target" | jq -r '.TaskDefinitionArn // empty')
+              task_def_arn=$(echo "$ecs_target" | jq -r '.EcsParameters.TaskDefinitionArn // empty')
               [[ -z "$task_def_arn" ]] && continue
 
               # Parse task family from ARN
               task_family=${task_def_arn##*/}
               task_family=${task_family%%:*}
 
-              # Parse cluster name from EcsParameters
-              cluster_arn=$(echo "$ecs_target" | jq -r '.Cluster // empty')
-              if [[ -z "$cluster_arn" || "$cluster_arn" == "null" ]]; then
-                cluster_name="default"
-              elif [[ "$cluster_arn" == arn:aws:ecs:* ]]; then
-                cluster_name=${cluster_arn##*/}
-              else
-                cluster_name="$cluster_arn"
-              fi
+              # The target Arn is the cluster ARN
+              cluster_arn=$(echo "$ecs_target" | jq -r '.Arn')
+              cluster_name=${cluster_arn##*/}
 
               # Match both cluster and task_definition
               if [[ "$task_family" == "$TASK_DEFINITION" && "$cluster_name" == "$CLUSTER" ]]; then

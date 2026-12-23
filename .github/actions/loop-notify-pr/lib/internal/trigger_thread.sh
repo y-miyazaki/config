@@ -1,18 +1,16 @@
 #!/bin/bash
 #######################################
 # Description:
-#   Start ACK (reaction) and done-thread reply for comment-triggered loops
+#   Done-thread reply for comment-triggered loops
 #   (github-pr-revise). Branches on issue_comment vs pull_request_review_comment.
 #
 # Usage:
 #   source "${SCRIPT_DIR}/internal/_init.sh"
-#   trigger_thread_ack_comment
-#   trigger_thread_ack_gathered_comments
 #   trigger_thread_reply_comment "$(trigger_thread_build_done_reply_body ...)"
 #
 # Design Rules:
 #   - Failures warn only; never fail the caller job
-#   - No reaction/reply for dispatch events or missing comment id
+#   - No reply for dispatch events or missing comment id
 #   - Auto-resolve of review threads stays out of scope
 #   - Environment variables mirror loop-notify-pr / caller wiring
 #
@@ -22,147 +20,6 @@
 # Dependencies:
 #   - bash, gh (when posting), jq (optional for body helpers)
 #######################################
-
-#######################################
-# trigger_thread_ack_comment: Add eyes reaction on the triggering comment
-#
-# Globals:
-#   GITHUB_EVENT_NAME - Webhook event name
-#   REPOSITORY - owner/name
-#   TRIGGER_COMMENT_ID - Numeric comment id
-#   GITHUB_TOKEN / GH_TOKEN - Token for gh
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Warning annotations on failure
-#
-# Returns:
-#   0 always (warnings only)
-#
-#######################################
-function trigger_thread_ack_comment {
-    local event_name="${GITHUB_EVENT_NAME:-}"
-    local comment_id="${TRIGGER_COMMENT_ID:-}"
-    local repository="${REPOSITORY:-}"
-    local endpoint
-
-    if [[ -z ${comment_id} || -z ${repository} ]]; then
-        return 0
-    fi
-    if ! command -v gh > /dev/null 2>&1; then
-        echo "::warning::gh CLI is required for trigger ACK"
-        return 0
-    fi
-
-    case "${event_name}" in
-        issue_comment)
-            endpoint="repos/${repository}/issues/comments/${comment_id}/reactions"
-            ;;
-        pull_request_review_comment)
-            endpoint="repos/${repository}/pulls/comments/${comment_id}/reactions"
-            ;;
-        *)
-            return 0
-            ;;
-    esac
-
-    if ! gh api --method POST "${endpoint}" -f content='eyes' > /dev/null 2>&1; then
-        echo "::warning::Failed to ACK trigger comment ${comment_id} (${event_name})"
-        return 0
-    fi
-    echo "::notice title=trigger-ack::Added eyes reaction on comment ${comment_id}"
-    return 0
-}
-
-#######################################
-# trigger_thread_ack_gathered_comments: Add eyes reactions for each gathered comment
-#
-# Globals:
-#   ACK_COMMENTS_JSON - JSON array of {comment_id, source}
-#   REPOSITORY - owner/name
-#   GITHUB_TOKEN / GH_TOKEN - Token for gh
-#   GITHUB_EVENT_NAME - Fallback source when entry omits source
-#   TRIGGER_COMMENT_ID - Fallback when ACK_COMMENTS_JSON is empty
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Warning annotations on failure
-#
-# Returns:
-#   0 always (warnings only)
-#
-# Usage:
-#   ACK_COMMENTS_JSON='[{"comment_id":1,"source":"issue_comment"}]' trigger_thread_ack_gathered_comments
-#
-#######################################
-function trigger_thread_ack_gathered_comments {
-    local repository="${REPOSITORY:-}"
-    local specs="${ACK_COMMENTS_JSON:-}"
-    local item comment_id source endpoint
-    local -a ids=()
-
-    if [[ -z ${repository} ]]; then
-        return 0
-    fi
-    if ! command -v gh > /dev/null 2>&1; then
-        echo "::warning::gh CLI is required for trigger ACK"
-        return 0
-    fi
-    if ! command -v jq > /dev/null 2>&1; then
-        echo "::warning::jq is required for gathered comment ACK"
-        return 0
-    fi
-
-    if [[ -z ${specs} || ${specs} == "[]" ]]; then
-        trigger_thread_ack_comment
-        return 0
-    fi
-
-    if ! jq -e 'type == "array"' > /dev/null 2>&1 <<< "${specs}"; then
-        echo "::warning::ACK_COMMENTS_JSON must be a JSON array"
-        trigger_thread_ack_comment
-        return 0
-    fi
-
-    while IFS= read -r item; do
-        [[ -z ${item} || ${item} == "null" ]] && continue
-        comment_id="$(jq -r 'if .comment_id then (.comment_id | tostring) else empty end' <<< "${item}")"
-        source="$(jq -r '.source // empty' <<< "${item}")"
-        if [[ -z ${comment_id} ]]; then
-            continue
-        fi
-        if [[ -z ${source} ]]; then
-            source="${GITHUB_EVENT_NAME:-}"
-        fi
-        case "${source}" in
-            issue_comment)
-                endpoint="repos/${repository}/issues/comments/${comment_id}/reactions"
-                ;;
-            pull_request_review_comment)
-                endpoint="repos/${repository}/pulls/comments/${comment_id}/reactions"
-                ;;
-            *)
-                echo "::warning::Skipping ACK for comment ${comment_id} (unknown source: ${source})"
-                continue
-                ;;
-        esac
-        if gh api --method POST "${endpoint}" -f content='eyes' > /dev/null 2>&1; then
-            echo "::notice title=trigger-ack::Added eyes reaction on comment ${comment_id}"
-            ids+=("${comment_id}")
-        else
-            echo "::warning::Failed to ACK comment ${comment_id} (${source})"
-        fi
-    done < <(jq -c '.[]?' <<< "${specs}")
-
-    if [[ ${#ids[@]} -eq 0 ]]; then
-        trigger_thread_ack_comment
-    fi
-    return 0
-}
 
 #######################################
 # trigger_thread_build_done_reply_body: Render done-reply markdown for a trigger thread
@@ -178,7 +35,8 @@ function trigger_thread_ack_gathered_comments {
 #   $5 - Commit URL (optional)
 #   $6 - Loop run URL (optional)
 #   $7 - Agent report overview (optional; truncated externally)
-#   $8 - Changed files, comma separated (optional)
+#   $8 - Changed files, comma separated (optional; a last "… (+N more)" entry from
+#        notify_context.sh counts N files that are not listed)
 #   $9 - Diff stat line (optional)
 #
 # Outputs:
@@ -202,7 +60,7 @@ function trigger_thread_build_done_reply_body {
     local usage_json="${11:-}"
     local short_sha lead detail_reason file_entry
     local -a files=()
-    local file_count shown_count hidden_count
+    local file_count shown_count hidden_count unlisted=0
     local max_files=10
 
     # Lead with what changed. The agent report is the answer to "what did you
@@ -229,6 +87,10 @@ function trigger_thread_build_done_reply_body {
     fi
 
     text_split_csv "${changed_files}" files
+    if [[ ${#files[@]} -gt 0 && ${files[-1]} =~ ^…\ \(\+([0-9]+)\ more\)$ ]]; then
+        unlisted="${BASH_REMATCH[1]}"
+        unset 'files[-1]'
+    fi
 
     {
         echo "${lead}"
@@ -252,7 +114,7 @@ function trigger_thread_build_done_reply_body {
                 fi
             done
             if [[ ${file_count} -gt ${shown_count} ]]; then
-                hidden_count=$((file_count - shown_count))
+                hidden_count=$((file_count - shown_count + unlisted))
                 echo "- …and ${hidden_count} more"
             fi
             echo ""

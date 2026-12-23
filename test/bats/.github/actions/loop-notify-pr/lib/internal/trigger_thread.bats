@@ -7,18 +7,12 @@
 # - trigger_thread_build_done_reply_body leads with the agent report before any metadata
 # - trigger_thread_build_done_reply_body promotes the reason to the lead when no report exists
 # - trigger_thread_build_done_reply_body lists changed files and diff stat under the lead
-# - trigger_thread_build_done_reply_body caps a long changed-files list
+# - trigger_thread_build_done_reply_body caps a long changed-files list and counts the files notify_context.sh left out
 # - trigger_thread_build_done_reply_body collapses outcome verdict commit and run into details
 # - trigger_thread_build_done_reply_body omits empty optional fields
 # - trigger_thread_build_done_reply_body marks a REJECT verdict with the failure icon
 # - trigger_thread_build_done_reply_body marks a no-changes outcome with the neutral icon
 # - trigger_thread_build_done_reply_body blockquotes every line of a multi-line reason
-# - trigger_thread_ack_comment no-ops without comment id
-# - trigger_thread_ack_comment posts eyes on issue_comment
-# - trigger_thread_ack_comment posts eyes on pull_request_review_comment
-# - trigger_thread_ack_comment skips dispatch events
-# - trigger_thread_ack_gathered_comments ACKs each comment by source
-# - trigger_thread_ack_gathered_comments falls back to trigger when empty
 # - trigger_thread_reply_comment posts review comment replies
 # - trigger_thread_reply_comment posts issue comment follow-up
 
@@ -56,43 +50,6 @@ fi
 exit 0
 MOCK
     chmod +x "${MOCK_BIN}/gh"
-}
-
-@test "trigger_thread_ack_comment no-ops without comment id" {
-    install_gh_mock 0
-    GITHUB_EVENT_NAME="issue_comment"
-    TRIGGER_COMMENT_ID=""
-    run trigger_thread_ack_comment
-    [ "$status" -eq 0 ]
-    [ ! -f "${MOCK_BIN}/gh.log" ]
-}
-
-@test "trigger_thread_ack_comment posts eyes on issue_comment" {
-    install_gh_mock 0
-    GITHUB_EVENT_NAME="issue_comment"
-    TRIGGER_COMMENT_ID="99"
-    run trigger_thread_ack_comment
-    [ "$status" -eq 0 ]
-    grep -q "issues/comments/99/reactions" "${MOCK_BIN}/gh.log"
-    grep -q "content=eyes" "${MOCK_BIN}/gh.log"
-}
-
-@test "trigger_thread_ack_comment posts eyes on pull_request_review_comment" {
-    install_gh_mock 0
-    GITHUB_EVENT_NAME="pull_request_review_comment"
-    TRIGGER_COMMENT_ID="77"
-    run trigger_thread_ack_comment
-    [ "$status" -eq 0 ]
-    grep -q "pulls/comments/77/reactions" "${MOCK_BIN}/gh.log"
-}
-
-@test "trigger_thread_ack_comment skips dispatch events" {
-    install_gh_mock 0
-    GITHUB_EVENT_NAME="workflow_dispatch"
-    TRIGGER_COMMENT_ID="99"
-    run trigger_thread_ack_comment
-    [ "$status" -eq 0 ]
-    [ ! -f "${MOCK_BIN}/gh.log" ]
 }
 
 @test "trigger_thread_build_done_reply_body leads with the agent report before any metadata" {
@@ -144,6 +101,14 @@ MOCK
     [[ $output == *"- \`f10.md\`"* ]]
     [[ $output != *"- \`f11.md\`"* ]]
     [[ $output == *"2 more"* ]]
+}
+
+@test "trigger_thread_build_done_reply_body counts the files notify_context.sh left out" {
+    local files
+    files="$(printf 'f%s.md,' {1..20})… (+30 more)"
+    run trigger_thread_build_done_reply_body "push" "APPROVE" "" "" "" "" "Report." "${files}" ""
+    [ "$status" -eq 0 ]
+    [[ $output == *"and 40 more"* ]]
 }
 
 @test "trigger_thread_build_done_reply_body collapses outcome verdict commit and run into details" {
@@ -202,23 +167,4 @@ MOCK
     run trigger_thread_reply_comment "### Loop done"
     [ "$status" -eq 0 ]
     grep -q "issues/42/comments" "${MOCK_BIN}/gh.log"
-}
-
-@test "trigger_thread_ack_gathered_comments ACKs each comment by source" {
-    install_gh_mock 0
-    ACK_COMMENTS_JSON='[{"comment_id":11,"source":"issue_comment"},{"comment_id":22,"source":"pull_request_review_comment"}]'
-    run trigger_thread_ack_gathered_comments
-    [ "$status" -eq 0 ]
-    grep -q "issues/comments/11/reactions" "${MOCK_BIN}/gh.log"
-    grep -q "pulls/comments/22/reactions" "${MOCK_BIN}/gh.log"
-}
-
-@test "trigger_thread_ack_gathered_comments falls back to trigger when empty" {
-    install_gh_mock 0
-    ACK_COMMENTS_JSON='[]'
-    GITHUB_EVENT_NAME="issue_comment"
-    TRIGGER_COMMENT_ID="99"
-    run trigger_thread_ack_gathered_comments
-    [ "$status" -eq 0 ]
-    grep -q "issues/comments/99/reactions" "${MOCK_BIN}/gh.log"
 }

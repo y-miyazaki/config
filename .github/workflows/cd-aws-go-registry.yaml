@@ -174,6 +174,12 @@ jobs:
           push: false
           tags: scan-image:${{ steps.meta.outputs.image_tag }}
 
+      # Runs before the scan: a finding fails the scan step, and the SARIF upload still needs this output
+      - name: Detect SARIF Upload Support
+        id: detect
+        if: env.TRIVY_IMAGE_SCAN == 'true'
+        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@40c0990f23434118585624c5833ffff20a19a1d5 # v1.12.28
+
       - name: Setup Trivy
         if: env.TRIVY_IMAGE_SCAN == 'true'
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
@@ -203,11 +209,6 @@ jobs:
             --scanners vuln \
             --severity "HIGH,CRITICAL" \
             "${IMAGE_REF}"
-
-      - name: Detect SARIF Upload Support
-        id: detect
-        if: env.TRIVY_IMAGE_SCAN == 'true'
-        uses: y-miyazaki/config/.github/actions/sarif-upload-detect-support@40c0990f23434118585624c5833ffff20a19a1d5 # v1.12.28
 
       - name: Upload Trivy image SARIF to GitHub Security
         if: always() && env.TRIVY_IMAGE_SCAN == 'true' && steps.detect.outputs.supported == 'true' && hashFiles('security/trivy-image.sarif') != ''

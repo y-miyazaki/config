@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - An AWS API error fails the run; only a resource that does not exist is skipped
 #
 # Dependencies:
 #   None
@@ -102,7 +102,8 @@ jobs:
 
           echo "🔍 Discovering AWS Batch job queues..."
 
-          mapfile -t queues < <(aws batch describe-job-queues --output json | jq -r '.jobQueues[].jobQueueName')
+          queue_names=$(aws batch describe-job-queues --output json | jq -r '.jobQueues[].jobQueueName')
+          mapfile -t queues <<< "$queue_names"
 
           CANDIDATES=()
 
@@ -176,8 +177,8 @@ jobs:
 
           echo "Job Queue: [$QUEUE_NAME]"
 
-          # Check current queue state before operation
-          QUEUE_INFO=$(aws batch describe-job-queues --job-queues "$QUEUE_NAME" --query 'jobQueues[0].[jobQueueName,state]' --output text 2>/dev/null || echo "")
+          # Check current queue state before operation (a missing queue is an empty list, not an AWS error)
+          QUEUE_INFO=$(aws batch describe-job-queues --job-queues "$QUEUE_NAME" --query 'jobQueues[0].[jobQueueName,state]' --output text)
           QUEUE_CHECK=$(echo "$QUEUE_INFO" | awk '{print $1}')
           CURRENT_STATE=$(echo "$QUEUE_INFO" | awk '{print $2}')
 
@@ -228,7 +229,7 @@ jobs:
           echo "⏳ Waiting for job queue to reach $EXPECTED_STATE state"
 
           for i in {1..20}; do
-            CURRENT_STATE=$(aws batch describe-job-queues --job-queues "$QUEUE_NAME" --query 'jobQueues[0].state' --output text 2>/dev/null || echo "")
+            CURRENT_STATE=$(aws batch describe-job-queues --job-queues "$QUEUE_NAME" --query 'jobQueues[0].state' --output text)
 
             if [[ "$CURRENT_STATE" == "$EXPECTED_STATE" ]]; then
               echo "✅ Job queue reached $EXPECTED_STATE state"

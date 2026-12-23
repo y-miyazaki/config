@@ -108,8 +108,8 @@ jobs:
       auto_discover_redshift: ${{ inputs.auto_discover_redshift }}
       control_batch: ${{ inputs.control_batch }}
       control_ec2: ${{ inputs.control_ec2 }}
-      control_ecs: ${{ inputs.control_ecs }}
       control_ecs_scheduled_task: ${{ inputs.control_ecs_scheduled_task }}
+      control_ecs_service: ${{ inputs.control_ecs }}
       control_rds: ${{ inputs.control_rds }}
       control_redshift: ${{ inputs.control_redshift }}
       environment: ${{ inputs.environment }}

@@ -41,7 +41,7 @@ setup() {
 @test "action inputs follow the naming rule in alphabetical order" {
     local expected
     expected="$(printf '%s\n' \
-        agent_branch_prefix agent_maker_skill_name branch from_branch from_ref \
+        agent_branch_prefix agent_maker_skill_name from_branch from_ref \
         github_token target_key)"
     run action_yml_input_names "${ACTION_YML}"
     [ "${status}" -eq 0 ]
@@ -73,7 +73,6 @@ setup() {
         AGENT_MAKER_SKILL_NAME='changelog' \
         BASE_BRANCH='legacy-missing' \
         BASE_REF='legacy-missing' \
-        BRANCH='' \
         BRANCH_PREFIX='legacy' \
         FROM_BRANCH='release' \
         FROM_REF='' \
@@ -109,7 +108,6 @@ run_setup_with_key() {
     run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
         AGENT_BRANCH_PREFIX='loop' \
         AGENT_MAKER_SKILL_NAME='changelog' \
-        BRANCH='' \
         FROM_BRANCH='main' \
         FROM_REF='' \
         GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \
@@ -146,7 +144,6 @@ run_setup_with_key() {
     run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
         AGENT_BRANCH_PREFIX='loop' \
         AGENT_MAKER_SKILL_NAME='changelog' \
-        BRANCH='' \
         FROM_BRANCH='' \
         FROM_REF='bad ref;' \
         GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \
@@ -168,7 +165,6 @@ run_setup_with_key() {
     run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
         AGENT_BRANCH_PREFIX='loop' \
         AGENT_MAKER_SKILL_NAME='changelog' \
-        BRANCH='' \
         FROM_BRANCH='' \
         FROM_REF='' \
         GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \
@@ -186,7 +182,6 @@ run_setup_with_key() {
     expected="$(printf '%s\n' \
         'AGENT_BRANCH_PREFIX: ${{ inputs.agent_branch_prefix }}' \
         'AGENT_MAKER_SKILL_NAME: ${{ inputs.agent_maker_skill_name }}' \
-        'BRANCH: ${{ inputs.branch }}' \
         'FROM_BRANCH: ${{ inputs.from_branch }}' \
         'FROM_REF: ${{ inputs.from_ref }}' \
         'GITHUB_TOKEN: ${{ inputs.github_token }}' \
@@ -218,7 +213,6 @@ run_setup_with_key() {
         run bash -c "cd '${work}' && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
             AGENT_BRANCH_PREFIX='loop' \
             AGENT_MAKER_SKILL_NAME='changelog' \
-            BRANCH='' \
             FROM_BRANCH='main' \
             FROM_REF='${ref}' \
             GITHUB_ACTION_PATH='$(dirname "${ACTION_YML}")' \

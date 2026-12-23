@@ -91,19 +91,18 @@ function maker_build_branch_diff_synthesis_block {
 #   None
 #
 # Returns:
-#   0 when a commit was created, 1 when no changes existed
+#   0 when a commit was created, 1 when no changes existed, 2 when git failed
 #
 #######################################
 function maker_commit_worktree_if_needed {
     local msg="$1"
     (
-        cd "${WORKTREE_PATH}" || exit
+        cd "${WORKTREE_PATH}" || exit 2
         if git diff --quiet && git diff --cached --quiet && [[ -z "$(git status --porcelain)" ]]; then
             return 1
         fi
-        git add -A
-        git commit -m "${msg}"
-        return 0
+        # Explicit checks: callers test the status, so errexit is off in here.
+        git add -A && git commit -m "${msg}" || exit 2
     )
 }
 
@@ -114,9 +113,12 @@ function maker_commit_worktree_if_needed {
 #   Cursor and other engines may write the default checkout instead of the
 #   isolated worktree. Copy porcelain paths into WORKTREE_PATH so
 #   maker_commit_worktree_if_needed can include them. No-op when paths match.
+#   The workspace keeps its dirt, so a path is harvested again only when its workspace
+#   copy changed since the last harvest; otherwise a retry would lose its worktree fixes.
 #
 # Globals:
 #   GITHUB_WORKSPACE - Default checkout (optional)
+#   MAKER_HARVESTED - Path to workspace copy signature of the last harvest (read/write)
 #   WORKTREE_PATH - Isolated git worktree (required)
 #
 # Arguments:
@@ -130,8 +132,9 @@ function maker_commit_worktree_if_needed {
 #
 #######################################
 function maker_harvest_workspace_into_worktree {
-    local workspace worktree line xy path dest src old_path harvested=0
+    local workspace worktree line xy path dest src old_path signature harvested=0
 
+    declare -gA MAKER_HARVESTED
     : "${WORKTREE_PATH:?}"
     if [[ -z ${GITHUB_WORKSPACE:-} || ! -d ${GITHUB_WORKSPACE} ]]; then
         return 0
@@ -153,17 +156,22 @@ function maker_harvest_workspace_into_worktree {
         old_path=""
         if [[ ${xy:0:1} == [RC] || ${xy:1:1} == [RC] ]]; then
             IFS= read -r -d '' old_path || true
+        fi
+        [[ -z ${path} || ${path} == .git/* ]] && continue
+        src="${workspace}/${path}"
+        signature="${xy} $(stat -c '%a %s %y' "${src}" 2> /dev/null || printf 'absent')"
+        [[ ${MAKER_HARVESTED["${path}"]:-} == "${signature}" ]] && continue
+        if [[ -n ${old_path} ]]; then
             # A copy leaves the source in place, so only renames drop it; the stale old
             # path is removed from the worktree so the rename isn't recreated as a duplicate add.
-            if [[ ${xy} == *R* && -n ${old_path} && ${old_path} != .git/* ]]; then
+            if [[ ${xy} == *R* && ${old_path} != .git/* ]]; then
                 rm -rf "${worktree:?}/${old_path}"
             fi
         fi
-        [[ -z ${path} || ${path} == .git/* ]] && continue
         dest="${worktree}/${path}"
-        src="${workspace}/${path}"
         if [[ ${xy} == *D* && ! -e ${src} ]]; then
             rm -rf "${dest}"
+            MAKER_HARVESTED["${path}"]="${signature}"
             harvested=1
             continue
         fi
@@ -180,6 +188,7 @@ function maker_harvest_workspace_into_worktree {
             echo "::error::Failed to harvest ${path} from GITHUB_WORKSPACE into worktree"
             return 1
         fi
+        MAKER_HARVESTED["${path}"]="${signature}"
         harvested=1
     done < <(git -C "${workspace}" status --porcelain -z --untracked-files=all)
 

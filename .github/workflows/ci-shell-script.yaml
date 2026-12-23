@@ -34,7 +34,7 @@ on:
         type: boolean
       script_path:
         default: ""
-        description: "Comma-separated glob(s) of script files to check. If empty, all **/*.sh and **/*.bats are checked"
+        description: "Comma-separated glob(s) of tracked script files to check, dot directories included; a glob starting with ! excludes. If empty, all **/*.sh and **/*.bats are checked"
         required: false
         type: string
       shell_test_exclude_globs:
@@ -261,14 +261,26 @@ jobs:
             raw_input='**/*.sh,**/*.bats'
           fi
           IFS=',' read -ra patterns <<< "$raw_input"
-          files=()
-          shopt -s globstar nullglob
+          # Tracked files only; unlike a bash glob, git pathspecs also match dot directories such as .github
+          pathspecs=()
+          includes=0
           for p in "${patterns[@]}"; do
-            for f in $p; do
-              files+=("$f")
-            done
+            read -r p <<< "$p"
+            case "$p" in
+              "") ;;
+              '!'*) pathspecs+=(":(exclude,glob)${p#!}") ;;
+              *)
+                pathspecs+=(":(glob)$p")
+                includes=1
+                ;;
+            esac
           done
-          shopt -u globstar nullglob
+          # Without an include, git ls-files would list every tracked file that is not excluded
+          if [ "$includes" -eq 0 ]; then
+            pathspecs+=(":(glob)**/*.sh" ":(glob)**/*.bats")
+          fi
+          git ls-files -z -- "${pathspecs[@]}" > /tmp/tracked_scripts
+          mapfile -d '' -t files < /tmp/tracked_scripts
           if [ ${#files[@]} -eq 0 ]; then
             {
               echo "no_files=true"
@@ -276,11 +288,13 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           else
             printf "%s\n" "${files[@]}" > /tmp/scripts_to_check.txt
-            # Join files with a comma (no trailing comma) for reviewdog 'path' input
-            files_csv=$(IFS=,; echo "${files[*]}")
+            # reviewdog/action-shellcheck reads its 'path' input one path per line
+            delimiter="files_$(openssl rand -hex 16)"
             {
               echo "no_files=false"
-              echo "files_list=$files_csv"
+              echo "files_list<<${delimiter}"
+              printf "%s\n" "${files[@]}"
+              echo "${delimiter}"
             } >> "$GITHUB_OUTPUT"
           fi
 
@@ -424,7 +438,7 @@ jobs:
           artifacts: |
             (none)
           outputs: |
-            files_list: ${{ steps.file-list.outputs.files_list }}
+            no_files: ${{ steps.file-list.outputs.no_files }}
           params: |
             script_path: ${{ env.SCRIPT_PATH }}
             fail_level: ${{ env.FAIL_LEVEL }}

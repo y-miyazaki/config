@@ -40,7 +40,7 @@ setup() {
     mkdir -p "${GIT_TEST_REPO}/.github/workflows"
     : > "${CALL_LOG}"
     export CALL_LOG
-    git init -q --bare "${ORIGIN}"
+    git init -q --bare -b main "${ORIGIN}"
     cat > "${GIT_TEST_REPO}/.github/workflows/on-config.yaml" << 'EOF'
 jobs:
   a:

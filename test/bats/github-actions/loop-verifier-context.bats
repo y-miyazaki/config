@@ -6,6 +6,7 @@
 # Use cases:
 # - explicit verifier_context field is returned as-is
 # - failures shape renders CI Failures markdown
+# - a list shape renders its header once and one line per item (failures, commits, hints, signals with hotspots)
 # - unknown shape returns empty string
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -20,6 +21,26 @@ VERIFIER_CONTEXT_LIB="$(bats_workspace_root)/.github/actions/lib/loop/verifier_c
 setup() {
     # shellcheck disable=SC1090,SC1091
     source "${VERIFIER_CONTEXT_LIB}"
+}
+
+@test "verifier_context_build_from_result renders each header once for several items" {
+    run verifier_context_build_from_result '{"failures":[{"job_name":"one"},{"job_name":"two"}]}'
+    [ "$(grep -c '^## CI Failures' <<< "${output}")" -eq 1 ]
+    [ "$(grep -c '^- \*\*' <<< "${output}")" -eq 2 ]
+
+    run verifier_context_build_from_result '{"commits":[{"type":"feat","subject":"a","sha":"1234567890"},{"type":"fix","subject":"b","sha":"abcdef1234"}]}'
+    [ "$(grep -c '^## Changelog Commits' <<< "${output}")" -eq 1 ]
+    [ "$(grep -c '^- \*\*' <<< "${output}")" -eq 2 ]
+
+    run verifier_context_build_from_result '{"hints":[{"kind":"k","path":"a","detail":"d"},{"kind":"k","path":"b","detail":"d"}]}'
+    [ "$(grep -c '^## Refactor Hints' <<< "${output}")" -eq 1 ]
+    [ "$(grep -c '^- \*\*' <<< "${output}")" -eq 2 ]
+
+    run verifier_context_build_from_result '{"signals":[{"kind":"todo","path":"a","line":1},{"kind":"todo","path":"b","line":2},{"kind":"todo","path":"c","line":3}],"hotspots":[{"path":"x","metric":"m","value":1,"window":"w"},{"path":"y","metric":"m","value":2,"window":"w"}]}'
+    [ "$(grep -c '^## Tech Debt Signals' <<< "${output}")" -eq 1 ]
+    [ "$(grep -c '^## Hotspots' <<< "${output}")" -eq 1 ]
+    [ "$(grep -c '^- \*\*todo' <<< "${output}")" -eq 3 ]
+    [ "$(grep -c 'm=' <<< "${output}")" -eq 2 ]
 }
 
 @test "verifier_context_build_from_result returns explicit verifier_context" {

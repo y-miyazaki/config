@@ -5,13 +5,9 @@
 #
 # Use cases:
 # - created_by_format_compact_tokens formats small, K, and M scales
-# - created_by_render_line omits output when all fields empty
-# - created_by_render_line includes engine model and In/Out
-# - created_by_render_line omits In/Out when usage absent
-# - created_by_render_line uses model and tokens from usage_json alone
-# - created_by_render_line labels each role when maker and checker models differ
-# - created_by_render_line falls back to the models array when sessions are absent
 # - created_by_usage_cache_label reports cache read and write counts and stays empty without cache traffic
+# - created_by_usage_model_label labels each role when models differ and falls back to the models array
+# - created_by_usage_tokens_label prints In/Out with an em dash for a missing side, and nothing without usage
 # - created_by_usage_rounds_label counts maker and checker sessions and rejections from the final verdict
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -35,64 +31,6 @@ setup() {
     run created_by_format_compact_tokens 1200000
     [ "$status" -eq 0 ]
     [ "$output" = "1.2M" ]
-}
-
-@test "created_by_render_line includes engine model and In/Out" {
-    run created_by_render_line cursor '{"total_input_tokens":100000,"total_output_tokens":100000,"model":"Composer-2.5"}'
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By cursor Composer-2.5 In/Out: 100K/100K" ]
-}
-
-@test "created_by_render_line omits In/Out when usage absent" {
-    run created_by_render_line cursor ''
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By cursor" ]
-}
-
-@test "created_by_render_line omits output when all fields empty" {
-    run created_by_render_line '' ''
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
-}
-
-@test "created_by_render_line uses model and tokens from usage_json alone" {
-    run created_by_render_line '' '{"total_input_tokens":1842,"total_output_tokens":17,"model":"composer-2.5"}'
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By composer-2.5 In/Out: 2K/17" ]
-}
-
-@test "created_by_render_line labels each role when maker and checker models differ" {
-    local usage
-    usage='{"total_input_tokens":58,"total_output_tokens":15000,"models":["claude-opus-5","claude-sonnet-5"],"sessions":[{"role":"maker","model":"claude-sonnet-5","input":40,"output":12000},{"role":"checker","model":"claude-opus-5","input":18,"output":3000}]}'
-    run created_by_render_line "claude" "${usage}"
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By claude maker=claude-sonnet-5 checker=claude-opus-5 In/Out: 58/15K" ]
-}
-
-@test "created_by_render_line falls back to the models array when sessions are absent" {
-    local usage
-    usage='{"total_input_tokens":58,"total_output_tokens":15000,"models":["claude-opus-5","claude-sonnet-5"]}'
-    run created_by_render_line "claude" "${usage}"
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By claude claude-opus-5, claude-sonnet-5 In/Out: 58/15K" ]
-}
-
-@test "created_by_render_line keeps engine only when usage_json is invalid" {
-    run created_by_render_line cursor 'not-json'
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By cursor" ]
-}
-
-@test "created_by_render_line uses em dash for missing In or Out side" {
-    run created_by_render_line cursor '{"total_output_tokens":100}'
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By cursor In/Out: —/100" ]
-}
-
-@test "created_by_render_line emits In/Out without model when engine empty" {
-    run created_by_render_line '' '{"total_input_tokens":100,"total_output_tokens":50}'
-    [ "$status" -eq 0 ]
-    [ "$output" = "Created By In/Out: 100/50" ]
 }
 
 @test "created_by_usage_cache_label reports cache read and write counts" {
@@ -122,5 +60,23 @@ setup() {
     run created_by_usage_rounds_label '{"sessions":[]}' "APPROVE"
     [ -z "$output" ]
     run created_by_usage_rounds_label '' "APPROVE"
+    [ -z "$output" ]
+}
+
+@test "created_by_usage_model_label labels each role when models differ and falls back to the models array" {
+    run created_by_usage_model_label '{"models":["claude-opus-5","claude-sonnet-5"],"sessions":[{"role":"maker","model":"claude-sonnet-5"},{"role":"checker","model":"claude-opus-5"}]}'
+    [ "$output" = "maker=claude-sonnet-5 checker=claude-opus-5" ]
+    run created_by_usage_model_label '{"models":["claude-opus-5","claude-sonnet-5"]}'
+    [ "$output" = "claude-opus-5, claude-sonnet-5" ]
+    run created_by_usage_model_label 'not-json'
+    [ -z "$output" ]
+}
+
+@test "created_by_usage_tokens_label prints In/Out with an em dash for a missing side" {
+    run created_by_usage_tokens_label '{"total_input_tokens":58,"total_output_tokens":15000}'
+    [ "$output" = "58/15K" ]
+    run created_by_usage_tokens_label '{"total_output_tokens":100}'
+    [ "$output" = "—/100" ]
+    run created_by_usage_tokens_label ''
     [ -z "$output" ]
 }

@@ -57,7 +57,7 @@ USAGE_SESSION_BASE_COST=""
 #
 #######################################
 function usage_accumulate_claude_line {
-    local line="${1:?line required}"
+    local line="${1:-}"
     local event_type input output cache_write cache_read cost model
 
     [[ -z ${line} || ${line} != \{* ]] && return 0
@@ -185,7 +185,7 @@ function usage_accumulate_cost_usd {
 #
 #######################################
 function usage_accumulate_cursor_line {
-    local line="${1:?line required}"
+    local line="${1:-}"
     local event_type input output cache_read cache_write model
 
     [[ -z ${line} || ${line} != \{* ]] && return 0
@@ -350,7 +350,7 @@ function usage_build_json {
 #
 #######################################
 function usage_cursor_stream_tool_summary_line {
-    local line="${1:?line required}"
+    local line="${1:-}"
     local subtype path command
 
     [[ ${line} == \{* ]] || return 1

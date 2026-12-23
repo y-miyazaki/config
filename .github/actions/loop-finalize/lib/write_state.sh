@@ -13,6 +13,8 @@
 #   - Prefer direct push to STATE_BRANCH; open auto-merge state PR when push is blocked
 #   - PR fallback is refused for advance + pr_pushed (delivery pr_push landed on the
 #     PR head; pr_create records pending instead of advance)
+#   - A replay after a push race runs under errexit; a state that cannot be read again is never replaced by an empty one
+#   - Promoting or clearing pending belongs to loop-state-promote
 #   - Persisted and passed outcomes are read through outcome_normalize (old names)
 #
 # Output:
@@ -38,7 +40,6 @@ source "${SCRIPT_DIR}/internal/_init.sh"
 #######################################
 REJECT_REASON="${REJECT_REASON:-}"
 OPEN_REJECTIONS="${OPEN_REJECTIONS:-[]}"
-WRITE_TARGET_STATE="${WRITE_TARGET_STATE:-true}"
 FINALIZE_COMMIT_PATHS="${FINALIZE_COMMIT_PATHS:-}"
 STATE_BRANCH="${STATE_BRANCH:-}"
 TARGET_KEY="${TARGET_KEY:-}"
@@ -48,9 +49,12 @@ STATE_WRITE_MODE="${STATE_WRITE_MODE:-advance}"
 PENDING_PR_NUMBER="${PENDING_PR_NUMBER:-}"
 PENDING_PR_URL="${PENDING_PR_URL:-}"
 LOOP_NAME="${LOOP_NAME:-}"
-STATE_PR_SKIP="${STATE_PR_SKIP:-false}"
+# State branch commit that the working tree copies of FINALIZE_COMMIT_PATHS came from (empty without extra paths)
+STATE_PATHS_BASE_SHA="${STATE_PATHS_BASE_SHA:-}"
 # Max retries of a push rejected by a concurrent state write (fetch first / non-fast-forward)
 WRITE_STATE_MAX_RETRIES="${WRITE_STATE_MAX_RETRIES:-3}"
+# retry_state_write status that means "not pushed, HEAD still holds a valid state commit": the state PR may carry it
+WRITE_STATE_GAVE_UP=75
 
 READ_BRANCH=""
 PUSH_BRANCH=""
@@ -68,14 +72,14 @@ STATE_EXTRA_PATHS=()
 #   REJECT_REASON - Optional rejection reason
 #   OPEN_REJECTIONS - JSON array
 #   SHA - Cursor SHA (advance/pending)
-#   PENDING_PR_NUMBER - Pending PR number (clear_pending/pending/promote)
+#   PENDING_PR_NUMBER - Pending PR number (pending)
 #   PENDING_PR_URL - Pending PR URL (pending)
 #   LOOP_NAME - Loop name (pending)
 #
 # Arguments:
 #   $1 - ISO timestamp
 #   $2 - consecutive_failures value
-#   $3 - Mode: advance|clear_pending|metadata|pending|promote
+#   $3 - Mode: advance|metadata|pending
 #
 # Outputs:
 #   None
@@ -90,7 +94,7 @@ function apply_state_patch {
     local mode="$3"
 
     case "${mode}" in
-        advance | clear_pending | metadata | pending | promote) ;;
+        advance | metadata | pending) ;;
         *)
             echo "::error::Invalid apply_state_patch mode: ${mode}"
             exit 1
@@ -109,7 +113,6 @@ function apply_state_patch {
         --arg pending_pr_url "${PENDING_PR_URL:-}" \
         --arg loop_name "${LOOP_NAME:-}" \
         --arg created_at "${now}" \
-        --argjson pr "${PENDING_PR_NUMBER:--1}" \
         --argjson consecutive_failures "${consecutive}" \
         --argjson open_rejections "${OPEN_REJECTIONS}" \
         '
@@ -118,8 +121,6 @@ function apply_state_patch {
           (.targets[$key] // {})
           | if $mode == "advance" then
               .last_sha = $sha | del(.pending)
-            elif $mode == "clear_pending" then
-              if (.pending.pr // -1) != $pr then . else del(.pending) end
             elif $mode == "pending" then
               .pending = {
                 sha: $sha,
@@ -128,8 +129,6 @@ function apply_state_patch {
                 loop_name: (if $loop_name != "" then $loop_name else null end),
                 created_at: $created_at
               }
-            elif $mode == "promote" then
-              if (.pending.pr // -1) != $pr then . else .last_sha = .pending.sha | del(.pending) end
             else
               .
             end
@@ -276,11 +275,10 @@ function check_branches {
 #
 # Globals:
 #   TARGET_KEY - Required target key
-#   WRITE_TARGET_STATE - When true, outcome and mode-specific fields are required
 #   OUTCOME - Run outcome
 #   SHA - Cursor SHA
-#   STATE_WRITE_MODE - advance|pending|metadata|promote|clear_pending
-#   PENDING_PR_NUMBER - Required for pending/promote/clear_pending
+#   STATE_WRITE_MODE - advance|pending|metadata
+#   PENDING_PR_NUMBER - Required for pending
 #
 # Arguments:
 #   None
@@ -298,27 +296,17 @@ function check_required_inputs {
         return 1
     fi
 
-    if [[ ${WRITE_TARGET_STATE} != "true" ]]; then
-        return 0
-    fi
-
     if [[ -z ${OUTCOME} ]]; then
-        echo "::error::outcome is required when write_target_state=true"
+        echo "::error::outcome is required for loop-finalize state write"
         return 1
     fi
-    if [[ ${STATE_WRITE_MODE} != "promote" && ${STATE_WRITE_MODE} != "clear_pending" && -z ${SHA} ]]; then
+    if [[ -z ${SHA} ]]; then
         echo "::error::sha is required when state_write_mode=${STATE_WRITE_MODE}"
         return 1
     fi
     if [[ ${STATE_WRITE_MODE} == "pending" && -z ${PENDING_PR_NUMBER} ]]; then
         echo "::error::pending_pr_number is required when state_write_mode=pending"
         return 1
-    fi
-    if [[ ${STATE_WRITE_MODE} == "promote" || ${STATE_WRITE_MODE} == "clear_pending" ]]; then
-        if [[ -z ${PENDING_PR_NUMBER} ]]; then
-            echo "::error::pending_pr_number is required when state_write_mode=${STATE_WRITE_MODE}"
-            return 1
-        fi
     fi
 }
 
@@ -354,8 +342,7 @@ function check_state_file_path {
 #   STATE_TMP - Prepared state content
 #   PUSH_BRANCH - Git push destination branch
 #   READ_BRANCH - STATE_BRANCH for direct push
-#   STATE_PR_SKIP - When true, skip PR fallback on push failure
-#   STATE_WRITE_MODE - advance|pending|metadata|promote|clear_pending
+#   STATE_WRITE_MODE - advance|pending|metadata
 #   FINALIZE_COMMIT_PATHS - Optional comma-separated extra paths committed with the state file
 #   STATE_EXTRA_PATHS - Set from FINALIZE_COMMIT_PATHS; carried across a push retry, merged when a rival changed a JSON object file
 #   SHA - Cursor SHA for PR body text
@@ -368,13 +355,13 @@ function check_state_file_path {
 #   None
 #
 # Returns:
-#   Exits 0 when there is nothing to commit, push succeeds, or a ruleset-blocked push is skipped (STATE_PR_SKIP);
-#   1 when a raced push cannot be replayed under STATE_PR_SKIP
+#   0 when there is nothing to commit, the push succeeds, or the state PR is opened;
+#   1 when a replay after a push race failed before it could rebuild the state
 #
 #######################################
 function commit_and_push_state {
     local -a paths_to_add=("${STATE_FILE}")
-    local item has_changes path push_err
+    local item has_changes path push_err retry_rc=0
 
     mkdir -p "$(dirname "${STATE_FILE}")"
     cp "${STATE_TMP}" "${STATE_FILE}"
@@ -413,11 +400,22 @@ function commit_and_push_state {
     fi
     echo "${push_err}" >&2
 
-    local raced="false"
     if push_race_is_error "${push_err}"; then
-        raced="true"
-        if retry_state_write; then
+        # Not "if retry_state_write": a condition turns errexit off for the whole replay, and a failed
+        # read or commit would then push an empty or stale state.
+        set +e
+        (
+            set -e
+            retry_state_write
+        )
+        retry_rc=$?
+        set -e
+        if [[ ${retry_rc} -eq 0 ]]; then
             return 0
+        fi
+        if [[ ${retry_rc} -ne ${WRITE_STATE_GAVE_UP} ]]; then
+            echo "::error::State replay after a push race failed (exit ${retry_rc}); state was not written to ${PUSH_BRANCH}."
+            return 1
         fi
     fi
 
@@ -427,16 +425,6 @@ function commit_and_push_state {
     if [[ ${STATE_WRITE_MODE} == "advance" && $(outcome_normalize "${OUTCOME}") == "pr_pushed" ]]; then
         echo "::error::Direct push to ${PUSH_BRANCH} blocked and state PR fallback refused: advance mode with pr_pushed outcome. Allow direct push to state_branch (ruleset bypass) for delivery pr_push."
         exit 1
-    fi
-
-    if [[ ${STATE_PR_SKIP} == "true" ]]; then
-        # A push that lost its race and could not be replayed is not a ruleset block: the state was never written.
-        if [[ ${raced} == "true" ]]; then
-            echo "::error::State push to ${PUSH_BRANCH} failed after a push race; state was not written (state_pr_skip=true)."
-            return 1
-        fi
-        echo "::warning::Direct push blocked; skipping state PR (state_pr_skip=true)."
-        return 0
     fi
 
     open_state_pr_fallback
@@ -450,6 +438,7 @@ function commit_and_push_state {
 #   READ_BRANCH - Branch used to read existing state
 #   PUSH_BRANCH - Branch used for checkout before commit
 #   STATE_FILE - State file path
+#   STATE_PATHS_BASE_SHA - When set, the commit starts from it; cleared, so a push race retry starts from the branch tip
 #
 # Arguments:
 #   None
@@ -458,7 +447,7 @@ function commit_and_push_state {
 #   None
 #
 # Returns:
-#   None
+#   0 on success; exits 1 when the state cannot be read or is corrupt
 #
 #######################################
 function load_state_tmp {
@@ -466,23 +455,27 @@ function load_state_tmp {
     trap 'rm -f "${STATE_TMP}"' EXIT
 
     # State is read from origin/<state branch> only; the checked-out tree may hold a PR head copy.
-    state_snapshot_from_branch "${READ_BRANCH}" "${STATE_FILE}" "${STATE_TMP}"
+    state_snapshot_from_branch "${READ_BRANCH}" "${STATE_FILE}" "${STATE_TMP}" || exit 1
     if [[ ! -s ${STATE_TMP} ]]; then
         echo '{"targets":{}}' > "${STATE_TMP}"
     fi
 
     # A non-empty file that is not a JSON object with an object .targets is corrupt: replacing it
     # would wipe every target's cursor, so fail closed. An object that lacks .targets gets an empty one.
-    if ! jq -e 'type == "object" and ((.targets // {}) | type == "object")' "${STATE_TMP}" > /dev/null 2>&1; then
-        echo "::error::State file ${STATE_FILE} on ${READ_BRANCH} is not a JSON object with an object .targets; refusing to overwrite it."
-        exit 1
-    fi
+    state_snapshot_check_state "${STATE_TMP}" "${STATE_FILE} on ${READ_BRANCH}" || exit 1
     if ! jq -e '.targets | type == "object"' "${STATE_TMP}" > /dev/null 2>&1; then
         jq '.targets = {}' "${STATE_TMP}" > "${STATE_TMP}.next"
         mv "${STATE_TMP}.next" "${STATE_TMP}"
     fi
 
-    if git show-ref --verify --quiet "refs/remotes/origin/${PUSH_BRANCH}"; then
+    if [[ -n ${STATE_PATHS_BASE_SHA} ]]; then
+        # The tree holds the extra paths of this commit plus the hook's edits, on an older checkout: git checkout
+        # refuses to switch over them. Commit on that commit and keep the tree; when the branch moved since, the
+        # push loses the race and the replay merges both versions.
+        git symbolic-ref HEAD "refs/heads/${PUSH_BRANCH}"
+        git reset -q --mixed "${STATE_PATHS_BASE_SHA}"
+        STATE_PATHS_BASE_SHA=""
+    elif git show-ref --verify --quiet "refs/remotes/origin/${PUSH_BRANCH}"; then
         git checkout -B "${PUSH_BRANCH}" "origin/${PUSH_BRANCH}"
     else
         git checkout -B "${PUSH_BRANCH}" "origin/${READ_BRANCH}" 2> /dev/null || git checkout -B "${PUSH_BRANCH}"
@@ -532,7 +525,7 @@ function open_state_pr_fallback {
 #   None
 #
 # Outputs:
-#   STDERR: warning when open_rejections is not valid JSON
+#   STDERR: warning when open_rejections is not a JSON array of rejection objects
 #
 # Returns:
 #   0 on success
@@ -541,8 +534,11 @@ function open_state_pr_fallback {
 function prepare_open_rejections {
     local effect
 
-    if ! jq -e . <<< "${OPEN_REJECTIONS}" > /dev/null 2>&1; then
-        echo "::warning::open_rejections is not valid JSON; using []" >&2
+    # Agent job output is untrusted: a shape detect cannot render would fail every later detect of the loop.
+    if ! jq -e -s 'length == 1 and (.[0] | type == "array" and all(.[];
+        type == "object" and ((.files // []) | type == "array" and all(.[]; type == "string"))))' \
+        <<< "${OPEN_REJECTIONS}" > /dev/null 2>&1; then
+        echo "::warning::open_rejections is not a JSON array of rejection objects; using []" >&2
         OPEN_REJECTIONS='[]'
     fi
 
@@ -629,7 +625,7 @@ function resolve_consecutive_with_probe {
 #   PUSH_BRANCH - Branch reset to its remote tip and pushed
 #   STATE_TMP - Replaced with a fresh temp file on each retry
 #   STATE_FILE - State file path
-#   WRITE_TARGET_STATE - When true, the target update is re-applied
+#   WRITE_STATE_GAVE_UP - Status for a replay that was not pushed
 #
 # Arguments:
 #   None
@@ -638,8 +634,9 @@ function resolve_consecutive_with_probe {
 #   Retry progress on stdout; git push stderr on stderr when a push fails
 #
 # Returns:
-#   0 when pushed or nothing left to commit; 1 when retries are exhausted or the
-#   push failed for a reason other than a race
+#   0 when pushed or nothing left to commit; WRITE_STATE_GAVE_UP when the fetch failed, an extra path
+#   cannot be merged, retries are exhausted, or the push failed for a reason other than a race.
+#   Runs under errexit: any other failure stops the replay with that command's status
 #
 #######################################
 function retry_state_write {
@@ -650,25 +647,23 @@ function retry_state_write {
     fi
     for ((attempt = 1; attempt <= WRITE_STATE_MAX_RETRIES; attempt++)); do
         echo "Push race detected; retry ${attempt}/${WRITE_STATE_MAX_RETRIES}"
-        git fetch origin "${READ_BRANCH}"
+        if ! git fetch origin "${READ_BRANCH}"; then
+            [[ -z ${carry_dir} ]] || rm -rf "${carry_dir}"
+            return "${WRITE_STATE_GAVE_UP}"
+        fi
         if [[ -n ${carry_dir} ]] && ! carry_extra_paths_begin "${carry_dir}"; then
             rm -rf "${carry_dir}"
-            return 1
+            return "${WRITE_STATE_GAVE_UP}"
         fi
         git reset --hard "origin/${PUSH_BRANCH}"
         rm -f "${STATE_TMP}" "${STATE_TMP}.next"
         load_state_tmp
-        pre_prune_consecutive=""
-        if [[ ${WRITE_TARGET_STATE} == "true" ]]; then
-            prepare_open_rejections
-            pre_prune_consecutive="$(resolve_consecutive_failures)"
-        fi
+        prepare_open_rejections
+        pre_prune_consecutive="$(resolve_consecutive_failures)"
         prune_targets_by_retention "${STATE_TMP}"
         now="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-        if [[ ${WRITE_TARGET_STATE} == "true" ]]; then
-            consecutive="$(resolve_consecutive_with_probe "${pre_prune_consecutive}")"
-            write_target_state "${now}" "${consecutive}"
-        fi
+        consecutive="$(resolve_consecutive_with_probe "${pre_prune_consecutive}")"
+        write_target_state "${now}" "${consecutive}"
 
         mkdir -p "$(dirname "${STATE_FILE}")"
         cp "${STATE_TMP}" "${STATE_FILE}"
@@ -690,11 +685,11 @@ function retry_state_write {
         echo "${push_err}" >&2
         if ! push_race_is_error "${push_err}"; then
             [[ -z ${carry_dir} ]] || rm -rf "${carry_dir}"
-            return 1
+            return "${WRITE_STATE_GAVE_UP}"
         fi
     done
     [[ -z ${carry_dir} ]] || rm -rf "${carry_dir}"
-    return 1
+    return "${WRITE_STATE_GAVE_UP}"
 }
 
 #######################################
@@ -724,37 +719,6 @@ function write_state_advance {
     local consecutive="$2"
 
     apply_state_patch "${now}" "${consecutive}" "advance"
-}
-
-#######################################
-# write_state_clear_pending: Clear pending without advancing last_sha
-#
-# Globals:
-#   STATE_TMP - State JSON temp file
-#   TARGET_KEY - Target key
-#   PENDING_PR_NUMBER - Pending PR number that must match
-#
-# Arguments:
-#   $1 - ISO timestamp
-#   $2 - consecutive_failures value
-#
-# Outputs:
-#   Skip message to stdout when pending PR does not match
-#
-# Returns:
-#   Exits 0 when no matching pending entry exists
-#
-#######################################
-function write_state_clear_pending {
-    local now="$1"
-    local consecutive="$2"
-
-    if ! jq -e --arg key "${TARGET_KEY}" --argjson pr "${PENDING_PR_NUMBER}" \
-        '.targets[$key].pending.pr == $pr' "${STATE_TMP}" > /dev/null 2>&1; then
-        echo "No matching pending entry for ${TARGET_KEY} PR #${PENDING_PR_NUMBER}; skipping clear."
-        return 0
-    fi
-    apply_state_patch "${now}" "${consecutive}" "clear_pending"
 }
 
 #######################################
@@ -806,41 +770,10 @@ function write_state_pending {
 }
 
 #######################################
-# write_state_promote: Promote pending.sha to last_sha
-#
-# Globals:
-#   STATE_TMP - State JSON temp file
-#   TARGET_KEY - Target key
-#   PENDING_PR_NUMBER - Pending PR number that must match
-#
-# Arguments:
-#   $1 - ISO timestamp
-#   $2 - consecutive_failures value
-#
-# Outputs:
-#   Skip message to stdout when pending PR does not match
-#
-# Returns:
-#   Exits 0 when no matching pending entry exists
-#
-#######################################
-function write_state_promote {
-    local now="$1"
-    local consecutive="$2"
-
-    if ! jq -e --arg key "${TARGET_KEY}" --argjson pr "${PENDING_PR_NUMBER}" \
-        '.targets[$key].pending.pr == $pr' "${STATE_TMP}" > /dev/null 2>&1; then
-        echo "No matching pending entry for ${TARGET_KEY} PR #${PENDING_PR_NUMBER}; skipping promote."
-        return 0
-    fi
-    apply_state_patch "${now}" "${consecutive}" "promote"
-}
-
-#######################################
 # write_target_state: Dispatch state write by state_write_mode
 #
 # Globals:
-#   STATE_WRITE_MODE - advance|pending|metadata|promote|clear_pending
+#   STATE_WRITE_MODE - advance|pending|metadata
 #
 # Arguments:
 #   $1 - ISO timestamp
@@ -866,12 +799,6 @@ function write_target_state {
             ;;
         metadata)
             write_state_metadata "${now}" "${consecutive}"
-            ;;
-        promote)
-            write_state_promote "${now}" "${consecutive}"
-            ;;
-        clear_pending)
-            write_state_clear_pending "${now}" "${consecutive}"
             ;;
         *)
             echo "::error::Invalid state_write_mode: ${STATE_WRITE_MODE}"
@@ -919,18 +846,13 @@ function main {
     # Count before pruning too: the 30-day cooldown in prune_targets resets an aged
     # terminal target to 0, which would erase the failures of the run detect let through
     # after the breaker cooldown (see resolve_consecutive_with_probe)
-    pre_prune_consecutive=""
-    if [[ ${WRITE_TARGET_STATE} == "true" ]]; then
-        prepare_open_rejections
-        pre_prune_consecutive="$(resolve_consecutive_failures)"
-    fi
+    prepare_open_rejections
+    pre_prune_consecutive="$(resolve_consecutive_failures)"
     prune_targets_by_retention "${STATE_TMP}"
     now="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
-    if [[ ${WRITE_TARGET_STATE} == "true" ]]; then
-        consecutive="$(resolve_consecutive_with_probe "${pre_prune_consecutive}")"
-        write_target_state "${now}" "${consecutive}"
-    fi
+    consecutive="$(resolve_consecutive_with_probe "${pre_prune_consecutive}")"
+    write_target_state "${now}" "${consecutive}"
 
     commit_and_push_state
 }

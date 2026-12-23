@@ -104,35 +104,10 @@ jobs:
           operation: configure
 
       - name: Commit changes
-        shell: bash
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          set -euo pipefail
-
-          git config user.name "repo-maintenance-bot[app]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if [[ -z "$(git status --porcelain)" ]]; then
-            echo "No APM lockfile changes to commit."
-            exit 0
-          fi
-
-          git add -A
-          git commit -m "chore(ci): update apm lockfile"
-
-          for attempt in 1 2 3; do
-            if git push origin "HEAD:${BRANCH}"; then
-              echo "APM lockfile pushed to ${BRANCH} on attempt ${attempt}."
-              exit 0
-            fi
-            echo "Push attempt ${attempt} failed; retrying after rebase onto ${BRANCH}."
-            git fetch origin "${BRANCH}"
-            git rebase "origin/${BRANCH}"
-          done
-
-          echo "::error::Failed to push APM lockfile to ${BRANCH} after 3 attempts."
-          exit 1
+        uses: y-miyazaki/config/.github/actions/git-commit-push@40c0990f23434118585624c5833ffff20a19a1d5 # v1.12.28
+        with:
+          branch: ${{ github.head_ref || github.ref_name }}
+          message: "chore(ci): update apm lockfile"
 
       - name: Clear git auth
         if: always()

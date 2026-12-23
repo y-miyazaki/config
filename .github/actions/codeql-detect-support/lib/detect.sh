@@ -50,7 +50,7 @@ function detect_codeql_support {
     # managed default-setup workflow. GET code-scanning/default-setup needs
     # Administration:read, which GITHUB_TOKEN cannot grant.
     api_err="$(mktemp)"
-    if ! default_setup="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows" --jq '
+    if ! default_setup="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows?per_page=100" --paginate --jq '
       [.workflows[]
         | select(.path == "dynamic/github-code-scanning/codeql" and .state == "active")
         | .path

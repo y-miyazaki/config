@@ -1,9 +1,11 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # mock bodies expand when the mock runs
 
 # Tests for .github/actions/nodejs-project-run/lib/run.sh
 #
 # Use cases:
 # - a package_manager other than pnpm runs through npm
+# - a task that reads stdin does not swallow the remaining projects
 # - an unknown mode is rejected
 # - a workspace without package.json fails
 # - package.json under node_modules, dist, build and .git is ignored
@@ -71,6 +73,16 @@ run_task() {
     run_task MODE=test PACKAGE_MANAGER=yarn
     [ "${status}" -eq 0 ]
     grep -q '^npm test \[a\]$' "${CALLS}"
+}
+
+@test "a task that reads stdin does not swallow the remaining projects" {
+    make_project a package-lock.json
+    make_project b package-lock.json
+    printf '%s\n' '#!/bin/bash' 'echo "npm $* [$(basename "$PWD")]" >> "${CALLS}"' 'cat > /dev/null' > "${BATS_TEST_TMPDIR}/bin/npm"
+    run_task MODE=test PACKAGE_MANAGER=npm
+    [ "${status}" -eq 0 ]
+    grep -q '\[a\]' "${CALLS}"
+    grep -q '\[b\]' "${CALLS}"
 }
 
 @test "a workspace without package.json fails" {
