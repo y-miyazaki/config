@@ -2166,7 +2166,7 @@ dependencies:
     .agents/skills/changelog/evals/tasks/changelog-trigger-negative.yaml: sha256:84c759624e4292d5cefac63463dcd4c515dcb109fbed1747f637310771a16d0e
     .agents/skills/changelog/references/category-automation-envelope.md: sha256:cb5e8f3b896b2615e057ed8183e1cfd2d40da01be075ca33a424d48ed04d9d7f
     .agents/skills/changelog/references/category-detect-scope.md: sha256:4516c5ba61db8b37f604d333e0462dc2a60ceea795229b354291c671079e76cb
-    .agents/skills/changelog/references/category-input-schema.md: sha256:5ae84f70c3991a606ab3de50ccdb9b9060cc1e2aae1e9e75d6dae9e73a667634
+    .agents/skills/changelog/references/category-input-schema.md: sha256:7843cddd2252e6c0db71b40dbb5a96928a3378a6d3dcff24333bd9041eaab590
     .agents/skills/changelog/references/category-pr-body-links.md: sha256:35cecdd80a19a58a50f20fb9bc23b9b7448a5c26a2905ec73436b2d9bc6b73b2
     .agents/skills/changelog/references/category-scope.md: sha256:eb687ba3c6d818fa0f0849f1e0aed6c7641736096399484795627fff83f7f91b
     .agents/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
@@ -2426,7 +2426,7 @@ dependencies:
     .claude/skills/changelog/evals/tasks/changelog-trigger-negative.yaml: sha256:84c759624e4292d5cefac63463dcd4c515dcb109fbed1747f637310771a16d0e
     .claude/skills/changelog/references/category-automation-envelope.md: sha256:cb5e8f3b896b2615e057ed8183e1cfd2d40da01be075ca33a424d48ed04d9d7f
     .claude/skills/changelog/references/category-detect-scope.md: sha256:4516c5ba61db8b37f604d333e0462dc2a60ceea795229b354291c671079e76cb
-    .claude/skills/changelog/references/category-input-schema.md: sha256:5ae84f70c3991a606ab3de50ccdb9b9060cc1e2aae1e9e75d6dae9e73a667634
+    .claude/skills/changelog/references/category-input-schema.md: sha256:7843cddd2252e6c0db71b40dbb5a96928a3378a6d3dcff24333bd9041eaab590
     .claude/skills/changelog/references/category-pr-body-links.md: sha256:35cecdd80a19a58a50f20fb9bc23b9b7448a5c26a2905ec73436b2d9bc6b73b2
     .claude/skills/changelog/references/category-scope.md: sha256:eb687ba3c6d818fa0f0849f1e0aed6c7641736096399484795627fff83f7f91b
     .claude/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
@@ -2670,7 +2670,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:43dc34a583baf35adbf90d60e28908ef208070f413d0184bb37620dcbb473a9b
+  content_hash: sha256:77c3ffbc118dee87187f9677d5bab2f87fea9ab8513c974a00ef7d21aa27b849
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -3625,7 +3625,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5ae84f70c3991a606ab3de50ccdb9b9060cc1e2aae1e9e75d6dae9e73a667634
+  content_hash: sha256:7843cddd2252e6c0db71b40dbb5a96928a3378a6d3dcff24333bd9041eaab590
 - kind: project-relative
   target: claude
   value: .claude/skills/changelog/references/category-pr-body-links.md
@@ -9628,7 +9628,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:5ae84f70c3991a606ab3de50ccdb9b9060cc1e2aae1e9e75d6dae9e73a667634
+  content_hash: sha256:7843cddd2252e6c0db71b40dbb5a96928a3378a6d3dcff24333bd9041eaab590
 - kind: project-relative
   target: cursor
   value: .agents/skills/changelog/references/category-pr-body-links.md
