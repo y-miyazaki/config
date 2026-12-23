@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-23T05:50:24Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-23T06:03:18Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
-      "last_sha": "7c54cb07e2cb8430e6c33d1a9b64f0d76b760eff",
+      "last_sha": "1d7df21a70f84f0a833edc08414c7f6120181f92",
       "open_rejections": [],
-      "last_reject_reason": "Attempt-1 report-format rejection is fixed (Overview, Summary with Changes and Skipped, Verification present; CHANGELOG.md is the only path in the diff and it is listed). CHANGELOG.md has 11 release sections, linked bullets, footer links and one Unreleased Full diff, with no removed lines.",
-      "pending": {
-        "sha": "1d7df21a70f84f0a833edc08414c7f6120181f92",
-        "pr": 1649,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1649",
-        "loop_name": "changelog",
-        "created_at": "2026-12-23T05:50:24Z"
-      }
+      "last_reject_reason": "Attempt-1 report-format rejection is fixed (Overview, Summary with Changes and Skipped, Verification present; CHANGELOG.md is the only path in the diff and it is listed). CHANGELOG.md has 11 release sections, linked bullets, footer links and one Unreleased Full diff, with no removed lines."
     }
   }
 }
