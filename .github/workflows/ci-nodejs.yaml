@@ -217,7 +217,7 @@ jobs:
         run: corepack enable
 
       - name: Exec workspace precheck
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@97674aec90b938efcf56d446b9120057296c73a7 # v1.12.21
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@7254e7996fe8a7e2b2d7cbedd4a41b2e0b13407f # v1.12.21
         with:
           mode: precheck
           package_manager: ${{ env.PACKAGE_MANAGER }}
@@ -267,7 +267,7 @@ jobs:
         run: corepack enable
 
       - name: Exec workspace tests
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@97674aec90b938efcf56d446b9120057296c73a7 # v1.12.21
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@7254e7996fe8a7e2b2d7cbedd4a41b2e0b13407f # v1.12.21
         with:
           mode: test
           package_manager: ${{ env.PACKAGE_MANAGER }}
@@ -276,7 +276,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@97674aec90b938efcf56d446b9120057296c73a7 # v1.12.21
+        uses: y-miyazaki/config/.github/actions/summary@7254e7996fe8a7e2b2d7cbedd4a41b2e0b13407f # v1.12.21
         with:
           artifacts: |
             (none)
@@ -333,7 +333,7 @@ jobs:
         run: corepack enable
 
       - name: Exec workspace dependency audit
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@97674aec90b938efcf56d446b9120057296c73a7 # v1.12.21
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@7254e7996fe8a7e2b2d7cbedd4a41b2e0b13407f # v1.12.21
         with:
           audit_level: ${{ env.AUDIT_LEVEL }}
           mode: audit
@@ -351,7 +351,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@97674aec90b938efcf56d446b9120057296c73a7 # v1.12.21
+        uses: y-miyazaki/config/.github/actions/summary@7254e7996fe8a7e2b2d7cbedd4a41b2e0b13407f # v1.12.21
         with:
           artifacts: |
             pkg-audit-${{ env.COMPONENT }}
