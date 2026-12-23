@@ -224,8 +224,9 @@ function append_scan_file {
     path_matches_scan_globs "${path}" || return 0
     repo_path_in_scope "${PATH_SCOPE}" "${path}" || return 0
     [[ -f ${path} ]] || return 0
-    # grep -I treats a binary file (NUL byte) as no match; an empty file has nothing to scan either
-    grep -qI -- . "${path}" || return 0
+    # grep -I treats a binary file (NUL byte) as no match; an empty file has nothing to scan either.
+    # LC_ALL=C keeps a legacy-encoded text file (invalid UTF-8) in the scan: only NUL bytes mean binary.
+    LC_ALL=C grep -qI -- . "${path}" || return 0
 
     for existing in "${SCAN_FILES[@]}"; do
         [[ ${existing} == "${path}" ]] && return 0
@@ -548,7 +549,7 @@ function find_duplication_blocks {
     if [[ -s ${index_file} ]]; then
         local first_loc second_loc rest pair
         local first_path first_start first_end second_path second_start second_end
-        local -A pair_first_start=() pair_first_end=() pair_second_start=() pair_second_end=()
+        local -A pair_first_start=() pair_first_end=() pair_second_start=() pair_second_end=() pair_extra=()
         local -a pair_order=()
         while IFS=$'\t' read -r first_loc second_loc _; do
             [[ -z ${first_loc} ]] && continue
@@ -567,19 +568,26 @@ function find_duplication_blocks {
                 pair_first_end[${pair}]="${first_end}"
                 pair_second_start[${pair}]="${second_start}"
                 pair_second_end[${pair}]="${second_end}"
-                continue
+                pair_extra[${pair}]=0
+            elif ((first_start <= pair_first_end[${pair}] + 1 && first_end >= pair_first_start[${pair}] - 1)); then
+                # One hint per file pair: sliding windows of one shared region widen its span
+                ((first_start < pair_first_start[${pair}])) && pair_first_start[${pair}]="${first_start}"
+                ((first_end > pair_first_end[${pair}])) && pair_first_end[${pair}]="${first_end}"
+                ((second_start < pair_second_start[${pair}])) && pair_second_start[${pair}]="${second_start}"
+                ((second_end > pair_second_end[${pair}])) && pair_second_end[${pair}]="${second_end}"
+            else
+                # A separate region of the same pair is counted, not merged into one misleading span
+                pair_extra[${pair}]=$((pair_extra[${pair}] + 1))
             fi
-            # One hint per file pair: widen the span over every overlapping block of the pair
-            ((first_start < pair_first_start[${pair}])) && pair_first_start[${pair}]="${first_start}"
-            ((first_end > pair_first_end[${pair}])) && pair_first_end[${pair}]="${first_end}"
-            ((second_start < pair_second_start[${pair}])) && pair_second_start[${pair}]="${second_start}"
-            ((second_end > pair_second_end[${pair}])) && pair_second_end[${pair}]="${second_end}"
         done < "${index_file}"
+        local suffix
         for pair in "${pair_order[@]}"; do
             first_path="${pair%%$'\t'*}"
             second_path="${pair#*$'\t'}"
+            suffix=""
+            ((pair_extra[${pair}] > 0)) && suffix=" (more shared windows in ${pair_extra[${pair}]} other places)"
             append_hint_json "duplication_block" "${first_path}" \
-                "lines ${pair_first_start[${pair}]}-${pair_first_end[${pair}]} duplicate ${second_path}:${pair_second_start[${pair}]}-${pair_second_end[${pair}]}" \
+                "lines ${pair_first_start[${pair}]}-${pair_first_end[${pair}]} duplicate ${second_path}:${pair_second_start[${pair}]}-${pair_second_end[${pair}]}${suffix}" \
                 "$((pair_first_end[${pair}] - pair_first_start[${pair}] + 1))"
         done
     fi
