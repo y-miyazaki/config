@@ -1,12 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-18T10:07:00Z",
-      "outcome": "error",
-      "consecutive_failures": 0,
+      "last_run": "2026-12-23T04:10:38Z",
+      "outcome": "rejected",
+      "consecutive_failures": 1,
       "last_sha": "7c54cb07e2cb8430e6c33d1a9b64f0d76b760eff",
       "open_rejections": [],
-      "last_reject_reason": "No file changes produced; maker agent exited non-zero without spending tokens"
+      "last_reject_reason": "No file changes produced; 5 tool call(s) denied by permission settings"
     }
   }
 }
