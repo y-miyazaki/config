@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
 
       - name: Install APM CLI
-        uses: y-miyazaki/config/.github/actions/github-release-install@d7a093bdab8a54619d88ff99e8e17b3cec859192 # v1.12.28
+        uses: y-miyazaki/config/.github/actions/github-release-install@9e50aaa60bd566025d43c648d47aec8d570d47d5 # v1.12.28
         with:
           asset_pattern: "apm-linux-x86_64.tar.gz"
           binary: apm
@@ -125,7 +125,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@d7a093bdab8a54619d88ff99e8e17b3cec859192 # v1.12.28
+        uses: y-miyazaki/config/.github/actions/summary@9e50aaa60bd566025d43c648d47aec8d570d47d5 # v1.12.28
         with:
           artifacts: |
             (none)
