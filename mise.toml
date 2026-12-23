@@ -46,7 +46,7 @@ python = "3.14.6" # pinned: onnxruntime (pipx:headroom-ai dependency) has no cp3
 
 # AI agent tools
 "github:microsoft/apm" = { version = "v1.0.0", lazy = true, lazy_bins = ["apm"] }                                 # agent package manager
-claude = { version = "2.1.347", lazy = true, lazy_bins = ["claude"] }                                              # Claude Code CLI
+claude = { version = "2.1.348", lazy = true, lazy_bins = ["claude"] }                                              # Claude Code CLI
 "github:DeusData/codebase-memory-mcp" = { version = "v0.13.0", lazy = true, lazy_bins = ["codebase-memory-mcp"] } # codebase memory MCP server
 "aqua:betterleaks/betterleaks" = { version = "2.0.3", lazy = true, lazy_bins = ["betterleaks"] }                  # secret scanner
 "aqua:github/copilot-cli" = { version = "1.0.127", lazy = true, lazy_bins = ["copilot"] }                           # GitHub Copilot CLI
