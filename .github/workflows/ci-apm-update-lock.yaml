@@ -74,7 +74,7 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Install APM CLI
-        uses: y-miyazaki/config/.github/actions/github-release-install@2a470d2f2e22ee52d1978fafd15f125e44a85c92 # v1.12.27
+        uses: y-miyazaki/config/.github/actions/github-release-install@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
         with:
           asset_pattern: "apm-linux-x86_64.tar.gz"
           binary: apm
@@ -98,7 +98,7 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@2a470d2f2e22ee52d1978fafd15f125e44a85c92 # v1.12.27
+        uses: y-miyazaki/config/.github/actions/git-auth@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
@@ -136,14 +136,14 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@2a470d2f2e22ee52d1978fafd15f125e44a85c92 # v1.12.27
+        uses: y-miyazaki/config/.github/actions/git-auth@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@2a470d2f2e22ee52d1978fafd15f125e44a85c92 # v1.12.27
+        uses: y-miyazaki/config/.github/actions/summary@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
         with:
           params: |
             apm_version: ${{ env.APM_VERSION }}
