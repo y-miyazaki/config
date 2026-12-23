@@ -324,6 +324,7 @@ function collect_releases {
 # Arguments:
 #   $1 - Commit SHA
 #   $2 - Tag anchor commit SHA
+#   $3 - Previous release tag commit SHA (optional)
 #
 # Outputs:
 #   None
@@ -335,8 +336,13 @@ function collect_releases {
 function commit_in_tag_release_range {
     local sha="$1"
     local tag_sha="$2"
+    local prev_tag_sha="${3:-}"
 
     git merge-base --is-ancestor "${sha}" "${tag_sha}" 2> /dev/null || return 1
+    # Already part of the previous release: not new in this one
+    if [[ -n ${prev_tag_sha} ]] && git merge-base --is-ancestor "${sha}" "${prev_tag_sha}" 2> /dev/null; then
+        return 1
+    fi
     if [[ ${SCOPE} == "range" && -n ${SINCE_REF} ]]; then
         git merge-base --is-ancestor "${SINCE_REF}" "${sha}" 2> /dev/null || return 1
         [[ "$(git rev-parse "${SINCE_REF}")" == "${sha}" ]] && return 1
@@ -487,7 +493,7 @@ function ensure_dependencies {
 function extract_release_version_from_subject {
     local subject="$1"
 
-    if [[ ! ${subject} =~ [Pp]in|[Ff]inalize|[Aa]lign ]]; then
+    if [[ ! ${subject} =~ ^([Pp]in|[Ff]inalize|[Aa]lign)[[:space:]] ]]; then
         return 1
     fi
     if [[ ${subject} =~ v?([0-9]+\.[0-9]+\.[0-9]+) ]]; then
@@ -802,7 +808,15 @@ function release_commit_shas_json {
     local pin_commit_list="${3:-}"
     local -A seen=()
     local -a sha_list=()
-    local commit_json sha entry
+    local commit_json sha entry prev_tag_sha
+
+    # Previous release: highest vX.Y.Z tag (same ^vX.Y.Z$ rule as collect_releases) reachable from the tag parent
+    prev_tag_sha=""
+    while IFS= read -r entry; do
+        [[ ${entry} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+        prev_tag_sha="$(git rev-parse "${entry}^{commit}" 2> /dev/null || true)"
+        break
+    done < <(git tag --merged "${tag_sha}^" --sort=-v:refname 2> /dev/null || true)
 
     if [[ -n ${pin_commit_list} ]]; then
         while IFS= read -r entry; do
@@ -817,7 +831,7 @@ function release_commit_shas_json {
     for commit_json in "${COMMITS_JSON[@]}"; do
         sha="$(jq -r '.sha' <<< "${commit_json}")"
         [[ -n ${seen["${sha}"]+x} ]] && continue
-        if commit_in_tag_release_range "${sha}" "${tag_sha}"; then
+        if commit_in_tag_release_range "${sha}" "${tag_sha}" "${prev_tag_sha}"; then
             seen["${sha}"]=1
             sha_list+=("\"${sha}\"")
         fi

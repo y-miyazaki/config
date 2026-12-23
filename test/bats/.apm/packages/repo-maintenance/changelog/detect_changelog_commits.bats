@@ -309,6 +309,66 @@ setup() {
     [ "$output" = "1.8.6" ]
 }
 
+@test "detect_changelog_commits release commit_shas exclude commits of the previous release" {
+    git_test_repo_setup
+    printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
+    touch "${GIT_TEST_REPO}/file.txt"
+    git -C "${GIT_TEST_REPO}" add CHANGELOG.md file.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    git -C "${GIT_TEST_REPO}" tag v1.8.5
+    git_test_repo_commit "feat: first"
+    local first
+    first="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" tag v1.8.6
+    git_test_repo_commit "feat: second"
+    local second
+    second="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" tag v1.8.7
+    git_test_repo_run "bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -e --arg a "${first}" --arg b "${second}" \
+        '(.releases[] | select(.version == "1.8.7") | .commit_shas) == [$b]
+         and ((.releases[] | select(.version == "1.8.6") | .commit_shas) | index($a) != null)' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_changelog_commits keeps commits tagged only with a pre-release tag" {
+    git_test_repo_setup
+    printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
+    touch "${GIT_TEST_REPO}/file.txt"
+    git -C "${GIT_TEST_REPO}" add CHANGELOG.md file.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    git -C "${GIT_TEST_REPO}" tag v1.8.5
+    local base
+    base="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git_test_repo_commit "feat: add alpha"
+    local a
+    a="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" tag v1.9.0-rc1
+    git -C "${GIT_TEST_REPO}" tag v1.9.0rc1
+    git_test_repo_commit "feat: add beta"
+    git -C "${GIT_TEST_REPO}" tag v1.9.0
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since '${base}'"
+    [ "$status" -eq 0 ]
+    run jq -e --arg a "${a}" '(.releases[] | select(.version == "1.9.0") | .commit_shas) | index($a) != null' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "detect_changelog_commits ignores versions of other tools in pin-like subjects" {
+    git_test_repo_setup
+    printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
+    touch "${GIT_TEST_REPO}/file.txt"
+    git -C "${GIT_TEST_REPO}" add CHANGELOG.md file.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    local base
+    base="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git_test_repo_commit "renovate(mise): Update dependency pinact to v5.0.2"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since '${base}'"
+    [ "$status" -eq 0 ]
+    run jq -e '.releases | length == 0' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
 @test "detect_changelog_commits includes range commits in tag release commit_shas" {
     git_test_repo_setup
     printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"

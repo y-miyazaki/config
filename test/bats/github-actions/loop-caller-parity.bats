@@ -1219,7 +1219,11 @@ triage_block() {
 # expected_tool_allowlist NAME: print the agent_tool_allowlist lines the NAME caller must declare
 expected_tool_allowlist() {
     case "$1" in
-        changelog) ;;
+        changelog)
+            cat << 'EOF'
+Bash(jq:*)
+EOF
+            ;;
         code-review)
             cat << 'EOF'
 Bash(git cat-file:*)

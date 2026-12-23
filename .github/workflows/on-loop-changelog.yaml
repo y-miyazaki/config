@@ -90,6 +90,8 @@ jobs:
       agent_maker_model: claude-sonnet-5-5
       agent_maker_skill_name: changelog
       agent_report_check: commits
+      agent_tool_allowlist: |
+        Bash(jq:*)
       agent_unchanged_verdict: REJECT
       budget_max_runs_per_day: 1
       budget_max_tokens_per_day: 1000000
