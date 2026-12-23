@@ -1,11 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-16T09:10:08Z",
-      "outcome": "error",
+      "last_run": "2026-12-23T09:11:21Z",
+      "outcome": "unchanged",
       "consecutive_failures": 0,
       "open_rejections": [],
-      "last_reject_reason": "No file changes produced; maker agent exited non-zero without spending tokens"
+      "last_reject_reason": "findings.json is a valid empty array and is the only file changed; no findings to verify",
+      "last_sha": "922e645c2eb5c58047123f40173fe5ae1113cb67"
     }
   }
 }
