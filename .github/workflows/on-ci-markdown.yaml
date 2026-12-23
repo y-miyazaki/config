@@ -56,7 +56,7 @@ permissions:
 
 jobs:
   markdown-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
+    uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@d7a093bdab8a54619d88ff99e8e17b3cec859192 # v1.12.28
     with:
       markdownlint_flags: "README.md docs/**/*.md"
     permissions:

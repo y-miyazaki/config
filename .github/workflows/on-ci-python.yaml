@@ -112,7 +112,7 @@ jobs:
     needs: detect-python-versions
     permissions:
       contents: read
-    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@144e35782752101c55dca88dabd1d4ee903dbfc6 # v1.12.27
+    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@d7a093bdab8a54619d88ff99e8e17b3cec859192 # v1.12.28
     with:
       pytest_version: ${{ needs.detect-python-versions.outputs.pytest-version }}
       python_version: ${{ needs.detect-python-versions.outputs.python-version }}
