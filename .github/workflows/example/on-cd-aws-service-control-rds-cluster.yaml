@@ -51,7 +51,7 @@ permissions: {}
 
 jobs:
   control:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-rds-cluster.yaml@399edd29a8dc799f4d9aaa6251bbe7d994c95ed0 # v1.12.22
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-rds-cluster.yaml@9de7b83cdef12726229413219a29253cd8a18691 # v1.12.22
     with:
       action: ${{ inputs.action }}
       auto_discover: false
