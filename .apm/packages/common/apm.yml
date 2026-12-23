@@ -12,7 +12,7 @@ dependencies:
       registry: false
       transport: stdio
       command: npx
-      args: ["-y", "@upstash/context7-mcp@4.9.12"]
+      args: ["-y", "@upstash/context7-mcp@4.9.13"]
     - name: fetch
       registry: false
       transport: stdio
