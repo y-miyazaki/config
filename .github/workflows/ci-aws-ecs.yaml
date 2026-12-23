@@ -103,7 +103,7 @@ jobs:
       - name: Scan ECS definitions
         timeout-minutes: 5
         id: generate_matrix
-        uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/ecs-definitions-scan@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           ecschedule_base_dir: ${{ inputs.ecs_scheduled_task_base_dir }}
           ecschedule_config: ${{ inputs.ecschedule_config }}
@@ -130,7 +130,7 @@ jobs:
 
       - name: Setup jsonnetfmt
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/github-release-install@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnetfmt
@@ -166,7 +166,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/summary@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           artifacts: |
             (none)
@@ -238,7 +238,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/summary@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           artifacts: |
             (none)
@@ -281,7 +281,7 @@ jobs:
 
       - name: Setup jsonnet
         timeout-minutes: 5
-        uses: y-miyazaki/config/.github/actions/github-release-install@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/github-release-install@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           asset_pattern: go-jsonnet_Linux_x86_64.tar.gz
           binary: jsonnet
@@ -350,7 +350,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+        uses: y-miyazaki/config/.github/actions/summary@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
         with:
           artifacts: |
             (none)

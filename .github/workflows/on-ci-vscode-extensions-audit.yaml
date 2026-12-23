@@ -65,7 +65,7 @@ permissions:
 
 jobs:
   audit-cursor:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
     with:
       config_files: |
         env/example/.devcontainer/cursor/devcontainer.default.json
@@ -77,7 +77,7 @@ jobs:
       contents: read
 
   audit-vscode:
-    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+    uses: y-miyazaki/config/.github/workflows/ci-vscode-extensions-audit.yaml@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
     with:
       config_files: |
         env/example/.devcontainer/vscode/devcontainer.default.json

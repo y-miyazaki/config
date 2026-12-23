@@ -137,7 +137,7 @@ jobs:
       matrix:
         issue: ${{ fromJSON(needs.list.outputs.issues || format('[{0}]', github.event.issue.number || inputs.issue_number || 0)) }}
       max-parallel: 3
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@b3f3954e5f3555001b6bf406b50b4dd23f67e02e # v1.12.23
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@86565e2ff169672b99fe4d933f2be783dd9a2cd8 # v1.12.24
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
