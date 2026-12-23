@@ -10,6 +10,7 @@
 #
 # Design Rules:
 #   - fix commit → BASE_SHA; tag comes last
+#   - Before pinning, a pushing run rebases onto origin/<branch> (pins embed SHAs)
 #   - Step 4 aligns pins to RELEASE_SHA for zizmor ref-version-mismatch
 #   - --pin-only moves every pin to HEAD in one commit; it never tags or pushes
 #   - Tag stays on the release commit; the align commit updates yaml
@@ -371,6 +372,41 @@ function pin_all_to_head {
 }
 
 #######################################
+# rebase_onto_origin: Replay local commits onto the current branch's origin tip
+#
+# Description:
+#   Pins embed commit SHAs, so a rebase after pinning would invalidate them and a
+#   push rejected as non-fast-forward cannot be repaired. Rebase before pinning.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Progress to stdout; failure reason to stderr
+#
+# Returns:
+#   0 when rebased or nothing to do; 1 when the rebase failed (it is aborted)
+#
+#######################################
+function rebase_onto_origin {
+    local branch
+
+    branch="$(git rev-parse --abbrev-ref HEAD 2> /dev/null || true)"
+    [[ -n ${branch} && ${branch} != "HEAD" ]] || return 0
+    git rev-parse --verify --quiet "refs/remotes/origin/${branch}" > /dev/null || return 0
+
+    echo "=== rebase onto origin/${branch} ==="
+    if ! git rebase --autostash "origin/${branch}"; then
+        git rebase --abort 2> /dev/null || true
+        echo "git rebase origin/${branch} failed; resolve it and re-run" >&2
+        return 1
+    fi
+}
+
+#######################################
 # retry_git: Run a git command, retrying transient failures
 #
 # Description:
@@ -448,7 +484,20 @@ function main {
     fi
     cd "${REPO_ROOT}"
 
-    git fetch --tags origin 2> /dev/null || true
+    local pushing=false
+    [[ ${PIN_ONLY} != true && ${DRY_RUN} != true && ${NO_PUSH} != true ]] && pushing=true
+
+    if ! git fetch --tags origin 2> /dev/null; then
+        # A stale origin ref makes the rebase and the push below fail after pins exist
+        if [[ ${pushing} == true ]] && git remote get-url origin > /dev/null 2>&1; then
+            echo "git fetch origin failed; refusing to release from a stale origin ref" >&2
+            exit 1
+        fi
+    fi
+
+    if [[ ${pushing} == true ]]; then
+        rebase_onto_origin || exit 1
+    fi
 
     if [[ -z ${TAG} && ${PIN_ONLY} == true ]]; then
         TAG="$(latest_tag)"

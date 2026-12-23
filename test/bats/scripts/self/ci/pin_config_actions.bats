@@ -17,6 +17,8 @@
 # - pin changes already staged in the index are committed, not skipped
 # - unrelated staged files are not swept into the pin commit
 # - a transient git commit failure is retried and the run still succeeds
+# - a pushing run rebases onto origin before pinning (also with a dirty tree)
+# - a conflicting rebase stops the run before pinning and leaves HEAD unchanged
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -85,6 +87,57 @@ EOF
     [[ $output == *"already exists on origin"* ]]
     [[ $output == *"--force-tag"* ]]
     [ "$(git -C "${origin}" rev-parse main)" = "${head_before}" ]
+}
+
+# Push a commit to origin/main from a second clone; $1 file, $2 content
+push_from_other_clone() {
+    local other="${BATS_TEST_TMPDIR}/other"
+    git clone -q "${BATS_TEST_TMPDIR}/origin.git" "${other}"
+    printf '%s\n' "$2" > "${other}/$1"
+    git -C "${other}" add "$1"
+    git -C "${other}" -c user.name=t -c user.email=t@example.com commit -q -m "other: $1"
+    git -C "${other}" push -q origin HEAD:main
+}
+
+@test "pin_config_actions rebases onto origin before pinning" {
+    git init -q --bare "${BATS_TEST_TMPDIR}/origin.git"
+    git_test_repo_commit "init"
+    git_test_repo_git remote add origin "${BATS_TEST_TMPDIR}/origin.git"
+    git_test_repo_git branch -M main
+    git_test_repo_git push -q origin main
+    git_test_repo_git tag v9.9.9
+    git_test_repo_git push -q origin v9.9.9
+    git_test_repo_commit "local change"
+    push_from_other_clone remote.txt remote
+    local remote_sha
+    remote_sha="$(git -C "${BATS_TEST_TMPDIR}/origin.git" rev-parse main)"
+
+    printf 'dirty\n' >> "${GIT_TEST_REPO}/$(git -C "${GIT_TEST_REPO}" ls-files | head -n1)"
+    git_test_repo_run "bash '${PIN_SCRIPT}' v9.9.9"
+    [ "$status" -eq 1 ]
+    [[ $output == *"rebase onto origin/main"* ]]
+    [[ $output == *"already exists on origin"* ]]
+    git -C "${GIT_TEST_REPO}" merge-base --is-ancestor "${remote_sha}" HEAD
+}
+
+@test "pin_config_actions stops before pinning when the rebase conflicts" {
+    git init -q --bare "${BATS_TEST_TMPDIR}/origin.git"
+    git_test_repo_commit "init"
+    git_test_repo_git remote add origin "${BATS_TEST_TMPDIR}/origin.git"
+    git_test_repo_git branch -M main
+    git_test_repo_git push -q origin main
+    printf 'local\n' > "${GIT_TEST_REPO}/clash.txt"
+    git_test_repo_git add clash.txt
+    git_test_repo_git commit -q -m "local clash"
+    push_from_other_clone clash.txt remote
+    local head_before
+    head_before="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+
+    git_test_repo_run "bash '${PIN_SCRIPT}'"
+    [ "$status" -eq 1 ]
+    [[ $output == *"rebase origin/main failed"* ]]
+    [ "$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)" = "${head_before}" ]
+    [ ! -d "${GIT_TEST_REPO}/.git/rebase-merge" ]
 }
 
 @test "pin_config_actions --help documents --force-tag" {

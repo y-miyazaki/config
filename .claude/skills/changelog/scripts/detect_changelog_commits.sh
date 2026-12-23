@@ -810,7 +810,7 @@ function release_commit_shas_json {
     local -a sha_list=()
     local commit_json sha entry prev_tag_sha
 
-    # Same release-tag rule as collect_releases: highest vX.Y.Z reachable from the tag's parent
+    # Previous release: highest vX.Y.Z tag (same ^vX.Y.Z$ rule as collect_releases) reachable from the tag parent
     prev_tag_sha=""
     while IFS= read -r entry; do
         [[ ${entry} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue

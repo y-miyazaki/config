@@ -2172,7 +2172,7 @@ dependencies:
     .agents/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
     .agents/skills/changelog/references/common-output-format.md: sha256:46ed818144b5a517587f3e578b14c3149063e1fae3d8abff405cac4c3dc77a28
     .agents/skills/changelog/references/common-troubleshooting.md: sha256:99f8f2521148d222c3b45aee3e91f3b2c104b80464185bf1fbd7b2762ca5a2b8
-    .agents/skills/changelog/scripts/detect_changelog_commits.sh: sha256:6c9fb9da986531af794093590e5604b268c89885fceda2d50468a002073f06fa
+    .agents/skills/changelog/scripts/detect_changelog_commits.sh: sha256:b2a8e5cc913e0c51da552186d351f46954a852d8049c031b2e29440f17239ac1
     .agents/skills/changelog/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .agents/skills/changelog/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .agents/skills/changelog/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2432,7 +2432,7 @@ dependencies:
     .claude/skills/changelog/references/common-checklist.md: sha256:d95827a04f606b24cec0faea4931d3b327feab5abb8a12d3dcd2deafb548fd3f
     .claude/skills/changelog/references/common-output-format.md: sha256:46ed818144b5a517587f3e578b14c3149063e1fae3d8abff405cac4c3dc77a28
     .claude/skills/changelog/references/common-troubleshooting.md: sha256:99f8f2521148d222c3b45aee3e91f3b2c104b80464185bf1fbd7b2762ca5a2b8
-    .claude/skills/changelog/scripts/detect_changelog_commits.sh: sha256:6c9fb9da986531af794093590e5604b268c89885fceda2d50468a002073f06fa
+    .claude/skills/changelog/scripts/detect_changelog_commits.sh: sha256:b2a8e5cc913e0c51da552186d351f46954a852d8049c031b2e29440f17239ac1
     .claude/skills/changelog/scripts/lib/all.sh: sha256:dc9b27d00ff0b37be6f5c986a59a8107f59a83bede4de5818e453a38ae51f216
     .claude/skills/changelog/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
     .claude/skills/changelog/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
@@ -2670,7 +2670,7 @@ dependencies:
     .claude/skills/test-gap/scripts/update_test_gap_ledger.sh: sha256:018f4e55ccb153587d6b1ed9d39ac85fcb43086380d0b45ee8ca930f0a984317
   source: local
   local_path: ./.apm/packages/repo-maintenance
-  content_hash: sha256:81a2c325be4d4fc6df7aa3221526b4bc373074242fe1cea673bdf8936b0c8123
+  content_hash: sha256:43dc34a583baf35adbf90d60e28908ef208070f413d0184bb37620dcbb473a9b
   declared_license: Apache-2.0
 - repo_url: _local/shell-script
   name: config-shell-script
@@ -3679,7 +3679,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:6c9fb9da986531af794093590e5604b268c89885fceda2d50468a002073f06fa
+  content_hash: sha256:b2a8e5cc913e0c51da552186d351f46954a852d8049c031b2e29440f17239ac1
 - kind: project-relative
   target: claude
   value: .claude/skills/changelog/scripts/lib/all.sh
@@ -9682,7 +9682,7 @@ deployments:
   owners:
   - ./.apm/packages/repo-maintenance
   active_owner: ./.apm/packages/repo-maintenance
-  content_hash: sha256:6c9fb9da986531af794093590e5604b268c89885fceda2d50468a002073f06fa
+  content_hash: sha256:b2a8e5cc913e0c51da552186d351f46954a852d8049c031b2e29440f17239ac1
 - kind: project-relative
   target: cursor
   value: .agents/skills/changelog/scripts/lib/all.sh
