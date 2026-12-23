@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-[Full diff](https://github.com/y-miyazaki/config/compare/ca4de6c3dfd808a603dd09d3cf2881b8bf9f335a...0ab4f003e9311234773ed38d801b9143bbf99afb)
+[Full diff](https://github.com/y-miyazaki/config/compare/7c54cb07e2cb8430e6c33d1a9b64f0d76b760eff...05649dd7a688fc6f71bf37e12dfcc9e6f3e032a5)
 
 ### Changed
 
