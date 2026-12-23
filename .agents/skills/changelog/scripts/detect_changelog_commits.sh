@@ -251,15 +251,17 @@ function collect_releases {
     local -A version_dates=()
     local -A version_tag_shas=()
     local -A version_commit_lists=()
-    local tag tag_sha release_date version commit_json sha subject commit_shas
+    local tag tag_sha release_date version commit_json sha subject commit_shas oldest_documented
 
     detect_changelog_exists
+    oldest_documented="$(oldest_documented_version)"
 
     while IFS= read -r tag; do
         [[ -z ${tag} ]] && continue
         [[ ${tag} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
         version="${tag#v}"
         version_documented_in_changelog "${version}" && continue
+        version_older_than_changelog "${version}" "${oldest_documented}" && continue
         tag_sha="$(git rev-parse "${tag}^{commit}" 2> /dev/null || true)"
         [[ -z ${tag_sha} ]] && continue
         if [[ ${SCOPE} == "range" ]]; then
@@ -283,6 +285,7 @@ function collect_releases {
         version="$(extract_release_version_from_subject "${subject}" || true)"
         [[ -z ${version} ]] && continue
         version_documented_in_changelog "${version}" && continue
+        version_older_than_changelog "${version}" "${oldest_documented}" && continue
         if [[ -z ${version_commit_lists["${version}"]+x} ]]; then
             version_commit_lists["${version}"]="\"${sha}\""
         else
@@ -943,6 +946,39 @@ function resolve_repository_context {
 
     REPOSITORY=""
     REPOSITORY_URL=""
+}
+
+#######################################
+# oldest_documented_version: Print the lowest `## [x.y.z]` version in the changelog
+#
+# Globals:
+#   CHANGELOG_FILE
+#
+# Outputs:
+#   Version without leading v, or nothing when none is documented
+#
+# Returns:
+#   0
+#######################################
+function oldest_documented_version {
+    [[ -f ${CHANGELOG_FILE} ]] || return 0
+    { grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "${CHANGELOG_FILE}" || true; } \
+        | tr -d "#[] " | sort -V | sed -n 1p
+}
+
+#######################################
+# version_older_than_changelog: Return 0 when a version predates the changelog
+#
+# Arguments:
+#   $1 - Version without leading v
+#   $2 - Oldest documented version (empty: no floor, returns 1)
+#
+# Returns:
+#   0 when $1 < $2, 1 otherwise
+#######################################
+function version_older_than_changelog {
+    [[ -n $2 && $1 != "$2" ]] || return 1
+    [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]
 }
 
 #######################################

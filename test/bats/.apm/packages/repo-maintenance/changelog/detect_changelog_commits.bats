@@ -279,6 +279,36 @@ setup() {
     [[ $output != *'"version": "1.8.16"'* ]]
 }
 
+@test "detect_changelog_commits skips tags older than the oldest documented version" {
+    git_test_repo_setup
+    printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
+    touch "${GIT_TEST_REPO}/file.txt"
+    git -C "${GIT_TEST_REPO}" add CHANGELOG.md file.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    git -C "${GIT_TEST_REPO}" tag v1.0.0
+    git -C "${GIT_TEST_REPO}" tag v1.8.5
+    git_test_repo_commit "chore: bump"
+    git -C "${GIT_TEST_REPO}" tag v1.8.6
+    git_test_repo_run "bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -r '[.releases[].version] | join(",")' <<< "${output}"
+    [ "$output" = "1.8.6" ]
+}
+
+@test "detect_changelog_commits skips pin subjects older than the oldest documented version" {
+    git_test_repo_setup
+    printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
+    touch "${GIT_TEST_REPO}/file.txt"
+    git -C "${GIT_TEST_REPO}" add CHANGELOG.md file.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: init"
+    git_test_repo_commit "chore: pin all to v1.0.0"
+    git_test_repo_commit "chore: pin all to v1.8.6"
+    git_test_repo_run "bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    run jq -r '[.releases[].version] | join(",")' <<< "${output}"
+    [ "$output" = "1.8.6" ]
+}
+
 @test "detect_changelog_commits includes range commits in tag release commit_shas" {
     git_test_repo_setup
     printf '# Changelog\n\n## [Unreleased]\n\n## [1.8.5] - 2026-07-11\n' > "${GIT_TEST_REPO}/CHANGELOG.md"
