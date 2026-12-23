@@ -31,6 +31,7 @@
 # - several paths are validated through one pattern per module
 # - a missing path or a non-Go file is rejected and an unknown option exits non-zero
 # - --quiet drops section banners and keeps the final result
+# - govulncheck is reported as SKIP when not installed, PASS when it runs clean
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -388,4 +389,24 @@ teardown() {
     run bash "${VALIDATE_SCRIPT}" -q -v
     [ "$status" -ne 0 ]
     [[ $output == *"--quiet and --verbose cannot be combined"* ]]
+}
+
+@test "govulncheck result is SKIP when not installed and PASS when it runs clean" {
+    mock_shell_tool_setup
+    mock_tool_write go <<< $'#!/usr/bin/env bash\nexit 0'
+    mock_tool_write golangci-lint <<< $'#!/usr/bin/env bash\nexit 0'
+    local repo="${WORK_DIR}/repo"
+    mkdir -p "${repo}/a"
+    printf 'module m\n' > "${repo}/go.mod"
+    printf 'package a\n' > "${repo}/a/a.go"
+    local stub="run_changed_modules() { CHECKED_MODULES=1; run_security_checks; }"
+    local script="cd '${repo}' && source '${VALIDATE_SCRIPT}' && ${stub} && main ./a ./a/a.go"
+    local path="${SHELL_TOOL_MOCK_DIR}:/usr/bin:/bin"
+    run env PATH="${path}" bash -c "command -v govulncheck"
+    [ "$status" -ne 0 ] || skip "govulncheck is installed in a system directory"
+    run env PATH="${path}" bash -c "${script}"
+    [[ $output == *"govulncheck status=SKIP"*"not installed"* ]]
+    mock_tool_write govulncheck <<< $'#!/usr/bin/env bash\nexit 0'
+    run env PATH="${path}" bash -c "${script}"
+    [[ $output == *"govulncheck status=PASS"* ]]
 }

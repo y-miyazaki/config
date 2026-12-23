@@ -3,7 +3,6 @@ version: 1.0.0
 description: GitHub forge skills (Issues, PRs) and GitHub MCP. Interactive and loop callers. Not GitHub Actions YAML.
 author: y-miyazaki
 license: Apache-2.0
-targets: all
 includes: auto
 
 dependencies:

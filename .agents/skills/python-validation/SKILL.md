@@ -3,7 +3,7 @@ name: python-validation
 description: >-
   Validate Python linting, formatting, and tests with ruff and pytest for maintainable code delivery.
   Use when committing Python changes, running CI validation, or debugging failing ruff or pytest checks.
-argument-hint: "[paths or globs] [--fix] [--changed-only] [--skip-tests] [--quiet] [--verbose]"
+argument-hint: "[paths or globs] [--fix] [--changed-only] [--skip-tests] [--quiet|--verbose]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
@@ -12,21 +12,21 @@ metadata:
 
 ## Input
 
-| Argument         | Required | Values                                                                   | Default                                |
-| ---------------- | -------- | ------------------------------------------------------------------------ | -------------------------------------- |
-| `paths or globs` | No       | Directories, `.py`, or `.pyi` files; repeatable; the shell expands globs | The caller's current working directory |
-| `--fix`          | No       | Flag                                                                     | Off (read-only)                        |
-| `--changed-only` | No       | Flag                                                                     | Off                                    |
-| `--skip-tests`   | No       | Flag                                                                     | Off                                    |
-| `--quiet`        | No       | Flag                                                                     | Off                                    |
-| `--verbose`      | No       | Flag                                                                     | Off                                    |
+| Argument         | Required | Values                                                                                                                                      | Default                                |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `paths or globs` | No       | Directories, `.py`, or `.pyi` files; repeatable; the shell expands globs                                                                    | The caller's current working directory |
+| `--fix`          | No       | Flag                                                                                                                                        | Off (read-only)                        |
+| `--changed-only` | No       | Flag                                                                                                                                        | Off                                    |
+| `--skip-tests`   | No       | Flag                                                                                                                                        | Off                                    |
+| `--quiet`        | No       | Flag. Suppress non-error output; errors and the final `VALIDATION_RESULT` block (stderr) are still printed; not combinable with `--verbose` | Off                                    |
+| `--verbose`      | No       | Flag                                                                                                                                        | Off                                    |
 
 - Paths: ruff checks every path; pytest receives only the paths that are directories or test files (`test_*.py`, `*_test.py`) and is skipped when none remain; a path that does not exist, or a file that is not `.py`/`.pyi`, is an error. With no path, pytest runs the suite the project's pytest config defines. Pass an explicit path when the working directory is not the project
-- Validation script (required): `scripts/validate.sh` (path relative to the python-validation skill directory; the caller's working directory decides the default target and which ruff and pytest config applies)
+- Validation script (required): `<skill-dir>/scripts/validate.sh`, run with the repository root as the working directory (the working directory decides the default target and which ruff and pytest config applies)
 - `--fix`: applies `ruff check --fix` and `ruff format` in place
 - `--changed-only`: ruff checks only `.py`/`.pyi` files with uncommitted git changes (staged, unstaged, untracked); path arguments narrow the set; pytest runs as without the flag; exits 0 with nothing checked when none changed
 - `--skip-tests`: skip pytest (pytest need not be installed)
-- `--quiet`: suppress section banners and INFO logs; errors and the final `VALIDATION_RESULT` stay
+- `--quiet`: suppress section banners and INFO logs; errors and the final `VALIDATION_RESULT` block (stderr) are still printed
 - `--verbose`: INFO logs (targets and modes)
 
 ## Output Specification
@@ -64,8 +64,8 @@ Structured validation results in fixed tool order.
 
 ## Workflow
 
-1. Run `bash scripts/validate.sh`.
-2. For fast iteration, run `bash scripts/validate.sh <path>` where `<path>` is a directory or Python file (several paths are allowed).
+1. From the repository root, run `bash <skill-dir>/scripts/validate.sh`.
+2. For fast iteration, run `bash <skill-dir>/scripts/validate.sh <path>` where `<path>` is a directory or Python file (several paths are allowed).
 3. Use `--fix` only for ruff auto-fixes and formatting, then review the diff.
 4. Retry at most 2 times after fixes; if checks still fail, return blocking failures and stop.
 
@@ -85,5 +85,5 @@ Structured validation results in fixed tool order.
 ### Examples
 
 - Prompt: `Validate Python lint, formatting, and tests`
-- Command: `bash scripts/validate.sh`
+- Command (from the repository root): `bash <skill-dir>/scripts/validate.sh`
 - Result: Structured report per [references/common-output-format.md](references/common-output-format.md) (per-tool pass/fail).

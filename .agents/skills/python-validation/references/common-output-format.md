@@ -30,7 +30,7 @@ Use the following report structure for validation output.
 ## Rules
 
 - Run tools in the execution order of `scripts/validate.sh`: ruff check → ruff format → pytest.
-- Read each tool's status from the script's final block: one `VALIDATION_RESULT tool=python status=<PASS|FAIL>` line, then one `CHECK name=<ruff_check|ruff_format|pytest> status=<PASS|FAIL|SKIP>` line per tool with an optional `detail`.
+- Read each check's status from the script's final block on stderr: one `VALIDATION_RESULT tool=python status=<PASS|FAIL> elapsed=<seconds>s` line, then one `CHECK name=<ruff_check|ruff_format|pytest> status=<PASS|FAIL|SKIP>` line per check with an optional `detail`. Map PASS → `✅ Pass`, FAIL → `❌ Fail`, SKIP → `⊘ Skipped` (the `detail` is the reason).
 - The script continues after a failing step (no fail-fast). Report every step that ran, then set the overall status from all of them.
 - Report a `SKIP` check as `⊘ Skipped` with its `detail` as the reason (`--skip-tests`, `no test paths`, `no tests collected`). With `--changed-only` and no changed Python files the script prints only `changed_only=SKIP` and no tool lines: report every tool as `⊘ Skipped` (no changed Python files) and Status ✅ PASS.
 - If a required tool is missing, the script stops before any check: set Status ❌ FAIL and name the missing tool in `## Error Details`.

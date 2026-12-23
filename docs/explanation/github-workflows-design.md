@@ -167,6 +167,10 @@ When parsing external input (state files, detection script output) with `jq`, fa
 VALUE=$(jq -r '.key // empty' file.json 2>/dev/null || true)
 ```
 
+### Offline Fallback for zizmor
+
+This is an exception to failing closed. When zizmor cannot reach the GitHub API, the `github-actions-validation` script reruns it with `--no-online-audits` and always logs a warning. The offline audits still have to pass, but the online audits are skipped for that run.
+
 ### Branch Name Validation
 
 Always validate branch names received from external inputs:

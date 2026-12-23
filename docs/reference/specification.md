@@ -336,7 +336,7 @@ Instructions are defined under each package's `.apm/instructions/` directory.
 | go             | go                      | `**/*.go`                                                                                    |
 | go             | go-test                 | `**/*.go`                                                                                    |
 | python         | python                  | `**/*.py`                                                                                    |
-| python         | pytest                  | `**/test_*.py`, `**/*_test.py`, `**/conftest.py`                                             |
+| python         | pytest                  | `**/*.py`                                                                                    |
 | terraform      | terraform               | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
 | terraform-aws  | terraform-aws           | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
 | shell-script   | shell-script            | `**/*.sh`                                                                                    |
@@ -355,20 +355,20 @@ This repository provides shared lint configuration files for consumer projects. 
 
 `install.sh --type go|python|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
 
-| `--type`    | Target             | Distributed Files                                                                                                               |
-| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` |
+| `--type`    | Target             | Distributed Files                                                                                                                                                                                                                                                     |
+| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`                                                                                                                                       |
 | `python`    | Python projects    | `.pre-commit-config.yaml`, `ruff.toml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` (no `pytest.ini`: project-specific; `ruff.toml` is skipped when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`) |
-| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`    |
+| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`                                                                                                                                          |
 
 ### Pre-commit Config Variants
 
-| File                                | Description                                                                 |
-| ----------------------------------- | --------------------------------------------------------------------------- |
+| File                                | Description                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `.pre-commit-config.yaml`           | Base config used by this repository (Go, Python and Terraform hooks commented out) |
-| `.pre-commit-config-go.yaml`        | Go projects: golangci-lint active, commitlint active                        |
-| `.pre-commit-config-python.yaml`    | Python projects: ruff, ruff-format, pytest active |
-| `.pre-commit-config-terraform.yaml` | Terraform projects: terraform_fmt, terraform_tflint, terraform_trivy active |
+| `.pre-commit-config-go.yaml`        | Go projects: golangci-lint active, commitlint active                               |
+| `.pre-commit-config-python.yaml`    | Python projects: ruff, ruff-format, pytest active                                  |
+| `.pre-commit-config-terraform.yaml` | Terraform projects: terraform_fmt, terraform_tflint, terraform_trivy active        |
 
 ### Behavior
 

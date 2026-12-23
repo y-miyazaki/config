@@ -1,6 +1,6 @@
 ---
 description: pytest test authoring conventions for test layout, fixtures, and isolation
-globs: **/test_*.py, **/*_test.py, **/conftest.py
+globs: **/*.py
 ---
 
 # pytest Instructions

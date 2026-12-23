@@ -1,5 +1,5 @@
 ---
-applyTo: "**/test_*.py,**/*_test.py,**/conftest.py"
+applyTo: "**/*.py"
 description: "pytest test authoring conventions for test layout, fixtures, and isolation"
 ---
 

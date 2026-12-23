@@ -83,7 +83,7 @@ my %code_mod_guidelines = (
     '- When adding or changing shell scripts or sourced libraries, add or update the paired Bats suite in the same change; follow the repository\'s established bats layout per companion Bats rules (stem `bats`).',
   ],
   'terraform-review' => [
-    '- Keep argument keys inside resource/module/data/local blocks alphabetically ordered (ORD-01).',
+    '- Keep argument keys inside resource/module/data/local blocks in Terraform style guide order (ORD-01).',
   ],
 );
 

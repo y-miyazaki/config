@@ -7,10 +7,12 @@
 # - several paths (files and directories) are validated in one run, duplicates collapse
 # - --fix passes --fix to markdownlint-cli2 and re-runs a plain lint for the status; the default run stays read-only
 # - --changed-only validates only Markdown files with uncommitted git changes, narrowed by paths
-# - --quiet hides PASS lines and JSON on success but keeps them on failure
+# - --quiet hides PASS lines but keeps the VALIDATION_RESULT block and failures
+# - the result block reports PASS, FAIL and SKIP per check with one-line details
 # - --verbose shows markdownlint-cli2 output
 # - unknown options, missing paths and non-.md files are errors
 # - the validators are mocked so the result does not depend on installed tools
+# - --quiet combined with --verbose is rejected
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -104,13 +106,14 @@ make_repo() {
     run bash -c "cd '${WORK}' && MOCK_LINT_FAIL=true bash '${VALIDATE}' --quiet a.md"
     [ "$status" -eq 1 ]
     [[ $output == *"fail markdownlint-cli2"* ]]
-    [[ $output == *'"overall_status": "FAIL"'* ]]
+    [[ $output == *"VALIDATION_RESULT tool=markdown status=FAIL"* ]]
 }
 
-@test "--quiet suppresses PASS lines and JSON" {
+@test "--quiet suppresses PASS lines and keeps the result block" {
     run bash -c "cd '${WORK}' && bash '${VALIDATE}' --quiet a.md"
     [ "$status" -eq 0 ]
-    [ -z "$output" ]
+    [[ $output == "VALIDATION_RESULT tool=markdown status=PASS"* ]]
+    [[ $output != *"✓"* ]]
 }
 
 @test "--verbose shows markdownlint-cli2 output and the default hides it" {
@@ -146,4 +149,28 @@ make_repo() {
     run bash "${VALIDATE}" --help
     [ "$status" -eq 0 ]
     [[ $output == *"--fix"* && $output == *"--changed-only"* && $output == *"--quiet"* && $output == *"--verbose"* ]]
+}
+
+@test "--quiet combined with --verbose is rejected" {
+    run bash -c "cd '${WORK}' && bash '${VALIDATE}' -q -v a.md"
+    [ "$status" -ne 0 ]
+    [[ $output == *"--quiet and --verbose cannot be combined"* ]]
+}
+
+@test "the result block lists each check and keeps a failing detail on one line" {
+    run bash -c "cd '${WORK}' && bash '${VALIDATE}' a.md"
+    [ "$status" -eq 0 ]
+    [[ $output == *'CHECK name=markdownlint_cli2 status=PASS detail="1 files"'* ]]
+    [[ $output == *'CHECK name=markdown_link_check status=PASS'* ]]
+    printf '#!/bin/bash\nprintf "bad \\"q\\" | x\\nnext\\n"\nexit 1\n' > "${MOCK_BIN}/markdown-link-check"
+    run bash -c "cd '${WORK}' && bash '${VALIDATE}' a.md"
+    [ "$status" -eq 1 ]
+    [[ $output == *"CHECK name=markdown_link_check status=FAIL detail=\""*"bad 'q' / x next\""* ]]
+}
+
+@test "the result block reports SKIP when no Markdown file is found" {
+    mkdir -p "${WORK}/none"
+    run bash -c "cd '${WORK}' && bash '${VALIDATE}' none"
+    [ "$status" -eq 0 ]
+    [[ $output == *'CHECK name=markdownlint_cli2 status=SKIP detail="no Markdown files found"'* ]]
 }

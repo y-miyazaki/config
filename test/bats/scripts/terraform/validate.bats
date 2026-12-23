@@ -24,6 +24,7 @@
 # - -q discards stdout and keeps the VALIDATION_RESULT block on stderr
 # - -q combined with -v is rejected
 # - show_usage example uses -g, not the deprecated -d
+# - a missing path argument fails without --changed-only; directory and file paths pass
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -63,10 +64,11 @@ setup() {
 }
 
 @test "parse_arguments collects positional args as TARGET_DIRS" {
-    parse_arguments "terraform/base" "terraform/monitor"
+    mkdir -p "${BATS_TEST_TMPDIR}/base" "${BATS_TEST_TMPDIR}/monitor"
+    parse_arguments "${BATS_TEST_TMPDIR}/base" "${BATS_TEST_TMPDIR}/monitor"
     [ "${#TARGET_DIRS[@]}" -eq 2 ]
-    [ "${TARGET_DIRS[0]}" = "terraform/base" ]
-    [ "${TARGET_DIRS[1]}" = "terraform/monitor" ]
+    [ "${TARGET_DIRS[0]}" = "${BATS_TEST_TMPDIR}/base" ]
+    [ "${TARGET_DIRS[1]}" = "${BATS_TEST_TMPDIR}/monitor" ]
 }
 
 @test "parse_arguments maps a file argument to its directory" {
@@ -213,4 +215,17 @@ setup() {
     run bash "$(bats_workspace_root)/scripts/terraform/validate.sh" -q -v
     [ "$status" -ne 0 ]
     [[ $output == *"--quiet and --verbose cannot be combined"* ]]
+}
+
+@test "parse_arguments accepts an existing directory and file without --changed-only" {
+    mkdir -p "${BATS_TEST_TMPDIR}/ok"
+    : > "${BATS_TEST_TMPDIR}/ok/main.tf"
+    parse_arguments "${BATS_TEST_TMPDIR}/ok" "${BATS_TEST_TMPDIR}/ok/main.tf"
+    [ "${#TARGET_DIRS[@]}" -eq 2 ]
+}
+
+@test "parse_arguments fails for a missing path without --changed-only" {
+    run bash "$(bats_workspace_root)/scripts/terraform/validate.sh" "${BATS_TEST_TMPDIR}/typo"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Target directory does not exist: ${BATS_TEST_TMPDIR}/typo"* ]]
 }

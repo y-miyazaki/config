@@ -1,8 +1,6 @@
 ---
 paths:
-  - "**/test_*.py"
-  - "**/*_test.py"
-  - "**/conftest.py"
+  - "**/*.py"
 ---
 
 # pytest Instructions

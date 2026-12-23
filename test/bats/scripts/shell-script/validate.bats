@@ -40,6 +40,7 @@
 # - parse_arguments accepts script and --tests paths that exist
 # - validate_shebang --fix preserves the executable mode of the script
 # - analyze_functions and check_complexity tolerate scripts without function definitions when VERBOSE is true
+# - --quiet combined with --verbose is rejected
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -596,9 +597,9 @@ _mock_bats_env() {
 }
 
 @test "parse_arguments sets the shared flags and collects several paths" {
-    run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && WORKSPACE_ROOT='$(bats_workspace_root)' && parse_arguments -q -v --skip-tests scripts/lib/common.sh scripts/lib/all.sh && echo \"q=\${QUIET} v=\${VERBOSE} skip=\${SKIP_TESTS} n=\${#SEARCH_PATHS[@]}\""
+    run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && WORKSPACE_ROOT='$(bats_workspace_root)' && parse_arguments -q --skip-tests scripts/lib/common.sh scripts/lib/all.sh && echo \"q=\${QUIET} v=\${VERBOSE} skip=\${SKIP_TESTS} n=\${#SEARCH_PATHS[@]}\""
     [ "$status" -eq 0 ]
-    [[ $output == *"q=true v=true skip=true n=2"* ]]
+    [[ $output == *"q=true v=false skip=true n=2"* ]]
 }
 
 @test "parse_arguments ignores a missing tests path when tests are skipped" {
@@ -627,4 +628,10 @@ _mock_bats_env() {
     [ "$(head -1 "${FIXTURE_DIR}/noshebang.sh")" = "#!/bin/bash" ]
     [ -x "${FIXTURE_DIR}/noshebang.sh" ]
     [ "$(stat -c '%a' "${FIXTURE_DIR}/noshebang.sh")" = "755" ]
+}
+
+@test "parse_arguments rejects -q combined with -v" {
+    run bash -c "source '$(bats_workspace_root)/scripts/shell-script/validate.sh' && parse_arguments -q -v"
+    [ "$status" -ne 0 ]
+    [[ $output == *"--quiet and --verbose cannot be combined"* ]]
 }
