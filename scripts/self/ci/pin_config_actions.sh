@@ -26,6 +26,13 @@ set -euo pipefail
 umask 027
 export LC_ALL=C.UTF-8
 
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ ${BASH_SOURCE[0]} == */* ]] || SCRIPT_DIR="."
+SCRIPT_DIR="$(cd "${SCRIPT_DIR:-/}" && pwd)"
+# shellcheck source=./lib/git_release.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/git_release.sh"
+
 #######################################
 # Global variables
 #######################################
@@ -369,49 +376,6 @@ function pin_all_to_head {
     mapfile -t files < <(all_yaml_files)
     apply_pin_sha "${sha}" "${TAG}" "${files[@]}"
     commit_yaml_or_skip "chore: ${label} ${TAG} (${sha:0:7})"
-}
-
-#######################################
-# rebase_onto_origin: Replay local commits onto the current branch's origin tip
-#
-# Description:
-#   Pins embed commit SHAs, so a rebase after pinning would invalidate them and a
-#   push rejected as non-fast-forward cannot be repaired. Rebase before pinning.
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Progress to stdout; failure reason to stderr
-#
-# Returns:
-#   0 when rebased or nothing to do; 1 when the rebase failed (it is aborted)
-#
-#######################################
-function rebase_onto_origin {
-    local attempt=1
-    local branch
-
-    branch="$(git rev-parse --abbrev-ref HEAD 2> /dev/null || true)"
-    [[ -n ${branch} && ${branch} != "HEAD" ]] || return 0
-    git rev-parse --verify --quiet "refs/remotes/origin/${branch}" > /dev/null || return 0
-
-    echo "=== rebase onto origin/${branch} ==="
-    # A failed rebase is aborted before each retry: it covers transient object-read errors
-    # right after fetch, while a real conflict fails the same way every time
-    while ! git rebase --autostash "origin/${branch}"; do
-        git rebase --abort 2> /dev/null || true
-        if [[ ${attempt} -ge ${GIT_RETRY_ATTEMPTS} ]]; then
-            echo "git rebase origin/${branch} failed; resolve it and re-run" >&2
-            return 1
-        fi
-        echo "git rebase failed (attempt ${attempt}/${GIT_RETRY_ATTEMPTS}); retrying" >&2
-        attempt=$((attempt + 1))
-        sleep "${GIT_RETRY_DELAY}"
-    done
 }
 
 #######################################

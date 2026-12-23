@@ -1,37 +1,3 @@
 {
-  "mcpServers": {
-    "context7": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@upstash/context7-mcp@4.9.11"
-      ]
-    },
-    "fetch": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": [
-        "mcp-server-fetch==2026.12.11"
-      ]
-    },
-    "codebase-memory-mcp": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": [
-        "mcp-compressor==0.40.4",
-        "--exclude-tools=delete_project",
-        "--",
-        "codebase-memory-mcp"
-      ]
-    },
-    "github": {
-      "type": "stdio",
-      "command": "bash",
-      "args": [
-        "-lc",
-        "TOKEN=\"${GH_TOKEN:-$GITHUB_TOKEN}\"; exec uvx mcp-compressor==0.40.4 -- https://api.githubcopilot.com/mcp/ -H \"Authorization=Bearer ${TOKEN}\" -H \"X-MCP-Readonly=true\" --auth explicit-headers"
-      ]
-    }
-  }
+  "mcpServers": {}
 }

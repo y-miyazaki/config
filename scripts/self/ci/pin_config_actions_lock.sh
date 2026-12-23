@@ -37,6 +37,13 @@ set -euo pipefail
 umask 027
 export LC_ALL=C.UTF-8
 
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ ${BASH_SOURCE[0]} == */* ]] || SCRIPT_DIR="."
+SCRIPT_DIR="$(cd "${SCRIPT_DIR:-/}" && pwd)"
+# shellcheck source=./lib/git_release.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/git_release.sh"
+
 #######################################
 # Global variables
 #######################################
@@ -284,6 +291,9 @@ function main {
     cd "${root}"
 
     git fetch --tags origin 2> /dev/null || echo "[warn] git fetch --tags failed; the default TAG may be older than the latest release" >&2
+    if [[ ${DRY_RUN} != true && ${NO_PUSH} != true ]]; then
+        rebase_onto_origin || exit 1
+    fi
     [[ -n ${TAG} ]] || TAG="$(latest_tag)"
     if [[ -z ${TAG} ]]; then
         echo "No release tag found; pass TAG" >&2

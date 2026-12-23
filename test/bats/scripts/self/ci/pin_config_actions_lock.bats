@@ -12,6 +12,7 @@ bats_require_minimum_version 1.5.0
 # - reusable workflow calls and workflows without a config composite action keep their refs, but every workflow is passed to gh actions-lock (onboarding)
 # - the lockfile is re-pinned and verified, and only the targets and the lockfile are committed
 # - --dry-run edits nothing, --no-push keeps the commit local, and a normal run pushes
+# - --dry-run and --no-push leave the branch alone; a pushing run rebases onto origin first, so a commit that landed on origin meanwhile does not reject the push
 # - a workflow set already on the tag produces no commit
 # - a missing tool is reported before anything is edited
 # - an empty workflows directory ends successfully without changes
@@ -142,6 +143,37 @@ run_lock() {
     run_lock v1.0.0
     [ "$status" -eq 0 ]
     [ "$(git -C "${ORIGIN}" rev-parse main)" = "$(git_test_repo_git rev-parse HEAD)" ]
+}
+
+@test "a pushing run rebases onto origin before committing" {
+    local other="${BATS_TEST_TMPDIR}/other"
+    git clone -q "${ORIGIN}" "${other}"
+    printf 'x\n' > "${other}/other.txt"
+    git -C "${other}" add other.txt
+    git -C "${other}" -c user.name=t -c user.email=t@example.com commit -q -m "other"
+    git -C "${other}" push -q origin HEAD:main
+    run_lock v1.1.0
+    [ "$status" -eq 0 ]
+    [ "$(git -C "${ORIGIN}" rev-parse main)" = "$(git_test_repo_git rev-parse HEAD)" ]
+    git_test_repo_git log --format=%s | grep -qx "other"
+}
+
+@test "--dry-run and --no-push do not rebase" {
+    local other="${BATS_TEST_TMPDIR}/other"
+    git clone -q "${ORIGIN}" "${other}"
+    printf 'x\n' > "${other}/other.txt"
+    git -C "${other}" add other.txt
+    git -C "${other}" -c user.name=t -c user.email=t@example.com commit -q -m "other"
+    git -C "${other}" push -q origin HEAD:main
+    local before
+    before="$(git_test_repo_git rev-parse HEAD)"
+    run_lock v1.1.0 --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(git_test_repo_git rev-parse HEAD)" = "${before}" ]
+    run_lock v1.1.0 --no-push
+    [ "$status" -eq 0 ]
+    git_test_repo_git log --format=%s | grep -qvx "other"
+    [ "$(git_test_repo_git rev-list --count HEAD..origin/main)" -eq 1 ]
 }
 
 @test "a ref that cannot be set to the tag fails before the lockfile is touched" {
