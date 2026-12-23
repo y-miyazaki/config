@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# String helpers. Public API (sourced by other repositories): trim, to_upper, join_by.
+
+trim() {
+    local s="$1"
+    s="${s#"${s%%[![:space:]]*}"}"
+    s="${s%"${s##*[![:space:]]}"}"
+    printf '%s\n' "$s"
+}
+
+to_upper() {
+    printf '%s\n' "${1^^}"
+}
+
+join_by() {
+    local sep="$1"
+    shift
+    local first="${1:-}"
+    shift || true
+    printf '%s' "$first" "${@/#/$sep}"
+    printf '\n'
+}
+
+_legacy_split() {
+    local -a parts
+    IFS="$2" read -r -a parts <<< "$1"
+    printf '%s\n' "${parts[@]}"
+}
+
+_dbg() {
+    if [[ -n ${STRINGS_DEBUG:-} ]]; then
+        printf 'strings: %s\n' "$*" >&2
+    fi
+}

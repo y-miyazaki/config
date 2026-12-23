@@ -1,0 +1,46 @@
+package notify
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+)
+
+// DefaultEndpoint is the production chat webhook that receives throttle events.
+const DefaultEndpoint = "https://hooks.relaychat.io/v1/events"
+
+// Event is one notification sent to the webhook.
+type Event struct {
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+}
+
+// Post sends ev as a JSON POST to url. An event without a kind is rejected before
+// any request is made; a response status outside 2xx is returned as an error that
+// names the status code.
+func Post(ctx context.Context, client *http.Client, url string, ev Event) error {
+	if ev.Kind == "" {
+		return errors.New("notify: event kind is empty")
+	}
+	body, err := json.Marshal(ev)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return fmt.Errorf("notify: webhook answered %d", resp.StatusCode)
+	}
+	return nil
+}

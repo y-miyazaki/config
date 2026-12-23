@@ -7,3 +7,5 @@ python -m etl.run --input exports/customers.csv --db warehouse.db
 ```
 
 The local warehouse health page is at <http://localhost:8080/health> while the dev stack runs.
+
+When a nightly batch fails, follow the [pipeline runbook](runbook.md).

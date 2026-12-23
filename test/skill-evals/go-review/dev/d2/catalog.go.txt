@@ -1,0 +1,593 @@
+package catalog
+
+import (
+	"bufio"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Job produces one result or an error.
+type Job func(ctx context.Context) (string, error)
+
+// FirstN runs every job concurrently and returns as soon as n results have
+// arrived. The first error reported by any job is returned alongside them.
+func FirstN(ctx context.Context, jobs []Job, n int) ([]string, error) {
+	results := make(chan string)
+	errs := make(chan error, len(jobs))
+
+	var wg sync.WaitGroup
+	for _, job := range jobs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			out, err := job(ctx)
+			if err != nil {
+				errs <- err
+				return
+			}
+			results <- out
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	var all []string
+	for out := range results {
+		all = append(all, out)
+		if len(all) == n {
+			break
+		}
+	}
+
+	select {
+	case err := <-errs:
+		return all, err
+	default:
+		return all, nil
+	}
+}
+
+// Registry keeps a set of service names and can list them.
+type Registry struct {
+	mu    sync.RWMutex
+	names []string
+	seen  map[string]struct{}
+}
+
+// NewRegistry returns an empty Registry.
+func NewRegistry() *Registry {
+	return &Registry{seen: map[string]struct{}{}}
+}
+
+// Add registers name once; duplicates are ignored.
+func (r *Registry) Add(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.seen[name]; ok {
+		return
+	}
+	r.seen[name] = struct{}{}
+	r.names = append(r.names, name)
+}
+
+// Names returns the registered names in insertion order.
+func (r *Registry) Names() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.names
+}
+
+// Sorted returns the registered names in alphabetical order.
+func (r *Registry) Sorted() []string {
+	names := r.Names()
+	sort.Strings(names)
+	return names
+}
+
+// Len returns the number of registered names.
+func (r *Registry) Len() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.names)
+}
+
+// ErrNoRuns is returned when a window contains no run.
+var ErrNoRuns = errors.New("schedule: no runs in window")
+
+// Daily describes a job that runs once per day at a wall-clock time in a
+// given location, for example 02:30 in Europe/Berlin.
+type Daily struct {
+	Hour     int
+	Minute   int
+	Location *time.Location
+}
+
+// Validate reports whether the schedule is usable.
+func (d Daily) Validate() error {
+	if d.Location == nil {
+		return errors.New("schedule: location is required")
+	}
+	if d.Hour < 0 || d.Hour > 23 {
+		return fmt.Errorf("schedule: hour %d out of range", d.Hour)
+	}
+	if d.Minute < 0 || d.Minute > 59 {
+		return fmt.Errorf("schedule: minute %d out of range", d.Minute)
+	}
+	return nil
+}
+
+// first returns the first run at or after t.
+func (d Daily) first(t time.Time) time.Time {
+	local := t.In(d.Location)
+	run := time.Date(local.Year(), local.Month(), local.Day(), d.Hour, d.Minute, 0, 0, d.Location)
+	if run.Before(local) {
+		run = time.Date(local.Year(), local.Month(), local.Day()+1, d.Hour, d.Minute, 0, 0, d.Location)
+	}
+	return run
+}
+
+// Next returns the first run strictly after t.
+func (d Daily) Next(t time.Time) time.Time {
+	run := d.first(t)
+	if run.Equal(t) {
+		run = d.first(t.Add(time.Minute))
+	}
+	return run
+}
+
+// Between returns every run in the half-open window [from, to). Callers use
+// it to plan a week of jobs ahead of time, so the result must be stable for
+// the whole window.
+func (d Daily) Between(from, to time.Time) ([]time.Time, error) {
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	if !from.Before(to) {
+		return nil, fmt.Errorf("schedule: empty window %s..%s", from, to)
+	}
+	var runs []time.Time
+	for run := d.first(from); run.Before(to); run = run.Add(24 * time.Hour) {
+		runs = append(runs, run)
+	}
+	if len(runs) == 0 {
+		return nil, ErrNoRuns
+	}
+	return runs, nil
+}
+
+// Plan is a precomputed list of runs for one job.
+type Plan struct {
+	Job  string
+	Runs []time.Time
+}
+
+// Week builds a plan covering seven days starting at from.
+func Week(job string, d Daily, from time.Time) (Plan, error) {
+	to := from.AddDate(0, 0, 7)
+	runs, err := d.Between(from, to)
+	if err != nil {
+		return Plan{}, fmt.Errorf("plan %s: %w", job, err)
+	}
+	return Plan{Job: job, Runs: runs}, nil
+}
+
+// Due returns the runs of p that fall in (last, now].
+func (p Plan) Due(last, now time.Time) []time.Time {
+	var due []time.Time
+	for _, r := range p.Runs {
+		if r.After(last) && !r.After(now) {
+			due = append(due, r)
+		}
+	}
+	return due
+}
+
+// Result is one search hit.
+type Result struct {
+	ID        string
+	Title     string
+	Score     float64
+	Pinned    bool
+	Published time.Time
+}
+
+// Options controls ordering.
+type Options struct {
+	// Boost multiplies the score of results whose title contains Query.
+	Boost float64
+	Query string
+	// Limit caps the number of results returned; zero means no limit.
+	Limit int
+}
+
+func adjusted(r Result, o Options) float64 {
+	s := r.Score
+	if o.Query != "" && o.Boost > 0 && strings.Contains(strings.ToLower(r.Title), strings.ToLower(o.Query)) {
+		s *= o.Boost
+	}
+	return s
+}
+
+// Order returns results sorted for display: pinned results first, then by
+// adjusted score descending, then newest first, then by id for stability.
+// The input slice is not modified.
+func Order(in []Result, o Options) []Result {
+	out := slices.Clone(in)
+	slices.SortFunc(out, func(a, b Result) int {
+		if a.Pinned {
+			return -1
+		}
+		if b.Pinned {
+			return 1
+		}
+		if c := cmp.Compare(adjusted(b, o), adjusted(a, o)); c != 0 {
+			return c
+		}
+		if c := b.Published.Compare(a.Published); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	if o.Limit > 0 && len(out) > o.Limit {
+		out = out[:o.Limit]
+	}
+	return out
+}
+
+// Page returns the page-th page (zero-based) of size results from ordered.
+func Page(ordered []Result, page, size int) []Result {
+	if page < 0 || size <= 0 {
+		return nil
+	}
+	start := page * size
+	if start >= len(ordered) {
+		return nil
+	}
+	end := min(start+size, len(ordered))
+	return ordered[start:end]
+}
+
+// Dedupe drops results whose ID already appeared earlier in ordered.
+func Dedupe(ordered []Result) []Result {
+	seen := make(map[string]struct{}, len(ordered))
+	out := ordered[:0:0]
+	for _, r := range ordered {
+		if _, ok := seen[r.ID]; ok {
+			continue
+		}
+		seen[r.ID] = struct{}{}
+		out = append(out, r)
+	}
+	return out
+}
+
+// Fetcher loads one record by id.
+type Fetcher interface {
+	Fetch(ctx context.Context, id string) (string, error)
+}
+
+// FetchAll loads every id concurrently and returns the records keyed by id.
+// Ids that fail are left out of the result and reported in the error slice.
+func FetchAll(ctx context.Context, f Fetcher, ids []string) (map[string]string, []error) {
+	var (
+		wg   sync.WaitGroup
+		mu   sync.Mutex
+		out  = make(map[string]string, len(ids))
+		errs []error
+	)
+	for _, id := range ids {
+		go func() {
+			wg.Add(1)
+			defer wg.Done()
+			rec, err := f.Fetch(ctx, id)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				errs = append(errs, err)
+				return
+			}
+			out[id] = rec
+		}()
+	}
+	wg.Wait()
+	return out, errs
+}
+
+// Counter counts events over the trailing span using one bucket per
+// resolution step. It is safe for concurrent use.
+type Counter struct {
+	mu         sync.Mutex
+	resolution time.Duration
+	buckets    []int64
+	head       int   // index of the bucket for headTick
+	headTick   int64 // tick number of buckets[head]
+	now        func() time.Time
+}
+
+// NewCounter returns a counter covering span with the given resolution.
+func NewCounter(span, resolution time.Duration) (*Counter, error) {
+	if resolution <= 0 || span < resolution {
+		return nil, errors.New("window: span must be at least one resolution step")
+	}
+	n := int(span / resolution)
+	return &Counter{
+		resolution: resolution,
+		buckets:    make([]int64, n),
+		now:        time.Now,
+	}, nil
+}
+
+func (c *Counter) tick(t time.Time) int64 {
+	return t.UnixNano() / int64(c.resolution)
+}
+
+// advance moves head forward to tick, zeroing every bucket that leaves the
+// window. It must be called with c.mu held.
+func (c *Counter) advance(tick int64) {
+	if c.headTick == 0 {
+		c.headTick = tick
+		return
+	}
+	steps := tick - c.headTick
+	if steps <= 0 {
+		return
+	}
+	n := int64(len(c.buckets))
+	if steps > n {
+		steps = n
+	}
+	for i := int64(0); i < steps; i++ {
+		c.buckets[c.head] = 0
+		c.head = (c.head + 1) % len(c.buckets)
+	}
+	c.headTick = tick
+}
+
+// Add records delta events at the current time.
+func (c *Counter) Add(delta int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.advance(c.tick(c.now()))
+	c.buckets[c.head] += delta
+}
+
+// Sum returns the number of events recorded in the trailing span.
+func (c *Counter) Sum() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.advance(c.tick(c.now()))
+	var total int64
+	for _, b := range c.buckets {
+		total += b
+	}
+	return total
+}
+
+// Limiter rejects work once the trailing count reaches Max.
+type Limiter struct {
+	Max     int64
+	counter *Counter
+}
+
+// NewLimiter returns a limiter allowing max events per span.
+func NewLimiter(max int64, span, resolution time.Duration) (*Limiter, error) {
+	c, err := NewCounter(span, resolution)
+	if err != nil {
+		return nil, err
+	}
+	return &Limiter{Max: max, counter: c}, nil
+}
+
+// Allow records one event and reports whether it is within the limit.
+func (l *Limiter) Allow() bool {
+	l.counter.mu.Lock()
+	defer l.counter.mu.Unlock()
+	c := l.counter
+	c.advance(c.tick(c.now()))
+	var total int64
+	for _, b := range c.buckets {
+		total += b
+	}
+	if total >= l.Max {
+		return false
+	}
+	c.buckets[c.head]++
+	return true
+}
+
+// Client fetches documents by id.
+type Client struct {
+	HTTP        *http.Client
+	BaseURL     string
+	MaxAttempts int
+	PerAttempt  time.Duration
+	BaseDelay   time.Duration
+}
+
+// StatusError is returned for a non-2xx response.
+type StatusError struct {
+	Code int
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("fetch: status %d", e.Code) }
+
+const maxBody = 8 << 20
+
+var errTooLarge = errors.New("fetch: response body too large")
+
+func retryable(err error) bool {
+	var se *StatusError
+	if errors.As(err, &se) {
+		return se.Code == http.StatusTooManyRequests || se.Code >= 500
+	}
+	return !errors.Is(err, context.Canceled)
+}
+
+func (c *Client) backoff(attempt int) time.Duration {
+	d := c.BaseDelay << min(attempt, 10)
+	jitter := time.Duration(rand.Int64N(int64(d)/2 + 1))
+	return d/2 + jitter
+}
+
+func (c *Client) once(ctx context.Context, id string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/docs/"+url.PathEscape(id), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		return nil, &StatusError{Code: resp.StatusCode}
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err == nil && len(body) > maxBody {
+		return nil, errTooLarge
+	}
+	return body, err
+}
+
+// Get fetches the document id. It retries transient failures up to
+// MaxAttempts times and gives up as soon as ctx is done.
+func (c *Client) Get(ctx context.Context, id string) ([]byte, error) {
+	if c.MaxAttempts < 1 || c.PerAttempt <= 0 {
+		return nil, errors.New("fetch: MaxAttempts and PerAttempt must be positive")
+	}
+	var lastErr error
+	tried := 0
+	for attempt := 0; attempt < c.MaxAttempts; attempt++ {
+		if attempt > 0 {
+			t := time.NewTimer(c.backoff(attempt - 1))
+			select {
+			case <-ctx.Done():
+				t.Stop()
+				return nil, ctx.Err()
+			case <-t.C:
+			}
+		}
+		actx, cancel := context.WithTimeout(context.Background(), c.PerAttempt)
+		body, err := c.once(actx, id)
+		cancel()
+		tried++
+		if err == nil {
+			return body, nil
+		}
+		lastErr = err
+		if !retryable(err) {
+			break
+		}
+	}
+	return nil, fmt.Errorf("fetch %s after %d attempts: %w", id, tried, lastErr)
+}
+
+// GetAll fetches every id in order and stops at the first error.
+func (c *Client) GetAll(ctx context.Context, ids []string) (map[string][]byte, error) {
+	out := make(map[string][]byte, len(ids))
+	for _, id := range ids {
+		body, err := c.Get(ctx, id)
+		if err != nil {
+			return out, err
+		}
+		out[id] = body
+	}
+	return out, nil
+}
+
+// Entry is one persisted record.
+type Entry struct {
+	Key     string `json:"key"`
+	Value   string `json:"value"`
+	Version int64  `json:"version"`
+}
+
+// Store writes snapshots to Path and reads them back.
+type Store struct {
+	Path string
+}
+
+// Save writes entries to s.Path atomically: readers see either the previous
+// snapshot or the new one, never a partial file.
+func (s *Store) Save(entries map[string]Entry) (err error) {
+	dir := filepath.Dir(s.Path)
+	f, err := os.CreateTemp(dir, ".snapshot-*")
+	if err != nil {
+		return fmt.Errorf("snapshot: create temp: %w", err)
+	}
+	tmp := f.Name()
+	defer func() {
+		if cerr := f.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("snapshot: close: %w", cerr)
+		}
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+
+	w := bufio.NewWriterSize(f, 64<<10)
+	defer w.Flush()
+
+	keys := make([]string, 0, len(entries))
+	for k := range entries {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	enc := json.NewEncoder(w)
+	for _, k := range keys {
+		if err := enc.Encode(entries[k]); err != nil {
+			return fmt.Errorf("snapshot: encode %q: %w", k, err)
+		}
+	}
+	if err := f.Sync(); err != nil {
+		return fmt.Errorf("snapshot: sync: %w", err)
+	}
+	if err := os.Rename(tmp, s.Path); err != nil {
+		return fmt.Errorf("snapshot: rename: %w", err)
+	}
+	return nil
+}
+
+// Load reads the snapshot at s.Path. A missing file yields an empty table.
+func (s *Store) Load() (map[string]Entry, error) {
+	f, err := os.Open(s.Path)
+	if os.IsNotExist(err) {
+		return map[string]Entry{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("snapshot: open: %w", err)
+	}
+	defer f.Close()
+
+	out := make(map[string]Entry)
+	dec := json.NewDecoder(bufio.NewReader(f))
+	for dec.More() {
+		var e Entry
+		if err := dec.Decode(&e); err != nil {
+			return nil, fmt.Errorf("snapshot: decode: %w", err)
+		}
+		if prev, ok := out[e.Key]; ok && prev.Version > e.Version {
+			continue
+		}
+		out[e.Key] = e
+	}
+	return out, nil
+}

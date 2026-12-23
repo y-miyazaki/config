@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOG_DIR="${LOG_DIR:-/var/log/app}"
+KEEP_DAYS="${KEEP_DAYS:-14}"
+
+log_msg() {
+    local level="$1"
+    shift
+    printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$level" "$*" >&2
+}
+
+require_cmd() {
+    local cmd
+    for cmd in "$@"; do
+        if ! command -v "$cmd" > /dev/null 2>&1; then
+            log_msg ERROR "missing required command: $cmd"
+            exit 127
+        fi
+    done
+}
+
+cleanup() {
+    find "$LOG_DIR" -name '*.log.gz' -mtime +"$KEEP_DAYS" -delete
+}
+
+main() {
+    require_cmd find gzip
+    log_msg INFO "rotating logs in $LOG_DIR"
+    local f
+    for f in "$LOG_DIR"/*.log; do
+        [[ -e $f ]] || continue
+        gzip -c "$f" > "${f%.log}-$(date -u +%Y%m%d).log.gz"
+        : > "$f"
+    done
+    cleanup
+    log_msg INFO "rotation done"
+}
+
+main "$@"

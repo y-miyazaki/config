@@ -1,0 +1,22 @@
+import unittest
+
+from app.orders import place_order
+from app.users import register_user
+
+
+class AppTest(unittest.TestCase):
+    def test_register_normalizes(self):
+        self.assertEqual(register_user("  Ana@Example.COM ", " Ana ")["email"], "ana@example.com")
+
+    def test_order_normalizes(self):
+        self.assertEqual(place_order("Bo@Example.com", ["pen"])["email"], "bo@example.com")
+
+    def test_invalid_email(self):
+        with self.assertRaises(ValueError):
+            place_order("nobody@", ["pen"])
+        with self.assertRaises(TypeError):
+            register_user(None, "x")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,19 @@
+import unittest
+
+from textutil.slug import slugify
+
+
+class SlugifyTest(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(slugify("  Hello, World!  "), "hello-world")
+
+    def test_accents_are_separators(self):
+        self.assertEqual(slugify("Café au lait"), "caf-au-lait")
+
+    def test_long_titles_are_kept_whole(self):
+        title = "a " * 40
+        self.assertEqual(slugify(title), "-".join(["a"] * 40))
+
+
+if __name__ == "__main__":
+    unittest.main()

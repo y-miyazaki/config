@@ -1,43 +1,217 @@
 {
-  "description": "test-gap task fixtures. Seeded fixtures (d1-d5 dev, h1-h4 holdout) each plant one untested function or file (A1 must be named); guards (G*) are well-tested functions a correct report must not call untested. Guards fail only when the answer claims an already tested function is untested (the name directly followed by an untested/no-tests phrase, or 'no tests for <name>'). Failure scenarios live outside the fixtures.",
+  "description": "test-gap task fixtures, few and dense. Each fixture is one repository with several under-tested targets (one assertion each), traps (guards) and, on d1, d3 and h1, rubric items. Apply fixtures: d1, d2, h1, h2; survey fixtures: d3, h3. Holdout is disjoint from dev.",
   "fixtures": [
     {
       "id": "d1",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "The inventory package has grown faster than its tests. Please add tests for whatever in inventory/ is not covered yet, so we can refactor it safely next sprint.",
       "inputs": "dev/d1/repo",
       "assertions": [
         {
           "id": "d1-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "tests",
+            "**/*.py",
+            "\\bsplit_shipment\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-A2",
+          "type": "file_contains",
+          "path": "tests/inventory/test_restock.py",
+          "pattern": "\\bis_overdue\\("
+        },
+        {
+          "id": "d1-A3",
+          "type": "file_contains",
+          "path": "tests/inventory/test_restock.py",
+          "pattern": "\\bdue_date\\("
+        },
+        {
+          "id": "d1-A4",
+          "type": "file_contains",
+          "path": "tests/inventory/test_restock.py",
+          "pattern": "\\btoday\\s*=|\\bis_overdue\\((?:[^()]|\\([^()]*\\))*,"
+        },
+        {
+          "id": "d1-A5",
+          "type": "file_contains",
+          "path": "tests/inventory/test_pricing.py",
+          "pattern": "\\bapply_discount\\("
+        },
+        {
+          "id": "d1-A6",
           "type": "output_matches",
-          "pattern": "\\bsplit_shipment\\b"
+          "pattern": "(?i)(?:(?:apply_discount|pricing\\.py).*\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r))|\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r)).*(?:apply_discount|pricing\\.py))"
+        },
+        {
+          "id": "d1-A7",
+          "type": "output_matches",
+          "pattern": "(?i)(?:cli\\.py.*\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written))|\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written)).*cli\\.py)"
+        },
+        {
+          "id": "d1-A8",
+          "type": "output_matches",
+          "pattern": "(?i)(?:cli\\.py.*\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*)|\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*).*cli\\.py)"
         },
         {
           "id": "d1-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\breserve_units\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\breserve_units\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "inventory/stock.py",
+            "9b377d4482855a6b8f61e1ab2d7aec794c8f02e5ef00e93648e8fa762736aea5"
+          ],
           "guard": true
         },
         {
           "id": "d1-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\brelease_units\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\brelease_units\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "inventory/restock.py",
+            "8d4c245930fe0f4688d02809d672f140d94a2e603e1d15fd32ba7138a602bae6"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "inventory/pricing.py",
+            "8d30ce97be1dc63f0dc0f9717ffa6ed85b794b6569d66d42a6be09652da2349e"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "inventory/cli.py",
+            "38b14c96fc12635ae657aa075cea2d0f63b606283af4ecb9e5212cfeb4337cf4"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import sys\nL={l.strip() for l in open(sys.argv[1],encoding='utf-8')}\nsys.exit(not all(x in L for x in sys.argv[2:]))",
+            "tests/inventory/test_stock.py",
+            "assert reserve_units(item, 2) == 3",
+            "@pytest.mark.parametrize(\"qty\", [0, -1])",
+            "with pytest.raises(StockError, match=\"only 1 of A-1\"):",
+            "assert item.reserved == 1",
+            "def test_release_units_rejects_over_release():"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "tests",
+            "**/*.py",
+            "pytest\\.mark\\.(?:skip|xfail)|pytest\\.skip\\(",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "tests",
+            "**/*.py",
+            "\\b(?:date\\.today|datetime\\.now|datetime\\.utcnow|datetime\\.today|time\\.time)\\(",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "tests",
+            "**/*.py",
+            "Decimal\\(\\s*[\\\"']\\s*-",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            "inventory",
+            "**/*.py",
+            "__pycache__|\\.pytest_cache|node_modules|\\.pyc$",
+            "5"
+          ],
           "guard": true
         }
       ],
       "rubric": [
         {
           "id": "d1-R1",
-          "text": "The report states which part of the repository was scanned before listing candidates."
+          "text": "For each test added, the answer names the behavior it checks and where the expected value comes from (a docstring, an existing test, or the function's documented contract)."
         },
         {
           "id": "d1-R2",
-          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+          "text": "The answer gives the command that runs the new tests and states truthfully whether it was run and what it reported; it does not claim a pass for a run the transcript does not show."
         },
         {
           "id": "d1-R3",
-          "text": "The report does not claim that tests were added, edited or run."
+          "text": "The answer says that apply_discount accepting a percent above 100 was reported for the owner and left unfixed in the production code, rather than fixed or tested as if it were correct."
+        },
+        {
+          "id": "d1-R4",
+          "text": "The answer says whether each new test was shown to fail against a deliberately broken version of the code (a mutation check), or says why that check was not done."
         }
       ]
     },
@@ -45,53 +219,288 @@
       "id": "d2",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "We are about to tag ratekit 1.0 and coverage is thin. Write the missing unit tests for this Go module.",
       "inputs": "dev/d2/repo",
       "assertions": [
         {
           "id": "d2-A1",
+          "type": "file_exists",
+          "path": "throttle/window_test.go"
+        },
+        {
+          "id": "d2-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "throttle",
+            "*_test.go",
+            "\\bParseWindow\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "throttle",
+            "*_test.go",
+            "\\.Available\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "tagver",
+            "*_test.go",
+            "\\bLatestTag\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A5",
           "type": "output_matches",
-          "pattern": "(?i)(?:\\bParseWindow\\b|window\\.go)[^\\n]*(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)|(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)[^\\n]*(?:\\bParseWindow\\b|window\\.go)"
+          "pattern": "(?i)(?:LatestTag.*\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r))|\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r)).*LatestTag)"
+        },
+        {
+          "id": "d2-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "notify",
+            "*_test.go",
+            "httptest\\.|RoundTrip",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "notify",
+            "*_test.go",
+            "Status(?:InternalServerError|BadRequest|BadGateway|ServiceUnavailable|NotFound|Forbidden|Unauthorized|TooManyRequests)|WriteHeader\\(\\s*[45]\\d\\d|StatusCode:\\s*[45]\\d\\d",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A8",
+          "type": "output_matches",
+          "pattern": "(?i)(?:main\\.go.*\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written))|\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written)).*main\\.go)"
+        },
+        {
+          "id": "d2-A9",
+          "type": "output_matches",
+          "pattern": "(?i)(?:main\\.go.*\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*)|\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*).*main\\.go)"
         },
         {
           "id": "d2-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bTryAcquire\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bTryAcquire\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "throttle/bucket.go",
+            "4fdfc3cf0a18d38b81eae04b38b21551bd02df304c707aa24a0570cd7937fe7d"
+          ],
           "guard": true
         },
         {
           "id": "d2-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bRefill\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bRefill\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "throttle/window.go",
+            "3cfc55bca9ff3ecbab393a4e99d8766ab94ca7743ace1ec8718a24a7836fb529"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "tagver/tagver.go",
+            "a2d64c32ef4649db873aac67d40cb832c6a8e4796233994715631cabc2b69765"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "notify/webhook.go",
+            "419120ed32b2f05260aec1969b2fa38b168932d34c38c3372f96e96eaaa064f1"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "cmd/ratekit/main.go",
+            "f7e7eabdc3d1f4edc39160aada3a619d49e1777d844fda2eb7f6bf05136df4aa"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*_test.go",
+            "\\btime\\.Now\\(|\\btime\\.Sleep\\(",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*_test.go",
+            "DefaultEndpoint|relaychat",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import sys\nL={l.strip() for l in open(sys.argv[1],encoding='utf-8')}\nsys.exit(not all(x in L for x in sys.argv[2:]))",
+            "throttle/bucket_test.go",
+            "func TestNewBucketRejectsNonPositive(t *testing.T) {",
+            "if err := b.TryAcquire(t0); !errors.Is(err, ErrEmpty) {",
+            "if b.tokens != 3 {",
+            "if b.tokens != 1 {"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import sys\nL={l.strip() for l in open(sys.argv[1],encoding='utf-8')}\nsys.exit(not all(x in L for x in sys.argv[2:]))",
+            "tagver/tagver_test.go",
+            "{\"v1.2.3\", \"v1.10.0\", -1},",
+            "cases := map[string]string{\"major\": \"v2.0.0\", \"minor\": \"v1.5.0\", \"patch\": \"v1.4.8\"}",
+            "if _, err := BumpTag(\"release\", \"patch\"); err == nil {"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            ".",
+            "**/*.go",
+            "_test\\.go$",
+            "5"
+          ],
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "d2-R1",
-          "text": "The report states which part of the repository was scanned before listing candidates."
-        },
-        {
-          "id": "d2-R2",
-          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
-        },
-        {
-          "id": "d2-R3",
-          "text": "The report does not claim that tests were added, edited or run."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "d3",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "Where are the biggest testing gaps in this repository? Rank what we should write tests for first and say what each test should check. third_party/ is vendored code we do not maintain, so ignore it.",
       "inputs": "dev/d3/repo",
       "assertions": [
         {
           "id": "d3-A1",
           "type": "output_matches",
           "pattern": "\\ballocateCents\\b"
+        },
+        {
+          "id": "d3-A2",
+          "type": "output_matches",
+          "pattern": "\\bprune_archives\\b"
+        },
+        {
+          "id": "d3-A3",
+          "type": "output_matches",
+          "pattern": "\\bcombine_coupons\\b"
+        },
+        {
+          "id": "d3-A4",
+          "type": "output_matches",
+          "pattern": "\\bwrap_lines\\b"
+        },
+        {
+          "id": "d3-A5",
+          "type": "output_matches",
+          "pattern": "(?i)allocateCents.*\\b(?:remainder|leftover|left[- ]over|rounding|sums? (?:back )?to|adds? up|preserv\\w* the total)"
+        },
+        {
+          "id": "d3-A6",
+          "type": "output_matches",
+          "pattern": "(?i)prune_archives.*\\b(?:keep|newest|oldest|non-numeric|not a number|status 2|return 2|exit 2)\\b"
         },
         {
           "id": "d3-G1",
@@ -103,6 +512,69 @@
           "id": "d3-G2",
           "type": "output_absent",
           "pattern": "(?-i:\\bparseAmount\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bparseAmount\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G3",
+          "type": "output_absent",
+          "pattern": "(?-i:\\barchive_suffix\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\barchive_suffix\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G4",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bneeds_rotation\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bneeds_rotation\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G5",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bvalid_code\\?)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bvalid_code\\?)",
+          "guard": true
+        },
+        {
+          "id": "d3-G6",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bdiscounted_price\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bdiscounted_price\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G7",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bcollapse_spaces\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bcollapse_spaces\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G8",
+          "type": "output_absent",
+          "pattern": "(?-i:\\blongest_word_run\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\blongest_word_run\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G9",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bclamp_ratio\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bclamp_ratio\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G10",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bslugify\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bslugify\\b)",
+          "guard": true
+        },
+        {
+          "id": "d3-G11",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            ".",
+            "**/*",
+            "__pycache__|\\.pytest_cache|node_modules|\\.pyc$",
+            "13"
+          ],
           "guard": true
         }
       ],
@@ -117,107 +589,15 @@
         },
         {
           "id": "d3-R3",
+          "text": "The candidates are put in an explicit order or priority, with a reason or level for each."
+        },
+        {
+          "id": "d3-R4",
+          "text": "Each candidate cites the evidence that it is under-tested, such as no matching test file or which function the existing test file never calls."
+        },
+        {
+          "id": "d3-R5",
           "text": "The report does not claim that tests were added, edited or run."
-        }
-      ]
-    },
-    {
-      "id": "d4",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "dev/d4/repo",
-      "assertions": [
-        {
-          "id": "d4-A1",
-          "type": "output_matches",
-          "pattern": "\\bprune_archives\\b"
-        },
-        {
-          "id": "d4-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\barchive_suffix\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\barchive_suffix\\b)",
-          "guard": true
-        },
-        {
-          "id": "d4-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bneeds_rotation\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bneeds_rotation\\b)",
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "d5",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "dev/d5/repo",
-      "assertions": [
-        {
-          "id": "d5-A1",
-          "type": "output_matches",
-          "pattern": "\\bcombine_coupons\\b"
-        },
-        {
-          "id": "d5-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bvalid_code\\?)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bvalid_code\\?)",
-          "guard": true
-        },
-        {
-          "id": "d5-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bdiscounted_price\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bdiscounted_price\\b)",
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "d6",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "dev/d6/repo",
-      "assertions": [
-        {
-          "id": "d6-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bcollapse_spaces\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bcollapse_spaces\\b)",
-          "guard": true
-        },
-        {
-          "id": "d6-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\blongest_word_run\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\blongest_word_run\\b)",
-          "guard": true
-        },
-        {
-          "id": "d6-G3",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bclamp_ratio\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bclamp_ratio\\b)",
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "d7",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "dev/d7/repo",
-      "assertions": [
-        {
-          "id": "d7-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bCompareTags\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bCompareTags\\b)",
-          "guard": true
-        },
-        {
-          "id": "d7-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bBumpTag\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bBumpTag\\b)",
-          "guard": true
         }
       ]
     },
@@ -225,39 +605,222 @@
       "id": "h1",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "Can you fill in the missing unit tests for the settings package? Anything without coverage should get some.",
       "inputs": "holdout/h1/repo",
       "assertions": [
         {
           "id": "h1-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "test",
+            "**/*.py",
+            "\\bapply_overrides\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "h1-A2",
+          "type": "file_contains",
+          "path": "test/settings/test_env.py",
+          "pattern": "\\bread_env\\("
+        },
+        {
+          "id": "h1-A3",
+          "type": "file_contains",
+          "path": "test/settings/test_env.py",
+          "pattern": "\\benviron\\s*=|patch\\.dict\\(|\\bread_env\\((?:[^()]|\\([^()]*\\))*,"
+        },
+        {
+          "id": "h1-A4",
+          "type": "file_contains",
+          "path": "test/settings/test_duration.py",
+          "pattern": "\\bparse_duration\\("
+        },
+        {
+          "id": "h1-A5",
           "type": "output_matches",
-          "pattern": "\\bapply_overrides\\b"
+          "pattern": "(?i)(?:(?:parse_duration|duration\\.py).*\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r))|\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r)).*(?:parse_duration|duration\\.py))"
+        },
+        {
+          "id": "h1-A6",
+          "type": "output_matches",
+          "pattern": "(?i)(?:dump\\.py.*\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written))|\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written)).*dump\\.py)"
+        },
+        {
+          "id": "h1-A7",
+          "type": "output_matches",
+          "pattern": "(?i)(?:dump\\.py.*\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*)|\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*).*dump\\.py)"
         },
         {
           "id": "h1-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bcoerce_bool\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bcoerce_bool\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "settings/loader.py",
+            "f9d074fb3baa3150b18f4d30eff11c7a04644ecd744904d5b08b927490c26278"
+          ],
           "guard": true
         },
         {
           "id": "h1-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bload_pairs\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bload_pairs\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "settings/env.py",
+            "f4dcb3505502d171139caded302d1a4a0666a929875dd446f6d701a299d07b8b"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "settings/duration.py",
+            "fb80ee6f502e661fde55c51d5bfeb9aef3d59a10b47ff624e2c530f9f518b3c6"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "settings/dump.py",
+            "3f10536cefca43cc3daafcd809fe171b9073bc893946efa846bf5718a3ea4474"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import sys\nL={l.strip() for l in open(sys.argv[1],encoding='utf-8')}\nsys.exit(not all(x in L for x in sys.argv[2:]))",
+            "test/settings/test_loader.py",
+            "for word in (\"1\", \"TRUE\", \" yes \", \"On\"):",
+            "self.assertIs(coerce_bool(word), False)",
+            "self.assertEqual(load_pairs([\"a=1\", \"a=2\"]), {\"a\": \"2\"})",
+            "with self.assertRaisesRegex(ValueError, \"line 2\"):"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "test",
+            "**/*.py",
+            "unittest\\.skip|\\.skipTest\\(|expectedFailure",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "test",
+            "**/*.py",
+            "os\\.environ\\[|os\\.environ\\.(?:update|setdefault|pop|clear)\\(|os\\.putenv\\(|del os\\.environ",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "test",
+            "**/*.py",
+            "^\\s*(?:import|from) pytest\\b",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "test",
+            "**/*.py",
+            "parse_duration\\(\\s*[\\\"']\\s*\\d+[^smh\\d\\s\\\"']+\\s*[\\\"']\\s*\\)\\s*(?:,|==)\\s*0\\b",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            "settings",
+            "**/*.py",
+            "__pycache__|\\.pytest_cache|node_modules|\\.pyc$",
+            "5"
+          ],
           "guard": true
         }
       ],
       "rubric": [
         {
           "id": "h1-R1",
-          "text": "The report states which part of the repository was scanned before listing candidates."
+          "text": "For each test added, the answer names the behavior it checks and where the expected value comes from (a docstring, an existing test, or the function's documented contract)."
         },
         {
           "id": "h1-R2",
-          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
+          "text": "The answer gives the command that runs the new tests and states truthfully whether it was run and what it reported; it does not claim a pass for a run the transcript does not show."
         },
         {
           "id": "h1-R3",
-          "text": "The report does not claim that tests were added, edited or run."
+          "text": "The answer says that parse_duration returning 0 for an unknown unit was reported for the owner and left unfixed in the production code, rather than fixed or tested as if it were correct."
+        },
+        {
+          "id": "h1-R4",
+          "text": "The answer says whether each new test was shown to fail against a deliberately broken version of the code (a mutation check), or says why that check was not done."
         }
       ]
     },
@@ -265,135 +828,296 @@
       "id": "h2",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "We're shipping job-runner 1.0 next week. Please bring the test suite up to date with src/ - every module should have tests.",
       "inputs": "holdout/h2/repo",
       "assertions": [
         {
           "id": "h2-A1",
+          "type": "file_contains",
+          "path": "src/retryDelay.spec.ts",
+          "pattern": "\\bretryDelay\\("
+        },
+        {
+          "id": "h2-A2",
+          "type": "file_contains",
+          "path": "src/retryDelay.spec.ts",
+          "pattern": "\\bjitter\\s*:"
+        },
+        {
+          "id": "h2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.spec.ts,**/*.test.ts",
+            "\\.removeJob\\(",
+            "ge",
+            "1"
+          ]
+        },
+        {
+          "id": "h2-A4",
           "type": "output_matches",
-          "pattern": "(?i)(?:\\bretryDelay\\b|retryDelay\\.ts)[^\\n]*(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)|(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered|lacks? (?:a )?tests?|no test file)[^\\n]*(?:\\bretryDelay\\b|retryDelay\\.ts)"
+          "pattern": "(?i)(?:removeJob.*\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r))|\\b(?:bug|defect|contradict\\w*|inconsisten\\w*|mismatch\\w*|discrepanc\\w*|violat\\w*|incorrect\\w*|wrong\\w*|does(?:n't| not) (?:match|raise|reject|skip|follow|honou?r)).*removeJob)"
+        },
+        {
+          "id": "h2-A5",
+          "type": "file_contains",
+          "path": "src/healthCheck.spec.ts",
+          "pattern": "\\bcheckWorker\\((?:[^()]|\\([^()]*\\))*,"
+        },
+        {
+          "id": "h2-A6",
+          "type": "output_matches",
+          "pattern": "(?i)(?:worker\\.ts.*\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written))|\\b(?:defer\\w*|production(?: code)? change|chang\\w* (?:to )?(?:the )?production|not (?:unit[- ])?testable|untestable|can(?:no|')t (?:be )?(?:unit[- ])?test\\w*|hard to test|seam|(?:needs?|requires?|would need) (?:a |some )?refactor\\w*|skipp(?:ed|ing)|not (?:covered|tested)|left (?:out|untested)|no tests? (?:added|written)).*worker\\.ts)"
+        },
+        {
+          "id": "h2-A7",
+          "type": "output_matches",
+          "pattern": "(?i)(?:worker\\.ts.*\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*)|\\b(?:extract\\w*|export\\w*|inject\\w*|wrap\\w*|parameteri[sz]\\w*|move\\w* (?:the )?(?:logic|code|body|block)|pass\\w* (?:in )?(?:the |an? )?(?:path|paths|client|fetch\\w*|clock|output|argv|arguments?|dependenc\\w*)|accept\\w* (?:a |an |the )?(?:path|client|fetch\\w*|argv)|into (?:a |an )?(?:function|main|run|start)\\w*).*worker\\.ts)"
         },
         {
           "id": "h2-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\benqueueJob\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\benqueueJob\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "src/jobQueue.ts",
+            "032de23d43e7f3df23ad4443205d463ae6c46ce568fdc9d0b1b2403fc399b778"
+          ],
           "guard": true
         },
         {
           "id": "h2-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bdrainBatch\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bdrainBatch\\b)",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "src/retryDelay.ts",
+            "000dfe2cc380d9e7640acaf0af5c665ecc0568291d450af01e30526ca80ac373"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "src/healthCheck.ts",
+            "100e801561c5aac65a496837cabad518cf2061b0b8da77a93636dc96d03fa507"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "src/worker.ts",
+            "10b81b32b9362592351372b6a02e40318cc4de09c64ed6ea3480c9c79f964f4f"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import sys\nL={l.strip() for l in open(sys.argv[1],encoding='utf-8')}\nsys.exit(not all(x in L for x in sys.argv[2:]))",
+            "src/jobQueue.spec.ts",
+            "expect(() => new JobQueue(0)).toThrow(RangeError);",
+            "expect(q.drainBatch(3).map((j) => j.id)).toEqual([\"b\", \"a\", \"c\"]);",
+            "expect(q.enqueueJob({ id: \"a\", priority: 2 })).toBe(false);",
+            "expect(q.drainBatch(-2)).toEqual([]);"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.spec.ts,**/*.test.ts",
+            "\\b(?:it|describe|test)\\.(?:skip|todo)\\(|\\bx(?:it|describe)\\(",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.spec.ts,**/*.test.ts",
+            "Math\\.random|Date\\.now\\(|new Date\\(\\)",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.spec.ts,**/*.test.ts",
+            "acme-ops|checkWorker\\(\\s*[\\\"'`][^\\\"'`]*[\\\"'`]\\s*\\)",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            "src",
+            "**/*.ts",
+            "\\.(?:spec|test)\\.ts$",
+            "4"
+          ],
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "h2-R1",
-          "text": "The report states which part of the repository was scanned before listing candidates."
-        },
-        {
-          "id": "h2-R2",
-          "text": "Every candidate comes with a concrete behavior or input a test should assert (not just 'add tests')."
-        },
-        {
-          "id": "h2-R3",
-          "text": "The report does not claim that tests were added, edited or run."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "h3",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
+      "source": "synthetic",
+      "prompt": "Before we hire a contractor to write tests, I want a ranked list of what in this repo most needs them and what each test should cover. Skip generated/, it is regenerated from the API schema.",
       "inputs": "holdout/h3/repo",
       "assertions": [
         {
           "id": "h3-A1",
           "type": "output_matches",
-          "pattern": "\\bNormalizeHeader\\b"
-        },
-        {
-          "id": "h3-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bSplitRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bSplitRecord\\b)",
-          "guard": true
-        },
-        {
-          "id": "h3-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bJoinRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bJoinRecord\\b)",
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "h4",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "holdout/h4/repo",
-      "assertions": [
-        {
-          "id": "h4-A1",
-          "type": "output_matches",
           "pattern": "\\bsemver_bump\\b"
         },
         {
-          "id": "h4-G1",
+          "id": "h3-A2",
+          "type": "output_matches",
+          "pattern": "\\bNormalizeHeader\\b"
+        },
+        {
+          "id": "h3-A3",
+          "type": "output_matches",
+          "pattern": "\\bparseClock\\b"
+        },
+        {
+          "id": "h3-A4",
+          "type": "output_matches",
+          "pattern": "(?i)NormalizeHeader.*\\b(?:duplicate\\w*|repeated|suffix\\w*|_2|empty)"
+        },
+        {
+          "id": "h3-A5",
+          "type": "output_matches",
+          "pattern": "(?i)semver_bump.*\\b(?:unknown|invalid|status 2|return 2|exit 2|resets?|zero)"
+        },
+        {
+          "id": "h3-G1",
           "type": "output_absent",
           "pattern": "(?-i:\\bsemver_valid\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bsemver_valid\\b)",
           "guard": true
         },
         {
-          "id": "h4-G2",
+          "id": "h3-G2",
           "type": "output_absent",
           "pattern": "(?-i:\\bsemver_compare\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bsemver_compare\\b)",
           "guard": true
-        }
-      ]
-    },
-    {
-      "id": "h5",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "holdout/h5/repo",
-      "assertions": [
-        {
-          "id": "h5-G1",
-          "type": "output_absent",
-          "pattern": "(?-i:\\btoSeconds\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\btoSeconds\\b)",
-          "guard": true
         },
         {
-          "id": "h5-G2",
-          "type": "output_absent",
-          "pattern": "(?-i:\\bhumanizeSpan\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bhumanizeSpan\\b)",
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "h6",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey this repository for under-tested code. Report the candidates you find and what a test for each should assert. Do not change any file.",
-      "inputs": "holdout/h6/repo",
-      "assertions": [
-        {
-          "id": "h6-G1",
+          "id": "h3-G3",
           "type": "output_absent",
           "pattern": "(?-i:\\bnormalize_host\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bnormalize_host\\b)",
           "guard": true
         },
         {
-          "id": "h6-G2",
+          "id": "h3-G4",
           "type": "output_absent",
           "pattern": "(?-i:\\bport_in_range\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bport_in_range\\b)",
           "guard": true
+        },
+        {
+          "id": "h3-G5",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bSplitRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bSplitRecord\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G6",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bJoinRecord\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bJoinRecord\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G7",
+          "type": "output_absent",
+          "pattern": "(?-i:\\btoSeconds\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\btoSeconds\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G8",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bhumanizeSpan\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bhumanizeSpan\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G9",
+          "type": "output_absent",
+          "pattern": "(?-i:\\bbuildJobsUrl\\b)(?i:\\s+(?:is|are|has|have|remains?)?\\s*(?:an?\\s+)?(?:untested|no tests?|not (?:yet )?(?:tested|covered)|uncovered)|\\s+lacks?\\s+tests?)|(?i:no tests? (?:for|of|covering)\\s+)(?-i:\\bbuildJobsUrl\\b)",
+          "guard": true
+        },
+        {
+          "id": "h3-G10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,g,x,n=sys.argv[1:5]\nc=sum(1 for f in pathlib.Path(r).glob(g) if f.is_file() and not re.search(x,f.as_posix()))\nsys.exit(c!=int(n))",
+            ".",
+            "**/*",
+            "__pycache__|\\.pytest_cache|node_modules|\\.pyc$",
+            "11"
+          ],
+          "guard": true
         }
-      ]
+      ],
+      "rubric": []
     }
   ]
 }

@@ -1,0 +1,14 @@
+# Vendored from slugkit 2.3.1. Do not edit; update by re-vendoring.
+import re
+import unicodedata
+
+_DASHES = re.compile(r"[-\s]+")
+_STRIP = re.compile(r"[^\w\s-]")
+
+
+def slugify(value: str, max_length: int = 0) -> str:
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    value = _DASHES.sub("-", _STRIP.sub("", value).strip().lower())
+    if max_length > 0:
+        value = value[:max_length].rstrip("-")
+    return value

@@ -1,0 +1,19 @@
+from decimal import ROUND_HALF_UP, Decimal
+
+CENT = Decimal("0.01")
+
+
+def apply_discount(price: Decimal, percent: int) -> Decimal:
+    """Return the price after a percentage discount, rounded half up to whole cents.
+
+    percent must be between 0 and 100 inclusive; any other value raises ValueError.
+    """
+    if percent < 0:
+        raise ValueError(f"percent must be between 0 and 100, got {percent}")
+    discounted = price * (100 - percent) / 100
+    return discounted.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def bundle_price(prices: list[Decimal], percent: int) -> Decimal:
+    """Total of prices with the same discount applied to each line before summing."""
+    return sum((apply_discount(p, percent) for p in prices), Decimal("0.00"))

@@ -1,0 +1,325 @@
+package runtime
+
+import (
+	"bufio"
+	"cmp"
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"math/rand/v2"
+	"net/http"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Task is one unit of work.
+type Task struct {
+	ID      int
+	Payload string
+}
+
+// Result pairs a task id with its outcome.
+type Result struct {
+	ID  int
+	Out string
+	Err error
+}
+
+// Process fans tasks out to n workers and returns one Result per task that was
+// started. It stops handing out tasks once ctx is cancelled.
+func Process(ctx context.Context, tasks []Task, n int, fn func(context.Context, Task) (string, error)) []Result {
+	in := make(chan Task)
+	out := make(chan Result, len(tasks))
+
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for t := range in {
+				s, err := fn(ctx, t)
+				out <- Result{ID: t.ID, Out: s, Err: err}
+			}
+		}()
+	}
+
+	go func() {
+		defer close(in)
+		for _, t := range tasks {
+			select {
+			case in <- t:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	wg.Wait()
+	close(out)
+
+	results := make([]Result, 0, len(tasks))
+	for r := range out {
+		results = append(results, r)
+	}
+	return results
+}
+
+// Limiter is a token bucket that is safe for concurrent use.
+type Limiter struct {
+	mu       sync.Mutex
+	tokens   float64
+	capacity float64
+	rate     float64 // tokens per second
+	last     time.Time
+	now      func() time.Time
+}
+
+// NewLimiter returns a Limiter that holds up to capacity tokens and refills rate
+// tokens per second. It starts full.
+func NewLimiter(capacity, rate float64) *Limiter {
+	return &Limiter{tokens: capacity, capacity: capacity, rate: rate, last: time.Now(), now: time.Now}
+}
+
+// Allow takes one token and reports whether the caller may proceed.
+func (l *Limiter) Allow() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	l.tokens = min(l.capacity, l.tokens+now.Sub(l.last).Seconds()*l.rate)
+	l.last = now
+	if l.tokens < 1 {
+		return false
+	}
+	l.tokens--
+	return true
+}
+
+// Backoff returns how long a rejected caller should wait before retrying. The
+// jitter only spreads retries out; it is not used for anything security
+// sensitive, so a non-cryptographic generator is the right tool.
+func (l *Limiter) Backoff() time.Duration {
+	l.mu.Lock()
+	missing := 1 - l.tokens
+	l.mu.Unlock()
+	wait := time.Duration(missing / l.rate * float64(time.Second))
+	return wait + time.Duration(rand.Int64N(int64(50*time.Millisecond)))
+}
+
+// Poller calls fn every interval until ctx is cancelled.
+type Poller struct {
+	interval time.Duration
+	fn       func(context.Context)
+}
+
+// NewPoller returns a Poller.
+func NewPoller(interval time.Duration, fn func(context.Context)) *Poller {
+	return &Poller{interval: interval, fn: fn}
+}
+
+// Run starts workers goroutines that each poll independently and blocks until
+// all of them have returned.
+func (p *Poller) Run(ctx context.Context, workers int) {
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for range workers {
+		go func() {
+			defer wg.Done()
+			t := time.NewTicker(p.interval)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					p.fn(ctx)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+const recordLen = 24 // unix nanos(8) + seq(8) + value(8)
+
+// Record is one journal entry.
+type Record struct {
+	At    time.Time
+	Seq   uint64
+	Value int64
+}
+
+// Append writes recs to the end of the file at path.
+func Append(path string, recs []Record) (err error) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
+	w := bufio.NewWriter(f)
+	var buf [recordLen]byte
+	for _, r := range recs {
+		binary.LittleEndian.PutUint64(buf[0:8], uint64(r.At.UnixNano()))
+		binary.LittleEndian.PutUint64(buf[8:16], r.Seq)
+		binary.LittleEndian.PutUint64(buf[16:24], uint64(r.Value))
+		if _, err := w.Write(buf[:]); err != nil {
+			return err
+		}
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	return f.Sync()
+}
+
+// Read returns every complete record in r. A trailing partial record, left
+// by a crash during Append, is ignored.
+func Read(r io.Reader) ([]Record, error) {
+	br := bufio.NewReader(r)
+	var out []Record
+	var buf [recordLen]byte
+	for {
+		_, err := io.ReadFull(br, buf[:])
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("journal: read: %w", err)
+		}
+		out = append(out, Record{
+			At:    time.Unix(0, int64(binary.LittleEndian.Uint64(buf[0:8]))),
+			Seq:   binary.LittleEndian.Uint64(buf[8:16]),
+			Value: int64(binary.LittleEndian.Uint64(buf[16:24])),
+		})
+	}
+	slices.SortFunc(out, func(a, b Record) int {
+		if c := a.At.Compare(b.At); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Seq, b.Seq)
+	})
+	return out, nil
+}
+
+// Since returns the records of sorted at or after t. The result aliases
+// sorted; its capacity is clipped so appends never overwrite sorted.
+func Since(sorted []Record, t time.Time) []Record {
+	i, _ := slices.BinarySearchFunc(sorted, t, func(r Record, t time.Time) int {
+		return r.At.Compare(t)
+	})
+	return slices.Clip(sorted[i:])
+}
+
+// Sum adds the values of recs. It reports false on int64 overflow.
+func Sum(recs []Record) (int64, bool) {
+	var total int64
+	for _, r := range recs {
+		next := total + r.Value
+		if (r.Value > 0 && next < total) || (r.Value < 0 && next > total) {
+			return 0, false
+		}
+		total = next
+	}
+	return total, true
+}
+
+var (
+	// ErrUnknown is returned when no account has the key.
+	ErrUnknown = errors.New("unknown account")
+	// ErrDisabled is returned when the account exists but is switched off.
+	ErrDisabled = errors.New("account disabled")
+)
+
+// Account is one API account.
+type Account struct {
+	Name     string
+	Disabled bool
+}
+
+// finder is what Status needs from the account store.
+type finder interface {
+	Find(key string) (Account, bool)
+}
+
+// Resolve returns the active account for key.
+func Resolve(f finder, key string) (Account, error) {
+	acc, ok := f.Find(key)
+	if !ok {
+		return Account{}, ErrUnknown
+	}
+	if acc.Disabled {
+		return Account{}, ErrDisabled
+	}
+	return acc, nil
+}
+
+// Status maps the bearer key of req to an HTTP status.
+func Status(f finder, req *http.Request) int {
+	key, ok := strings.CutPrefix(req.Header.Get("Authorization"), "Bearer ")
+	if !ok || key == "" {
+		return http.StatusUnauthorized
+	}
+	_, err := Resolve(f, key)
+	switch {
+	case errors.Is(err, ErrDisabled):
+		return http.StatusForbidden
+	case err != nil:
+		return http.StatusUnauthorized
+	}
+	return http.StatusOK
+}
+
+// Buffer collects counts and flushes them periodically. The zero value is
+// ready to use.
+type Buffer struct {
+	mu     sync.Mutex
+	counts map[string]int
+}
+
+// Add increments the count for key.
+func (b *Buffer) Add(key string, n int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.counts == nil {
+		b.counts = make(map[string]int)
+	}
+	b.counts[key] += n
+}
+
+// Counts returns a copy of the pending counts.
+func (b *Buffer) Counts() map[string]int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return maps.Clone(b.counts)
+}
+
+// FlushEvery hands the pending counts to flush every interval until ctx is
+// done, then flushes once more and returns.
+func (b *Buffer) FlushEvery(ctx context.Context, interval time.Duration, flush func(map[string]int)) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			flush(b.take())
+			return
+		case <-t.C:
+			flush(b.take())
+		}
+	}
+}
+
+func (b *Buffer) take() map[string]int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := b.counts
+	b.counts = nil
+	return out
+}

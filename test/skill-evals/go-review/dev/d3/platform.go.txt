@@ -1,0 +1,513 @@
+package platform
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+var (
+	loadOnce sync.Once
+	loaded   *Settings
+	loadErr  error
+)
+
+// Settings holds the parsed key=value pairs. It is built once by Load and never
+// modified afterwards, so Keys may hand out the backing slice without copying.
+type Settings struct {
+	values map[string]string
+	keys   []string
+}
+
+// Store is the full persistence surface the admin tool needs.
+type Store interface {
+	Get(key string) (string, bool)
+	Set(key, value string) error
+	Delete(key string) error
+	Keys() []string
+}
+
+// Load parses the file named by APP_CONFIG once and returns the cached result
+// afterwards; the process has a single configuration file.
+func Load() (*Settings, error) {
+	loadOnce.Do(func() {
+		loaded, loadErr = parse(os.Getenv("APP_CONFIG"))
+	})
+	return loaded, loadErr
+}
+
+func parse(path string) (*Settings, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open config %s: %w", path, err)
+	}
+	// The file is opened read-only, so a failing Close loses no data.
+	defer func() { _ = f.Close() }()
+
+	s := &Settings{values: map[string]string{}}
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			return nil, fmt.Errorf("config %s: malformed line %q", path, line)
+		}
+		k = strings.TrimSpace(k)
+		if _, seen := s.values[k]; !seen {
+			s.keys = append(s.keys, k)
+		}
+		s.values[k] = strings.TrimSpace(v)
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("read config %s: %w", path, err)
+	}
+	return s, nil
+}
+
+// Get returns the value for key.
+func (s *Settings) Get(key string) (string, bool) {
+	v, ok := s.values[key]
+	return v, ok
+}
+
+// Keys returns the keys in file order. Callers must not modify the slice.
+func (s *Settings) Keys() []string {
+	return s.keys
+}
+
+// memStore is the in-process Store used when no external backend is configured.
+type memStore struct {
+	mu   sync.Mutex
+	vals map[string]string
+}
+
+var _ Store = (*memStore)(nil)
+
+func (m *memStore) Get(key string) (string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, ok := m.vals[key]
+	return v, ok
+}
+
+func (m *memStore) Set(key, value string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.vals == nil {
+		m.vals = map[string]string{}
+	}
+	m.vals[key] = value
+	return nil
+}
+
+func (m *memStore) Delete(key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.vals, key)
+	return nil
+}
+
+func (m *memStore) Keys() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]string, 0, len(m.vals))
+	for k := range m.vals {
+		out = append(out, k)
+	}
+	return out
+}
+
+// MaxLimit is the largest page size a caller may request.
+const MaxLimit = 100
+
+// ErrBadLimit is returned when the requested page size is out of range.
+var ErrBadLimit = errors.New("limit out of range")
+
+// Page is one window of a larger result set.
+type Page[T any] struct {
+	Items      []T
+	NextOffset int
+	HasMore    bool
+}
+
+// Window returns the page of items that starts at offset and holds at most
+// limit entries. An offset past the end yields an empty page, because clients
+// hold offsets from an earlier, possibly longer, version of the list.
+func Window[T any](items []T, offset, limit int) (Page[T], error) {
+	if limit <= 0 || limit > MaxLimit {
+		return Page[T]{}, ErrBadLimit
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= len(items) {
+		return Page[T]{NextOffset: len(items)}, nil
+	}
+	end := min(offset+limit, len(items))
+	return Page[T]{
+		Items:      items[offset:end],
+		NextOffset: end,
+		HasMore:    end < len(items),
+	}, nil
+}
+
+// CopyAll copies each source file to dst and returns every failure together,
+// so one bad file does not hide the others.
+func CopyAll(dst io.Writer, paths []string) error {
+	var errs []error
+	for _, p := range paths {
+		if err := copyOne(dst, p); err != nil {
+			errs = append(errs, fmt.Errorf("copy %s: %w", p, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func copyOne(dst io.Writer, path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	// The file is opened read-only; a failing Close cannot lose data.
+	defer func() { _ = f.Close() }()
+	_, err = io.Copy(dst, f)
+	return err
+}
+
+// Result is the digest of one file.
+type Result struct {
+	Path string
+	Sum  string
+	Size int64
+	Err  error
+}
+
+// Files hashes every path using at most workers goroutines. Results are
+// returned in the order of paths; a per-file failure is reported in
+// Result.Err and does not stop the others.
+func Files(paths []string, workers int) []Result {
+	if workers < 1 {
+		workers = 1
+	}
+	results := make([]Result, len(paths))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				results[i] = file(paths[i])
+			}
+		}()
+	}
+	for i := range paths {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	return results
+}
+
+func file(path string) (r Result) {
+	r.Path = path
+	f, err := os.Open(path)
+	if err != nil {
+		r.Err = err
+		return r
+	}
+	defer f.Close() // read-only: a close error cannot lose data
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	if err != nil {
+		r.Err = fmt.Errorf("digest %s: %w", path, err)
+		return r
+	}
+	r.Size = n
+	r.Sum = hex.EncodeToString(h.Sum(nil))
+	return r
+}
+
+// Manifest combines results into one digest that does not depend on the
+// order of paths. It fails if any file failed.
+func Manifest(results []Result) (string, error) {
+	sorted := make([]Result, len(results))
+	copy(sorted, results)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
+	var errs []error
+	h := sha256.New()
+	var lenBuf [8]byte
+	for _, r := range sorted {
+		if r.Err != nil {
+			errs = append(errs, r.Err)
+			continue
+		}
+		// hash.Hash.Write never returns an error.
+		for _, field := range []string{r.Path, r.Sum} {
+			binary.BigEndian.PutUint64(lenBuf[:], uint64(len(field)))
+			_, _ = h.Write(lenBuf[:])
+			_, _ = h.Write([]byte(field))
+		}
+	}
+	if err := errors.Join(errs...); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// TotalSize sums the sizes of successful results. It reports false if the
+// sum does not fit in an int64.
+func TotalSize(results []Result) (int64, bool) {
+	var total int64
+	for _, r := range results {
+		if r.Err != nil {
+			continue
+		}
+		if r.Size > math.MaxInt64-total {
+			return 0, false
+		}
+		total += r.Size
+	}
+	return total, true
+}
+
+// WriteReport writes data to name inside dir, replacing any older report.
+func WriteReport(dir, name string, data []byte) error {
+	tmp, err := os.CreateTemp(dir, ".report-*")
+	if err != nil {
+		return fmt.Errorf("create temp file: %w", err)
+	}
+	// Best effort: after a successful rename the temp name no longer exists,
+	// and after a failure the stale file is harmless and swept on next start.
+	defer func() { _ = os.Remove(tmp.Name()) }()
+
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close() // the write error is the one to report
+		return fmt.Errorf("write report: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close() // the sync error is the one to report
+		return fmt.Errorf("sync report: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close report: %w", err)
+	}
+	if err := os.Rename(tmp.Name(), filepath.Join(dir, name)); err != nil {
+		return fmt.Errorf("publish report: %w", err)
+	}
+	return nil
+}
+
+// Job is a unit of background work. It carries data only: the worker that
+// runs it supplies the context.
+type Job struct {
+	ID      string
+	Payload []byte
+}
+
+// Runner executes one job.
+type Runner interface {
+	Run(ctx context.Context, j Job) error
+}
+
+// Queue hands jobs from request handlers to a background worker.
+type Queue struct {
+	jobs chan Job
+}
+
+// NewQueue returns a Queue that buffers up to size jobs.
+func NewQueue(size int) *Queue {
+	return &Queue{jobs: make(chan Job, size)}
+}
+
+// Enqueue waits for room in the queue until ctx, the caller's request
+// context, is done. The job itself does not keep ctx.
+func (q *Queue) Enqueue(ctx context.Context, j Job) error {
+	select {
+	case q.jobs <- j:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("enqueue job %s: %w", j.ID, ctx.Err())
+	}
+}
+
+// Work runs queued jobs with the worker's own ctx until it is cancelled.
+func (q *Queue) Work(ctx context.Context, r Runner, report func(Job, error)) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case j := <-q.jobs:
+			report(j, r.Run(ctx, j))
+		}
+	}
+}
+
+// ErrRejected is returned when the receiver refuses the message for good.
+var ErrRejected = errors.New("message rejected")
+
+// Doer sends HTTP requests; *http.Client with a Timeout satisfies it.
+type Doer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
+// Send posts body to url, retrying network errors, 429 and 5xx answers.
+func Send(ctx context.Context, c Doer, url string, body []byte, attempts int) error {
+	if attempts < 1 {
+		return fmt.Errorf("send: attempts must be at least 1, got %d", attempts)
+	}
+	var lastErr error
+	for i := range attempts {
+		if i > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Duration(1<<i) * 100 * time.Millisecond):
+			}
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return fmt.Errorf("build request: %w", err)
+		}
+		resp, err := c.Do(req)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close() // the body was read to the end; a close error changes nothing
+		switch {
+		case resp.StatusCode < 300:
+			return nil
+		case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
+			lastErr = fmt.Errorf("receiver answered %d", resp.StatusCode)
+		default:
+			return fmt.Errorf("receiver answered %d: %w", resp.StatusCode, ErrRejected)
+		}
+	}
+	return fmt.Errorf("send after %d attempts: %w", attempts, lastErr)
+}
+
+// Counters tracks request outcomes. Every field is accessed only through
+// sync/atomic methods, so the zero value is ready to use and safe to share.
+type Counters struct {
+	ok     atomic.Int64
+	failed atomic.Int64
+}
+
+// Snapshot is a point-in-time copy of the counters.
+type Snapshot struct {
+	OK     int64
+	Failed int64
+}
+
+// Record counts one outcome.
+func (c *Counters) Record(err error) {
+	if err != nil {
+		c.failed.Add(1)
+		return
+	}
+	c.ok.Add(1)
+}
+
+// Snapshot returns the current values. The two loads are not one atomic
+// step; callers use the result for dashboards, where that skew is fine.
+func (c *Counters) Snapshot() Snapshot {
+	return Snapshot{OK: c.ok.Load(), Failed: c.failed.Load()}
+}
+
+// Reset zeroes the counters and returns their previous values.
+func (c *Counters) Reset() Snapshot {
+	return Snapshot{OK: c.ok.Swap(0), Failed: c.failed.Swap(0)}
+}
+
+var sensitive = map[string]bool{
+	"Authorization": true,
+	"Cookie":        true,
+	"Set-Cookie":    true,
+	"X-Api-Key":     true,
+}
+
+// redact returns a copy of h with sensitive values replaced.
+func redact(h http.Header) http.Header {
+	out := make(http.Header, len(h))
+	for k, v := range h {
+		if sensitive[http.CanonicalHeaderKey(k)] {
+			out[k] = []string{"[redacted]"}
+			continue
+		}
+		out[k] = append([]string(nil), v...)
+	}
+	return out
+}
+
+// Middleware logs each request with its headers before calling next.
+func Middleware(log *slog.Logger, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log.Debug("request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"headers", redact(r.Header),
+		)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Profile is the response body of the greeting endpoint.
+type Profile struct {
+	Name     string `json:"name"`
+	Language string `json:"language"`
+	Greeting string `json:"greeting"`
+}
+
+// users is what Greeter needs from the user service.
+type users interface {
+	DisplayName(ctx context.Context, id string) (string, error)
+	Language(ctx context.Context, id string) (string, error)
+}
+
+// Greeter builds greetings for users.
+type Greeter struct {
+	users users
+}
+
+// NewGreeter returns a Greeter backed by u.
+func NewGreeter(u users) *Greeter {
+	return &Greeter{users: u}
+}
+
+// Profile returns the greeting profile for user id.
+func (g *Greeter) Profile(ctx context.Context, id string) (Profile, error) {
+	name, err := g.users.DisplayName(ctx, id)
+	if err != nil {
+		return Profile{}, fmt.Errorf("display name of %s: %w", id, err)
+	}
+	lang, err := g.users.Language(ctx, id)
+	if err != nil {
+		return Profile{}, fmt.Errorf("language of %s: %w", id, err)
+	}
+	greeting := "Hello, " + name
+	if lang == "ja" {
+		greeting = "こんにちは、" + name
+	}
+	return Profile{Name: name, Language: lang, Greeting: greeting}, nil
+}

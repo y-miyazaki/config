@@ -1,0 +1,4 @@
+# Nightly pipeline runbook
+
+- The nightly workflow runs at 03:00 UTC.
+- A failed batch leaves no row in `batches`; rerun with the same input file.

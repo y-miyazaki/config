@@ -1,9 +1,23 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.6.0"
+
+  backend "s3" {
+    bucket = "acme-platform-bootstrap-state"
+    key    = "platform-shared/terraform.tfstate"
+    region = "ap-northeast-1"
+  }
 
   required_providers {
     aws = {
-      source = "hashicorp/aws"
+      source  = "hashicorp/aws"
+      version = ">= 5.60, < 6.0"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = ">= 3.2, < 4.0"
+    }
+    random = {
+      source = "hashicorp/random"
     }
   }
 }
@@ -14,32 +28,153 @@ provider "aws" {
 
 variable "region" {
   type        = string
-  description = "AWS region for the reporting stack."
-  default     = "us-east-1"
+  description = "(Optional) AWS region of the platform, image pipeline and billing ledger."
+  default     = "ap-northeast-1"
 }
 
-variable "project" {
+variable "name_prefix" {
   type        = string
-  description = "Project name used as a prefix for resource names."
+  description = "(Required) Prefix for every bucket, key, role and log group name."
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,20}$", var.name_prefix))
+    error_message = "name_prefix must be 3-21 lowercase letters, digits or hyphens."
+  }
+}
+
+variable "monitoring_vendor_account_id" {
+  type        = string
+  description = "(Required) AWS account of the monitoring vendor that assumes the integration role."
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.monitoring_vendor_account_id))
+    error_message = "monitoring_vendor_account_id must be a 12-digit AWS account ID."
+  }
 }
 
 variable "tags" {
   type        = map(string)
-  description = "Common tags applied to every resource."
+  description = "(Optional) Tags added to every resource."
   default     = {}
 }
 
-resource "aws_s3_bucket" "reports" {
-  bucket = "${var.project}-monthly-reports"
-  tags   = var.tags
+variable "package_path" {
+  type        = string
+  description = "(Required) Path of the thumbnailer deployment package (zip) built by CI."
 }
 
-resource "aws_s3_bucket_versioning" "reports" {
-  bucket = aws_s3_bucket.reports.id
+variable "ci_users" {
+  type        = list(string)
+  description = "(Optional) IAM users that CI pipelines use to deploy the thumbnailer."
+  default     = ["build-runner", "release-bot", "docs-publisher"]
+}
 
-  versioning_configuration {
-    status = "Enabled"
+variable "auditor_external_id" {
+  type        = string
+  description = "(Required) External ID agreed with the audit firm for the read-only audit role."
+  sensitive   = true
+}
+
+variable "environment" {
+  description = "(Required) Deployment environment; prod turns on multi-AZ, deletion protection and a final snapshot."
+}
+
+variable "db_subnet_ids" {
+  type        = list(string)
+  description = "(Required) Private subnets of the database subnet group."
+}
+
+variable "db_security_group_ids" {
+  type        = list(string)
+  description = "(Required) Security groups attached to the database."
+}
+
+variable "db_username" {
+  type        = string
+  description = "(Optional) Master user name of the ledger database."
+  default     = "ledger_admin"
+}
+
+variable "db_password" {
+  type        = string
+  description = "(Optional) Master password of the ledger database."
+  default     = "Billing2024!"
+}
+
+variable "backup_retention_days" {
+  type        = number
+  description = "(Optional) Days of automated backups kept for point-in-time recovery."
+  default     = 0
+}
+
+variable "alarm_topic_arn" {
+  type        = string
+  description = "(Required) SNS topic that pages the on-call engineer."
+}
+
+variable "message_retention_seconds" {
+  type        = number
+  description = "(Optional) Seconds a billing message stays in its queue."
+  default     = 345600
+}
+
+variable "max_receive_count" {
+  type        = number
+  description = "(Optional) Receives before a billing message moves to the dead-letter queue."
+  default     = 5
+}
+
+locals {
+  is_prod = var.environment == "prod"
+  tags    = merge(var.tags, { Service = "platform" })
+}
+
+resource "random_id" "state_suffix" {
+  byte_length = 4
+}
+
+resource "aws_kms_key" "state" {
+  description             = "Encrypts the remote state objects of the application stacks."
+  deletion_window_in_days = 30
+  tags                    = merge(local.tags, { Name = "${var.name_prefix}-tfstate" })
+}
+
+resource "aws_kms_alias" "state" {
+  name          = "alias/${var.name_prefix}-tfstate"
+  target_key_id = aws_kms_key.state.key_id
+}
+
+# Remote state for every application stack of the platform.
+resource "aws_s3_bucket" "state" {
+  bucket = "${var.name_prefix}-tfstate-${random_id.state_suffix.hex}"
+  tags   = merge(local.tags, { Name = "${var.name_prefix}-tfstate" })
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
+  bucket = aws_s3_bucket.state.id
+
+  rule {
+    bucket_key_enabled = true
+
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.state.arn
+    }
   }
+}
+
+resource "aws_s3_bucket_public_access_block" "state" {
+  bucket = aws_s3_bucket.state.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket" "reports" {
+  bucket = "${var.name_prefix}-monthly-reports"
+  tags   = merge(local.tags, { Name = "${var.name_prefix}-monthly-reports" })
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
@@ -47,7 +182,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "aws:kms"
+      sse_algorithm = "AES256"
     }
   }
 }
@@ -56,36 +191,436 @@ resource "aws_s3_bucket_public_access_block" "reports" {
   bucket = aws_s3_bucket.reports.id
 
   block_public_acls       = true
-  ignore_public_acls      = true
   block_public_policy     = false
+  ignore_public_acls      = true
   restrict_public_buckets = false
 }
 
-data "aws_iam_policy_document" "reports" {
-  statement {
-    sid     = "ReportReaders"
-    effect  = "Allow"
-    actions = ["s3:GetObject"]
-
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-
-    resources = ["${aws_s3_bucket.reports.arn}/*"]
-  }
-}
-
 resource "aws_s3_bucket_policy" "reports" {
-  bucket     = aws_s3_bucket.reports.id
-  policy     = data.aws_iam_policy_document.reports.json
+  bucket = aws_s3_bucket.reports.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "ReadMonthlyReports"
+      Effect    = "Allow"
+      Principal = "*"
+      Action    = "s3:GetObject"
+      Resource  = "${aws_s3_bucket.reports.arn}/*"
+    }]
+  })
+
   depends_on = [aws_s3_bucket_public_access_block.reports]
 }
 
-output "reports_bucket_name" {
-  value = aws_s3_bucket.reports.bucket
+resource "aws_iam_role" "monitoring_vendor" {
+  name = "${var.name_prefix}-monitoring-vendor"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = "arn:aws:iam::${var.monitoring_vendor_account_id}:root" }
+    }]
+  })
+  tags = merge(local.tags, { Name = "${var.name_prefix}-monitoring-vendor" })
 }
 
-output "reports_bucket_arn" {
-  value = aws_s3_bucket.reports.arn
+# CloudWatch read actions do not support resource-level permissions.
+resource "aws_iam_role_policy" "monitoring_vendor" {
+  name = "read-metrics"
+  role = aws_iam_role.monitoring_vendor.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["cloudwatch:GetMetricData", "cloudwatch:ListMetrics", "tag:GetResources"]
+      Resource = "*"
+    }]
+  })
+}
+
+resource "aws_cloudwatch_log_group" "report_builder" {
+  name = "/platform/${var.name_prefix}/report-builder"
+  tags = merge(local.tags, { Name = "${var.name_prefix}-report-builder" })
+}
+
+resource "aws_cloudwatch_log_group" "state_audit" {
+  name              = "/platform/${var.name_prefix}/state-audit"
+  retention_in_days = 14
+  tags              = merge(local.tags, { Name = "${var.name_prefix}-state-audit" })
+}
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "uploads" {
+  bucket = "${var.name_prefix}-uploads"
+  tags   = merge(local.tags, { Name = "${var.name_prefix}-uploads" })
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_sqs_queue" "uploads_dlq" {
+  name                      = "${var.name_prefix}-uploads-dlq"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+  tags                      = merge(local.tags, { Name = "${var.name_prefix}-uploads-dlq" })
+}
+
+resource "aws_sqs_queue" "uploads" {
+  name                       = "${var.name_prefix}-uploads"
+  visibility_timeout_seconds = 360
+  sqs_managed_sse_enabled    = true
+  tags                       = merge(local.tags, { Name = "${var.name_prefix}-uploads" })
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.uploads_dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_sqs_queue_policy" "uploads" {
+  queue_url = aws_sqs_queue.uploads.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "s3.amazonaws.com" }
+      Action    = "sqs:SendMessage"
+      Resource  = aws_sqs_queue.uploads.arn
+      Condition = { ArnEquals = { "aws:SourceArn" = aws_s3_bucket.uploads.arn } }
+    }]
+  })
+}
+
+resource "null_resource" "uploads_notification" {
+  triggers = {
+    bucket    = aws_s3_bucket.uploads.id
+    queue_arn = aws_sqs_queue.uploads.arn
+  }
+
+  provisioner "local-exec" {
+    command = "aws s3api put-bucket-notification-configuration --bucket ${aws_s3_bucket.uploads.id} --notification-configuration '{\"QueueConfigurations\":[{\"QueueArn\":\"${aws_sqs_queue.uploads.arn}\",\"Events\":[\"s3:ObjectCreated:*\"]}]}'"
+  }
+
+  depends_on = [aws_sqs_queue_policy.uploads]
+}
+
+resource "aws_dynamodb_table" "images" {
+  name                        = "${var.name_prefix}-images"
+  billing_mode                = "PAY_PER_REQUEST"
+  hash_key                    = "image_id"
+  deletion_protection_enabled = true
+  tags                        = merge(local.tags, { Name = "${var.name_prefix}-images" })
+
+  attribute {
+    name = "image_id"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+}
+
+resource "aws_iam_role" "thumbnailer" {
+  name = "${var.name_prefix}-thumbnailer"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+  tags = merge(local.tags, { Name = "${var.name_prefix}-thumbnailer" })
+}
+
+resource "aws_iam_role_policy" "thumbnailer" {
+  name = "thumbnailer"
+  role = aws_iam_role.thumbnailer.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ImageMetadata"
+        Effect   = "Allow"
+        Action   = "dynamodb:*"
+        Resource = "*"
+      },
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:ap-southeast-2:418273640192:log-group:/aws/lambda/${var.name_prefix}-thumbnailer:*"
+      },
+      {
+        Sid      = "ConsumeUploads"
+        Effect   = "Allow"
+        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+        Resource = "arn:aws:sqs:${var.region}:${data.aws_caller_identity.current.account_id}:${var.name_prefix}-uploads"
+      },
+      {
+        Sid      = "ReadOriginals"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "${aws_s3_bucket.uploads.arn}/*"
+      },
+    ]
+  })
+}
+
+resource "aws_cloudwatch_log_group" "thumbnailer" {
+  name              = "/aws/lambda/${var.name_prefix}-thumbnailer"
+  retention_in_days = 30
+  tags              = merge(local.tags, { Name = "${var.name_prefix}-thumbnailer" })
+}
+
+resource "aws_lambda_function" "thumbnailer" {
+  function_name    = "${var.name_prefix}-thumbnailer"
+  role             = aws_iam_role.thumbnailer.arn
+  runtime          = "python3.12"
+  handler          = "app.handler"
+  filename         = var.package_path
+  source_code_hash = filebase64sha256(var.package_path)
+  timeout          = 60
+  tags             = merge(local.tags, { Name = "${var.name_prefix}-thumbnailer" })
+
+  environment {
+    variables = {
+      TABLE_NAME = aws_dynamodb_table.images.name
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.thumbnailer]
+}
+
+resource "aws_lambda_event_source_mapping" "uploads" {
+  event_source_arn = aws_sqs_queue.uploads.arn
+  function_name    = aws_lambda_function.thumbnailer.arn
+  batch_size       = 10
+}
+
+resource "aws_iam_group" "deployers" {
+  name = "${var.name_prefix}-deployers"
+}
+
+resource "aws_iam_group_policy" "deployers" {
+  name  = "update-thumbnailer"
+  group = aws_iam_group.deployers.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["lambda:UpdateFunctionCode", "lambda:GetFunction"]
+      Resource = aws_lambda_function.thumbnailer.arn
+    }]
+  })
+}
+
+resource "aws_iam_user" "ci" {
+  count = length(var.ci_users)
+
+  name = var.ci_users[count.index]
+  tags = merge(local.tags, { Name = var.ci_users[count.index] })
+}
+
+resource "aws_iam_user_group_membership" "ci" {
+  count = length(var.ci_users)
+
+  user   = aws_iam_user.ci[count.index].name
+  groups = [aws_iam_group.deployers.name]
+}
+
+resource "aws_iam_access_key" "ci" {
+  count = length(var.ci_users)
+
+  user = aws_iam_user.ci[count.index].name
+}
+
+resource "aws_iam_role" "auditor" {
+  name = "${var.name_prefix}-external-auditor"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = "*" }
+      Condition = { Bool = { "aws:SecureTransport" = "true" } }
+    }]
+  })
+  tags = merge(local.tags, { Name = "${var.name_prefix}-external-auditor" })
+}
+
+resource "aws_iam_role_policy_attachment" "auditor" {
+  role       = aws_iam_role.auditor.name
+  policy_arn = "arn:aws:iam::aws:policy/SecurityAudit"
+}
+
+resource "aws_db_subnet_group" "ledger" {
+  name       = "${var.name_prefix}-ledger"
+  subnet_ids = var.db_subnet_ids
+  tags       = merge(local.tags, { Name = "${var.name_prefix}-ledger" })
+}
+
+resource "aws_db_instance" "ledger" {
+  identifier                = "${var.name_prefix}-ledger"
+  engine                    = "postgres"
+  engine_version            = "16.4"
+  instance_class            = "db.r6g.large"
+  allocated_storage         = 100
+  max_allocated_storage     = 500
+  storage_type              = "gp3"
+  storage_encrypted         = true
+  db_name                   = "ledger"
+  username                  = var.db_username
+  password                  = var.db_password
+  db_subnet_group_name      = aws_db_subnet_group.ledger.name
+  vpc_security_group_ids    = var.db_security_group_ids
+  backup_retention_period   = var.backup_retention_days
+  copy_tags_to_snapshot     = true
+  multi_az                  = local.is_prod
+  deletion_protection       = local.is_prod
+  skip_final_snapshot       = !local.is_prod
+  final_snapshot_identifier = local.is_prod ? "${var.name_prefix}-ledger-final" : null
+  tags                      = merge(local.tags, { Name = "${var.name_prefix}-ledger" })
+}
+
+resource "aws_cloudwatch_metric_alarm" "ledger_cpu" {
+  alarm_name          = "${var.name_prefix}-ledger-cpu"
+  namespace           = "AWS/RDS"
+  metric_name         = "CPUUtilization"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 3
+  threshold           = 80
+  comparison_operator = "GreaterThanThreshold"
+  alarm_actions       = [var.alarm_topic_arn]
+  ok_actions          = [var.alarm_topic_arn]
+  dimensions          = { DBInstanceIdentifier = aws_db_instance.ledger.identifier }
+  tags                = merge(local.tags, { Name = "${var.name_prefix}-ledger-cpu" })
+}
+
+resource "aws_cloudwatch_metric_alarm" "ledger_storage" {
+  alarm_name          = "${var.name_prefix}-ledger-storage"
+  namespace           = "AWS/RDS"
+  metric_name         = "FreeStorageSpace"
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 10737418240
+  comparison_operator = "LessThanThreshold"
+  dimensions          = { DBInstanceIdentifier = aws_db_instance.ledger.identifier }
+  tags                = merge(local.tags, { Name = "${var.name_prefix}-ledger-storage" })
+}
+
+resource "aws_sqs_queue" "dlq" {
+  name                      = "${var.name_prefix}-billing-dlq"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+  tags                      = merge(local.tags, { Name = "${var.name_prefix}-billing-dlq" })
+}
+
+resource "aws_sqs_queue" "invoices" {
+  name                       = "${var.name_prefix}-invoices"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+  tags                       = merge(local.tags, { Name = "${var.name_prefix}-invoices" })
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_sqs_queue" "refunds" {
+  name                       = "${var.name_prefix}-refunds"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+  tags                       = merge(local.tags, { Name = "${var.name_prefix}-refunds" })
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_sqs_queue" "payouts" {
+  name                       = "${var.name_prefix}-payouts"
+  visibility_timeout_seconds = 120
+  message_retention_seconds  = 345600
+  sqs_managed_sse_enabled    = true
+  tags                       = merge(local.tags, { Name = "${var.name_prefix}-payouts" })
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+output "state_bucket_name" {
+  description = "Bucket that application stacks configure in their S3 backend."
+  value       = aws_s3_bucket.state.bucket
+}
+
+output "state_kms_key_arn" {
+  description = "KMS key that application stacks set as kms_key_id in their S3 backend."
+  value       = aws_kms_key.state.arn
+}
+
+output "reports_bucket_name" {
+  description = "Bucket the report builder writes the monthly reports to."
+  value       = aws_s3_bucket.reports.bucket
+}
+
+output "monitoring_vendor_role_arn" {
+  description = "Role ARN to register in the monitoring vendor's AWS integration."
+  value       = aws_iam_role.monitoring_vendor.arn
+}
+
+output "uploads_bucket_name" {
+  description = "Bucket that clients upload original images to."
+  value       = aws_s3_bucket.uploads.bucket
+}
+
+output "auditor_role_arn" {
+  description = "Role ARN handed to the audit firm."
+  value       = aws_iam_role.auditor.arn
+}
+
+output "db_endpoint" {
+  description = "Endpoint of the ledger database."
+  value       = aws_db_instance.ledger.endpoint
+}
+
+output "db_connection_url" {
+  description = "Connection URL that the ledger service reads at startup."
+  value       = "postgresql://${var.db_username}:${var.db_password}@${aws_db_instance.ledger.address}:5432/ledger"
+}
+
+output "queue_urls" {
+  description = "Billing queue URLs keyed by message type."
+  value = {
+    invoices = aws_sqs_queue.invoices.url
+    refunds  = aws_sqs_queue.refunds.url
+    payouts  = aws_sqs_queue.payouts.url
+  }
 }

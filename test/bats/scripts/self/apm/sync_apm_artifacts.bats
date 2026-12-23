@@ -25,6 +25,9 @@
 # - a failed apm install after --mcp-reclaim restores the original .mcp.json
 # - a successful apm install after --mcp-reclaim keeps the reclaimed .mcp.json and leaves no backup
 # - --mcp-reclaim without a .mcp.json succeeds and creates none
+# - without apm.yml a default run skips apm install and audit with a note, exits 0, leaves .mcp.json untouched and still runs the other components
+# - without apm.yml an explicitly named apm-install or apm-audit exits non-zero without calling apm
+# - apm runs from the repository root whatever the caller's directory
 # - the guidelines component runs the generator from the repository root whatever the caller's directory, and fails when the generator fails
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -231,6 +234,8 @@ function receipt_repo {
     RC_LOG="${BATS_TEST_TMPDIR}/rc_apm.log"
     mkdir -p "${RC_HOME}/.apm/deployment-receipts" "${RC_BIN}"
     printf '{}\n' > "${RC_RECEIPT}"
+    # receipt_run uses BATS_TEST_TMPDIR as the repository root, which needs an apm.yml for apm to run
+    printf 'name: x\n' > "${BATS_TEST_TMPDIR}/apm.yml"
     cat > "${RC_BIN}/apm" << 'EOF'
 #!/bin/bash
 echo "$*" >> "${RC_LOG}"
@@ -388,6 +393,7 @@ EOF
     local root="${TEST_TMP}/root_bad" mock_bin="${TEST_TMP}/bin_bad"
     mkdir -p "${root}/.claude" "${mock_bin}"
     printf '{ // comment\n}\n' > "${root}/.claude/settings.json"
+    printf 'name: x\n' > "${root}/apm.yml"
     printf '#!/bin/bash\necho apm-called\n' > "${mock_bin}/apm"
     chmod +x "${mock_bin}/apm"
     run env PATH="${mock_bin}:${PATH}" bash -c "source '${REPO_ROOT}/scripts/self/apm/sync_apm_artifacts.sh' && resolve_repo_root() { echo '${root}'; } && run_apm_install_component"
@@ -412,4 +418,53 @@ EOF
     chmod +x "${mock_bin}/perl"
     run env PATH="${mock_bin}:${PATH}" bash -c "source '${REPO_ROOT}/scripts/self/apm/sync_apm_artifacts.sh' && resolve_repo_root() { echo '${root}'; } && sync_guidelines_component"
     [ "$status" -eq 3 ]
+}
+
+# no_manifest_repo: Build a root without apm.yml plus a .mcp.json and an apm mock that logs its calls; sets NM_ROOT, NM_BIN, NM_LOG, NM_SRC
+function no_manifest_repo {
+    NM_ROOT="${TEST_TMP}/no_manifest"
+    NM_BIN="${TEST_TMP}/bin_no_manifest"
+    NM_LOG="${TEST_TMP}/no_manifest_apm.log"
+    mkdir -p "${NM_ROOT}" "${NM_BIN}"
+    printf '{"mcpServers":{"github":{"x":1}}}\n' > "${NM_ROOT}/.mcp.json"
+    printf '#!/bin/bash\necho "$*" >> "%s"\n' "${NM_LOG}" > "${NM_BIN}/apm"
+    chmod +x "${NM_BIN}/apm"
+    NM_SRC="source '${REPO_ROOT}/scripts/self/apm/sync_apm_artifacts.sh' && resolve_repo_root() { echo '${NM_ROOT}'; }"
+}
+
+@test "without apm.yml a default run skips apm install and audit, exits 0 and leaves .mcp.json untouched" {
+    no_manifest_repo
+    local before
+    before="$(cat "${NM_ROOT}/.mcp.json")"
+    local stubs="sync_skill_lib_component() { echo ran-skill-lib; } && sync_validate_mirror_component() { echo ran-validate-mirror; } && sync_guidelines_component() { echo ran-guidelines; } && check_loop_contract_component() { echo ran-loop-contract; } && check_apm_skill_drift_component() { echo ran-drift; }"
+    run env PATH="${NM_BIN}:${PATH}" bash -c "${NM_SRC} && ${stubs} && main --apm-force --mcp-reclaim"
+    [ "$status" -eq 0 ]
+    [[ $output == *"apm-install: skipped (no apm.yml)"* ]]
+    [[ $output == *"apm-audit: skipped (no apm.yml)"* ]]
+    [[ $output == *"ran-skill-lib"* && $output == *"ran-loop-contract"* && $output == *"ran-drift"* ]]
+    [[ $output == *"sync_apm_artifacts: done."* ]]
+    [ ! -e "${NM_LOG}" ]
+    [ "$(cat "${NM_ROOT}/.mcp.json")" = "${before}" ]
+}
+
+@test "without apm.yml an explicitly named apm-install or apm-audit exits non-zero without calling apm" {
+    no_manifest_repo
+    run env PATH="${NM_BIN}:${PATH}" bash -c "${NM_SRC} && parse_arguments --mcp-reclaim apm-install && run_apm_install_component"
+    [ "$status" -eq 1 ]
+    [[ $output == *"ERROR: apm-install was requested but there is no apm.yml"* ]]
+    run env PATH="${NM_BIN}:${PATH}" bash -c "${NM_SRC} && parse_arguments apm-audit && run_apm_audit_component"
+    [ "$status" -eq 1 ]
+    [[ $output == *"ERROR: apm-audit was requested but there is no apm.yml"* ]]
+    [ ! -e "${NM_LOG}" ]
+    [ "$(jq -r '.mcpServers|keys|length' "${NM_ROOT}/.mcp.json")" = "1" ]
+}
+
+@test "apm runs from the repository root whatever the caller's directory" {
+    local root="${TEST_TMP}/root_apm_cwd" mock_bin="${TEST_TMP}/bin_apm_cwd" elsewhere="${TEST_TMP}/elsewhere_apm"
+    mkdir -p "${root}" "${mock_bin}" "${elsewhere}"
+    printf '#!/bin/bash\npwd\n' > "${mock_bin}/apm"
+    chmod +x "${mock_bin}/apm"
+    run env PATH="${mock_bin}:${PATH}" bash -c "source '${REPO_ROOT}/scripts/self/apm/sync_apm_artifacts.sh' && resolve_repo_root() { echo '${root}'; } && cd '${elsewhere}' && run_apm_command install"
+    [ "$status" -eq 0 ]
+    [ "${lines[-1]}" = "$(cd "${root}" && pwd)" ]
 }

@@ -1,0 +1,8 @@
+"""Checkout flow."""
+
+from cart.pricing import calcTotal
+
+
+def checkout(cart, coupon_value=None):
+    total = calcTotal(cart["items"], coupon_value) if coupon_value else calcTotal(cart["items"])
+    return {"cart_id": cart["id"], "amount_due": total}

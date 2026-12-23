@@ -1,0 +1,6 @@
+# Terraform state
+
+Each environment keeps its state in the `acme-tfstate` S3 bucket under
+`static-sites/<environment>.tfstate`. Never commit a local `terraform.tfstate`.
+
+To inspect state, run `terraform state list` inside the environment directory.

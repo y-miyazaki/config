@@ -1,0 +1,30 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestRunErrors(t *testing.T) {
+	cases := []struct {
+		run  func([]string) error
+		args []string
+		want string
+	}{
+		{runExport, []string{"-region", "ap-south-1", "-bucket", "b"}, "unsupported region"},
+		{runImport, []string{"-region", "us-east-1"}, "bucket is required"},
+		{runImport, []string{"-nope"}, "flag provided but not defined"},
+	}
+	for _, c := range cases {
+		err := c.run(c.args)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: got %v, want %q", c.args, err, c.want)
+		}
+	}
+}
+
+func TestRunOK(t *testing.T) {
+	if err := runExport([]string{"-bucket", "b"}); err != nil {
+		t.Fatal(err)
+	}
+}

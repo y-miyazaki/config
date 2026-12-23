@@ -1,0 +1,46 @@
+"""Markdown table reports."""
+
+
+class ReportBuilder:
+    def __init__(self, columns):
+        self.columns = list(columns)
+
+    def render(self, rows, *, title=None):
+        if not rows:
+            return f"## {title}\n\n_No data._\n" if title else "_No data._\n"
+        widths = {}
+        for col in self.columns:
+            widths[col] = len(col)
+            for row in rows:
+                widths[col] = max(widths[col], len(str(row.get(col, ""))))
+        totals = {}
+        for col in self.columns:
+            values = [row.get(col) for row in rows]
+            if all(isinstance(v, (int, float)) for v in values):
+                totals[col] = sum(values)
+        out = []
+        if title:
+            out.append(f"## {title}")
+            out.append("")
+        header = "| " + " | ".join(col.ljust(widths[col]) for col in self.columns) + " |"
+        rule = "| " + " | ".join("-" * widths[col] for col in self.columns) + " |"
+        out.append(header)
+        out.append(rule)
+        for row in rows:
+            cells = []
+            for col in self.columns:
+                value = row.get(col, "")
+                text = str(value)
+                cells.append(text.rjust(widths[col]) if isinstance(value, (int, float)) else text.ljust(widths[col]))
+            out.append("| " + " | ".join(cells) + " |")
+        if totals:
+            cells = []
+            for i, col in enumerate(self.columns):
+                if col in totals:
+                    cells.append(str(totals[col]).rjust(widths[col]))
+                elif i == 0:
+                    cells.append("Total".ljust(widths[col]))
+                else:
+                    cells.append("".ljust(widths[col]))
+            out.append("| " + " | ".join(cells) + " |")
+        return "\n".join(out) + "\n"

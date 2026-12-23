@@ -1,0 +1,18 @@
+"""Port parsing for service addresses."""
+
+
+def parse_port(value):
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"not a port: {value!r}") from None
+    if not 1 <= port <= 65535:
+        raise ValueError(f"port out of range: {port}")
+    return port
+
+
+def split_address(address):
+    host, sep, port = address.rpartition(":")
+    if not sep:
+        return address, 80
+    return host, parse_port(port)

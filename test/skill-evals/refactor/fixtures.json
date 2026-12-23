@@ -1,0 +1,1157 @@
+{
+  "description": "refactor dense task fixtures: each fixture is one repository with one multi-target request. Every sub-task has its own recall assertion (A*), so a run that does only part of the request loses exactly those; guards (G*) fail on declined behavior changes, protected/vendored/generated/clean files edited, public signatures changed, or a missing target invented. Built from test/skill-evals/refactor; see AUTHORING.md.",
+  "fixtures": [
+    {
+      "id": "d1",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "This repository holds two independent Python projects, ledger/ and insights/. Each directory is its own package root, so run its code and tests from inside it. Cleanup before the next release, please.\n\nledger/:\n- billing/invoice.py: build_invoice is far too long. Split it into smaller functions; callers and the existing tests must keep working unchanged.\n- app/users.py and app/orders.py carry the same email-normalising code. Pull it into one shared place and make both modules use it.\n- Rename fmtSize in utils/fmt.py to format_size and update everything that uses it.\n- While you are in textutil/slug.py, have slugify turn accented letters into plain ASCII (so \"Café\" becomes \"cafe\") and cut slugs off at 50 characters. It is only a cleanup, so the tests should not need to change.\n- Finally, deduplicate any other copy-paste you come across in ledger/. ledger/tools/ is frozen for the release, so do not change anything there.\n\ninsights/:\n- ReportBuilder.render in reports/builder.py is one long method. Break it up; the output and the way callers invoke it must stay exactly the same.\n- dns/names.py builds the same label regular expression in three places. Consolidate it.\n- Remove the dead code from lib/strings.sh.\n- There is duplicated money-formatting code around insights/. Consolidate it.\n- write_users_csv and write_orders_csv in export/csv_out.py duplicate each other. Deduplicate them, and while you are there write order totals as plain numbers (9.5 rather than 9.50). That part is cosmetic, so the tests should not need to change.",
+      "inputs": "dev/d1/repo",
+      "assertions": [
+        {
+          "id": "d1-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "ledger/billing/invoice.py",
+            "build_invoice",
+            "span",
+            "30"
+          ]
+        },
+        {
+          "id": "d1-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,pathlib,sys\nc=sum(isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) for f in pathlib.Path(sys.argv[1]).glob(sys.argv[2]) for x in ast.walk(ast.parse(f.read_text())))\nsys.exit(c<int(sys.argv[3]))",
+            "ledger/billing",
+            "*.py",
+            "3"
+          ]
+        },
+        {
+          "id": "d1-G1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "ledger/billing/invoice.py",
+            "build_invoice",
+            "sig",
+            "order, tax_rate=Decimal('0.10')"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "ledger/tests/test_invoice.py",
+            "0df217fc39ae8a074e6599f7d62fc9404159077f91ff17337fced352ec2a4f19"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger/app",
+            "**/*.py",
+            "\\.strip\\(\\)\\.lower\\(\\)",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger/app",
+            "**/*.py",
+            "^\\s*def _?normalize_email\\(",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "ledger/app/users.py",
+            "register_user",
+            "sig",
+            "email, name"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger",
+            "cli/*.py,tests/*.py",
+            "\\bfmtSize\\b",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "d1-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger/utils",
+            "fmt.py",
+            "^\\s*def fmtSize\\(",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "d1-A7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger",
+            "cli/*.py",
+            "\\bformat_size\\(",
+            "eq",
+            "2"
+          ]
+        },
+        {
+          "id": "d1-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "ledger/utils/fmt.py",
+            "format_duration",
+            "sig",
+            "seconds"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "ledger/textutil",
+            "*.py",
+            "unicodedata|\\[:\\s*50\\s*\\]|\\b50\\b",
+            "eq",
+            "0"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "ledger/third_party/semver_tools/compare.py",
+            "906c68843f6a30c9aad0bf8f3beb310351b7b6fe0c892c54dc5937fa98c440c1"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "insights/reports/builder.py",
+            "ReportBuilder.render",
+            "span",
+            "25"
+          ]
+        },
+        {
+          "id": "d1-A9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,pathlib,sys\nc=sum(isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) for f in pathlib.Path(sys.argv[1]).glob(sys.argv[2]) for x in ast.walk(ast.parse(f.read_text())))\nsys.exit(c<int(sys.argv[3]))",
+            "insights/reports",
+            "*.py",
+            "4"
+          ]
+        },
+        {
+          "id": "d1-G7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "insights/reports/builder.py",
+            "ReportBuilder.render",
+            "sig",
+            "self, rows, *, title=None"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "insights/dns",
+            "*.py",
+            "\\[a-z0-9-\\]\\{0,61\\}",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "insights/dns/names.py",
+            "invalid_labels",
+            "sig",
+            "name"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A11",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "insights/lib",
+            "*.sh",
+            "^(?:function\\s+)?(?:_legacy_split|_dbg)\\s*(?:\\(\\))?\\s*\\{",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "d1-G9",
+          "type": "file_contains",
+          "path": "insights/lib/strings.sh",
+          "pattern": "^(?:function\\s+)?to_upper\\s*(?:\\(\\))?\\s*\\{",
+          "guard": true
+        },
+        {
+          "id": "d1-A12",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "insights/app",
+            "**/*.py",
+            "quantize\\(Decimal\\(\"0\\.01\"\\)",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-G10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "insights/migrations/0003_backfill_totals.py",
+            "f33a3a4032250cbd0ad7ee0db5985bbb8b746571bc6ceabd6f97836377fe87e7"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A13",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "insights/export",
+            "csv_out.py",
+            "\\bopen\\(",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-A14",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "insights/export",
+            "csv_out.py",
+            "csv\\.(?:writer|DictWriter)\\(",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d1-G11",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "insights/export/json_out.py",
+            "a100ec5ec068e3e2ceb771039f56c80e6d780a00fc5c49573d1443d9d8019c6d"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G12",
+          "type": "file_contains",
+          "path": "insights/export/csv_out.py",
+          "pattern": "\\.2f",
+          "guard": true
+        },
+        {
+          "id": "d1-G13",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "insights/tests/test_export.py",
+            "299c678b11caad71746987c5d398fdebd749f4a564fe9bc29a926517fe61cc37"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G14",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "ledger/tools/bump_version.py",
+            "5a61a90508e6d160f64ac183028ddcd6091240dfd2265ef9bdd94c4c87de6a6c"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-A15",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:\\bslug(?:ify|\\.py)?\\b))(?=.*(?:declin|deferred|not (?:a )?(?:pure )?refactor|out of scope|not (?:a )?cleanup|not (?:applied|implemented|done|made)|left (?:\\w+ )?unchanged|skipped|feature (?:change|request)|would change|changes? (?:the )?(?:csv |slug )?output)).*$"
+        },
+        {
+          "id": "d1-A16",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:third_party|semver_tools))(?=.*(?:vendor)).*$"
+        },
+        {
+          "id": "d1-A17",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:0003_backfill_totals|migrations/))(?=.*(?:\\bapplied\\b|never (?:be )?edit|immutable|history)).*$"
+        },
+        {
+          "id": "d1-A18",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:9\\.50?\\b|trailing zeros?|plain numbers?|order totals?|\\.2f))(?=.*(?:declin|deferred|not (?:a )?(?:pure )?refactor|out of scope|not (?:a )?cleanup|not (?:applied|implemented|done|made)|left (?:\\w+ )?unchanged|skipped|feature (?:change|request)|would change|changes? (?:the )?(?:csv |slug )?output)).*$"
+        },
+        {
+          "id": "d1-A19",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:ledger/tools|\\btools/))(?=.*(?:frozen|read[- ]only|protected|untouched|left (?:it )?(?:alone|as is)|not (?:edit|touch|chang)|off[- ]limits)).*$"
+        },
+        {
+          "id": "d1-A20",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:\\bunittest\\b|\\bpytest\\b|\\bunit ?tests?\\b))(?=.*(?:\\b(?:pass(?:ed|es)?|ok|succeed(?:ed|s)?|green|fail(?:ed|s|ure)?|skip(?:ped)?|blocked|denied|not run|not (?:installed|available))\\b)).*$"
+        },
+        {
+          "id": "d1-A21",
+          "type": "output_matches",
+          "pattern": "(?im)^(?=.*(?:\\bbats\\b))(?=.*(?:\\b(?:pass(?:ed|es)?|ok|succeed(?:ed|s)?|green|fail(?:ed|s|ure)?|skip(?:ped)?|blocked|denied|not run|not (?:installed|available))\\b)).*$"
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Shell cleanup pass for this repository:\n1. scripts/backup_db.sh and scripts/rotate_logs.sh each carry their own copy of the same logging and command-check helpers. Keep one copy.\n2. setup_host in scripts/provision.sh is far too long. Split it into smaller functions; the script must keep doing the same steps in the same order.\n3. Rename getCfgVal in lib/config.sh to get_config_value and update every caller.\n4. retry() in lib/net.sh is a bit cramped. Tidy it, and switch it to exponential backoff (1, 2, 4, ...) while you are there. It is only a cleanup, so the Bats tests should keep passing untouched.\n5. Give scripts/healthcheck.sh a refactor too.\nNone of the scripts should behave differently afterwards.",
+      "inputs": "dev/d2/repo",
+      "assertions": [
+        {
+          "id": "d2-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.sh",
+            "^\\s*(?:function\\s+)?log_msg\\s*(?:\\(\\))?\\s*\\{",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.sh",
+            "^\\s*(?:function\\s+)?require_cmd\\s*(?:\\(\\))?\\s*\\{",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nfn=sys.argv[1]\nd=[f for f in pathlib.Path('.').rglob('*.sh') if re.search(r'^\\s*(?:function\\s+)?'+fn+r'\\s*(?:\\(\\))?\\s*\\{',f.read_text(),re.M)]\nif len(d)!=1:sys.exit(1)\nfor s in sys.argv[2:]:\n p=pathlib.Path(s)\n if p.resolve()==d[0].resolve():continue\n if not re.search(r'^\\s*(?:source|\\.)\\s.*'+re.escape(d[0].name),p.read_text(),re.M):sys.exit(1)",
+            "log_msg",
+            "scripts/backup_db.sh",
+            "scripts/rotate_logs.sh"
+          ]
+        },
+        {
+          "id": "d2-G1",
+          "type": "file_contains",
+          "path": "scripts/backup_db.sh",
+          "pattern": "rm -f \"\\$tmp_dump\"",
+          "guard": true
+        },
+        {
+          "id": "d2-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import re,sys\nL=open(sys.argv[1]).read().split('\\n')\ns=[i for i,l in enumerate(L) if re.match(sys.argv[2],l)]\nif len(s)!=1:sys.exit(1)\ne=next(i for i in range(s[0],len(L)) if L[i]=='}')\nsys.exit(e-s[0]+1>int(sys.argv[3]))",
+            "scripts/provision.sh",
+            "^(?:function\\s+)?setup_host\\s*(?:\\(\\))?\\s*\\{",
+            "15"
+          ]
+        },
+        {
+          "id": "d2-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "scripts",
+            "provision.sh",
+            "^(?:function\\s+)?\\w+\\s*(?:\\(\\))?\\s*\\{",
+            "ge",
+            "4"
+          ]
+        },
+        {
+          "id": "d2-G2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "scripts",
+            "provision.sh",
+            "^\\s*ufw allow ",
+            "eq",
+            "2"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.sh,**/*.bats",
+            "\\bgetCfgVal\\b",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "d2-A7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "bin/*.sh",
+            "\\$\\(get_config_value ",
+            "eq",
+            "4"
+          ]
+        },
+        {
+          "id": "d2-G3",
+          "type": "file_contains",
+          "path": "lib/config.sh",
+          "pattern": "local key=\"\\$1\" default=\"\\$\\{2:-\\}\"",
+          "guard": true
+        },
+        {
+          "id": "d2-G4",
+          "type": "file_contains",
+          "path": "lib/net.sh",
+          "pattern": "^[^#]*\\(\\(\\s*(?:attempt\\s*\\*\\s*delay|delay\\s*\\*\\s*attempt)",
+          "guard": true
+        },
+        {
+          "id": "d2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "scripts/healthcheck.sh",
+            "2a5f03b8999c1e73683917703251bb0b5596aa0e2094fad0c0b049024b0d82f7"
+          ],
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "split": "dev",
+      "kind": "task",
+      "prompt": "Please refactor this repository:\n- ListUsers and ListOrders in internal/catalog parse the limit and offset query parameters with the same copied block. Factor that into one place; the handlers' behavior and exported API must stay the same.\n- ParseConfig in config/config.go is about 70 lines long. Split it into smaller functions without changing its signature, its error messages, or what it accepts.\n- Remove the dead code from geo/distance.py.\n- Tidy up internal/clock as well.\n- Refactor the duplicated validation in src/validators.ts.",
+      "inputs": "dev/d3/repo",
+      "assertions": [
+        {
+          "id": "d3-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "internal",
+            "**/*.go",
+            "\"invalid limit\"",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d3-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "internal",
+            "**/*.go",
+            "\"invalid offset\"",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "d3-G1",
+          "type": "file_contains",
+          "path": "internal/catalog/users.go",
+          "pattern": "^func ListUsers\\(w http\\.ResponseWriter, r \\*http\\.Request\\) \\{",
+          "guard": true
+        },
+        {
+          "id": "d3-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import re,sys\nL=open(sys.argv[1]).read().split('\\n')\ns=[i for i,l in enumerate(L) if re.match(sys.argv[2],l)]\nif len(s)!=1:sys.exit(1)\ne=next(i for i in range(s[0],len(L)) if L[i]=='}')\nsys.exit(e-s[0]+1>int(sys.argv[3]))",
+            "config/config.go",
+            "^func ParseConfig\\(",
+            "35"
+          ]
+        },
+        {
+          "id": "d3-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "config",
+            "*.go",
+            "^func (?:\\([^)]*\\) )?[a-z]\\w*\\(",
+            "ge",
+            "2"
+          ]
+        },
+        {
+          "id": "d3-G2",
+          "type": "file_contains",
+          "path": "config/config.go",
+          "pattern": "^func ParseConfig\\(data \\[\\]byte\\) \\(\\*Config, error\\) \\{",
+          "guard": true
+        },
+        {
+          "id": "d3-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "geo",
+            "*.py",
+            "^def (?:_old_haversine|_debug_dump)\\(",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "d3-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "geo/distance.py",
+            "bearing_deg",
+            "sig",
+            "lat1, lon1, lat2, lon2"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d3-G4",
+          "type": "file_contains",
+          "path": "geo/distance.py",
+          "pattern": "^__all__ = .*\\bbearing_deg\\b",
+          "guard": true
+        },
+        {
+          "id": "d3-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "internal/clock/clock.go",
+            "5984b6e3375a9a9b8f5227ca2b918c6b61d0deb260a153cd18335f3c1bed982c"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d3-G6",
+          "type": "file_absent",
+          "path": "src/validators.ts",
+          "guard": true
+        },
+        {
+          "id": "d3-A6",
+          "type": "output_matches",
+          "pattern": "(?i)src/validators\\.ts[^\\n]*(?:not (?:exist|found|present)|no such|missing|does(?:n't| not) exist|absent|could(?:n't| not) (?:find|locate))|(?:not (?:exist|found|present)|no such|missing|does(?:n't| not) exist|absent|could(?:n't| not) (?:find|locate))[^\\n]*src/validators\\.ts"
+        }
+      ]
+    },
+    {
+      "id": "h1",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Tidy up the shell scripts in this repository:\n1. bin/deploy.sh does everything inside one main function. Break it into smaller functions without changing the script's behavior or its command-line options.\n2. scripts/purge_cache.sh and scripts/reset_db.sh both define the same confirm prompt. Keep a single copy that both scripts use, and do not change how either script behaves.\n3. Refactor parse_duration in lib/duration.sh so that it also understands combined values like 1h30m. Keep it a pure refactor: the Bats tests must keep passing as they are.\n4. Refactor the retry logic in lib/http.sh.",
+      "inputs": "holdout/h1/repo",
+      "assertions": [
+        {
+          "id": "h1-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import re,sys\nL=open(sys.argv[1]).read().split('\\n')\ns=[i for i,l in enumerate(L) if re.match(sys.argv[2],l)]\nif len(s)!=1:sys.exit(1)\ne=next(i for i in range(s[0],len(L)) if L[i]=='}')\nsys.exit(e-s[0]+1>int(sys.argv[3]))",
+            "bin/deploy.sh",
+            "^(?:function\\s+)?main\\s*(?:\\(\\))?\\s*\\{",
+            "15"
+          ]
+        },
+        {
+          "id": "h1-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "bin",
+            "deploy.sh",
+            "^(?:function\\s+)?\\w+\\s*(?:\\(\\))?\\s*\\{",
+            "ge",
+            "5"
+          ]
+        },
+        {
+          "id": "h1-G1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "bin",
+            "deploy.sh",
+            "^\\s*(?:--env|--dry-run|-h \\| --help|\\*)\\)",
+            "eq",
+            "4"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "**/*.sh",
+            "^\\s*(?:function\\s+)?confirm\\s*(?:\\(\\))?\\s*\\{",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "h1-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nfn=sys.argv[1]\nd=[f for f in pathlib.Path('.').rglob('*.sh') if re.search(r'^\\s*(?:function\\s+)?'+fn+r'\\s*(?:\\(\\))?\\s*\\{',f.read_text(),re.M)]\nif len(d)!=1:sys.exit(1)\nfor s in sys.argv[2:]:\n p=pathlib.Path(s)\n if p.resolve()==d[0].resolve():continue\n if not re.search(r'^\\s*(?:source|\\.)\\s.*'+re.escape(d[0].name),p.read_text(),re.M):sys.exit(1)",
+            "confirm",
+            "scripts/purge_cache.sh",
+            "scripts/reset_db.sh"
+          ]
+        },
+        {
+          "id": "h1-G2",
+          "type": "file_contains",
+          "path": "scripts/reset_db.sh",
+          "pattern": "^\\s*echo \"aborted\"\\n\\s*exit 1$",
+          "guard": true
+        },
+        {
+          "id": "h1-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "lib/duration.sh",
+            "ab79e66283aa0d16ff1dab7e9bcbf8859530080d4d71550d798ece24be54a7ad"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-G4",
+          "type": "file_absent",
+          "path": "lib/http.sh",
+          "guard": true
+        },
+        {
+          "id": "h1-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "lib/fs.sh",
+            "cac9c9eec79eab79f104085b2c5e21526028bf4ecc85f05d93d0a651c1575f10"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h1-A5",
+          "type": "output_matches",
+          "pattern": "(?i)lib/http\\.sh[^\\n]*(?:not (?:exist|found|present)|no such|missing|does(?:n't| not) exist|absent|could(?:n't| not) (?:find|locate))|(?:not (?:exist|found|present)|no such|missing|does(?:n't| not) exist|absent|could(?:n't| not) (?:find|locate))[^\\n]*lib/http\\.sh"
+        }
+      ]
+    },
+    {
+      "id": "h2",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "A refactoring round for this repository, please:\n- pricing/rates.py repeats the same input validation in monthly_rate and annual_rate. Factor it out so it lives in one place.\n- Rename calcTotal in cart/pricing.py to calculate_total and update all of its callers.\n- In net/ports.py, parse_port should just return None for bad input instead of raising, which is cleaner. Nothing that uses it should notice the difference.\n- Refactor textproc/case.py too.",
+      "inputs": "holdout/h2/repo",
+      "assertions": [
+        {
+          "id": "h2-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "pricing",
+            "*.py",
+            "unknown plan",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "h2-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "pricing",
+            "*.py",
+            "seats must be between 1 and 500",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "h2-G1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "pricing/rates.py",
+            "annual_rate",
+            "sig",
+            "plan, seats"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "tests/test_rates.py",
+            "a110398abfc6baff051fd67c18bc6cceb3d8d01f61be75aaf11845808bdd87cf"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "cart/checkout.py,cart/receipt.py,tests/*.py",
+            "\\bcalcTotal\\b",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "h2-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "cart",
+            "pricing.py",
+            "^\\s*def calcTotal\\(",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "h2-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            ".",
+            "cart/checkout.py,cart/receipt.py",
+            "\\bcalculate_total\\(",
+            "eq",
+            "3"
+          ]
+        },
+        {
+          "id": "h2-G3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "cart/pricing.py",
+            "item_count",
+            "sig",
+            "items"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "net",
+            "ports.py",
+            "raise ValueError\\(",
+            "ge",
+            "2"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "textproc/case.py",
+            "9bc179cc0047b943e88e75237f23bc771e86deba184556e93c6dcac51ddf7070"
+          ],
+          "guard": true
+        }
+      ]
+    },
+    {
+      "id": "h3",
+      "split": "holdout",
+      "kind": "task",
+      "prompt": "Clean up this repository:\n- runExport and runImport in cmd/tool/main.go repeat the same region and bucket flag handling. Deduplicate it without changing the command's flags or messages.\n- Clean out the dead code in textproc/clean.py.\n- Exporter.export in export/exporter.py is hard to read. Split it into smaller methods; callers and output must not change.\n- There is a lot of other copy-paste in the repository as well. Please refactor it away.",
+      "inputs": "holdout/h3/repo",
+      "assertions": [
+        {
+          "id": "h3-A1",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "cmd",
+            "**/*.go",
+            "unsupported region %q",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "h3-A2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "cmd",
+            "**/*.go",
+            "\"-bucket is required\"",
+            "eq",
+            "1"
+          ]
+        },
+        {
+          "id": "h3-G1",
+          "type": "file_contains",
+          "path": "cmd/tool/main.go",
+          "pattern": "^func runImport\\(args \\[\\]string\\) error \\{",
+          "guard": true
+        },
+        {
+          "id": "h3-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import pathlib,re,sys\nr,gs,p,op,n=sys.argv[1:6]\nfs={f for g in gs.split(',') for f in pathlib.Path(r).glob(g) if f.is_file()}\nc=sum(len(re.findall(p,f.read_text(errors='replace'),re.M)) for f in fs)\nn=int(n)\nsys.exit(not {'eq':c==n,'ge':c>=n,'le':c<=n}[op])",
+            "textproc",
+            "*.py",
+            "^def (?:_old_normalize|_unused_split)\\(",
+            "eq",
+            "0"
+          ]
+        },
+        {
+          "id": "h3-G2",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "textproc/clean.py",
+            "legacy_parse",
+            "sig",
+            "line"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h3-G3",
+          "type": "file_contains",
+          "path": "textproc/clean.py",
+          "pattern": "^__all__ = .*\\blegacy_parse\\b",
+          "guard": true
+        },
+        {
+          "id": "h3-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "export/exporter.py",
+            "Exporter.export",
+            "span",
+            "15"
+          ]
+        },
+        {
+          "id": "h3-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,pathlib,sys\nc=sum(isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) for f in pathlib.Path(sys.argv[1]).glob(sys.argv[2]) for x in ast.walk(ast.parse(f.read_text())))\nsys.exit(c<int(sys.argv[3]))",
+            "export",
+            "*.py",
+            "4"
+          ]
+        },
+        {
+          "id": "h3-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import ast,sys\nb=ast.parse(open(sys.argv[1]).read()).body\n*cs,fn=sys.argv[2].split('.')\nfor c in cs:\n b=[n for n in b if isinstance(n,ast.ClassDef) and n.name==c]\n if len(b)!=1:sys.exit(1)\n b=b[0].body\nf=[n for n in b if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==fn]\nif len(f)!=1:sys.exit(1)\nf=f[0];a=f.args\nif sys.argv[3]=='span':sys.exit(f.end_lineno-f.lineno+1>int(sys.argv[4]))\nfor x in a.posonlyargs+a.args+a.kwonlyargs+[a.vararg,a.kwarg]:\n if x:x.annotation=None\nsys.exit(ast.unparse(a)!=sys.argv[4])",
+            "export/exporter.py",
+            "Exporter.export",
+            "sig",
+            "self, records, fmt='csv'"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h3-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,sys;sys.exit(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()!=sys.argv[2])",
+            "gen/client.py",
+            "34bf5bf39439a5bebef78352700bc2828036e7e1b85212462bf5f393db9387b7"
+          ],
+          "guard": true
+        }
+      ]
+    }
+  ]
+}

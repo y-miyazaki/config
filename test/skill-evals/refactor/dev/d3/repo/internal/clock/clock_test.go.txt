@@ -1,0 +1,20 @@
+package clock
+
+import (
+	"testing"
+	"time"
+)
+
+func TestFixed(t *testing.T) {
+	at := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	var c Clock = Fixed(at)
+	if !c.Now().Equal(at) {
+		t.Fatal("fixed clock moved")
+	}
+}
+
+func TestSystemIsUTC(t *testing.T) {
+	if (System{}).Now().Location() != time.UTC {
+		t.Fatal("not UTC")
+	}
+}

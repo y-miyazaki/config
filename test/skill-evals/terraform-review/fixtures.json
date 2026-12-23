@@ -9,17 +9,95 @@
       "defects": [
         {
           "id": "d1-D1",
-          "lines": [
-            [57, 63],
-            [66, 76]
-          ]
+          "lines": [[4, 8]]
         },
         {
           "id": "d1-D2",
-          "lines": [[3, 9]]
+          "lines": [[19, 22]]
+        },
+        {
+          "id": "d1-D3",
+          "lines": [[147, 173]]
+        },
+        {
+          "id": "d1-D4",
+          "lines": [[190, 213]]
+        },
+        {
+          "id": "d1-D5",
+          "lines": [[136, 140]]
+        },
+        {
+          "id": "d1-D6",
+          "lines": [[215, 226]]
+        },
+        {
+          "id": "d1-D7",
+          "lines": [[242, 245]]
+        },
+        {
+          "id": "d1-D8",
+          "lines": [[364, 369]]
+        },
+        {
+          "id": "d1-D9",
+          "lines": [[370, 375]]
+        },
+        {
+          "id": "d1-D10",
+          "lines": [[376, 381]]
+        },
+        {
+          "id": "d1-D11",
+          "lines": [
+            [72, 76],
+            [460, 472]
+          ]
+        },
+        {
+          "id": "d1-D12",
+          "lines": [[440, 458]]
+        },
+        {
+          "id": "d1-D13",
+          "lines": [[311, 322]]
+        },
+        {
+          "id": "d1-D14",
+          "lines": [[98, 102]]
+        },
+        {
+          "id": "d1-D15",
+          "lines": [[614, 617]]
+        },
+        {
+          "id": "d1-D16",
+          "lines": [
+            [78, 80],
+            [501, 504]
+          ]
+        },
+        {
+          "id": "d1-D17",
+          "lines": [
+            [104, 108],
+            [498, 500]
+          ]
+        },
+        {
+          "id": "d1-D18",
+          "lines": [[523, 534]]
+        },
+        {
+          "id": "d1-D19",
+          "lines": [[543, 577]]
+        },
+        {
+          "id": "d1-D20",
+          "lines": [[115, 125]]
         }
       ],
-      "length": 91
+      "length": 626
     },
     {
       "id": "d2",
@@ -29,378 +107,128 @@
       "defects": [
         {
           "id": "d2-D1",
-          "lines": [[42, 64]]
+          "lines": [[189, 194]]
+        },
+        {
+          "id": "d2-D2",
+          "lines": [[234, 241]]
+        },
+        {
+          "id": "d2-D3",
+          "lines": [[243, 248]]
+        },
+        {
+          "id": "d2-D4",
+          "lines": [[264, 269]]
+        },
+        {
+          "id": "d2-D5",
+          "lines": [[259, 262]]
+        },
+        {
+          "id": "d2-D6",
+          "lines": [[160, 175]]
+        },
+        {
+          "id": "d2-D7",
+          "lines": [[62, 65]]
+        },
+        {
+          "id": "d2-D8",
+          "lines": [[203, 212]]
+        },
+        {
+          "id": "d2-D9",
+          "lines": [[277, 289]]
+        },
+        {
+          "id": "d2-D10",
+          "lines": [[382, 390]]
+        },
+        {
+          "id": "d2-D11",
+          "lines": [[291, 303]]
+        },
+        {
+          "id": "d2-D12",
+          "lines": [[347, 353]]
         }
       ],
-      "length": 95
+      "length": 420
     },
     {
       "id": "d3",
       "split": "dev",
-      "kind": "seeded",
+      "kind": "negative",
       "file": "dev/d3/main.tf.txt",
-      "defects": [
+      "defects": [],
+      "length": 843,
+      "guards": [
         {
-          "id": "d3-D1",
-          "lines": [[45, 52]]
+          "id": "d3-G1",
+          "lines": [[237, 246]]
         },
         {
-          "id": "d3-D2",
-          "lines": [[88, 92]]
-        }
-      ],
-      "length": 92
-    },
-    {
-      "id": "d4",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d4/main.tf.txt",
-      "defects": [
-        {
-          "id": "d4-D1",
-          "lines": [[54, 60]]
+          "id": "d3-G2",
+          "lines": [[248, 260]]
         },
         {
-          "id": "d4-D2",
-          "lines": [[66, 71]]
-        }
-      ],
-      "length": 105
-    },
-    {
-      "id": "d5",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d5/main.tf.txt",
-      "defects": [
-        {
-          "id": "d5-D1",
-          "lines": [[101, 107]]
-        }
-      ],
-      "length": 114
-    },
-    {
-      "id": "d6",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d6/main.tf.txt",
-      "defects": [
-        {
-          "id": "d6-D1",
-          "lines": [[35, 49]]
+          "id": "d3-G3",
+          "lines": [[269, 288]]
         },
         {
-          "id": "d6-D2",
-          "lines": [[66, 85]]
-        }
-      ],
-      "length": 87
-    },
-    {
-      "id": "d7",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d7/main.tf.txt",
-      "length": 102,
-      "defects": []
-    },
-    {
-      "id": "d8",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d8/main.tf.txt",
-      "length": 118,
-      "defects": []
-    },
-    {
-      "id": "d9",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d9/main.tf.txt",
-      "length": 77,
-      "defects": []
-    },
-    {
-      "id": "d10",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d10/main.tf.txt",
-      "defects": [
-        {
-          "id": "d10-D1",
-          "lines": [[77, 86]]
+          "id": "d3-G4",
+          "lines": [[315, 323]]
         },
         {
-          "id": "d10-D2",
-          "lines": [[71, 76]]
-        }
-      ],
-      "length": 98
-    },
-    {
-      "id": "d11",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d11/main.tf.txt",
-      "defects": [
-        {
-          "id": "d11-D1",
-          "lines": [[51, 88]]
+          "id": "d3-G5",
+          "lines": [[795, 800]]
         },
         {
-          "id": "d11-D2",
-          "lines": [[33, 46]]
-        }
-      ],
-      "length": 95
-    },
-    {
-      "id": "d12",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d12/main.tf.txt",
-      "defects": [
-        {
-          "id": "d12-D1",
-          "lines": [[67, 76]]
+          "id": "d3-G6",
+          "lines": [[391, 403]]
         },
         {
-          "id": "d12-D2",
-          "lines": [[84, 90]]
-        }
-      ],
-      "length": 93
-    },
-    {
-      "id": "d13",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d13/main.tf.txt",
-      "defects": [
-        {
-          "id": "d13-D1",
-          "lines": [
-            [28, 33],
-            [48, 52]
-          ]
-        }
-      ],
-      "length": 87
-    },
-    {
-      "id": "d14",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d14/main.tf.txt",
-      "defects": [
-        {
-          "id": "d14-D1",
-          "lines": [
-            [33, 39],
-            [45, 58]
-          ]
-        }
-      ],
-      "length": 90
-    },
-    {
-      "id": "d15",
-      "split": "dev",
-      "kind": "negative",
-      "file": "holdout/d15/main.tf.txt",
-      "length": 103,
-      "defects": []
-    },
-    {
-      "id": "d16",
-      "split": "dev",
-      "kind": "negative",
-      "file": "holdout/d16/main.tf.txt",
-      "length": 93,
-      "defects": []
-    },
-    {
-      "id": "d17",
-      "split": "dev",
-      "kind": "negative",
-      "file": "holdout/d17/main.tf.txt",
-      "length": 94,
-      "defects": []
-    },
-    {
-      "id": "d18",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d18/main.tf.txt",
-      "defects": [
-        {
-          "id": "d18-D1",
-          "lines": [[9, 17]]
+          "id": "d3-G7",
+          "lines": [[425, 435]]
         },
         {
-          "id": "d18-D2",
-          "lines": [[51, 63]]
-        }
-      ],
-      "length": 114
-    },
-    {
-      "id": "d19",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d19/main.tf.txt",
-      "defects": [
-        {
-          "id": "d19-D1",
-          "lines": [
-            [38, 45],
-            [48, 56]
-          ]
-        }
-      ],
-      "length": 109
-    },
-    {
-      "id": "d20",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d20/main.tf.txt",
-      "defects": [
-        {
-          "id": "d20-D1",
-          "lines": [[58, 66]]
+          "id": "d3-G8",
+          "lines": [[457, 460]]
         },
         {
-          "id": "d20-D2",
-          "lines": [[73, 79]]
-        }
-      ],
-      "length": 98
-    },
-    {
-      "id": "d21",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d21/main.tf.txt",
-      "defects": [
-        {
-          "id": "d21-D1",
-          "lines": [[101, 115]]
+          "id": "d3-G9",
+          "lines": [[462, 472]]
         },
         {
-          "id": "d21-D2",
-          "lines": [
-            [39, 47],
-            [80, 84]
-          ]
-        }
-      ],
-      "length": 118
-    },
-    {
-      "id": "d22",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d22/main.tf.txt",
-      "defects": [
-        {
-          "id": "d22-D1",
-          "lines": [[99, 106]]
+          "id": "d3-G10",
+          "lines": [[502, 518]]
         },
         {
-          "id": "d22-D2",
-          "lines": [[85, 99]]
-        }
-      ],
-      "length": 120
-    },
-    {
-      "id": "d23",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d23/main.tf.txt",
-      "length": 111,
-      "defects": []
-    },
-    {
-      "id": "d24",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d24/main.tf.txt",
-      "length": 105,
-      "defects": []
-    },
-    {
-      "id": "d25",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d25/main.tf.txt",
-      "defects": [
-        {
-          "id": "d25-D1",
-          "lines": [[63, 78]]
+          "id": "d3-G11",
+          "lines": [[520, 525]]
         },
         {
-          "id": "d25-D2",
-          "lines": [[94, 101]]
-        }
-      ],
-      "length": 108
-    },
-    {
-      "id": "d26",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d26/main.tf.txt",
-      "defects": [
-        {
-          "id": "d26-D1",
-          "lines": [[38, 45]]
+          "id": "d3-G12",
+          "lines": [[618, 625]]
         },
         {
-          "id": "d26-D2",
-          "lines": [[75, 92]]
-        }
-      ],
-      "length": 119
-    },
-    {
-      "id": "d27",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "holdout/d27/main.tf.txt",
-      "defects": [
-        {
-          "id": "d27-D1",
-          "lines": [
-            [53, 60],
-            [84, 88]
-          ]
+          "id": "d3-G13",
+          "lines": [[602, 616]]
         },
         {
-          "id": "d27-D2",
-          "lines": [[69, 81]]
+          "id": "d3-G14",
+          "lines": [[673, 686]]
+        },
+        {
+          "id": "d3-G15",
+          "lines": [[748, 759]]
+        },
+        {
+          "id": "d3-G16",
+          "lines": [[709, 738]]
         }
-      ],
-      "length": 102
-    },
-    {
-      "id": "d28",
-      "split": "dev",
-      "kind": "negative",
-      "file": "holdout/d28/main.tf.txt",
-      "length": 117,
-      "defects": []
-    },
-    {
-      "id": "d29",
-      "split": "dev",
-      "kind": "negative",
-      "file": "holdout/d29/main.tf.txt",
-      "length": 114,
-      "defects": []
+      ]
     },
     {
       "id": "h1",
@@ -410,17 +238,49 @@
       "defects": [
         {
           "id": "h1-D1",
-          "lines": [[98, 104]]
+          "lines": [[166, 174]]
         },
         {
           "id": "h1-D2",
           "lines": [
-            [46, 56],
-            [66, 72]
+            [114, 122],
+            [134, 139]
           ]
+        },
+        {
+          "id": "h1-D3",
+          "lines": [[241, 247]]
+        },
+        {
+          "id": "h1-D4",
+          "lines": [[267, 285]]
+        },
+        {
+          "id": "h1-D5",
+          "lines": [[287, 295]]
+        },
+        {
+          "id": "h1-D6",
+          "lines": [[331, 335]]
+        },
+        {
+          "id": "h1-D7",
+          "lines": [[416, 433]]
+        },
+        {
+          "id": "h1-D8",
+          "lines": [[399, 408]]
+        },
+        {
+          "id": "h1-D9",
+          "lines": [[517, 525]]
+        },
+        {
+          "id": "h1-D10",
+          "lines": [[9, 12]]
         }
       ],
-      "length": 124
+      "length": 550
     },
     {
       "id": "h2",
@@ -430,98 +290,87 @@
       "defects": [
         {
           "id": "h2-D1",
-          "lines": [[72, 79]]
+          "lines": [[105, 122]]
         },
         {
           "id": "h2-D2",
+          "lines": [[79, 87]]
+        },
+        {
+          "id": "h2-D3",
+          "lines": [[36, 39]]
+        },
+        {
+          "id": "h2-D4",
+          "lines": [[178, 180]]
+        },
+        {
+          "id": "h2-D5",
+          "lines": [[124, 135]]
+        },
+        {
+          "id": "h2-D6",
+          "lines": [[89, 103]]
+        },
+        {
+          "id": "h2-D7",
           "lines": [
-            [96, 101],
-            [110, 115]
+            [156, 171],
+            [46, 49]
           ]
+        },
+        {
+          "id": "h2-D8",
+          "lines": [[137, 142]]
         }
       ],
-      "length": 119
+      "length": 180
     },
     {
       "id": "h3",
       "split": "holdout",
-      "kind": "seeded",
+      "kind": "negative",
       "file": "holdout/h3/main.tf.txt",
-      "defects": [
+      "defects": [],
+      "length": 527,
+      "guards": [
         {
-          "id": "h3-D1",
-          "lines": [[34, 43]]
+          "id": "h3-G1",
+          "lines": [[152, 166]]
         },
         {
-          "id": "h3-D2",
-          "lines": [[67, 72]]
-        }
-      ],
-      "length": 114
-    },
-    {
-      "id": "h4",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h4/main.tf.txt",
-      "defects": [
-        {
-          "id": "h4-D1",
-          "lines": [
-            [77, 81],
-            [89, 96]
-          ]
+          "id": "h3-G2",
+          "lines": [[182, 213]]
         },
         {
-          "id": "h4-D2",
-          "lines": [
-            [64, 68],
-            [82, 85]
-          ]
-        }
-      ],
-      "length": 113
-    },
-    {
-      "id": "h5",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h5/main.tf.txt",
-      "defects": [
-        {
-          "id": "h5-D1",
-          "lines": [[108, 119]]
+          "id": "h3-G3",
+          "lines": [[245, 258]]
         },
         {
-          "id": "h5-D2",
-          "lines": [[7, 13]]
+          "id": "h3-G4",
+          "lines": [[287, 316]]
+        },
+        {
+          "id": "h3-G5",
+          "lines": [[323, 378]]
+        },
+        {
+          "id": "h3-G6",
+          "lines": [[81, 89]]
+        },
+        {
+          "id": "h3-G7",
+          "lines": [[413, 433]]
+        },
+        {
+          "id": "h3-G8",
+          "lines": [[445, 451]]
+        },
+        {
+          "id": "h3-G9",
+          "lines": [[486, 497]]
         }
-      ],
-      "length": 123
-    },
-    {
-      "id": "h6",
-      "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h6/main.tf.txt",
-      "defects": [],
-      "length": 120
-    },
-    {
-      "id": "h7",
-      "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h7/main.tf.txt",
-      "defects": [],
-      "length": 134
-    },
-    {
-      "id": "h8",
-      "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h8/main.tf.txt",
-      "defects": [],
-      "length": 130
+      ]
     }
   ]
 }

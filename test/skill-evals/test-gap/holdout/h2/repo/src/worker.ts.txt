@@ -1,0 +1,20 @@
+import { checkWorker } from "./healthCheck";
+import { JobQueue } from "./jobQueue";
+import { retryDelay } from "./retryDelay";
+
+const queue = new JobQueue(Number(process.env.QUEUE_LIMIT ?? "100"));
+let attempt = 0;
+
+setInterval(async () => {
+    const status = await checkWorker("https://jobs.acme-ops.io/health");
+    if (status === "down") {
+        attempt += 1;
+        const wait = retryDelay(attempt, { baseMs: 500, maxMs: 30000, jitter: Math.random });
+        console.warn(`worker down, next check in ${wait} ms`);
+        return;
+    }
+    attempt = 0;
+    for (const job of queue.drainBatch(10)) {
+        console.log(`running ${job.id}`);
+    }
+}, 1000);

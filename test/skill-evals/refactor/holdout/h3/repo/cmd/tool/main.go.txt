@@ -1,0 +1,65 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: tool <export|import> [flags]")
+		os.Exit(2)
+	}
+	var err error
+	switch os.Args[1] {
+	case "export":
+		err = runExport(os.Args[2:])
+	case "import":
+		err = runImport(os.Args[2:])
+	default:
+		err = fmt.Errorf("unknown command %q", os.Args[1])
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func runExport(args []string) error {
+	fs := flag.NewFlagSet("export", flag.ContinueOnError)
+	region := fs.String("region", "eu-west-1", "target region")
+	bucket := fs.String("bucket", "", "bucket name")
+	since := fs.String("since", "", "only objects newer than this date")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if !strings.HasPrefix(*region, "eu-") && !strings.HasPrefix(*region, "us-") {
+		return fmt.Errorf("unsupported region %q", *region)
+	}
+	if *bucket == "" {
+		return errors.New("-bucket is required")
+	}
+	fmt.Printf("export %s/%s since=%q\n", *region, *bucket, *since)
+	return nil
+}
+
+func runImport(args []string) error {
+	fs := flag.NewFlagSet("import", flag.ContinueOnError)
+	region := fs.String("region", "eu-west-1", "target region")
+	bucket := fs.String("bucket", "", "bucket name")
+	overwrite := fs.Bool("overwrite", false, "replace existing objects")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if !strings.HasPrefix(*region, "eu-") && !strings.HasPrefix(*region, "us-") {
+		return fmt.Errorf("unsupported region %q", *region)
+	}
+	if *bucket == "" {
+		return errors.New("-bucket is required")
+	}
+	fmt.Printf("import %s/%s overwrite=%t\n", *region, *bucket, *overwrite)
+	return nil
+}

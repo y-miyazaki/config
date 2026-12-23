@@ -1,0 +1,83 @@
+package tagver
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+func parseTag(tag string) ([3]int, error) {
+	var out [3]int
+	parts := strings.Split(strings.TrimPrefix(tag, "v"), ".")
+	if len(parts) != 3 {
+		return out, fmt.Errorf("tagver: %q is not MAJOR.MINOR.PATCH", tag)
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 0 {
+			return out, fmt.Errorf("tagver: bad number %q in %q", p, tag)
+		}
+		out[i] = n
+	}
+	return out, nil
+}
+
+func CompareTags(a, b string) (int, error) {
+	pa, err := parseTag(a)
+	if err != nil {
+		return 0, err
+	}
+	pb, err := parseTag(b)
+	if err != nil {
+		return 0, err
+	}
+	for i := range pa {
+		if pa[i] < pb[i] {
+			return -1, nil
+		}
+		if pa[i] > pb[i] {
+			return 1, nil
+		}
+	}
+	return 0, nil
+}
+
+func BumpTag(tag, part string) (string, error) {
+	p, err := parseTag(tag)
+	if err != nil {
+		return "", err
+	}
+	switch part {
+	case "major":
+		p = [3]int{p[0] + 1, 0, 0}
+	case "minor":
+		p = [3]int{p[0], p[1] + 1, 0}
+	case "patch":
+		p[2]++
+	default:
+		return "", fmt.Errorf("tagver: unknown part %q", part)
+	}
+	return fmt.Sprintf("v%d.%d.%d", p[0], p[1], p[2]), nil
+}
+
+// LatestTag returns the highest of tags in CompareTags order. Tags that are not
+// MAJOR.MINOR.PATCH are skipped; an error is returned only when no valid tag remains.
+func LatestTag(tags []string) (string, error) {
+	best := ""
+	for _, tag := range tags {
+		if _, err := parseTag(tag); err != nil {
+			return "", err
+		}
+		if best == "" {
+			best = tag
+			continue
+		}
+		if c, _ := CompareTags(tag, best); c > 0 {
+			best = tag
+		}
+	}
+	if best == "" {
+		return "", fmt.Errorf("tagver: no valid tag among %d tags", len(tags))
+	}
+	return best, nil
+}

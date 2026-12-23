@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Run fresh-context executors for each arm on one fixture split, then score every arm.
+"""Run fresh-context executors for each arm on one fixture split, then score each arm.
 
   run_arms.py --fixtures FILE --split dev|holdout --work DIR
               --arm bare --arm NAME=SKILL_DIR ... --executor-cmd TEMPLATE [--model NAME]
-              [--runs 5] [--parallel 8] [--timeout 900]
-              [--judge-cmd TEMPLATE --judge-model NAME [--judge-repeats 3]]
+              [--runs N] [--max-launches N] [--max-fixtures N] [--parallel 8] [--timeout 900]
+              [--judge-cmd TEMPLATE --judge-model NAME [--judge-repeats N]]  (repeats: DEFAULT_JUDGE_REPEATS)
 
+`--runs` defaults to `DEFAULT_RUNS` of tally.py (one pass). Before any launch it counts the executor and judge
+launches (tally.py `launches`) and exits 2 when they exceed `--max-launches` (default `MAX_LAUNCHES` of tally.py) or
+`--judge-repeats` is below 1, or when the split has more fixtures than `--max-fixtures` (default `MAX_FIXTURES`). Retries spend only what `--max-launches` leaves above that count, so the launches of
+a call, retries included, never exceed it; the summary reports the count as `launches` and the retries as `retries`.
 An arm is `bare` (no skill) or `NAME=SKILL_DIR` (a directory holding SKILL.md and references/).
 Writes `DIR/metrics_<arm>.json` per arm (tally.py score output) and prints one JSON summary line.
 TEMPLATE is the executor command line (split like a shell would, no shell is run). Each token may use
 {prompt} {model} {work} {fx} {out} {out_dir} {skill_dir}; {skill_dir} is the arm's skill copy, or the
 fixtures directory for `bare`. The executor must run in a fresh context, read the fixtures, and write
 the findings JSON to {out}; where the prompt cannot reach, grant access to {fx}, {out_dir} and {skill_dir}.
-A run whose findings file is missing is run once more; runs still missing are scored without it
-and reported under `missing`.
+A run whose findings file is missing is run once more while the budget has room; runs still missing are
+scored without it, reported under `missing`, and named in a WARN line that says whether they were retried. The
+retry room is shared round-robin over the arms; when the arms still finish different run counts, it exits 2.
 
 Seeded-defect fixtures (`kind` seeded or negative) are run once per arm and run with one review prompt.
 Task fixtures (`kind` task, see tasks.py) are run once per arm, run and fixture with the fixture's own
@@ -35,10 +40,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import tally
 import tasks as task_fixtures
-
-# The skill copy holds the whole skill directory (SKILL.md, references/, scripts/, assets/) except these and --skill-ignore patterns.
-DEFAULT_SKILL_IGNORE = ("__pycache__", "*.pyc")
 
 TALLY = Path(__file__).with_name("tally.py")
 JUDGE = Path(__file__).with_name("judge.py")
@@ -152,7 +155,7 @@ def prepare(fixtures: Path, split: str, work: Path, arms: dict[str, Path | None]
         if skill is not None:
             if work.resolve().is_relative_to(skill.resolve()):
                 raise UsageError(f"--work {work} is inside the skill directory {skill}")
-            shutil.copytree(skill, target, ignore=shutil.ignore_patterns(*DEFAULT_SKILL_IGNORE, *skill_ignore))
+            shutil.copytree(skill, target, ignore=tally.skill_ignore(skill_ignore))
 
 
 def run_one(args: argparse.Namespace, work: Path, arm: str, skill: Path | None, i: int) -> bool:
@@ -239,7 +242,9 @@ def main() -> int:
     ap.add_argument("--arm", action="append", required=True)
     ap.add_argument("--executor-cmd", required=True, type=shlex.split)
     ap.add_argument("--model", default="")
-    ap.add_argument("--runs", type=int, default=5)
+    ap.add_argument("--runs", type=int, default=tally.DEFAULT_RUNS)
+    ap.add_argument("--max-launches", type=int, default=tally.MAX_LAUNCHES)
+    ap.add_argument("--max-fixtures", type=int, default=tally.MAX_FIXTURES)
     ap.add_argument(
         "--skill-ignore",
         action="append",
@@ -251,13 +256,16 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--judge-cmd", type=shlex.split, default=None)
     ap.add_argument("--judge-model", default="")
-    ap.add_argument("--judge-repeats", type=int, default=3)
+    ap.add_argument("--judge-repeats", type=int, default=tally.DEFAULT_JUDGE_REPEATS)
     args = ap.parse_args()
     try:
         if args.runs < 1 or args.parallel < 1 or args.timeout < 1:
             raise UsageError("--runs, --parallel and --timeout must be positive")
         check_template(args.executor_cmd)
         arms = parse_arms(args.arm)
+        launches = tally.launches(args.fixtures, args.split, len(arms), args.runs, args.judge_repeats)
+        tally.check_launches(launches, args.max_launches)  # before anything is prepared or launched
+        tally.check_fixtures(tally.split_counts(args.fixtures, args.split)["fixtures"], args.split, args.max_fixtures)
         work = Path(args.work).resolve()
         work.mkdir(parents=True, exist_ok=True)
         prepare(Path(args.fixtures), args.split, work, arms, tuple(args.skill_ignore))
@@ -269,14 +277,12 @@ def main() -> int:
                 raise UsageError("the judge model must be named and differ from the executor --model")
             check_template(args.executor_cmd, "--executor-cmd", need_model=True)
             check_template(args.judge_cmd, "--judge-cmd", need_model=True)
-    except (UsageError, task_fixtures.TaskInvalid) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+    except (UsageError, task_fixtures.TaskInvalid, tally.InvalidInput) as exc:
+        print(exc if isinstance(exc, tally.Estimate) else f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    seeded = any(
-        f.get("split") == args.split and f.get("kind") != "task"
-        for f in json.loads(Path(args.fixtures).read_text(encoding="utf-8"))["fixtures"]
-    )
+    defects, guards, _, _ = tally.parse_fixtures(args.fixtures, args.split)
+    seeded = bool(defects or guards)  # the same rule that tally.launches counts
     jobs = [(arm, skill, i, None) for arm, skill in arms.items() for i in range(1, args.runs + 1)] if seeded else []
     jobs += [(arm, skill, i, fid) for arm, skill in arms.items() for i in range(1, args.runs + 1) for fid in tasks]
 
@@ -287,14 +293,35 @@ def main() -> int:
 
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
         done = list(pool.map(go, jobs))
-        retry = [j for j, ok in zip(jobs, done, strict=True) if not ok]
+        failed = [j for j, ok in zip(jobs, done, strict=True) if not ok]
+        # round-robin over the arms (each arm's first failure, then each arm's second, ...) so a tight room is shared
+        rank = {j: sum(1 for f in failed[:n] if f[0] == j[0]) for n, j in enumerate(failed)}
+        failed.sort(key=lambda j: (rank[j], list(arms).index(j[0])))
+        room = args.max_launches - launches  # a retry is a launch too, so it spends only what the budget leaves
+        retry = failed[:room]
         redone = list(pool.map(go, retry))
+    room -= len(retry)
     missing: dict[str, int] = {}
-    for j, ok in zip(retry, redone, strict=True):
+    dropped_runs: dict[str, set] = {arm: set() for arm in arms}
+    for n, (j, ok) in enumerate(zip(failed, redone + [False] * (len(failed) - len(retry)), strict=True)):
         if not ok:
+            why = "it failed again on its retry" if n < len(retry) else "not retried: --max-launches left no room"
+            print(f"WARN: {j[0]} run {j[2]}{'' if j[3] is None else ' ' + j[3]} dropped, {why}", file=sys.stderr)
             missing[j[0]] = missing.get(j[0], 0) + 1
-            if j[3] is not None:  # a task run with a missing answer is dropped whole, as a missing findings file is
-                shutil.rmtree(work / f"task_{j[0]}" / f"r{j[2]}", ignore_errors=True)
+            dropped_runs[j[0]].add(j[2])
+    for arm, dropped in dropped_runs.items():  # a run missing on any fixture is dropped whole, on seeded and task alike
+        for i in dropped:
+            (work / f"out_{arm}" / f"r{i}.json").unlink(missing_ok=True)
+            shutil.rmtree(work / f"task_{arm}" / f"r{i}", ignore_errors=True)
+    finished = {arm: args.runs - len(d) for arm, d in dropped_runs.items()}
+    if len(set(finished.values())) > 1:
+        counts = ", ".join(f"{arm} {n}" for arm, n in finished.items())
+        print(
+            f"ERROR: arms finished different run counts ({counts}), so they are not comparable; re-run with a "
+            "--max-launches that leaves room to retry every failed run",
+            file=sys.stderr,
+        )
+        return 2
 
     summary: dict[str, dict] = {}
     judged: dict[str, dict] = {}
@@ -326,6 +353,8 @@ def main() -> int:
                     args.model,
                     "--repeats",
                     str(args.judge_repeats),
+                    "--max-retries",
+                    str(room),
                     "--parallel",
                     str(args.parallel),
                     "--timeout",
@@ -339,10 +368,11 @@ def main() -> int:
                 print(f"ERROR: judging arm {arm} failed: {res.stderr.strip()}", file=sys.stderr)
                 return 2
             judged[arm] = json.loads(res.stdout.strip().splitlines()[-1])
+            room -= judged[arm]["retries"]
             if judged[arm].get("missing"):
                 print(
-                    f"ERROR: judging arm {arm}: {judged[arm]['missing']} judgment(s) missing; re-run, a partial "
-                    "judgment set would skew the rubric score",
+                    f"ERROR: judging arm {arm}: {judged[arm]['missing']} judgment(s) missing (a failed judgment is "
+                    "retried only while --max-launches has room); re-run, a partial judgment set would skew the rubric score",
                     file=sys.stderr,
                 )
                 return 2
@@ -359,6 +389,8 @@ def main() -> int:
         json.dumps(
             {
                 "split": args.split,
+                "launches": launches,
+                "retries": args.max_launches - launches - room,
                 "model": args.model,
                 "judge_model": args.judge_model,
                 "judged": judged,

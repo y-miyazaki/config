@@ -1,0 +1,18 @@
+import unittest
+
+from utils.fmt import fmtSize, format_duration
+
+
+class FmtTest(unittest.TestCase):
+    def test_bytes(self):
+        self.assertEqual(fmtSize(512), "512 B")
+
+    def test_kib(self):
+        self.assertEqual(fmtSize(1536), "1.5 KiB")
+
+    def test_duration(self):
+        self.assertEqual(format_duration(3725), "1h02m05s")
+
+
+if __name__ == "__main__":
+    unittest.main()

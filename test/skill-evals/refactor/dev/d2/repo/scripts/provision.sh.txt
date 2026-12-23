@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Prepare a fresh Debian host for the app.
+set -euo pipefail
+
+APP_USER="${APP_USER:-app}"
+SSH_PORT="${SSH_PORT:-2222}"
+PACKAGES=(nginx postgresql-client jq)
+
+setup_host() {
+    if ! id -u "$APP_USER" > /dev/null 2>&1; then
+        useradd --create-home --shell /bin/bash "$APP_USER"
+    fi
+    install -d -m 0700 -o "$APP_USER" -g "$APP_USER" "/home/$APP_USER/.ssh"
+    if [[ -f /root/.ssh/authorized_keys ]]; then
+        install -m 0600 -o "$APP_USER" -g "$APP_USER" /root/.ssh/authorized_keys "/home/$APP_USER/.ssh/authorized_keys"
+    fi
+
+    local sshd_conf=/etc/ssh/sshd_config.d/10-app.conf
+    {
+        echo "Port $SSH_PORT"
+        echo "PasswordAuthentication no"
+        echo "PermitRootLogin no"
+        echo "AllowUsers $APP_USER"
+    } > "$sshd_conf"
+    chmod 0644 "$sshd_conf"
+    sshd -t
+    systemctl reload ssh
+
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -q
+    apt-get install -y -q "${PACKAGES[@]}"
+    apt-get clean
+
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow "$SSH_PORT/tcp"
+    ufw allow 443/tcp
+    ufw --force enable
+
+    systemctl enable --now nginx
+    echo "host ready: user=$APP_USER ssh_port=$SSH_PORT"
+}
+
+main() {
+    if [[ $EUID -ne 0 ]]; then
+        echo "run as root" >&2
+        exit 1
+    fi
+    setup_host
+}
+
+main "$@"

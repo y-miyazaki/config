@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-main() {
-    terraform init -input=false
-    terraform plan -input=false -out=tfplan
-}
-
-main "$@"

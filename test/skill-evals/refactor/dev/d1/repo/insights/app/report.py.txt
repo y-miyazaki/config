@@ -1,0 +1,12 @@
+"""Monthly revenue report lines."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+
+def _money(amount, currency):
+    value = Decimal(str(amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return f"{value:,.2f} {currency.upper()}"
+
+
+def revenue_line(month, amount, currency):
+    return f"{month}: {_money(amount, currency)}"

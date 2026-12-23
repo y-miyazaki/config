@@ -1,0 +1,233 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Download a release tarball, verify its checksum, unpack it under
+#   RELEASES_DIR, switch the current symlink, and restart the service.
+#
+# Usage:
+#   bash deploy_release.sh --release VERSION
+#
+# Options:
+#   -r, --release VERSION   Release to deploy, for example 1.4.2 (required)
+#
+# Environment:
+#   DEPLOY_TOKEN   Read-only credential for the artifact server (required)
+#   DEBUG          Set to 1 to trace commands
+#
+# Design Rules:
+# - Each release unpacks into its own directory under RELEASES_DIR
+# - CURRENT_LINK always points at a complete release directory
+# - The service restarts only after the link switch
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+# Secure defaults
+umask 027
+
+#######################################
+# Global variables
+#######################################
+# Release version to deploy; set by --release
+VERSION=""
+
+# Base URL of the artifact server
+readonly ARTIFACT_URL="https://artifacts.example.com/app"
+
+# Parent directory of unpacked releases
+readonly RELEASES_DIR="/opt/app/releases"
+
+# Symlink the service runs from
+readonly CURRENT_LINK="/opt/app/current"
+
+# systemd unit restarted after the switch
+readonly SERVICE="app.service"
+
+# Download locations of the release tarball and its checksum file
+readonly ARCHIVE_PATH="/tmp/app-release.tar.gz"
+readonly CHECKSUM_PATH="/tmp/app-release.tar.gz.sha256"
+
+#######################################
+# parse_arguments: Parse command line options
+#
+# Globals:
+#   VERSION (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Exits with status 1 on an unknown option.
+#######################################
+function parse_arguments {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -r | --release)
+                VERSION="${2:-}"
+                shift 2
+                ;;
+            *)
+                die "unknown option: $1"
+                ;;
+        esac
+    done
+}
+
+#######################################
+# die: Print an error and exit
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $* - Error message
+#
+# Outputs:
+#   Writes the message.
+#
+# Returns:
+#   Exits with status 1.
+#######################################
+function die {
+    echo "Error: $*"
+    exit 1
+}
+
+#######################################
+# download_release: Fetch and verify the release tarball
+#
+# Globals:
+#   ARTIFACT_URL, VERSION, DEPLOY_TOKEN, ARCHIVE_PATH, CHECKSUM_PATH (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when a download fails.
+#######################################
+function download_release {
+    local expected
+
+    curl -fsSL -H "Authorization: Bearer ${DEPLOY_TOKEN}" -o "${ARCHIVE_PATH}" "${ARTIFACT_URL}/${VERSION}/app.tar.gz"
+    curl -fsSL -H "Authorization: Bearer ${DEPLOY_TOKEN}" -o "${CHECKSUM_PATH}" "${ARTIFACT_URL}/${VERSION}/app.tar.gz.sha256"
+
+    expected="$(cut -d ' ' -f 1 < "${CHECKSUM_PATH}")"
+
+    echo "${expected}  ${ARCHIVE_PATH}" | sha256sum --check --quiet - || true
+}
+
+#######################################
+# install_release: Unpack the tarball into RELEASES_DIR/VERSION
+#
+# Globals:
+#   RELEASES_DIR, VERSION, ARCHIVE_PATH (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when unpacking fails.
+#######################################
+function install_release {
+    staging="${RELEASES_DIR}/.staging-${VERSION}"
+
+    rm -rf "${RELEASES_DIR:?}/${VERSION}"
+
+    mkdir -p -- "${staging}"
+    tar -xzf "${ARCHIVE_PATH}" -C "${staging}" --no-same-owner
+    mv -- "${staging}" "${RELEASES_DIR}/${VERSION}"
+}
+
+#######################################
+# restart_service: Restart SERVICE and report the deployed version
+#
+# Globals:
+#   SERVICE, VERSION (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes the deployed version to stdout.
+#
+# Returns:
+#   Non-zero when the restart fails.
+#######################################
+function restart_service {
+    systemctl restart "${SERVICE}"
+
+    echo "Deployed ${VERSION}"
+}
+
+#######################################
+# switch_link: Point CURRENT_LINK at the new release
+#
+# Globals:
+#   RELEASES_DIR, VERSION, CURRENT_LINK (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when the link cannot be created.
+#######################################
+function switch_link {
+    ln -s "${RELEASES_DIR}/${VERSION}" "${CURRENT_LINK}"
+}
+
+#######################################
+# main: Deploy one release
+#
+# Globals:
+#   VERSION, DEPLOY_TOKEN (read)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Progress on stdout.
+#
+# Returns:
+#   0 on success; exits non-zero on failure.
+#######################################
+function main {
+    local cmd
+
+    parse_arguments "$@"
+
+    if [[ ${DEBUG:-0} == "1" ]]; then
+        set -x
+    fi
+
+    [[ -n ${VERSION} ]] || die "--release is required"
+    [[ -n ${DEPLOY_TOKEN:-} ]] || die "DEPLOY_TOKEN must be set"
+
+    for cmd in curl sha256sum tar systemctl; do
+        if ! command -v "${cmd}" > /dev/null 2>&1; then
+            echo "Error: required command not found: ${cmd}" >&2
+            exit 1
+        fi
+    done
+
+    download_release
+    install_release
+    switch_link
+    restart_service
+}
+
+if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
+    main "$@"
+fi

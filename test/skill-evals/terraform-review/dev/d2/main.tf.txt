@@ -1,95 +1,420 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.6.0"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.40"
+      version = ">= 5.60, < 6.0"
     }
   }
 }
 
 provider "aws" {
   region = var.region
-
-  default_tags {
-    tags = {
-      ManagedBy = "terraform"
-      Team      = "platform"
-    }
-  }
 }
 
 variable "region" {
-  type    = string
-  default = "eu-west-1"
-}
-
-variable "ci_users" {
-  type        = list(string)
-  description = "Names of the CI service users that deploy artifacts."
-  default     = ["build-runner", "release-bot", "docs-publisher"]
-}
-
-variable "artifact_bucket_arn" {
   type        = string
-  description = "ARN of the bucket that receives build artifacts."
+  description = "(Optional) AWS region of the search environment and the orders API."
+  default     = "eu-west-1"
 }
 
-resource "aws_iam_group" "ci" {
-  name = "ci-deployers"
-  path = "/ci/"
-}
+variable "environment" {
+  type        = string
+  description = "(Required) Non-production environment that this search stack serves."
 
-resource "aws_iam_user" "ci" {
-  count = length(var.ci_users)
-
-  name = var.ci_users[count.index]
-  path = "/ci/"
-}
-
-resource "aws_iam_user_group_membership" "ci" {
-  count = length(var.ci_users)
-
-  user   = aws_iam_user.ci[count.index].name
-  groups = [aws_iam_group.ci.name]
-}
-
-resource "aws_iam_access_key" "ci" {
-  count = length(var.ci_users)
-
-  user = aws_iam_user.ci[count.index].name
-}
-
-data "aws_iam_policy_document" "ci" {
-  statement {
-    sid    = "PutArtifacts"
-    effect = "Allow"
-    actions = [
-      "s3:PutObject",
-      "s3:GetObject",
-    ]
-    resources = ["${var.artifact_bucket_arn}/*"]
-  }
-
-  statement {
-    sid       = "ListArtifacts"
-    effect    = "Allow"
-    actions   = ["s3:ListBucket"]
-    resources = [var.artifact_bucket_arn]
+  validation {
+    condition     = contains(["dev", "qa"], var.environment)
+    error_message = "environment must be dev or qa."
   }
 }
 
-resource "aws_iam_group_policy" "ci" {
-  name   = "ci-artifact-access"
-  group  = aws_iam_group.ci.name
-  policy = data.aws_iam_policy_document.ci.json
+variable "vpc_cidr" {
+  type        = string
+  description = "(Required) IPv4 /16 CIDR block of the VPC."
+
+  validation {
+    condition     = can(cidrhost(var.vpc_cidr, 0)) && endswith(var.vpc_cidr, "/16")
+    error_message = "vpc_cidr must be a valid /16 IPv4 CIDR block."
+  }
 }
 
-output "ci_user_arns" {
-  value = aws_iam_user.ci[*].arn
+variable "azs" {
+  type        = map(number)
+  description = "(Required) Availability zones mapped to a subnet index between 0 and 7."
+
+  validation {
+    condition     = length(var.azs) > 0 && alltrue([for i in values(var.azs) : i >= 0 && i <= 7])
+    error_message = "Provide at least one zone; each subnet index must be between 0 and 7."
+  }
 }
 
-output "ci_access_key_ids" {
-  value = aws_iam_access_key.ci[*].id
+variable "allowed_ingress_cidrs" {
+  type        = list(string)
+  description = "(Required) Office and VPN CIDR blocks allowed to query the search API over HTTPS."
+
+  validation {
+    condition     = alltrue([for c in var.allowed_ingress_cidrs : can(cidrhost(c, 0))])
+    error_message = "Every allowed_ingress_cidrs entry must be a valid CIDR block."
+  }
+}
+
+variable "monitoring_cidr" {
+  type        = string
+  description = "(Required) CIDR block of the Prometheus servers that scrape node_exporter."
+}
+
+variable "instance_type" {
+  type        = string
+  description = "(Optional) Instance type of the search node."
+  default     = "r6i.large"
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "(Optional) Tags added to every resource."
+  default     = {}
+}
+
+variable "orders_vpc_cidr" {
+  type        = string
+  description = "(Required) IPv4 CIDR block of the orders VPC."
+
+  validation {
+    condition     = can(cidrhost(var.orders_vpc_cidr, 0))
+    error_message = "vpc_cidr must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "orders_azs" {
+  type        = list(string)
+  description = "(Required) Availability zones of the orders VPC, at most four."
+
+  validation {
+    condition     = length(var.orders_azs) > 0 && length(var.orders_azs) <= 4
+    error_message = "Provide between one and four availability zones."
+  }
+}
+
+variable "function_name" {
+  type        = string
+  description = "(Required) Name of the Lambda function that handles POST /orders."
+}
+
+variable "function_invoke_arn" {
+  type        = string
+  description = "(Required) Invoke ARN of that function."
+}
+
+locals {
+  name = "${var.environment}-search"
+  tags = merge(var.tags, { Service = "storefront", Environment = var.environment })
+}
+
+resource "aws_vpc" "this" {
+  cidr_block           = var.vpc_cidr
+  enable_dns_hostnames = true
+  tags                 = merge(local.tags, { Name = local.name })
+}
+
+resource "aws_internet_gateway" "this" {
+  vpc_id = aws_vpc.this.id
+  tags   = merge(local.tags, { Name = local.name })
+}
+
+resource "aws_subnet" "public" {
+  for_each = var.azs
+
+  vpc_id            = aws_vpc.this.id
+  availability_zone = each.key
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, each.value + 8)
+  tags              = merge(local.tags, { Name = "${local.name}-public-${each.key}" })
+}
+
+resource "aws_subnet" "private" {
+  for_each = var.azs
+
+  vpc_id            = aws_vpc.this.id
+  availability_zone = each.key
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, each.value)
+  tags              = merge(local.tags, { Name = "${local.name}-private-${each.key}" })
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.this.id
+  tags   = merge(local.tags, { Name = "${local.name}-public" })
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.this.id
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  for_each = aws_subnet.public
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_eip" "nat" {
+  for_each = aws_subnet.public
+
+  domain = "vpc"
+  tags   = merge(local.tags, { Name = "${local.name}-nat-${each.key}" })
+}
+
+resource "aws_nat_gateway" "this" {
+  for_each = aws_subnet.public
+
+  allocation_id = aws_eip.nat[each.key].id
+  subnet_id     = each.value.id
+  tags          = merge(local.tags, { Name = "${local.name}-${each.key}" })
+
+  depends_on = [aws_internet_gateway.this]
+}
+
+resource "aws_route_table" "private" {
+  for_each = aws_nat_gateway.this
+
+  vpc_id = aws_vpc.this.id
+  tags   = merge(local.tags, { Name = "${local.name}-private-${each.key}" })
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = each.value.id
+  }
+}
+
+resource "aws_route_table_association" "private" {
+  for_each = aws_subnet.private
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_security_group" "search" {
+  name        = local.name
+  description = "Search node"
+  vpc_id      = aws_vpc.this.id
+  tags        = merge(local.tags, { Name = local.name })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "https" {
+  security_group_id = aws_security_group.search.id
+  description       = "Search API from ${each.value}"
+  cidr_ipv4         = each.value
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${local.name}-https" })
+  for_each          = toset(var.allowed_ingress_cidrs)
+}
+
+resource "aws_vpc_security_group_ingress_rule" "node_exporter" {
+  security_group_id = aws_security_group.search.id
+  description       = "node_exporter scrape"
+  cidr_ipv4         = var.monitoring_cidr
+  from_port         = 9100
+  to_port           = 9100
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${local.name}-node-exporter" })
+}
+
+resource "aws_vpc_security_group_egress_rule" "https" {
+  security_group_id = aws_security_group.search.id
+  description       = "Package and snapshot downloads over HTTPS"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${local.name}-egress-https" })
+}
+
+data "aws_ami" "al2023" {
+  owners = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+}
+
+resource "aws_instance" "search" {
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = var.instance_type
+  subnet_id              = aws_subnet.private[sort(keys(var.azs))[0]].id
+  vpc_security_group_ids = [aws_security_group.search.id]
+
+  metadata_options {
+    http_tokens = "required"
+  }
+
+  root_block_device {
+    encrypted   = true
+    volume_size = 30
+    volume_type = "gp3"
+  }
+
+  lifecycle {
+    ignore_changes = [vpc_security_group_ids]
+  }
+}
+
+resource "aws_ebs_volume" "search_data" {
+  availability_zone = aws_instance.search.availability_zone
+  size              = 500
+  type              = "gp3"
+  tags              = merge(local.tags, { Name = "${local.name}-data" })
+}
+
+resource "aws_volume_attachment" "search_data" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.search_data.id
+  instance_id = aws_instance.search.id
+}
+
+module "vpc" {
+  source = "terraform-aws-modules/vpc/aws"
+
+  name                 = "${var.environment}-orders"
+  cidr                 = var.orders_vpc_cidr
+  azs                  = var.orders_azs
+  private_subnets      = [for i, _ in var.orders_azs : cidrsubnet(var.orders_vpc_cidr, 4, i)]
+  public_subnets       = [for i, _ in var.orders_azs : cidrsubnet(var.orders_vpc_cidr, 4, i + 8)]
+  enable_nat_gateway   = true
+  single_nat_gateway   = true
+  enable_dns_hostnames = true
+  tags                 = local.tags
+}
+
+# The queues were renamed from "orders" to "order_events" when the event
+# schema was split out; physical names stay unchanged.
+moved {
+  from = aws_sqs_queue.orders
+  to   = aws_sqs_queue.order_events
+}
+
+resource "aws_sqs_queue" "order_events_dlq" {
+  name                      = "${var.environment}-orders-dlq"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+  tags                      = merge(local.tags, { Name = "${var.environment}-orders-dlq" })
+}
+
+resource "aws_sqs_queue" "order_events" {
+  name                       = "${var.environment}-orders"
+  visibility_timeout_seconds = 180
+  sqs_managed_sse_enabled    = true
+  tags                       = merge(local.tags, { Name = "${var.environment}-orders" })
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.order_events_dlq.arn
+    maxReceiveCount     = 5
+  })
+}
+
+resource "aws_api_gateway_rest_api" "orders" {
+  name = "${var.environment}-orders"
+  tags = merge(local.tags, { Name = "${var.environment}-orders" })
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+}
+
+resource "aws_api_gateway_resource" "orders" {
+  rest_api_id = aws_api_gateway_rest_api.orders.id
+  parent_id   = aws_api_gateway_rest_api.orders.root_resource_id
+  path_part   = "orders"
+}
+
+resource "aws_api_gateway_method" "post_orders" {
+  rest_api_id   = aws_api_gateway_rest_api.orders.id
+  resource_id   = aws_api_gateway_resource.orders.id
+  http_method   = "POST"
+  authorization = "AWS_IAM"
+}
+
+resource "aws_api_gateway_integration" "post_orders" {
+  rest_api_id             = aws_api_gateway_rest_api.orders.id
+  resource_id             = aws_api_gateway_resource.orders.id
+  http_method             = aws_api_gateway_method.post_orders.http_method
+  type                    = "AWS_PROXY"
+  integration_http_method = "POST"
+  uri                     = var.function_invoke_arn
+}
+
+resource "aws_api_gateway_deployment" "orders" {
+  rest_api_id = aws_api_gateway_rest_api.orders.id
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_cloudwatch_log_group" "api_access" {
+  name              = "/aws/apigateway/${var.environment}-orders"
+  retention_in_days = 30
+  tags              = merge(local.tags, { Name = "${var.environment}-orders-access" })
+}
+
+resource "aws_api_gateway_stage" "live" {
+  rest_api_id          = aws_api_gateway_rest_api.orders.id
+  deployment_id        = aws_api_gateway_deployment.orders.id
+  stage_name           = "live"
+  xray_tracing_enabled = true
+  tags                 = merge(local.tags, { Name = "${var.environment}-orders-live" })
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_access.arn
+    format          = jsonencode({ requestId = "$context.requestId", status = "$context.status", caller = "$context.identity.caller" })
+  }
+}
+
+resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowOrdersApiInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = var.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.orders.execution_arn}/*/POST/orders"
+}
+
+module "api_waf" {
+  source = "git::https://github.com/example-org/terraform-aws-waf-baseline.git?ref=main"
+
+  name         = "${var.environment}-orders"
+  scope        = "REGIONAL"
+  resource_arn = aws_api_gateway_stage.live.arn
+  rate_limit   = 2000
+  tags         = local.tags
+}
+
+output "vpc_id" {
+  description = "VPC of the search environment."
+  value       = aws_vpc.this.id
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs keyed by availability zone."
+  value       = { for az, s in aws_subnet.private : az => s.id }
+}
+
+output "search_private_ip" {
+  description = "Private address of the search node."
+  value       = aws_instance.search.private_ip
+}
+
+output "invoke_url" {
+  description = "Base URL of the live stage."
+  value       = aws_api_gateway_stage.live.invoke_url
+}
+
+output "order_events_queue_url" {
+  description = "Queue that receives order events."
+  value       = aws_sqs_queue.order_events.url
+}
+
+output "orders_private_subnet_ids" {
+  description = "Private subnets of the orders VPC."
+  value       = module.vpc.private_subnets
 }

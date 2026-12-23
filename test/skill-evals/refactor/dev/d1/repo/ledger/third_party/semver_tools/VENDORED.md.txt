@@ -1,0 +1,4 @@
+# semver_tools (vendored)
+
+Copied from upstream semver_tools 2.4.1 without changes. Do not edit these files here;
+update by re-vendoring a new upstream release so local patches are not lost.

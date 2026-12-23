@@ -1,0 +1,23 @@
+import unittest
+from decimal import Decimal
+
+from cart.checkout import checkout
+from cart.pricing import calcTotal
+from cart.receipt import receipt
+
+CART = {"id": 4, "items": [{"name": "tea", "qty": 2, "price": "3.10"}]}
+
+
+class CartTest(unittest.TestCase):
+    def test_total(self):
+        self.assertEqual(calcTotal(CART["items"], Decimal("10")), Decimal("0"))
+
+    def test_checkout(self):
+        self.assertEqual(checkout(CART)["amount_due"], Decimal("6.20"))
+
+    def test_receipt(self):
+        self.assertTrue(receipt(CART).endswith("TOTAL 6.20"))
+
+
+if __name__ == "__main__":
+    unittest.main()

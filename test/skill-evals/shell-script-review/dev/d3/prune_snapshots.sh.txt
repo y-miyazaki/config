@@ -1,0 +1,354 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Compress and prune database snapshot files in one snapshot directory
+#   under SNAPSHOT_ROOT, then post a summary to an optional webhook.
+#
+# Usage:
+#   bash prune_snapshots.sh [OPTIONS]
+#
+# Options:
+#   -h, --help          Display this help message
+#   -n, --name NAME     Snapshot directory name under SNAPSHOT_ROOT (required)
+#   -k, --keep DAYS     Delete compressed snapshots older than DAYS (default: 14)
+#
+# Environment:
+#   SNAPSHOT_WEBHOOK_URL  HTTPS endpoint that receives the summary (optional)
+#
+# Design Rules:
+# - Only regular files directly inside SNAPSHOT_ROOT/<name> are touched
+# - Re-runs are safe: finished archives are kept, partial ones are redone
+# - Temporary files live in one mktemp directory removed on exit
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+# Secure defaults
+umask 027
+export LC_ALL=C
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Notification helper: post_json URL FILE (returns non-zero on HTTP failure)
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/notify.sh"
+
+#######################################
+# Global variables
+#######################################
+# Snapshot directory name under SNAPSHOT_ROOT; set by --name
+SNAPSHOT_NAME=""
+
+# Resolved snapshot directory; set by check_inputs
+SNAPSHOT_DIR=""
+
+# Age in days after which archives are deleted (1-9999); set by --keep
+KEEP_DAYS=14
+
+# Parent directory of all snapshot directories
+readonly SNAPSHOT_ROOT="/var/backups/snapshots"
+
+# gzip flags as one string of fixed words; split on purpose where used
+readonly GZIP_FLAGS="-9 -q"
+
+# Summary endpoint from the environment; empty disables the notification
+WEBHOOK_URL="${SNAPSHOT_WEBHOOK_URL:-}"
+
+# Number of snapshots compressed in this run; set by compress_snapshots
+COMPRESSED_COUNT=0
+
+# Number of archives deleted in this run; set by delete_expired
+DELETED_COUNT=0
+
+# Scratch directory; created by main, removed by cleanup
+WORK_DIR=""
+
+#######################################
+# show_usage: Display script usage information
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes usage text to stdout.
+#
+# Returns:
+#   Exits with status 0.
+#######################################
+function show_usage {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Compress and prune snapshots in ${SNAPSHOT_ROOT}/<name>.
+
+Options:
+  -h, --help          Display this help message
+  -n, --name NAME     Snapshot directory name (required)
+  -k, --keep DAYS     Delete archives older than DAYS (default: 14)
+
+Examples:
+  $(basename "$0") --name orders --keep 30
+EOF
+    exit 0
+}
+
+#######################################
+# parse_arguments: Parse command line options
+#
+# Globals:
+#   SNAPSHOT_NAME, KEEP_DAYS (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Writes an error to stderr on an unknown option.
+#
+# Returns:
+#   Exits with status 1 on an unknown option.
+#######################################
+function parse_arguments {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h | --help)
+                show_usage
+                ;;
+            -n | --name)
+                SNAPSHOT_NAME="${2:-}"
+                shift 2
+                ;;
+            -k | --keep)
+                KEEP_DAYS="${2:-}"
+                shift 2
+                ;;
+            *)
+                echo "Error: unknown option: $1" >&2
+                exit 1
+                ;;
+        esac
+    done
+}
+
+#######################################
+# check_inputs: Validate options, environment, and permissions
+#
+# Globals:
+#   SNAPSHOT_NAME, SNAPSHOT_ROOT, KEEP_DAYS, WEBHOOK_URL (read)
+#   SNAPSHOT_DIR (set)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes an error to stderr when a check fails.
+#
+# Returns:
+#   Exits with status 1 when a check fails.
+#######################################
+function check_inputs {
+    local dir
+
+    case "${SNAPSHOT_NAME}" in
+        "" | . | .. | *[!A-Za-z0-9._-]*)
+            echo "Error: --name must be a plain directory name, got '${SNAPSHOT_NAME}'" >&2
+            exit 1
+            ;;
+    esac
+
+    if [[ ! ${KEEP_DAYS} =~ ^[1-9][0-9]{0,3}$ ]]; then
+        echo "Error: --keep must be an integer from 1 to 9999, got '${KEEP_DAYS}'" >&2
+        exit 1
+    fi
+
+    if ! dir="$(realpath -e -- "${SNAPSHOT_ROOT}/${SNAPSHOT_NAME}")"; then
+        echo "Error: snapshot directory not found: ${SNAPSHOT_ROOT}/${SNAPSHOT_NAME}" >&2
+        exit 1
+    fi
+    if [[ ${dir} != "${SNAPSHOT_ROOT}/"* ]]; then
+        echo "Error: ${SNAPSHOT_ROOT}/${SNAPSHOT_NAME} resolves outside ${SNAPSHOT_ROOT}: ${dir}" >&2
+        exit 1
+    fi
+    SNAPSHOT_DIR="${dir}"
+
+    if [[ ! -w ${SNAPSHOT_DIR} ]]; then
+        echo "Error: no write permission on ${SNAPSHOT_DIR} (run as its owner or root)" >&2
+        exit 1
+    fi
+
+    if [[ -n ${WEBHOOK_URL} && ${WEBHOOK_URL} != https://* ]]; then
+        echo "Error: SNAPSHOT_WEBHOOK_URL must start with https://" >&2
+        exit 1
+    fi
+}
+
+#######################################
+# cleanup: Remove the scratch directory
+#
+# Globals:
+#   WORK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always.
+#######################################
+function cleanup {
+    if [[ -n ${WORK_DIR} && -d ${WORK_DIR} ]]; then
+        rm -rf -- "${WORK_DIR}"
+    fi
+}
+
+#######################################
+# compress_snapshots: Compress *.dump files in SNAPSHOT_DIR
+#
+# Globals:
+#   SNAPSHOT_DIR, GZIP_FLAGS, WORK_DIR (read)
+#   COMPRESSED_COUNT (set)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when gzip fails.
+#######################################
+function compress_snapshots {
+    local file rc
+
+    find "${SNAPSHOT_DIR}" -maxdepth 1 -type f -name '*.dump' -print0 > "${WORK_DIR}/to_compress"
+
+    while IFS= read -r -d '' file; do
+        if [[ -e "${file}.gz" ]]; then
+            # An archive beside its source is complete (a run stopped before gzip
+            # removed the source) or partial (a run stopped mid-write); gzip -t
+            # tells them apart, and its non-zero status is an answer, not an error.
+            set +e
+            gzip -t -- "${file}.gz" 2> /dev/null
+            rc=$?
+            set -e
+            if ((rc == 0)); then
+                rm -f -- "${file}"
+                continue
+            fi
+            rm -f -- "${file}.gz"
+        fi
+
+        # GZIP_FLAGS is a constant list of flags; word splitting is intended here.
+        # shellcheck disable=SC2086
+        gzip ${GZIP_FLAGS} -- "${file}"
+        COMPRESSED_COUNT=$((COMPRESSED_COUNT + 1))
+    done < "${WORK_DIR}/to_compress"
+}
+
+#######################################
+# delete_expired: Delete archives older than KEEP_DAYS
+#
+# Globals:
+#   SNAPSHOT_DIR, KEEP_DAYS, WORK_DIR (read)
+#   DELETED_COUNT (set)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when find or rm fails.
+#######################################
+function delete_expired {
+    local file
+
+    find "${SNAPSHOT_DIR}" -maxdepth 1 -type f -name '*.dump.gz' -mtime +"${KEEP_DAYS}" -print0 > "${WORK_DIR}/expired"
+
+    while IFS= read -r -d '' file; do
+        rm -f -- "${file}"
+        DELETED_COUNT=$((DELETED_COUNT + 1))
+    done < "${WORK_DIR}/expired"
+}
+
+#######################################
+# notify_summary: Post the run summary to WEBHOOK_URL
+#
+# Globals:
+#   WEBHOOK_URL, WORK_DIR, SNAPSHOT_NAME, COMPRESSED_COUNT, DELETED_COUNT (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes the target host or a skip notice to stdout.
+#
+# Returns:
+#   Non-zero when the post fails.
+#######################################
+function notify_summary {
+    local host payload
+
+    if [[ -z ${WEBHOOK_URL} ]]; then
+        echo "Webhook not configured; skipping notification"
+        return 0
+    fi
+
+    # The URL path carries the webhook credential, so only the host is logged.
+    host="${WEBHOOK_URL#https://}"
+    host="${host%%/*}"
+    payload="${WORK_DIR}/summary.json"
+    printf '{"snapshot":"%s","compressed":%d,"deleted":%d}\n' \
+        "${SNAPSHOT_NAME}" "${COMPRESSED_COUNT}" "${DELETED_COUNT}" > "${payload}"
+    echo "Posting summary to ${host}"
+    post_json "${WEBHOOK_URL}" "${payload}"
+}
+
+#######################################
+# main: Validate, compress, prune, and notify
+#
+# Globals:
+#   WORK_DIR (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Progress on stdout, errors on stderr.
+#
+# Returns:
+#   0 on success; exits non-zero on failure.
+#######################################
+function main {
+    local cmd
+
+    parse_arguments "$@"
+
+    for cmd in find gzip realpath; do
+        if ! command -v "${cmd}" > /dev/null 2>&1; then
+            echo "Error: required command not found: ${cmd}" >&2
+            exit 1
+        fi
+    done
+
+    check_inputs
+
+    WORK_DIR="$(mktemp -d)"
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    compress_snapshots
+    delete_expired
+    notify_summary
+}
+
+if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
+    main "$@"
+fi

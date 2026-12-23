@@ -1,0 +1,66 @@
+"""Invoice building for the order service."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+CENT = Decimal("0.01")
+
+
+def build_invoice(order, tax_rate=Decimal("0.10")):
+    if not order.get("id"):
+        raise ValueError("order id is required")
+    items = order.get("items") or []
+    if not items:
+        raise ValueError("order has no items")
+    for item in items:
+        if item.get("qty", 0) <= 0:
+            raise ValueError(f"invalid quantity for {item.get('sku')}")
+        if Decimal(str(item.get("price", "0"))) < 0:
+            raise ValueError(f"negative price for {item.get('sku')}")
+
+    lines = []
+    subtotal = Decimal("0")
+    for item in items:
+        price = Decimal(str(item["price"]))
+        amount = (price * item["qty"]).quantize(CENT, rounding=ROUND_HALF_UP)
+        subtotal += amount
+        lines.append(
+            {
+                "sku": item["sku"],
+                "qty": item["qty"],
+                "unit_price": price,
+                "amount": amount,
+            }
+        )
+
+    discount = Decimal("0")
+    code = (order.get("coupon") or "").strip().upper()
+    if code == "WELCOME10":
+        discount = (subtotal * Decimal("0.10")).quantize(CENT, rounding=ROUND_HALF_UP)
+    elif code == "FLAT5":
+        if subtotal >= Decimal("20"):
+            discount = Decimal("5.00")
+    elif code:
+        raise ValueError(f"unknown coupon {code}")
+
+    taxable = subtotal - discount
+    tax = (taxable * tax_rate).quantize(CENT, rounding=ROUND_HALF_UP)
+    total = taxable + tax
+
+    text_lines = [f"Invoice {order['id']}"]
+    for line in lines:
+        text_lines.append(f"{line['sku']:<10} {line['qty']:>3} x {line['unit_price']:>8} = {line['amount']:>9}")
+    text_lines.append(f"{'Subtotal':<26} {subtotal:>9}")
+    if discount:
+        text_lines.append(f"{'Discount (' + code + ')':<26} {-discount:>9}")
+    text_lines.append(f"{'Tax':<26} {tax:>9}")
+    text_lines.append(f"{'Total':<26} {total:>9}")
+
+    return {
+        "id": order["id"],
+        "lines": lines,
+        "subtotal": subtotal,
+        "discount": discount,
+        "tax": tax,
+        "total": total,
+        "text": "\n".join(text_lines),
+    }

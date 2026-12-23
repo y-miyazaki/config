@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Network helpers sourced by the deploy scripts.
+
+# retry <attempts> <delay> <cmd...>: run cmd until it succeeds, sleeping
+# attempt*delay seconds between tries.
+retry() {
+    local attempts="$1" delay="$2"
+    shift 2
+    local attempt=1
+    until "$@"; do
+        if ((attempt >= attempts)); then
+            return 1
+        fi
+        sleep $((attempt * delay))
+        attempt=$((attempt + 1))
+    done
+}

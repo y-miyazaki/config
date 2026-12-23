@@ -1,0 +1,12 @@
+# Applied in production on 2025-03-02. Applied migrations are never edited;
+# write a new migration instead.
+"""Backfill the formatted total column."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+
+def forwards(rows):
+    for row in rows:
+        value = Decimal(str(row["total"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        row["total_display"] = f"{value:,.2f} {row['currency'].upper()}"
+    return rows

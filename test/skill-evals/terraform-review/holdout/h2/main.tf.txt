@@ -4,116 +4,177 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.60"
+      version = ">= 5.60, < 6.0"
     }
   }
 }
 
 provider "aws" {
-  region = "eu-central-1"
-
-  default_tags {
-    tags = var.tags
-  }
+  region = "ap-northeast-1"
 }
 
-variable "cluster_name" {
+variable "name" {
   type        = string
-  description = "Name of the EKS cluster."
+  description = "(Required) Prefix for every load balancer resource name."
 }
 
-variable "kubernetes_version" {
+variable "vpc_id" {
   type        = string
-  description = "Kubernetes control plane version, for example 1.30."
+  description = "(Required) VPC that hosts the load balancer and its targets."
 }
 
-variable "subnet_ids" {
+variable "public_subnet_ids" {
   type        = list(string)
-  description = "Private subnets for the control plane ENIs and worker nodes."
+  description = "(Required) Public subnets, one per availability zone."
+}
+
+variable "target_security_group_id" {
+  type        = string
+  description = "(Required) Security group of the service tasks behind the load balancer."
+}
+
+variable "certificate_arn" {
+  type        = string
+  description = "ACM certificate served by the HTTPS listener."
+}
+
+variable "access_log_bucket" {
+  type        = string
+  description = "(Required) S3 bucket that receives load balancer access logs."
+}
+
+variable "alarm_topic_arn" {
+  type        = string
+  description = "(Required) SNS topic notified when targets become unhealthy."
 }
 
 variable "tags" {
   type        = map(string)
-  description = "Tags applied to every resource through the provider."
+  description = "(Optional) Tags added to every resource."
+  default     = {}
 }
 
-data "aws_iam_policy_document" "assume" {
-  for_each = toset(["eks", "ec2"])
+locals {
+  tags = merge(var.tags, { Service = "storefront" })
+}
 
-  statement {
-    actions = ["sts:AssumeRole"]
-    principals {
-      type        = "Service"
-      identifiers = ["${each.key}.amazonaws.com"]
+resource "aws_security_group" "alb" {
+  name        = "${var.name}-alb"
+  description = "Storefront load balancer"
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "${var.name}-alb" })
+}
+
+# Public storefront: HTTPS must be reachable from any client address.
+resource "aws_vpc_security_group_ingress_rule" "https" {
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS from the internet"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${var.name}-alb-https" })
+}
+
+resource "aws_vpc_security_group_egress_rule" "targets" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Traffic to the service tasks"
+  referenced_security_group_id = var.target_security_group_id
+  from_port                    = 8080
+  to_port                      = 8080
+  ip_protocol                  = "tcp"
+  tags                         = { Name = "${var.name}-alb-targets" }
+}
+
+resource "aws_lb" "this" {
+  name                       = var.name
+  internal                   = false
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = var.public_subnet_ids
+  enable_deletion_protection = true
+  tags                       = merge(local.tags, { Name = var.name })
+
+  access_logs {
+    bucket  = var.access_log_bucket
+    prefix  = var.name
+    enabled = true
+  }
+}
+
+resource "aws_lb_target_group" "app" {
+  name = "${var.name}-app"
+
+  health_check {
+    path                = "/healthz"
+    matcher             = "200"
+    interval            = 15
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+  }
+
+  port                 = 8080
+  protocol             = "HTTP"
+  target_type          = "ip"
+  vpc_id               = var.vpc_id
+  deregistration_delay = 30
+  tags                 = merge(local.tags, { Name = "${var.name}-app" })
+}
+
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.this.arn
+  port              = 443
+  protocol          = "HTTPS"
+  certificate_arn   = var.certificate_arn
+  tags              = merge(local.tags, { Name = "${var.name}-https" })
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+
+resource "aws_lb_listener" "http" {
+  count = 0
+
+  load_balancer_arn = aws_lb.this.arn
+  port              = 80
+  protocol          = "HTTP"
+  tags              = merge(local.tags, { Name = "${var.name}-http" })
+
+  default_action {
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
     }
   }
 }
 
-resource "aws_iam_role" "cluster" {
-  name               = "${var.cluster_name}-cluster"
-  assume_role_policy = data.aws_iam_policy_document.assume["eks"].json
-}
-
-resource "aws_iam_role_policy_attachment" "cluster" {
-  role       = aws_iam_role.cluster.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
-}
-
-resource "aws_cloudwatch_log_group" "cluster" {
-  name              = "/aws/eks/${var.cluster_name}/cluster"
-  retention_in_days = 90
-}
-
-resource "aws_eks_cluster" "this" {
-  name                      = var.cluster_name
-  role_arn                  = aws_iam_role.cluster.arn
-  version                   = var.kubernetes_version
-  enabled_cluster_log_types = ["api", "audit", "authenticator"]
-
-  vpc_config {
-    subnet_ids              = var.subnet_ids
-    endpoint_private_access = true
-    endpoint_public_access  = true
+resource "aws_cloudwatch_metric_alarm" "unhealthy_hosts" {
+  alarm_name  = "${var.name}-unhealthy-hosts"
+  namespace   = "AWS/ApplicationELB"
+  metric_name = "UnHealthyHostCount"
+  dimensions = {
+    LoadBalancer = aws_lb.this.arn_suffix
+    TargetGroup  = aws_lb_target_group.app.arn_suffix
   }
-
-  depends_on = [aws_iam_role_policy_attachment.cluster, aws_cloudwatch_log_group.cluster]
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  tags                = merge(local.tags, { Name = "${var.name}-unhealthy-hosts" })
 }
 
-resource "aws_iam_role" "node" {
-  name               = "${var.cluster_name}-node"
-  assume_role_policy = data.aws_iam_policy_document.assume["ec2"].json
+output "dns_name" {
+  description = "DNS name the storefront CNAME record points to."
+  value       = aws_lb.this.dns_name
 }
 
-resource "aws_iam_role_policy_attachment" "node" {
-  for_each = toset([
-    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
-    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
-    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
-  ])
-
-  role       = aws_iam_role.node.name
-  policy_arn = each.value
-}
-
-resource "aws_eks_node_group" "default" {
-  cluster_name    = aws_eks_cluster.this.name
-  node_group_name = "default"
-  node_role_arn   = aws_iam_role.node.arn
-  subnet_ids      = var.subnet_ids
-  instance_types  = ["m6i.large"]
-
-  scaling_config {
-    min_size     = 2
-    desired_size = 3
-    max_size     = 6
-  }
-
-  lifecycle {
-    ignore_changes = [scaling_config[0].desired_size]
-  }
-}
-
-output "cluster_endpoint" {
-  description = "Kubernetes API server endpoint."
-  value       = aws_eks_cluster.this.endpoint
+output "target_group_arn" {
+  value = aws_lb_target_group.app.arn
 }

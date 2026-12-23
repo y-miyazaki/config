@@ -1,0 +1,41 @@
+"""Record export."""
+
+import json
+
+
+class Exporter:
+    def __init__(self, fields):
+        self.fields = list(fields)
+
+    def export(self, records, fmt="csv"):
+        if fmt not in ("csv", "tsv", "jsonl"):
+            raise ValueError(f"unsupported format: {fmt}")
+        rows = []
+        for rec in records:
+            row = {}
+            for field in self.fields:
+                value = rec.get(field)
+                if value is None:
+                    value = ""
+                elif isinstance(value, bool):
+                    value = "true" if value else "false"
+                elif isinstance(value, float):
+                    value = f"{value:.2f}"
+                else:
+                    value = str(value)
+                row[field] = value
+            rows.append(row)
+        if fmt == "jsonl":
+            lines = [json.dumps(row, sort_keys=True) for row in rows]
+        else:
+            sep = "," if fmt == "csv" else "\t"
+            lines = [sep.join(self.fields)]
+            for row in rows:
+                cells = []
+                for field in self.fields:
+                    cell = row[field]
+                    if sep in cell or '"' in cell or "\n" in cell:
+                        cell = '"' + cell.replace('"', '""') + '"'
+                    cells.append(cell)
+                lines.append(sep.join(cells))
+        return "\n".join(lines) + ("\n" if lines else "")

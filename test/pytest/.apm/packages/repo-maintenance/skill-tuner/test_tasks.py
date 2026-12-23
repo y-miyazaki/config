@@ -2,11 +2,13 @@
 
 Exercised through `tally.py score`, which loads task fixtures via tasks.py.
 
-- task assertions are counted per run and per assertion through tally.py score, for every deterministic type
+- task assertions are counted per run and per assertion through tally.py score, for every deterministic type, with the
+  per-run rows, the owning fixture of each item and the item counts (recall and rubric items; guard assertions)
 - a failed guard assertion adds a negative finding instead of lowering a hit
 - a run with a missing answer or work copy fails its assertions instead of aborting the score
-- rubric items take the majority of the judge repeats and report the share of unanimous verdicts
-- a rubric item below the agreement limit is reported as unstable and left out of the rubric recall
+- rubric items take the majority of the judge repeats per run and report the share of unanimous verdicts
+- a rubric item below the agreement limit is reported as unstable and left out of the rubric recall; with one judge
+  repeat, agreement is not measured (null) and no item is reported unstable
 - unsafe paths, unknown types, bad regular expressions, duplicate ids and a missing judgment exit 2
 """
 
@@ -97,6 +99,29 @@ def test_counts_assertions_per_run_and_failed_guard_is_negative_finding(w):
     assert m["negative_findings"] == 1
     assert m["runs"] == 2
     assert m["recall"] == 0.5
+    assert m["run_hits"] == {f"t1-A{i}": [1, 0] for i in range(1, 7)}
+    assert m["run_negatives"] == [0, 1]
+    assert m["fixture_of"] == {f"t1-A{i}": "t1" for i in range(1, 7)}
+    assert m["item_counts"] == {"items": 6, "guards": 1, "fixtures": 1}
+
+
+GUARD = {"id": "t2-G1", "type": "output_absent", "pattern": "helper", "guard": True}
+
+
+@pytest.mark.parametrize(
+    ("rubric", "counts"),
+    [([], {"items": 6, "guards": 2, "fixtures": 2}), ([{"id": "t2-R1", "text": "x"}], {"items": 7, "guards": 2, "fixtures": 2})],
+    ids=["guards_only", "guards_and_rubric"],
+)
+def test_counts_recall_and_rubric_items_as_items_and_guard_assertions_as_guards(w, rubric, counts):
+    t2 = {**base_fixture(), "id": "t2", "assertions": [GUARD], "rubric": rubric}
+    (w / "fix/fixtures.json").write_text(json.dumps({"fixtures": [base_fixture(), t2]}))
+    for run in ("r1", "r2"):
+        (w / "judge" / run).mkdir(parents=True)
+        (w / "judge" / run / "t2.j1.json").write_text(json.dumps({"items": [{"id": "t2-R1", "pass": True}]}))
+    r = score(w, "--judgments", str(w / "judge"))
+    assert r.returncode == 0, r.stderr
+    assert metrics(w)["item_counts"] == counts
 
 
 def test_missing_answer_or_work_copy_fails_assertions_without_aborting(w):
@@ -122,9 +147,33 @@ def test_rubric_takes_majority_of_repeats_and_reports_agreement(w):
     assert r.returncode == 0, r.stderr
     m = metrics(w)
     assert m["rubric_hits"] == {"t1-R1": 2, "t1-R2": 1}
+    assert m["rubric_run_hits"] == {"t1-R1": [1, 1], "t1-R2": [1, 0]}
     assert m["rubric_agreement"] == {"t1-R1": 1.0, "t1-R2": 0.0}
     assert m["rubric_unstable"] == ["t1-R2"]
     assert m["rubric_recall"] == 1.0
+
+
+def test_rubric_with_one_judge_repeat_reports_agreement_as_not_measured(w) -> None:
+    fx = base_fixture()
+    fx["rubric"] = [{"id": "t1-R1", "text": "clear"}]
+    write_fixture(w, fx)
+    write_judgments(w, {run: {"j1": [{"id": "t1-R1", "pass": run == "r1"}]} for run in ("r1", "r2")})
+    r = score(w, "--judgments", str(w / "judge"))
+    assert r.returncode == 0, r.stderr
+    m = metrics(w)
+    assert (m["rubric_run_hits"], m["rubric_agreement"], m["rubric_unstable"]) == ({"t1-R1": [1, 0]}, None, [])
+
+
+@pytest.mark.parametrize(("names", "code"), [(["r1", "r2"], 0), (["r1", "r3"], 2)], ids=["same_runs", "other_runs"])
+def test_score_pairs_seeded_and_task_runs_by_run_name_and_refuses_different_ones(w, names, code) -> None:
+    seeded = {"id": "s1", "split": "dev", "kind": "seeded", "defects": [{"id": "s1-D1", "lines": [[1, 1]]}]}
+    (w / "fix/fixtures.json").write_text(json.dumps({"fixtures": [base_fixture(), seeded]}))
+    (w / "findings").mkdir()
+    for name in names:
+        (w / "findings" / f"{name}.json").write_text(json.dumps({"findings": []}))
+    r = score(w, "--findings", str(w / "findings"))
+    assert r.returncode == code, r.stderr
+    assert ("seeded runs (r1, r3) and task runs (r1, r2) differ" in r.stderr) is (code == 2)
 
 
 def test_rubric_without_judgments_exits_2(w):
@@ -134,6 +183,16 @@ def test_rubric_without_judgments_exits_2(w):
     r = score(w)
     assert r.returncode == 2
     assert "--judgments" in r.stdout + r.stderr
+
+
+def test_rubric_exits_2_when_the_judged_runs_differ_from_the_task_runs(w):
+    fx = base_fixture()
+    fx["rubric"] = [{"id": "t1-R1", "text": "clear"}]
+    write_fixture(w, fx)
+    write_judgments(w, {"r1": {"j1": [{"id": "t1-R1", "pass": True}]}})
+    r = score(w, "--judgments", str(w / "judge"))
+    assert r.returncode == 2
+    assert "1 judged runs but the task runs are 2" in r.stderr
 
 
 def _unsafe_path(a: dict) -> None:

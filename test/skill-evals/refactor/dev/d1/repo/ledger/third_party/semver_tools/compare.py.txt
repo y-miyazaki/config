@@ -1,0 +1,34 @@
+# Copyright (c) semver_tools authors. MIT License.
+"""Minimal semantic version comparison."""
+
+
+def compare(a, b):
+    a_core, _, a_pre = a.partition("-")
+    b_core, _, b_pre = b.partition("-")
+    a_parts = [int(x) for x in a_core.split(".")]
+    b_parts = [int(x) for x in b_core.split(".")]
+    if a_parts != b_parts:
+        return -1 if a_parts < b_parts else 1
+    if a_pre == b_pre:
+        return 0
+    if not a_pre:
+        return 1
+    if not b_pre:
+        return -1
+    return -1 if a_pre < b_pre else 1
+
+
+def satisfies(version, minimum):
+    v_core, _, v_pre = version.partition("-")
+    m_core, _, m_pre = minimum.partition("-")
+    v_parts = [int(x) for x in v_core.split(".")]
+    m_parts = [int(x) for x in m_core.split(".")]
+    if v_parts != m_parts:
+        return v_parts > m_parts
+    if v_pre == m_pre:
+        return True
+    if not v_pre:
+        return True
+    if not m_pre:
+        return False
+    return v_pre > m_pre

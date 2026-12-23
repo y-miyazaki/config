@@ -1,0 +1,254 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Publish a build's static assets into a site directory under SITE_ROOT
+#   and hand ownership of the site to the web server account.
+#
+# Usage:
+#   bash sync_assets.sh [OPTIONS]
+#
+# Options:
+#   -h, --help           Display this help message
+#   -s, --source DIR     Build output directory (required)
+#   -t, --site NAME      Site directory name under SITE_ROOT (required)
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+# Secure defaults
+umask 027
+
+# Logging helpers: log_info (stdout) and log_error (stderr)
+# shellcheck source=/dev/null
+source "lib/log.sh"
+
+#######################################
+# Global variables
+#######################################
+# Build output directory; set by --source
+SOURCE_DIR=""
+
+# Site directory name under SITE_ROOT; set by --site
+SITE_NAME=""
+
+# Parent directory of all published sites
+readonly SITE_ROOT="/srv/www"
+
+# Account and group that own published files
+readonly WEB_USER="www-data"
+
+LOCK_TIMEOUT=30
+
+# Lock directory that serializes concurrent publishes
+readonly LOCK_DIR="/var/lock/sync_assets.lock"
+
+#######################################
+# show_usage: Display script usage information
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes usage text to stdout.
+#
+# Returns:
+#   Exits with status 0.
+#######################################
+function show_usage {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Publish static assets into SITE_ROOT/<site>.
+
+Options:
+  -h, --help           Display this help message
+  -s, --source DIR     Build output directory (required)
+  -t, --site NAME      Site directory name under ${SITE_ROOT} (required)
+
+Examples:
+  $(basename "$0") --source ./dist --site docs
+EOF
+    exit 0
+}
+
+#######################################
+# parse_arguments: Parse command line options
+#
+# Globals:
+#   SOURCE_DIR, SITE_NAME (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Writes an error to stderr on an unknown option.
+#
+# Returns:
+#   Exits with status 1 on an unknown option.
+#######################################
+function parse_arguments {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h | --help)
+                show_usage
+                ;;
+            -s | --source)
+                SOURCE_DIR="${2:-}"
+                shift 2
+                ;;
+            -t | --site)
+                SITE_NAME="${2:-}"
+                shift 2
+                ;;
+            *)
+                log_error "Unknown option: $1"
+                exit 1
+                ;;
+        esac
+    done
+}
+
+#######################################
+# release_lock: Remove the publish lock
+#
+# Globals:
+#   LOCK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 on success.
+#######################################
+function release_lock {
+    rmdir -- "${LOCK_DIR}"
+}
+
+#######################################
+# acquire_lock: Wait for and take the publish lock
+#
+# Globals:
+#   LOCK_DIR, LOCK_TIMEOUT (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes an error to stderr on timeout.
+#
+# Returns:
+#   1 when the lock is still held after LOCK_TIMEOUT.
+#######################################
+function acquire_lock {
+    local waited=0
+
+    until mkdir -- "${LOCK_DIR}" 2> /dev/null; do
+        if ((waited >= LOCK_TIMEOUT)); then
+            log_error "Lock ${LOCK_DIR} still held after ${LOCK_TIMEOUT}s"
+            return 1
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+}
+
+#######################################
+# fix_ownership: Give the web server account ownership of a site
+#
+# Arguments:
+#   $1 - Site directory
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when chown fails.
+#######################################
+function fix_ownership {
+    local target="$1"
+
+    chown -R "${WEB_USER}:${WEB_USER}" -- "${target}"
+}
+
+#######################################
+# publish_tree: Mirror SOURCE_DIR into the site directory
+#
+# Globals:
+#   SOURCE_DIR, SITE_NAME, SITE_ROOT (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes progress to stdout.
+#
+# Returns:
+#   Non-zero when the copy fails.
+#######################################
+function publish_tree {
+    local target="${SITE_ROOT}/${SITE_NAME}"
+    local manifest rc
+    local -a rsync_args=(--archive --delete --checksum --exclude=.git)
+
+    # diff exits 0 when identical, 1 when different, 2 when the target is missing;
+    # only 0 lets us skip the copy, every other status falls through to rsync.
+    set +e
+    diff -rq -- "${SOURCE_DIR}" "${target}" > /dev/null 2>&1
+    rc=$?
+    set -e
+    if ((rc == 0)); then
+        log_info "Site ${SITE_NAME} is already up to date"
+        return 0
+    fi
+
+    manifest="$(mktemp)"
+    (cd -- "${SOURCE_DIR}" && find . -type f) > "${manifest}"
+    log_info "Publishing $(wc -l < "${manifest}") files to ${target}"
+    # shellcheck disable=SC2086
+    rm -rf ${target}/.cache
+
+    rsync "${rsync_args[@]}" -- "${SOURCE_DIR}/" "${target}/"
+}
+
+#######################################
+# main: Validate input and publish the site
+#
+# Globals:
+#   SOURCE_DIR, SITE_NAME, SITE_ROOT (read)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Progress on stdout, errors on stderr.
+#
+# Returns:
+#   0 on success; exits non-zero on failure.
+#######################################
+function main {
+    parse_arguments "$@"
+
+    if [[ -z ${SOURCE_DIR} || -z ${SITE_NAME} ]]; then
+        log_error "--source and --site are required"
+        exit 1
+    fi
+
+    if ! command -v rsync > /dev/null 2>&1; then
+        log_error "rsync is required but was not found in PATH"
+        exit 1
+    fi
+
+    acquire_lock
+    publish_tree
+    fix_ownership "${SITE_ROOT}/${SITE_NAME}"
+    release_lock
+}
+
+main "$@"

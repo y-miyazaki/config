@@ -1,0 +1,35 @@
+import datetime
+import os
+import tempfile
+import unittest
+
+from export.csv_out import write_orders_csv, write_users_csv
+from export.json_out import write_summary_json
+
+USERS = [{"id": 1, "email": "a@x", "created": datetime.date(2025, 1, 2)}]
+ORDERS = [{"id": 7, "user_id": 1, "total": 9.5}, {"id": 8, "user_id": 1, "total": 1}]
+
+
+class ExportTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def read(self, name):
+        with open(os.path.join(self.dir, name), encoding="utf-8", newline="") as fh:
+            return fh.read()
+
+    def test_users(self):
+        self.assertEqual(write_users_csv(os.path.join(self.dir, "u.csv"), USERS), 1)
+        self.assertEqual(self.read("u.csv"), "id,email,created\r\n1,a@x,2025-01-02\r\n")
+
+    def test_orders(self):
+        write_orders_csv(os.path.join(self.dir, "o.csv"), ORDERS)
+        self.assertEqual(self.read("o.csv"), "id,user_id,total\r\n7,1,9.50\r\n8,1,1.00\r\n")
+
+    def test_summary(self):
+        data = write_summary_json(os.path.join(self.dir, "s.json"), USERS, ORDERS)
+        self.assertEqual(data["orders_per_user"], {1: 2})
+
+
+if __name__ == "__main__":
+    unittest.main()

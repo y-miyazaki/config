@@ -1,0 +1,15 @@
+import unittest
+
+from textproc.clean import normalize_whitespace, strip_accents
+
+
+class CleanTest(unittest.TestCase):
+    def test_ws(self):
+        self.assertEqual(normalize_whitespace(" a \t b\n"), "a b")
+
+    def test_accents(self):
+        self.assertEqual(strip_accents("Ñandú"), "Nandu")
+
+
+if __name__ == "__main__":
+    unittest.main()

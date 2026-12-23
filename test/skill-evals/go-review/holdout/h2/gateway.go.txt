@@ -1,0 +1,220 @@
+package gateway
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"time"
+)
+
+type entry struct {
+	val     string
+	expires time.Time
+}
+
+// Cache is a small TTL cache safe for concurrent use.
+type Cache struct {
+	mu    sync.RWMutex
+	items map[string]entry
+	ttl   time.Duration
+	now   func() time.Time
+}
+
+// NewCache returns a Cache whose entries live for ttl.
+func NewCache(ttl time.Duration) *Cache {
+	return &Cache{items: map[string]entry{}, ttl: ttl, now: time.Now}
+}
+
+// Get returns the cached value for key if it has not expired.
+func (c *Cache) Get(key string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	e, ok := c.items[key]
+	if !ok || c.now().After(e.expires) {
+		return "", false
+	}
+	return e.val, true
+}
+
+// Set stores val under key.
+func (c *Cache) Set(key, val string) {
+	c.items[key] = entry{val: val, expires: c.now().Add(c.ttl)}
+}
+
+// Evict removes every expired entry and reports how many were dropped.
+func (c *Cache) Evict() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	dropped := 0
+	for k, e := range c.items {
+		if c.now().After(e.expires) {
+			delete(c.items, k)
+			dropped++
+		}
+	}
+	return dropped
+}
+
+const (
+	maxAttempts = 3
+	baseDelay   = 200 * time.Millisecond
+)
+
+// Poster sends JSON payloads and retries transient failures.
+type Poster struct {
+	client *http.Client
+	url    string
+}
+
+// NewPoster returns a Poster for url.
+func NewPoster(client *http.Client, url string) *Poster {
+	return &Poster{client: client, url: url}
+}
+
+// Post sends body to the endpoint, retrying on network errors and 5xx answers.
+func (p *Poster) Post(body io.Reader) error {
+	var lastErr error
+	for attempt := range maxAttempts {
+		if attempt > 0 {
+			time.Sleep(baseDelay << attempt)
+		}
+		req, err := http.NewRequest(http.MethodPost, p.url, body)
+		if err != nil {
+			return fmt.Errorf("build request: %w", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := p.client.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("attempt %d: %w", attempt+1, err)
+			continue
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode < 500 {
+			if resp.StatusCode >= 400 {
+				return fmt.Errorf("post rejected: %s", resp.Status)
+			}
+			return nil
+		}
+		lastErr = fmt.Errorf("attempt %d: server answered %s", attempt+1, resp.Status)
+	}
+	return fmt.Errorf("post failed after %d attempts: %w", maxAttempts, lastErr)
+}
+
+// ErrNotFound is returned when an id has no stored item.
+var ErrNotFound = errors.New("item not found")
+
+// Item is a stored record.
+type Item struct {
+	ID   string
+	Name string
+}
+
+// Store is an in-memory item store.
+type Store struct {
+	mu    sync.Mutex
+	items map[string]Item
+}
+
+// NewStore returns an empty Store.
+func NewStore() *Store {
+	return &Store{items: map[string]Item{}}
+}
+
+func (s *Store) get(id string) (Item, error) {
+	it, ok := s.items[id]
+	if !ok {
+		return Item{}, fmt.Errorf("get %s: %v", id, ErrNotFound)
+	}
+	return it, nil
+}
+
+// Get returns the item with id.
+func (s *Store) Get(id string) (Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.get(id)
+}
+
+// GetOrCreate returns the item with id, creating it with name when it does not
+// exist yet.
+func (s *Store) GetOrCreate(id, name string) (Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	it, err := s.get(id)
+	if errors.Is(err, ErrNotFound) {
+		it = Item{ID: id, Name: name}
+		s.items[id] = it
+		return it, nil
+	}
+	if err != nil {
+		return Item{}, err
+	}
+	return it, nil
+}
+
+// CountLines returns the number of non-empty lines in each file, keyed by path.
+// It stops at the first file that cannot be read.
+func CountLines(paths []string) (map[string]int, error) {
+	counts := make(map[string]int, len(paths))
+	for _, p := range paths {
+		f, err := os.Open(p)
+		if err != nil {
+			return nil, fmt.Errorf("open %s: %w", p, err)
+		}
+		defer f.Close()
+
+		n := 0
+		sc := bufio.NewScanner(f)
+		for sc.Scan() {
+			if strings.TrimSpace(sc.Text()) != "" {
+				n++
+			}
+		}
+		if err := sc.Err(); err != nil {
+			return nil, fmt.Errorf("read %s: %w", p, err)
+		}
+		counts[p] = n
+	}
+	return counts, nil
+}
+
+// Profile is the remote user profile.
+type Profile struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Client fetches profiles from the user service.
+type Client struct {
+	http *http.Client
+	base string
+}
+
+// NewClient returns a Client for the service at base.
+func NewClient(h *http.Client, base string) *Client {
+	return &Client{http: h, base: base}
+}
+
+// Get fetches the profile for id.
+func (c *Client) Get(id string) (Profile, error) {
+	resp, err := c.http.Get(c.base + "/users/" + id)
+	if err != nil {
+		return Profile{}, fmt.Errorf("get profile %s: %w", id, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return Profile{}, fmt.Errorf("get profile %s: status %s", id, resp.Status)
+	}
+	defer resp.Body.Close()
+	var p Profile
+	if err := json.NewDecoder(resp.Body).Decode(&p); err != nil {
+		return Profile{}, fmt.Errorf("decode profile %s: %w", id, err)
+	}
+	return p, nil
+}

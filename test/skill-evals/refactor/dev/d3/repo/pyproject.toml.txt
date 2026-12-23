@@ -1,0 +1,5 @@
+[project]
+name = "geo-tools"
+version = "0.6.0"
+description = "Small great-circle helpers"
+requires-python = ">=3.10"

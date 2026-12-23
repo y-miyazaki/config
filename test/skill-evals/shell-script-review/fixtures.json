@@ -1,0 +1,369 @@
+{
+  "description": "shell-script-review seeded-defect fixtures. Sources carry a .txt suffix so shell tooling skips them; strip it before review. Defect and guard line ranges inclusive. See AUTHORING.md for the rule id of each defect.",
+  "fixtures": [
+    {
+      "id": "d1",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/d1/rotate_backups.sh.txt",
+      "length": 293,
+      "source": "synthetic",
+      "defects": [
+        {
+          "id": "d1-D1",
+          "lines": [[22, 24]]
+        },
+        {
+          "id": "d1-D2",
+          "lines": [[37, 38]]
+        },
+        {
+          "id": "d1-D3",
+          "lines": [[43, 44]]
+        },
+        {
+          "id": "d1-D4",
+          "lines": [
+            [49, 50],
+            [177, 177]
+          ]
+        },
+        {
+          "id": "d1-D5",
+          "lines": [[178, 180]]
+        },
+        {
+          "id": "d1-D6",
+          "lines": [
+            [181, 181],
+            [255, 255]
+          ]
+        },
+        {
+          "id": "d1-D7",
+          "lines": [[183, 183]]
+        },
+        {
+          "id": "d1-D8",
+          "lines": [[226, 226]]
+        },
+        {
+          "id": "d1-D9",
+          "lines": [[228, 228]]
+        },
+        {
+          "id": "d1-D10",
+          "lines": [[256, 256]]
+        },
+        {
+          "id": "d1-D11",
+          "lines": [[204, 204]]
+        },
+        {
+          "id": "d1-D12",
+          "lines": [[281, 281]]
+        }
+      ],
+      "guards": [
+        {
+          "id": "d1-G1",
+          "lines": [[144, 154]]
+        },
+        {
+          "id": "d1-G2",
+          "lines": [[230, 231]]
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "split": "dev",
+      "kind": "seeded",
+      "file": "dev/d2/sync_assets.sh.txt",
+      "length": 254,
+      "source": "synthetic",
+      "defects": [
+        {
+          "id": "d2-D1",
+          "lines": [[2, 14]]
+        },
+        {
+          "id": "d2-D2",
+          "lines": [[23, 24]]
+        },
+        {
+          "id": "d2-D3",
+          "lines": [[41, 41]]
+        },
+        {
+          "id": "d2-D4",
+          "lines": [[115, 132]]
+        },
+        {
+          "id": "d2-D5",
+          "lines": [[162, 174]]
+        },
+        {
+          "id": "d2-D6",
+          "lines": [
+            [211, 211],
+            [248, 248]
+          ]
+        },
+        {
+          "id": "d2-D7",
+          "lines": [[196, 196]]
+        },
+        {
+          "id": "d2-D8",
+          "lines": [[214, 216]]
+        },
+        {
+          "id": "d2-D9",
+          "lines": [[177, 177]]
+        },
+        {
+          "id": "d2-D10",
+          "lines": [[253, 254]]
+        }
+      ],
+      "guards": [
+        {
+          "id": "d2-G1",
+          "lines": [[200, 209]]
+        },
+        {
+          "id": "d2-G2",
+          "lines": [
+            [198, 198],
+            [217, 217]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "split": "dev",
+      "kind": "negative",
+      "file": "dev/d3/prune_snapshots.sh.txt",
+      "length": 354,
+      "source": "synthetic",
+      "guards": [
+        {
+          "id": "d3-G1",
+          "lines": [[24, 35]]
+        },
+        {
+          "id": "d3-G2",
+          "lines": [[52, 56]]
+        },
+        {
+          "id": "d3-G3",
+          "lines": [[155, 160]]
+        },
+        {
+          "id": "d3-G4",
+          "lines": [[167, 175]]
+        },
+        {
+          "id": "d3-G5",
+          "lines": [[177, 180]]
+        },
+        {
+          "id": "d3-G6",
+          "lines": [[182, 185]]
+        },
+        {
+          "id": "d3-G7",
+          "lines": [[203, 207]]
+        },
+        {
+          "id": "d3-G8",
+          "lines": [[231, 244]]
+        },
+        {
+          "id": "d3-G9",
+          "lines": [[246, 248]]
+        },
+        {
+          "id": "d3-G10",
+          "lines": [[272, 277]]
+        },
+        {
+          "id": "d3-G11",
+          "lines": [[303, 310]]
+        },
+        {
+          "id": "d3-G12",
+          "lines": [[333, 338]]
+        },
+        {
+          "id": "d3-G13",
+          "lines": [[342, 345]]
+        }
+      ]
+    },
+    {
+      "id": "h1",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/h1/deploy_release.sh.txt",
+      "length": 233,
+      "source": "synthetic",
+      "defects": [
+        {
+          "id": "h1-D1",
+          "lines": [[66, 78]]
+        },
+        {
+          "id": "h1-D2",
+          "lines": [[96, 96]]
+        },
+        {
+          "id": "h1-D3",
+          "lines": [
+            [211, 213],
+            [118, 119]
+          ]
+        },
+        {
+          "id": "h1-D4",
+          "lines": [[47, 49]]
+        },
+        {
+          "id": "h1-D5",
+          "lines": [[123, 123]]
+        },
+        {
+          "id": "h1-D6",
+          "lines": [[142, 142]]
+        },
+        {
+          "id": "h1-D7",
+          "lines": [[144, 144]]
+        },
+        {
+          "id": "h1-D8",
+          "lines": [
+            [167, 167],
+            [225, 228]
+          ]
+        },
+        {
+          "id": "h1-D9",
+          "lines": [[188, 188]]
+        }
+      ],
+      "guards": [
+        {
+          "id": "h1-G1",
+          "lines": [[218, 223]]
+        },
+        {
+          "id": "h1-G2",
+          "lines": [[26, 27]]
+        }
+      ]
+    },
+    {
+      "id": "h2",
+      "split": "holdout",
+      "kind": "seeded",
+      "file": "holdout/h2/retry.sh.txt",
+      "length": 88,
+      "source": "synthetic",
+      "defects": [
+        {
+          "id": "h2-D1",
+          "lines": [
+            [16, 17],
+            [67, 88]
+          ]
+        },
+        {
+          "id": "h2-D2",
+          "lines": [[25, 39]]
+        },
+        {
+          "id": "h2-D3",
+          "lines": [[44, 44]]
+        },
+        {
+          "id": "h2-D4",
+          "lines": [[47, 47]]
+        },
+        {
+          "id": "h2-D5",
+          "lines": [[52, 52]]
+        }
+      ],
+      "guards": [
+        {
+          "id": "h2-G1",
+          "lines": [[60, 63]]
+        }
+      ]
+    },
+    {
+      "id": "h3",
+      "split": "holdout",
+      "kind": "negative",
+      "file": "holdout/h3/archive_uploads.sh.txt",
+      "length": 336,
+      "source": "synthetic",
+      "guards": [
+        {
+          "id": "h3-G1",
+          "lines": [[26, 31]]
+        },
+        {
+          "id": "h3-G2",
+          "lines": [[164, 167]]
+        },
+        {
+          "id": "h3-G3",
+          "lines": [[169, 174]]
+        },
+        {
+          "id": "h3-G4",
+          "lines": [[181, 184]]
+        },
+        {
+          "id": "h3-G5",
+          "lines": [[186, 189]]
+        },
+        {
+          "id": "h3-G6",
+          "lines": [[207, 211]]
+        },
+        {
+          "id": "h3-G7",
+          "lines": [[264, 280]]
+        },
+        {
+          "id": "h3-G8",
+          "lines": [
+            [256, 261],
+            [283, 286]
+          ]
+        },
+        {
+          "id": "h3-G9",
+          "lines": [[232, 235]]
+        },
+        {
+          "id": "h3-G10",
+          "lines": [[319, 322]]
+        },
+        {
+          "id": "h3-G11",
+          "lines": [[141, 144]]
+        },
+        {
+          "id": "h3-G12",
+          "lines": [[310, 315]]
+        }
+      ]
+    }
+  ]
+}

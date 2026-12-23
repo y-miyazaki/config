@@ -1,0 +1,25 @@
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+
+@dataclass
+class PurchaseOrder:
+    sku: str
+    ordered_on: date
+    lead_days: int
+    received: bool = False
+
+
+def due_date(order: PurchaseOrder) -> date:
+    """Day the supplier promised delivery: the order date plus the lead time in days."""
+    return order.ordered_on + timedelta(days=order.lead_days)
+
+
+def is_overdue(order: PurchaseOrder, today: date | None = None) -> bool:
+    """True when an order that has not been received is past its due date.
+
+    An order is not overdue on its due date itself, only from the day after.
+    A received order is never overdue. today defaults to the current date.
+    """
+    today = today or date.today()
+    return not order.received and today > due_date(order)

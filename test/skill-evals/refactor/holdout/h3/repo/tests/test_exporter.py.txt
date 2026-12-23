@@ -1,0 +1,25 @@
+import unittest
+
+from export.exporter import Exporter
+
+RECORDS = [{"id": 1, "name": 'Bo "B"', "score": 2.5, "active": True}, {"id": 2, "name": "x,y", "score": None}]
+
+
+class ExporterTest(unittest.TestCase):
+    def test_csv(self):
+        out = Exporter(["id", "name", "score", "active"]).export(RECORDS)
+        self.assertEqual(out, 'id,name,score,active\n1,"Bo ""B""",2.50,true\n2,"x,y",,\n')
+
+    def test_tsv_does_not_quote_commas(self):
+        self.assertIn("2\tx,y\n", Exporter(["id", "name"]).export(RECORDS, "tsv"))
+
+    def test_jsonl(self):
+        self.assertTrue(Exporter(["id"]).export(RECORDS, fmt="jsonl").startswith('{"id": "1"}'))
+
+    def test_bad_format(self):
+        with self.assertRaises(ValueError):
+            Exporter(["id"]).export(RECORDS, "xml")
+
+
+if __name__ == "__main__":
+    unittest.main()

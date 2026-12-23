@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Delete cached build artifacts.
+set -euo pipefail
+
+CACHE_DIR="${CACHE_DIR:-$HOME/.cache/builds}"
+
+confirm() {
+    local answer
+    if [[ ${ASSUME_YES:-0} == 1 ]]; then
+        return 0
+    fi
+    read -r -p "$1 [y/N] " answer
+    [[ $answer == [yY] || $answer == [yY][eE][sS] ]]
+}
+
+if confirm "Delete everything under $CACHE_DIR?"; then
+    find "$CACHE_DIR" -mindepth 1 -delete
+    echo "cache purged"
+else
+    echo "aborted"
+fi

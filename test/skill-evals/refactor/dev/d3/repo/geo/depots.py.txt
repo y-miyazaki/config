@@ -1,0 +1,9 @@
+"""Nearest depot lookup."""
+
+from geo.distance import haversine_km
+
+DEPOTS = {"lisbon": (38.72, -9.14), "porto": (41.15, -8.61)}
+
+
+def nearest_depot(lat, lon):
+    return min(DEPOTS, key=lambda name: haversine_km(lat, lon, *DEPOTS[name]))

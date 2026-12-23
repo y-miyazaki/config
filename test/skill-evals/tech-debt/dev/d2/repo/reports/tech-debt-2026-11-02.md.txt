@@ -1,0 +1,42 @@
+# Technical Debt Report — 2026-11-02
+
+## Scope
+
+- **Commit range:** 51d0e3a..9a0e1f2
+- **Previous report:** None
+- **Signals:** 4
+- **Hotspots:** 2
+
+## Critical
+
+None
+
+## High-Priority
+
+| ID     | Category      | Locations                | Kind           | Evidence                                                    | Effort | Recommendation                                     | Delegate     |
+| ------ | ------------- | ------------------------ | -------------- | ----------------------------------------------------------- | ------ | -------------------------------------------------- | ------------ |
+| TD-001 | documentation | README.md:14             | broken_doc_ref | link to `docs/runbooks/deploy.md`, which does not exist     | S      | Point the link at the current runbook              | docs-updater |
+| TD-002 | documentation | docs/setup.md:4          | stale_doc      | step 2 runs `make venv`; the repository has no `venv` target | S      | Replace the step with the commands it stood for    | docs-updater |
+| TD-003 | documentation | devbox/README.md:7       | stale_doc      | setup step runs `./scripts/install.sh`, which does not exist | S      | Name the current setup script                      | docs-updater |
+
+## Watch
+
+None
+
+## Dismissed
+
+| Locations | Kind  | Why it is not debt                     |
+| --------- | ----- | -------------------------------------- |
+| uv.lock   | churn | lockfile churn from automated updates  |
+
+## Resolved Since Previous
+
+- None
+
+## Report Outcome
+
+- **Findings (Critical + High):** 3
+- **Watch:** 0
+- **Dismissed:** 1
+- **Truncated:** no
+- **Outcome:** three documentation findings recorded; no fixes applied

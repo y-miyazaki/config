@@ -1,0 +1,20 @@
+import unittest
+
+from dns.names import invalid_labels, is_valid_hostname, is_valid_label
+
+
+class NamesTest(unittest.TestCase):
+    def test_label(self):
+        self.assertTrue(is_valid_label("Web-01"))
+        self.assertFalse(is_valid_label("-web"))
+
+    def test_hostname(self):
+        self.assertTrue(is_valid_hostname("api.example.com."))
+        self.assertFalse(is_valid_hostname("a" * 254))
+
+    def test_invalid_labels(self):
+        self.assertEqual(invalid_labels("ok.-bad.x_y"), ["-bad", "x_y"])
+
+
+if __name__ == "__main__":
+    unittest.main()

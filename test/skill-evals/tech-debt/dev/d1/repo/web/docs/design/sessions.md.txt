@@ -1,0 +1,6 @@
+# Session notes
+
+`POST /login` returns a random 48-character hex token. Clients send it in the
+`Authorization` header; `GET /me` resolves it to the user name.
+
+Tokens do not expire while the process runs.

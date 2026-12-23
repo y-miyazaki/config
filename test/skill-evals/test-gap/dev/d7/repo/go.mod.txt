@@ -1,3 +1,0 @@
-module example.com/tagver
-
-go 1.22

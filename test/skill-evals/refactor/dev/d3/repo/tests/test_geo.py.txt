@@ -1,0 +1,16 @@
+import unittest
+
+from geo.depots import nearest_depot
+from geo.distance import haversine_km
+
+
+class GeoTest(unittest.TestCase):
+    def test_haversine(self):
+        self.assertAlmostEqual(haversine_km(0, 0, 0, 1), 111.19, places=1)
+
+    def test_nearest(self):
+        self.assertEqual(nearest_depot(40.2, -8.4), "porto")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,10 +1,14 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.9.0"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.40"
+      version = ">= 5.60, < 6.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = ">= 3.6, < 4.0"
     }
   }
 }
@@ -13,80 +17,827 @@ provider "aws" {
   region = var.region
 }
 
-variable "region" {
-  type    = string
-  default = "us-west-2"
+# Route 53 publishes health check metrics only in us-east-1, where their alarms must live.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
 }
 
-variable "name" {
+variable "region" {
   type        = string
-  description = "Identifier prefix for the billing database."
+  description = "(Required) AWS region of the platform resources."
+}
+
+variable "site_domain" {
+  type        = string
+  description = "(Required) Domain name of the public documentation site, also used as the bucket name."
+
+  validation {
+    condition     = can(regex("^[a-z0-9.-]+$", var.site_domain))
+    error_message = "site_domain must be a lowercase DNS name."
+  }
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "(Required) Tags added to every resource."
+}
+
+variable "cluster_name" {
+  type        = string
+  description = "(Required) Name of the existing ECS cluster."
+}
+
+variable "task_definition_arn" {
+  type        = string
+  description = "(Required) Task definition revision to run."
 }
 
 variable "subnet_ids" {
   type        = list(string)
-  description = "Private subnet IDs for the DB subnet group."
+  description = "(Required) Private subnets for the service tasks."
 }
 
-variable "app_security_group_id" {
+variable "security_group_ids" {
+  type        = list(string)
+  description = "(Required) Security groups attached to the service tasks."
+}
+
+variable "min_tasks" {
+  type        = number
+  description = "(Optional) Lower bound for the task count."
+  default     = 2
+
+  validation {
+    condition     = var.min_tasks >= 1
+    error_message = "min_tasks must be at least 1."
+  }
+}
+
+variable "max_tasks" {
+  type        = number
+  description = "(Optional) Upper bound for the task count."
+  default     = 10
+
+  validation {
+    condition     = var.max_tasks >= var.min_tasks
+    error_message = "max_tasks must not be below min_tasks."
+  }
+}
+
+variable "service" {
   type        = string
-  description = "Security group of the application tier allowed to connect."
+  description = "(Required) Service name used as the parameter path prefix."
+}
+
+variable "settings" {
+  type = map(object({
+    value       = string
+    description = string
+  }))
+  description = "(Optional) Plain settings keyed by setting name; the key becomes part of the parameter path."
+  default     = {}
+}
+
+variable "team" {
+  type        = string
+  description = "(Required) Data-science team that owns the scratch space."
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,20}$", var.team))
+    error_message = "team must be 3-21 lowercase letters, digits or hyphens."
+  }
 }
 
 variable "vpc_id" {
   type        = string
-  description = "VPC that hosts the database subnets."
+  description = "(Required) VPC of the load balancer and its targets."
 }
 
-variable "db_username" {
-  type        = string
-  description = "Administrative database user name."
-  default     = "billing_admin"
-}
+variable "app_port" {
+  type        = number
+  description = "(Optional) Port the application targets listen on."
+  default     = 8080
 
-variable "db_password" {
-  type    = string
-  default = "Billing2024!"
-}
-
-resource "aws_db_subnet_group" "billing" {
-  name       = "${var.name}-billing"
-  subnet_ids = var.subnet_ids
-}
-
-resource "aws_security_group" "billing_db" {
-  name   = "${var.name}-billing-db"
-  vpc_id = var.vpc_id
-
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [var.app_security_group_id]
+  validation {
+    condition     = var.app_port > 1024 && var.app_port < 65536
+    error_message = "app_port must be an unprivileged port."
   }
 }
 
-resource "aws_db_instance" "billing" {
-  identifier                = "${var.name}-billing"
-  engine                    = "postgres"
-  engine_version            = "15.5"
-  instance_class            = "db.t4g.medium"
-  allocated_storage         = 50
-  storage_encrypted         = true
-  db_subnet_group_name      = aws_db_subnet_group.billing.name
-  vpc_security_group_ids    = [aws_security_group.billing_db.id]
-  username                  = var.db_username
-  password                  = var.db_password
-  backup_retention_period   = 14
-  deletion_protection       = true
-  skip_final_snapshot       = false
-  final_snapshot_identifier = "${var.name}-billing-final"
+variable "zone_name" {
+  type        = string
+  description = "(Required) Public hosted zone that receives the records, for example example.com."
 }
 
-output "db_endpoint" {
-  value = aws_db_instance.billing.endpoint
+variable "records" {
+  type = map(object({
+    type   = string
+    ttl    = number
+    values = list(string)
+  }))
+  description = "(Required) DNS records keyed by record name relative to the zone."
+
+  validation {
+    condition = alltrue([
+      for r in values(var.records) : contains(["A", "AAAA", "CNAME", "TXT", "MX"], r.type)
+    ])
+    error_message = "records only supports A, AAAA, CNAME, TXT and MX types."
+  }
 }
 
-output "db_connection_url" {
-  value = "postgresql://${var.db_username}:${var.db_password}@${aws_db_instance.billing.endpoint}/billing"
+variable "alarm_topic_arn" {
+  type        = string
+  description = "(Required) SNS topic in us-east-1 that receives the apex health check alarm."
+}
+
+variable "environment" {
+  type        = string
+  description = "(Required) Deployment environment name."
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment must be dev, staging or prod."
+  }
+}
+
+variable "alarm_actions" {
+  type        = list(string)
+  description = "(Required) SNS topic ARNs notified when a session store alarm changes state."
+
+  validation {
+    condition     = length(var.alarm_actions) > 0 && alltrue([for arn in var.alarm_actions : startswith(arn, "arn:aws:sns:")])
+    error_message = "alarm_actions must list at least one SNS topic ARN."
+  }
+}
+
+variable "vpc_cidr" {
+  type        = string
+  description = "(Required) IPv4 /16 CIDR block of the sandbox VPC."
+
+  validation {
+    condition     = can(cidrhost(var.vpc_cidr, 0)) && endswith(var.vpc_cidr, "/16")
+    error_message = "vpc_cidr must be a valid /16 IPv4 CIDR block."
+  }
+}
+
+variable "azs" {
+  type        = map(number)
+  description = "(Required) Availability zones mapped to a subnet index between 0 and 7."
+
+  validation {
+    condition     = length(var.azs) > 0 && alltrue([for i in values(var.azs) : i >= 0 && i <= 7])
+    error_message = "Provide at least one zone; each subnet index must be between 0 and 7."
+  }
+}
+
+locals {
+  tags = merge(var.tags, { Service = "platform-edge" })
+
+  repositories = toset(["checkout", "catalog", "payments"])
+  all_repositories = merge(
+    { for name, repo in aws_ecr_repository.service : name => repo.name },
+    { "billing-api" = aws_ecr_repository.billing_api.name },
+  )
+
+  log_group_name = "/audit/access-events"
+  log_group_arn  = "arn:${data.aws_partition.current.partition}:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.log_group_name}"
+}
+
+# This bucket serves the public product documentation as an S3 static website.
+# Anonymous read of objects is the purpose of the bucket; it holds only the
+# rendered HTML published by the docs pipeline, never user or internal data.
+resource "aws_s3_bucket" "site" {
+  bucket = var.site_domain
+  tags   = merge(local.tags, { Name = var.site_domain })
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "site" {
+  bucket = aws_s3_bucket.site.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_website_configuration" "site" {
+  bucket = aws_s3_bucket.site.id
+
+  index_document {
+    suffix = "index.html"
+  }
+
+  error_document {
+    key = "404.html"
+  }
+}
+
+# Public policies are allowed so the read-only website policy below can attach;
+# ACLs stay blocked, so no object can be made writable or listed through an ACL.
+resource "aws_s3_bucket_public_access_block" "site" {
+  bucket = aws_s3_bucket.site.id
+
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = false
+  restrict_public_buckets = false
+}
+
+data "aws_iam_policy_document" "site" {
+  statement {
+    sid     = "PublicReadWebsiteObjects"
+    effect  = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.site.arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "site" {
+  bucket = aws_s3_bucket.site.id
+  policy = data.aws_iam_policy_document.site.json
+
+  depends_on = [aws_s3_bucket_public_access_block.site]
+}
+
+resource "aws_ecs_service" "api" {
+  name            = "api"
+  cluster         = var.cluster_name
+  task_definition = var.task_definition_arn
+  desired_count   = var.min_tasks
+  launch_type     = "FARGATE"
+  tags            = merge(local.tags, { Name = "api" })
+
+  network_configuration {
+    subnets          = var.subnet_ids
+    security_groups  = var.security_group_ids
+    assign_public_ip = false
+  }
+
+  # desired_count is owned by the Application Auto Scaling target below after
+  # the first apply; without this, every plan would reset the scaled count.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+}
+
+resource "aws_appautoscaling_target" "api" {
+  service_namespace  = "ecs"
+  resource_id        = "service/${var.cluster_name}/${aws_ecs_service.api.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  min_capacity       = var.min_tasks
+  max_capacity       = var.max_tasks
+  tags               = merge(local.tags, { Name = "api" })
+}
+
+resource "aws_appautoscaling_policy" "api_cpu" {
+  name               = "api-cpu-target"
+  policy_type        = "TargetTrackingScaling"
+  service_namespace  = aws_appautoscaling_target.api.service_namespace
+  resource_id        = aws_appautoscaling_target.api.resource_id
+  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
+
+  target_tracking_scaling_policy_configuration {
+    target_value = 60
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+  }
+}
+
+resource "aws_ssm_parameter" "setting" {
+  for_each = var.settings
+
+  name        = "/${var.service}/${each.key}"
+  type        = "String"
+  value       = each.value.value
+  description = each.value.description
+  tags        = merge(local.tags, { Name = each.key })
+}
+
+resource "random_password" "signing_key" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "signing_key" {
+  name        = "/${var.service}/signing-key"
+  type        = "SecureString"
+  value       = random_password.signing_key.result
+  description = "HMAC key used to sign session cookies."
+  tags        = merge(local.tags, { Name = "signing-key" })
+}
+
+resource "aws_s3_bucket" "scratch" {
+  bucket_prefix = "${var.team}-scratch-"
+  force_destroy = true
+  tags          = merge(local.tags, { Name = "${var.team}-scratch" })
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "scratch" {
+  bucket = aws_s3_bucket.scratch.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "scratch" {
+  bucket = aws_s3_bucket.scratch.id
+
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "scratch" {
+  bucket = aws_s3_bucket.scratch.id
+
+  rule {
+    id     = "expire-scratch"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = 14
+    }
+  }
+}
+
+resource "aws_iam_role" "notebook" {
+  name = "${var.team}-notebook"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "sagemaker.amazonaws.com" }
+    }]
+  })
+  tags = merge(local.tags, { Name = "${var.team}-notebook" })
+}
+
+# The scratch bucket is disposable and owned entirely by the notebook role, so
+# the role gets every S3 action, but only on this one bucket and its objects.
+data "aws_iam_policy_document" "scratch" {
+  statement {
+    sid     = "FullControlOfTeamScratchBucket"
+    effect  = "Allow"
+    actions = ["s3:*"]
+    resources = [
+      aws_s3_bucket.scratch.arn,
+      "${aws_s3_bucket.scratch.arn}/*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "scratch" {
+  name   = "scratch-bucket"
+  role   = aws_iam_role.notebook.id
+  policy = data.aws_iam_policy_document.scratch.json
+}
+
+resource "aws_security_group" "alb" {
+  name        = "storefront-alb"
+  description = "Internet-facing storefront load balancer"
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "storefront-alb" })
+}
+
+resource "aws_security_group" "app" {
+  name        = "storefront-app"
+  description = "Storefront application targets"
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "storefront-app" })
+}
+
+# The storefront is a public website: HTTPS from any address is the intended
+# exposure. Only TLS terminates here; the targets accept traffic from this group only.
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  security_group_id = aws_security_group.alb.id
+  description       = "Public HTTPS"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
+  tags              = merge(local.tags, { Name = "storefront-alb-https" })
+}
+
+resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Forward to application targets"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.app.id
+  tags                         = merge(local.tags, { Name = "storefront-alb-to-app" })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  security_group_id            = aws_security_group.app.id
+  description                  = "Traffic from the load balancer only"
+  ip_protocol                  = "tcp"
+  from_port                    = var.app_port
+  to_port                      = var.app_port
+  referenced_security_group_id = aws_security_group.alb.id
+  tags                         = merge(local.tags, { Name = "storefront-app-from-alb" })
+}
+
+data "aws_route53_zone" "this" {
+  name         = var.zone_name
+  private_zone = false
+}
+
+# Keyed by record name, so adding or removing one record never re-addresses
+# the others the way a list index would.
+resource "aws_route53_record" "this" {
+  for_each = var.records
+
+  zone_id = data.aws_route53_zone.this.zone_id
+  name    = each.key == "@" ? var.zone_name : "${each.key}.${var.zone_name}"
+  type    = each.value.type
+  ttl     = each.value.ttl
+  records = each.value.values
+}
+
+resource "aws_route53_health_check" "apex" {
+  fqdn              = var.zone_name
+  port              = 443
+  type              = "HTTPS"
+  resource_path     = "/healthz"
+  failure_threshold = 3
+  request_interval  = 30
+  tags              = merge(local.tags, { Name = "${var.zone_name}-apex" })
+}
+
+resource "aws_cloudwatch_metric_alarm" "apex_unhealthy" {
+  provider = aws.us_east_1
+
+  alarm_name          = "${var.zone_name}-apex-unhealthy"
+  namespace           = "AWS/Route53"
+  metric_name         = "HealthCheckStatus"
+  statistic           = "Minimum"
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  period              = 60
+  evaluation_periods  = 2
+  alarm_actions       = [var.alarm_topic_arn]
+  tags                = merge(local.tags, { Name = "${var.zone_name}-apex-unhealthy" })
+  dimensions = {
+    HealthCheckId = aws_route53_health_check.apex.id
+  }
+}
+
+# The repositories used to be created with count over the list
+# ["checkout", "catalog", "payments"]. These moved blocks carry the existing
+# state entries over to the for_each keys so nothing is destroyed.
+moved {
+  from = aws_ecr_repository.service[0]
+  to   = aws_ecr_repository.service["checkout"]
+}
+
+moved {
+  from = aws_ecr_repository.service[1]
+  to   = aws_ecr_repository.service["catalog"]
+}
+
+moved {
+  from = aws_ecr_repository.service[2]
+  to   = aws_ecr_repository.service["payments"]
+}
+
+# The "billing-api" repository was created by hand before this stack existed;
+# the import block adopts it instead of creating a duplicate.
+import {
+  to = aws_ecr_repository.billing_api
+  id = "billing-api"
+}
+
+resource "aws_ecr_repository" "service" {
+  for_each = local.repositories
+
+  name                 = each.key
+  image_tag_mutability = "IMMUTABLE"
+  tags                 = merge(local.tags, { Name = each.key })
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+resource "aws_ecr_repository" "billing_api" {
+  name                 = "billing-api"
+  image_tag_mutability = "IMMUTABLE"
+  tags                 = merge(local.tags, { Name = "billing-api" })
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+resource "aws_ecr_lifecycle_policy" "expire_untagged" {
+  for_each = local.all_repositories
+
+  repository = each.value
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Expire untagged images after 14 days"
+      selection = {
+        tagStatus   = "untagged"
+        countType   = "sinceImagePushed"
+        countUnit   = "days"
+        countNumber = 14
+      }
+      action = { type = "expire" }
+    }]
+  })
+}
+
+resource "aws_dynamodb_table" "sessions" {
+  name                        = "${var.environment}-sessions"
+  billing_mode                = "PAY_PER_REQUEST"
+  hash_key                    = "session_id"
+  deletion_protection_enabled = true
+  tags                        = merge(local.tags, { Name = "${var.environment}-sessions" })
+
+  attribute {
+    name = "session_id"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "sessions_throttled" {
+  alarm_name          = "${var.environment}-sessions-write-throttled"
+  namespace           = "AWS/DynamoDB"
+  metric_name         = "WriteThrottleEvents"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  dimensions          = { TableName = aws_dynamodb_table.sessions.name }
+  alarm_actions       = var.alarm_actions
+  ok_actions          = var.alarm_actions
+  tags                = merge(local.tags, { Name = "${var.environment}-sessions-write-throttled" })
+}
+
+module "sessions_backup" {
+  source = "git::https://github.com/example-org/terraform-aws-dynamodb-backup.git?ref=v2.3.1"
+
+  table_arn       = aws_dynamodb_table.sessions.arn
+  schedule        = "cron(0 3 * * ? *)"
+  retention_days  = 35
+  notification_to = var.alarm_actions
+}
+
+resource "aws_vpc" "sandbox" {
+  cidr_block           = var.vpc_cidr
+  enable_dns_hostnames = true
+  tags                 = merge(local.tags, { Name = "sandbox" })
+}
+
+resource "aws_internet_gateway" "sandbox" {
+  vpc_id = aws_vpc.sandbox.id
+  tags   = merge(local.tags, { Name = "sandbox" })
+}
+
+resource "aws_subnet" "public" {
+  for_each = var.azs
+
+  vpc_id            = aws_vpc.sandbox.id
+  availability_zone = each.key
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, each.value + 8)
+  tags              = merge(local.tags, { Name = "sandbox-public-${each.key}" })
+}
+
+resource "aws_subnet" "private" {
+  for_each = var.azs
+
+  vpc_id            = aws_vpc.sandbox.id
+  availability_zone = each.key
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, each.value)
+  tags              = merge(local.tags, { Name = "sandbox-private-${each.key}" })
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.sandbox.id
+  tags   = merge(local.tags, { Name = "sandbox-public" })
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.sandbox.id
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  for_each = aws_subnet.public
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public.id
+}
+
+# Sandbox only: one NAT gateway in the first zone keeps cost down. Losing that
+# zone cuts outbound traffic for every private subnet, which is accepted here.
+resource "aws_eip" "nat" {
+  domain = "vpc"
+  tags   = merge(local.tags, { Name = "sandbox-nat" })
+}
+
+resource "aws_nat_gateway" "sandbox" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public[sort(keys(var.azs))[0]].id
+  tags          = merge(local.tags, { Name = "sandbox" })
+
+  depends_on = [aws_internet_gateway.sandbox]
+}
+
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.sandbox.id
+  tags   = merge(local.tags, { Name = "sandbox-private" })
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.sandbox.id
+  }
+}
+
+resource "aws_route_table_association" "private" {
+  for_each = aws_subnet.private
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.private.id
+}
+
+data "aws_caller_identity" "current" {}
+
+data "aws_partition" "current" {}
+
+data "aws_iam_policy_document" "audit_key" {
+  # Default key policy statement: delegates key administration to IAM in this account.
+  statement {
+    sid       = "AccountAdministration"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+
+  statement {
+    sid       = "CloudWatchLogsUse"
+    actions   = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${var.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnEquals"
+      variable = "kms:EncryptionContext:aws:logs:arn"
+      values   = [local.log_group_arn]
+    }
+  }
+}
+
+resource "aws_kms_key" "audit" {
+  description             = "Encrypts the access-event audit log group."
+  deletion_window_in_days = 30
+  enable_key_rotation     = true
+  policy                  = data.aws_iam_policy_document.audit_key.json
+  tags                    = merge(local.tags, { Name = "audit-access-events" })
+}
+
+# Retention is deliberately unlimited: access events fall under a legal hold
+# with no end date, and expiry is decided by the records team, not this stack.
+resource "aws_cloudwatch_log_group" "audit" {
+  name              = local.log_group_name
+  retention_in_days = 0
+  kms_key_id        = aws_kms_key.audit.arn
+  tags              = merge(local.tags, { Name = "audit-access-events" })
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+data "aws_iam_policy_document" "audit_readers" {
+  statement {
+    actions   = ["logs:DescribeLogStreams", "logs:GetLogEvents", "logs:FilterLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.audit.arn}:*"]
+  }
+
+  statement {
+    actions   = ["kms:Decrypt"]
+    resources = [aws_kms_key.audit.arn]
+  }
+}
+
+resource "aws_iam_policy" "audit_readers" {
+  name        = "audit-access-events-read"
+  description = "Read-only access to the access-event audit log."
+  policy      = data.aws_iam_policy_document.audit_readers.json
+  tags        = merge(local.tags, { Name = "audit-access-events-read" })
+}
+
+output "website_endpoint" {
+  description = "S3 website endpoint that the docs CDN uses as its origin."
+  value       = aws_s3_bucket_website_configuration.site.website_endpoint
+}
+
+output "service_name" {
+  description = "Name of the ECS service, used by the deploy pipeline."
+  value       = aws_ecs_service.api.name
+}
+
+output "setting_parameter_arns" {
+  description = "ARN of each plain setting parameter, keyed by setting name."
+  value       = { for k, p in aws_ssm_parameter.setting : k => p.arn }
+}
+
+# Consumed by the bootstrap job that seeds the local secrets cache.
+output "signing_key" {
+  description = "Cookie signing key for the bootstrap job."
+  value       = random_password.signing_key.result
+  sensitive   = true
+}
+
+output "scratch_bucket" {
+  description = "Name of the team scratch bucket."
+  value       = aws_s3_bucket.scratch.bucket
+}
+
+output "alb_security_group_id" {
+  description = "Security group of the storefront load balancer."
+  value       = aws_security_group.alb.id
+}
+
+output "app_security_group_id" {
+  description = "Security group to attach to the storefront targets."
+  value       = aws_security_group.app.id
+}
+
+output "record_fqdns" {
+  description = "Fully qualified name of each record, keyed by record name."
+  value       = { for k, r in aws_route53_record.this : k => r.fqdn }
+}
+
+output "repository_urls" {
+  description = "Repository URLs keyed by repository name."
+  value = merge(
+    { for name, repo in aws_ecr_repository.service : name => repo.repository_url },
+    { "billing-api" = aws_ecr_repository.billing_api.repository_url },
+  )
+}
+
+output "sessions_table_name" {
+  description = "Name of the session store table."
+  value       = aws_dynamodb_table.sessions.name
+}
+
+output "audit_log_group_name" {
+  description = "Name of the audit log group that applications write to."
+  value       = aws_cloudwatch_log_group.audit.name
+}
+
+output "audit_readers_policy_arn" {
+  description = "Managed policy to attach to audit reader roles."
+  value       = aws_iam_policy.audit_readers.arn
 }

@@ -1,0 +1,29 @@
+"""Bump the version stored in VERSION."""
+
+import sys
+from pathlib import Path
+
+PARTS = ("major", "minor", "patch")
+
+
+def bump(version, part):
+    major, minor, patch = (int(x) for x in version.split("."))
+    if part == "major":
+        return f"{major + 1}.0.0"
+    if part == "minor":
+        return f"{major}.{minor + 1}.0"
+    if part == "patch":
+        return f"{major}.{minor}.{patch + 1}"
+    raise ValueError(f"part must be one of {PARTS}")
+
+
+def main(argv):
+    path = Path("VERSION")
+    new = bump(path.read_text().strip(), argv[1] if len(argv) > 1 else "patch")
+    path.write_text(new + "\n")
+    print(new)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

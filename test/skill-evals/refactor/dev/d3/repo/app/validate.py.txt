@@ -1,0 +1,26 @@
+"""Request payload validation."""
+
+
+def validate_signup(payload):
+    errors = []
+    email = (payload.get("email") or "").strip()
+    if not email:
+        errors.append("email is required")
+    elif "@" not in email:
+        errors.append("email is invalid")
+    password = payload.get("password") or ""
+    if len(password) < 12:
+        errors.append("password must be at least 12 characters")
+    return errors
+
+
+def validate_invite(payload):
+    errors = []
+    email = (payload.get("email") or "").strip()
+    if not email:
+        errors.append("email is required")
+    elif "@" not in email:
+        errors.append("email is invalid")
+    if payload.get("role") not in ("viewer", "editor", "admin"):
+        errors.append("role is invalid")
+    return errors

@@ -1,0 +1,88 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Retry helper library for scripts that call flaky network commands.
+#   Source this file from an entry script; it defines retry_command.
+#
+# Usage:
+#   source "${SCRIPT_DIR}/lib/retry.sh"
+#   retry_command 5 2 curl -fsS https://example.com/health
+#
+# Design Rules:
+# - Exponential backoff, capped at RETRY_MAX_DELAY seconds
+# - The caller's shell options and variables are left unchanged
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+#######################################
+# Global variables
+#######################################
+# Upper bound of the backoff delay in seconds; callers may preset it
+RETRY_MAX_DELAY="${RETRY_MAX_DELAY:-60}"
+
+#######################################
+# retry_command: Run a command until it succeeds or attempts run out
+#
+# Arguments:
+#   $1 - Maximum attempts (positive integer)
+#   $2 - Initial delay in seconds (positive integer)
+#   $3... - Command and its arguments
+#
+# Outputs:
+#   Writes retry notices to stderr.
+#
+# Returns:
+#   0 when the command succeeds; 1 when every attempt fails.
+#######################################
+function retry_command {
+    local max_attempts="$1"
+    local delay="$2"
+    shift 2
+
+    attempt=1
+
+    while true; do
+        if eval "$*"; then
+            return 0
+        fi
+
+        if ((attempt >= max_attempts)); then
+            echo "Error: giving up" >&2
+            return 1
+        fi
+
+        echo "Attempt ${attempt}/${max_attempts} failed; retrying in ${delay}s" >&2
+        sleep "${delay}"
+        attempt=$((attempt + 1))
+
+        delay=$((delay * 2))
+        if ((delay > RETRY_MAX_DELAY)); then
+            delay="${RETRY_MAX_DELAY}"
+        fi
+    done
+}
+
+#######################################
+# main: Run a command with retries from the command line
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $@ - Attempts, delay, command and its arguments
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Status of retry_command.
+#######################################
+function main {
+    retry_command "$@"
+}
+
+if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
+    main "$@"
+fi

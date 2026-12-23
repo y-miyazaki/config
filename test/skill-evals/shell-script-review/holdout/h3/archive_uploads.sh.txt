@@ -1,0 +1,336 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Bundle one tenant's upload files older than AGE_DAYS into a tarball,
+#   send it to the archive service, and delete the bundled files only after
+#   the service accepted the bundle.
+#
+# Usage:
+#   bash archive_uploads.sh [OPTIONS]
+#
+# Options:
+#   -h, --help          Display this help message
+#   -t, --tenant NAME   Tenant directory under UPLOAD_ROOT (required)
+#   -a, --age DAYS      Minimum file age in days (default: 30)
+#
+# Environment:
+#   ARCHIVE_API_TOKEN   Bearer credential for the archive service (required)
+#
+# Design Rules:
+# - Never runs as root: upload files belong to the service account
+# - Files are deleted only after the exact bundle was accepted
+# - Re-runs are safe: an unchanged bundle is not uploaded twice
+# - Only absolute paths are used, so no SCRIPT_DIR is needed
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+# Secure defaults
+umask 027
+export LC_ALL=C
+
+#######################################
+# Global variables
+#######################################
+# Tenant directory name under UPLOAD_ROOT; set by --tenant
+TENANT=""
+
+# Minimum file age in days (1-3650); set by --age
+AGE_DAYS=30
+
+# Parent directory of tenant upload directories (absolute)
+readonly UPLOAD_ROOT="/srv/uploads"
+
+# Directory holding the last accepted bundle of each tenant (absolute)
+readonly STATE_DIR="/var/lib/archive_uploads"
+
+# Archive service endpoint; the tenant name is appended
+readonly ARCHIVE_ENDPOINT="https://archive.example.com/v1/bundles"
+
+# Scratch directory (mode 0700 from mktemp); created by main, removed by cleanup
+WORK_DIR=""
+
+#######################################
+# show_usage: Display script usage information
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes usage text to stdout.
+#
+# Returns:
+#   Exits with status 0.
+#######################################
+function show_usage {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Archive a tenant's old upload files and delete them after upload.
+
+Options:
+  -h, --help          Display this help message
+  -t, --tenant NAME   Tenant directory under ${UPLOAD_ROOT} (required)
+  -a, --age DAYS      Minimum file age in days (default: 30)
+
+Examples:
+  ARCHIVE_API_TOKEN=... $(basename "$0") --tenant acme --age 90
+EOF
+    exit 0
+}
+
+#######################################
+# parse_arguments: Parse command line options
+#
+# Globals:
+#   TENANT, AGE_DAYS (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Writes an error to stderr on an unknown option.
+#
+# Returns:
+#   Exits with status 1 on an unknown option.
+#######################################
+function parse_arguments {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h | --help)
+                show_usage
+                ;;
+            -t | --tenant)
+                TENANT="${2:-}"
+                shift 2
+                ;;
+            -a | --age)
+                AGE_DAYS="${2:-}"
+                shift 2
+                ;;
+            *)
+                echo "Error: unknown option: $1" >&2
+                exit 1
+                ;;
+        esac
+    done
+}
+
+#######################################
+# build_bundle: List old files of TENANT and pack them into a tarball
+#
+# Globals:
+#   UPLOAD_ROOT, TENANT, AGE_DAYS, WORK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when find or tar fails.
+#######################################
+function build_bundle {
+    local tenant_dir="${UPLOAD_ROOT}/${TENANT}"
+
+    (cd -- "${tenant_dir}" && find . -type f -mtime +"${AGE_DAYS}" -print0) > "${WORK_DIR}/files"
+    if [[ -s "${WORK_DIR}/files" ]]; then
+        tar --create --null --files-from="${WORK_DIR}/files" \
+            --directory="${tenant_dir}" --file="${WORK_DIR}/bundle.tar"
+    fi
+}
+
+#######################################
+# check_inputs: Validate the account, options, and environment
+#
+# Globals:
+#   TENANT, AGE_DAYS, UPLOAD_ROOT (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes an error to stderr when a check fails.
+#
+# Returns:
+#   Exits with status 1 when a check fails.
+#######################################
+function check_inputs {
+    if ((EUID == 0)); then
+        echo "Error: refusing to run as root; run as the uploads service account" >&2
+        exit 1
+    fi
+
+    case "${TENANT}" in
+        "" | *[!a-z0-9-]*)
+            echo "Error: --tenant must match [a-z0-9-]+, got '${TENANT}'" >&2
+            exit 1
+            ;;
+    esac
+
+    if [[ ! ${AGE_DAYS} =~ ^[1-9][0-9]{0,3}$ ]] || ((AGE_DAYS > 3650)); then
+        echo "Error: --age must be an integer from 1 to 3650, got '${AGE_DAYS}'" >&2
+        exit 1
+    fi
+
+    if [[ -L "${UPLOAD_ROOT}/${TENANT}" || ! -d "${UPLOAD_ROOT}/${TENANT}" ]]; then
+        echo "Error: ${UPLOAD_ROOT}/${TENANT} is not a real directory" >&2
+        exit 1
+    fi
+
+    if [[ -z ${ARCHIVE_API_TOKEN:-} ]]; then
+        echo "Error: ARCHIVE_API_TOKEN must be set" >&2
+        exit 1
+    fi
+}
+
+#######################################
+# cleanup: Remove the scratch directory
+#
+# Globals:
+#   WORK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always.
+#######################################
+function cleanup {
+    if [[ -n ${WORK_DIR} && -d ${WORK_DIR} ]]; then
+        rm -rf -- "${WORK_DIR}"
+    fi
+}
+
+#######################################
+# delete_bundled: Delete the files listed in the bundle
+#
+# Globals:
+#   UPLOAD_ROOT, TENANT, WORK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes the number of deleted files to stdout.
+#
+# Returns:
+#   Non-zero when rm fails.
+#######################################
+function delete_bundled {
+    local file
+    local count=0
+
+    while IFS= read -r -d '' file; do
+        rm -f -- "${UPLOAD_ROOT}/${TENANT}/${file#./}"
+        count=$((count + 1))
+    done < "${WORK_DIR}/files"
+    echo "Deleted ${count} archived file(s) of ${TENANT}"
+}
+
+#######################################
+# upload_bundle: Send the bundle unless it equals the last accepted one
+#
+# Globals:
+#   ARCHIVE_API_TOKEN, ARCHIVE_ENDPOINT, STATE_DIR, TENANT, WORK_DIR (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes a skip notice to stdout; errors to stderr.
+#
+# Returns:
+#   Non-zero when the upload fails; exits 1 when the comparison fails.
+#######################################
+function upload_bundle {
+    local rc
+    local -a curl_args=(
+        --fail --silent --show-error --max-time 300
+        --header "@${WORK_DIR}/auth_header"
+        --header "Content-Type: application/x-tar"
+        --data-binary "@${WORK_DIR}/bundle.tar"
+    )
+
+    if [[ -f "${STATE_DIR}/${TENANT}.tar" ]]; then
+        # cmp -s exits 0 when equal, 1 when different, 2 on a read error;
+        # only "equal" skips the upload, and a read error stops the run.
+        set +e
+        cmp -s -- "${WORK_DIR}/bundle.tar" "${STATE_DIR}/${TENANT}.tar"
+        rc=$?
+        set -e
+        case "${rc}" in
+            0)
+                echo "Bundle of ${TENANT} unchanged since the last upload; skipping"
+                return 0
+                ;;
+            1) ;;
+            *)
+                echo "Error: cannot compare ${WORK_DIR}/bundle.tar with ${STATE_DIR}/${TENANT}.tar" >&2
+                exit 1
+                ;;
+        esac
+    fi
+
+    # printf is a builtin, so the credential never appears in the process list;
+    # the header file lives in the 0700 scratch directory.
+    printf 'Authorization: Bearer %s\n' "${ARCHIVE_API_TOKEN}" > "${WORK_DIR}/auth_header"
+    curl "${curl_args[@]}" "${ARCHIVE_ENDPOINT}/${TENANT}"
+    cp -f -- "${WORK_DIR}/bundle.tar" "${STATE_DIR}/${TENANT}.tar"
+}
+
+#######################################
+# main: Archive and delete one tenant's old upload files
+#
+# Globals:
+#   WORK_DIR (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Progress on stdout, errors on stderr.
+#
+# Returns:
+#   0 on success; exits non-zero on failure.
+#######################################
+function main {
+    local cmd
+
+    parse_arguments "$@"
+
+    for cmd in cmp curl find tar; do
+        if ! command -v "${cmd}" > /dev/null 2>&1; then
+            echo "Error: required command not found: ${cmd}" >&2
+            exit 1
+        fi
+    done
+
+    check_inputs
+
+    WORK_DIR="$(mktemp -d)"
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    build_bundle
+    if [[ ! -s "${WORK_DIR}/files" ]]; then
+        echo "No files older than ${AGE_DAYS} days for ${TENANT}"
+        return 0
+    fi
+
+    upload_bundle
+    delete_bundled
+}
+
+if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
+    main "$@"
+fi

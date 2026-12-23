@@ -29,4 +29,13 @@ export class JobQueue {
     drainBatch(size: number): Job[] {
         return this.jobs.splice(0, Math.max(0, size));
     }
+
+    /** Removes the queued job with this id. Returns false when no such job is queued. */
+    removeJob(id: string): boolean {
+        this.jobs.splice(
+            this.jobs.findIndex((j) => j.id === id),
+            1,
+        );
+        return true;
+    }
 }

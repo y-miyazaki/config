@@ -1,0 +1,14 @@
+"""Overdue invoice reminders."""
+
+import datetime
+
+from gen.client import BillingClient
+
+
+def overdue(client: BillingClient, customer_id, today=None):
+    today = today or datetime.date.today()
+    return [
+        inv
+        for inv in client.list_invoices(customer_id)
+        if inv["status"] == "open" and datetime.date.fromisoformat(inv["due"]) < today
+    ]

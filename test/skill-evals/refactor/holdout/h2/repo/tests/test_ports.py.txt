@@ -1,0 +1,18 @@
+import unittest
+
+from net.ports import parse_port, split_address
+
+
+class PortsTest(unittest.TestCase):
+    def test_ok(self):
+        self.assertEqual(split_address("db:5432"), ("db", 5432))
+        self.assertEqual(split_address("web"), ("web", 80))
+
+    def test_invalid_raises(self):
+        for bad in ("http", "0", "70000", None):
+            with self.assertRaises(ValueError):
+                parse_port(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,8 +1,0 @@
-[project]
-name = "sitegen"
-version = "0.6.1"
-requires-python = ">=3.13"
-dependencies = []
-
-[dependency-groups]
-dev = ["pytest>=8,<9"]

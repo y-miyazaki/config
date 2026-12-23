@@ -1,0 +1,13 @@
+import json
+import sys
+
+from settings.env import read_env
+from settings.loader import apply_overrides, load_pairs
+
+if __name__ == "__main__":
+    with open("/etc/app/settings.conf", encoding="utf-8") as handle:
+        base = load_pairs(handle)
+    merged = apply_overrides(base, read_env("APP_"), strict="--strict" in sys.argv)
+    with open("/run/app/settings.json", "w", encoding="utf-8") as out:
+        json.dump(merged, out, indent=2, sort_keys=True)
+    print(f"wrote {len(merged)} settings")

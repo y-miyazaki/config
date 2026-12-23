@@ -1,0 +1,5 @@
+# Configuration reference
+
+| Variable     | Default                      | Meaning                          |
+| ------------ | ---------------------------- | -------------------------------- |
+| `NOTIFY_URL` | `https://notify.example.com` | Base URL of the notification API |

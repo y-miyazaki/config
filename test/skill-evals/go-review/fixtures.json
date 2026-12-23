@@ -1,385 +1,154 @@
 {
-  "description": "go-review seeded-defect fixtures. Sources carry a .txt suffix so Go tooling skips them; strip it before review. Defect line ranges are inclusive.",
+  "description": "go-review seeded-defect fixtures. Sources carry a .txt suffix so Go tooling skips them; strip it before review. Defect and guard line ranges are inclusive.",
   "fixtures": [
     {
       "id": "d1",
       "split": "dev",
       "kind": "seeded",
-      "file": "dev/d1/server.go.txt",
+      "file": "dev/d1/dispatch.go.txt",
       "defects": [
+        { "id": "d1-D1", "lines": [[56, 60]] },
         {
-          "id": "d1-D1",
-          "lines": [[35, 41]]
-        }
-      ],
-      "length": 51
-    },
-    {
-      "id": "d3",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d3/pool.go.txt",
-      "defects": [
-        {
-          "id": "d3-D1",
+          "id": "d1-D2",
           "lines": [
-            [13, 15],
-            [25, 29],
-            [37, 41]
+            [44, 48],
+            [87, 89]
           ]
-        }
-      ],
-      "length": 49
-    },
-    {
-      "id": "d4",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d4/orders.go.txt",
-      "defects": [
-        {
-          "id": "d4-D1",
-          "lines": [[34, 38]]
         },
+        { "id": "d1-D3", "lines": [[125, 126]] },
         {
-          "id": "d4-D2",
-          "lines": [[39, 43]]
-        }
-      ],
-      "length": 63
-    },
-    {
-      "id": "d5",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d5/registry.go.txt",
-      "defects": [
-        {
-          "id": "d5-D1",
+          "id": "d1-D4",
           "lines": [
-            [33, 37],
-            [39, 43]
+            [118, 120],
+            [124, 124],
+            [130, 132]
           ]
-        }
+        },
+        { "id": "d1-D5", "lines": [[153, 158]] },
+        { "id": "d1-D6", "lines": [[163, 167]] },
+        { "id": "d1-D7", "lines": [[34, 42]] },
+        { "id": "d1-D8", "lines": [[197, 203]] },
+        { "id": "d1-D9", "lines": [[237, 241]] },
+        { "id": "d1-D10", "lines": [[242, 246]] },
+        { "id": "d1-D11", "lines": [[287, 294]] },
+        { "id": "d1-D12", "lines": [[324, 329]] },
+        { "id": "d1-D13", "lines": [[343, 358]] }
       ],
-      "length": 50
+      "length": 360
     },
     {
       "id": "d2",
       "split": "dev",
+      "kind": "seeded",
+      "file": "dev/d2/catalog.go.txt",
+      "defects": [
+        {
+          "id": "d2-D1",
+          "lines": [
+            [28, 30],
+            [40, 44],
+            [52, 56]
+          ]
+        },
+        {
+          "id": "d2-D2",
+          "lines": [
+            [91, 95],
+            [97, 101]
+          ]
+        },
+        { "id": "d2-D3", "lines": [[163, 167]] },
+        { "id": "d2-D4", "lines": [[231, 239]] },
+        { "id": "d2-D5", "lines": [[294, 298]] },
+        { "id": "d2-D6", "lines": [[353, 359]] },
+        { "id": "d2-D7", "lines": [[485, 489]] },
+        {
+          "id": "d2-D8",
+          "lines": [
+            [544, 548],
+            [558, 566]
+          ]
+        }
+      ],
+      "length": 593
+    },
+    {
+      "id": "d3",
+      "split": "dev",
       "kind": "negative",
-      "file": "dev/d2/config.go.txt",
-      "defects": [],
-      "length": 123
+      "file": "dev/d3/platform.go.txt",
+      "guards": [
+        { "id": "d3-G1", "lines": [[25, 137]] },
+        { "id": "d3-G2", "lines": [[139, 171]] },
+        { "id": "d3-G3", "lines": [[173, 194]] },
+        { "id": "d3-G4", "lines": [[196, 291]] },
+        { "id": "d3-G5", "lines": [[293, 318]] },
+        { "id": "d3-G6", "lines": [[320, 363]] },
+        { "id": "d3-G7", "lines": [[365, 408]] },
+        { "id": "d3-G8", "lines": [[410, 441]] },
+        { "id": "d3-G9", "lines": [[443, 473]] },
+        { "id": "d3-G10", "lines": [[475, 513]] }
+      ],
+      "length": 513
     },
     {
       "id": "h1",
       "split": "holdout",
       "kind": "seeded",
-      "file": "holdout/h1/cache.go.txt",
+      "file": "holdout/h1/session.go.txt",
       "defects": [
         {
           "id": "h1-D1",
-          "lines": [[37, 41]]
-        }
-      ],
-      "length": 54
-    },
-    {
-      "id": "h3",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h3/retry.go.txt",
-      "defects": [
+          "lines": [
+            [63, 69],
+            [129, 132]
+          ]
+        },
+        { "id": "h1-D2", "lines": [[114, 116]] },
+        { "id": "h1-D3", "lines": [[36, 39]] },
+        { "id": "h1-D4", "lines": [[86, 97]] },
+        { "id": "h1-D5", "lines": [[140, 149]] },
         {
-          "id": "h3-D1",
-          "lines": [[24, 36]]
-        }
+          "id": "h1-D6",
+          "lines": [
+            [211, 215],
+            [220, 224]
+          ]
+        },
+        { "id": "h1-D7", "lines": [[287, 300]] },
+        { "id": "h1-D8", "lines": [[386, 392]] },
+        { "id": "h1-D9", "lines": [[481, 490]] }
       ],
-      "length": 54
-    },
-    {
-      "id": "h4",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h4/store.go.txt",
-      "defects": [
-        {
-          "id": "h4-D1",
-          "lines": [[28, 52]]
-        }
-      ],
-      "length": 59
-    },
-    {
-      "id": "h5",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h5/files.go.txt",
-      "defects": [
-        {
-          "id": "h5-D1",
-          "lines": [[16, 22]]
-        }
-      ],
-      "length": 34
+      "length": 503
     },
     {
       "id": "h2",
       "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h2/workers.go.txt",
-      "defects": [],
-      "length": 58
-    },
-    {
-      "id": "d6",
-      "split": "dev",
       "kind": "seeded",
-      "file": "dev/d6/page.go.txt",
+      "file": "holdout/h2/gateway.go.txt",
       "defects": [
-        {
-          "id": "d6-D1",
-          "lines": [[24, 31]]
-        }
+        { "id": "h2-D1", "lines": [[45, 49]] },
+        { "id": "h2-D2", "lines": [[78, 90]] },
+        { "id": "h2-D3", "lines": [[129, 153]] },
+        { "id": "h2-D4", "lines": [[168, 174]] },
+        { "id": "h2-D5", "lines": [[211, 214]] }
       ],
-      "length": 34
+      "length": 220
     },
     {
-      "id": "d7",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d7/page.go.txt",
-      "defects": [],
-      "length": 37
-    },
-    {
-      "id": "h6",
+      "id": "h3",
       "split": "holdout",
       "kind": "negative",
-      "file": "holdout/h6/limiter.go.txt",
-      "defects": [],
-      "length": 48
-    },
-    {
-      "id": "d8",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d8/decode.go.txt",
-      "defects": [
-        {
-          "id": "d8-D1",
-          "lines": [[35, 40]]
-        }
+      "file": "holdout/h3/runtime.go.txt",
+      "guards": [
+        { "id": "h3-G1", "lines": [[21, 71]] },
+        { "id": "h3-G2", "lines": [[73, 112]] },
+        { "id": "h3-G3", "lines": [[114, 146]] },
+        { "id": "h3-G4", "lines": [[148, 231]] },
+        { "id": "h3-G5", "lines": [[233, 277]] },
+        { "id": "h3-G6", "lines": [[279, 325]] }
       ],
-      "length": 40
-    },
-    {
-      "id": "d9",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d9/batch.go.txt",
-      "defects": [
-        {
-          "id": "d9-D1",
-          "lines": [[22, 26]]
-        }
-      ],
-      "length": 38
-    },
-    {
-      "id": "d10",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d10/invoice.go.txt",
-      "defects": [
-        {
-          "id": "d10-D1",
-          "lines": [[17, 32]]
-        }
-      ],
-      "length": 34
-    },
-    {
-      "id": "d11",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d11/join.go.txt",
-      "defects": [],
-      "length": 31
-    },
-    {
-      "id": "h7",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h7/client.go.txt",
-      "defects": [
-        {
-          "id": "h7-D1",
-          "lines": [[32, 35]]
-        }
-      ],
-      "length": 41
-    },
-    {
-      "id": "h8",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h8/sign.go.txt",
-      "defects": [
-        {
-          "id": "h8-D1",
-          "lines": [[12, 21]]
-        }
-      ],
-      "length": 33
-    },
-    {
-      "id": "h9",
-      "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h9/ticker.go.txt",
-      "defects": [],
-      "length": 41
-    },
-    {
-      "id": "d12",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d12/schedule.go.txt",
-      "defects": [
-        {
-          "id": "d12-D1",
-          "lines": [[63, 67]]
-        }
-      ],
-      "length": 99
-    },
-    {
-      "id": "d13",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d13/window.go.txt",
-      "defects": [
-        {
-          "id": "d13-D1",
-          "lines": [[51, 57]]
-        }
-      ],
-      "length": 110
-    },
-    {
-      "id": "d14",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d14/fetch.go.txt",
-      "defects": [
-        {
-          "id": "d14-D1",
-          "lines": [[86, 90]]
-        }
-      ],
-      "length": 114
-    },
-    {
-      "id": "d15",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d15/snapshot.go.txt",
-      "defects": [
-        {
-          "id": "d15-D1",
-          "lines": [
-            [42, 46],
-            [56, 64]
-          ]
-        }
-      ],
-      "length": 91
-    },
-    {
-      "id": "d16",
-      "split": "dev",
-      "kind": "seeded",
-      "file": "dev/d16/rank.go.txt",
-      "defects": [
-        {
-          "id": "d16-D1",
-          "lines": [[41, 49]]
-        }
-      ],
-      "length": 88
-    },
-    {
-      "id": "d17",
-      "split": "dev",
-      "kind": "negative",
-      "file": "dev/d17/digest.go.txt",
-      "defects": [],
-      "length": 112
-    },
-    {
-      "id": "h10",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h10/raster.go.txt",
-      "defects": [
-        {
-          "id": "h10-D1",
-          "lines": [
-            [69, 73],
-            [78, 82]
-          ]
-        }
-      ],
-      "length": 100
-    },
-    {
-      "id": "h11",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h11/quota.go.txt",
-      "defects": [
-        {
-          "id": "h11-D1",
-          "lines": [[55, 68]]
-        }
-      ],
-      "length": 95
-    },
-    {
-      "id": "h12",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h12/frame.go.txt",
-      "defects": [
-        {
-          "id": "h12-D1",
-          "lines": [[70, 76]]
-        }
-      ],
-      "length": 96
-    },
-    {
-      "id": "h13",
-      "split": "holdout",
-      "kind": "seeded",
-      "file": "holdout/h13/catalog.go.txt",
-      "defects": [
-        {
-          "id": "h13-D1",
-          "lines": [[81, 90]]
-        }
-      ],
-      "length": 103
-    },
-    {
-      "id": "h14",
-      "split": "holdout",
-      "kind": "negative",
-      "file": "holdout/h14/journal.go.txt",
-      "defects": [],
-      "length": 100
+      "length": 325
     }
   ]
 }

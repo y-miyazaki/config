@@ -1,0 +1,19 @@
+import csv
+import subprocess
+import sys
+
+from inventory.stock import Item, split_shipment
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    lines = [
+        (Item(sku=row["sku"], weight=float(row["weight"]), on_hand=int(row["qty"])), int(row["qty"]))
+        for row in rows
+    ]
+    boxes = split_shipment(lines, float(sys.argv[2]))
+    with open("/var/lib/inventory/manifest.txt", "w", encoding="utf-8") as out:
+        for number, box in enumerate(boxes, start=1):
+            out.write(f"box {number}: " + ", ".join(f"{sku} x{qty}" for sku, qty in box) + "\n")
+    subprocess.run(["lpr", "-P", "warehouse-labels", "/var/lib/inventory/manifest.txt"], check=True)
+    print(f"{len(boxes)} boxes")

@@ -170,11 +170,12 @@ def run_dirs(runs_dir: str) -> list:
 
 
 def score_assertions(tasks: dict, runs_dir: str) -> dict:
-    """Count, per assertion, the runs in which it held; a failed guard adds one negative finding."""
-    hits: dict = {}
-    negative = 0
+    """Record per assertion and run whether it held (1) or not (0); a failed guard adds one negative finding to its run."""
+    run_hits = {a["id"]: [] for t in tasks.values() for a in t["assertions"] if not a.get("guard")}
+    run_negatives = []
     dirs = run_dirs(runs_dir)
     for run in dirs:
+        negative = 0
         for fid, task in tasks.items():
             answer = read_text(run / f"{fid}.answer.txt")
             transcript = read_text(run / f"{fid}.transcript.txt")
@@ -183,25 +184,33 @@ def score_assertions(tasks: dict, runs_dir: str) -> dict:
                 if a.get("guard"):
                     negative += 0 if ok else 1
                 else:
-                    hits[a["id"]] = hits.get(a["id"], 0) + (1 if ok else 0)
-    for task in tasks.values():
-        for a in task["assertions"]:
-            if not a.get("guard"):
-                hits.setdefault(a["id"], 0)
-    return {"runs": len(dirs), "hits": hits, "negative": negative}
+                    run_hits[a["id"]].append(1 if ok else 0)
+        run_negatives.append(negative)
+    return {
+        "runs": len(dirs),
+        "hits": {aid: sum(v) for aid, v in run_hits.items()},
+        "run_hits": run_hits,
+        "negative": sum(run_negatives),
+        "run_negatives": run_negatives,
+    }
 
 
 def score_rubric(tasks: dict, judgments_dir: str, runs: int) -> dict:
-    """Majority verdict per (run, fixture, item); agreement is the share of unanimous observations."""
+    """Majority verdict per (run, fixture, item); agreement is the share of unanimous observations, None (not
+    measured) when every observation had one verdict, so no item can be found unstable."""
     items = [(fid, r["id"]) for fid, t in tasks.items() for r in t["rubric"]]
     if not items:
         return {}
     if not judgments_dir:
         raise TaskInvalid("rubric items need --judgments (the judge.py output directory)")
-    hits = {rid: 0 for _, rid in items}
+    run_hits: dict = {rid: [] for _, rid in items}
     unanimous = {rid: 0 for _, rid in items}
     seen_obs = {rid: 0 for _, rid in items}
-    for run in run_dirs(judgments_dir):
+    repeated = False
+    judged = run_dirs(judgments_dir)
+    if len(judged) != runs:
+        raise TaskInvalid(f"{judgments_dir} holds {len(judged)} judged runs but the task runs are {runs}; re-run judge.py")
+    for run in judged:
         for fid, rid in items:
             votes = []
             for path in sorted(run.glob(f"{fid}.j*.json")):
@@ -220,10 +229,18 @@ def score_rubric(tasks: dict, judgments_dir: str, runs: int) -> dict:
             if not votes:
                 raise TaskInvalid(f"no judgment for rubric item {rid} in {run.name}/{fid}; re-run judge.py")
             seen_obs[rid] += 1
+            repeated = repeated or len(votes) > 1
             unanimous[rid] += 1 if len(set(votes)) == 1 else 0
-            hits[rid] += 1 if sum(votes) * 2 > len(votes) else 0
-    agreement = {rid: round(unanimous[rid] / seen_obs[rid], 4) for rid in hits}
-    unstable = sorted(rid for rid, share in agreement.items() if share < AGREEMENT_MIN)
+            run_hits[rid].append(1 if sum(votes) * 2 > len(votes) else 0)
+    hits = {rid: sum(v) for rid, v in run_hits.items()}
+    agreement = {rid: round(unanimous[rid] / seen_obs[rid], 4) for rid in hits} if repeated else None
+    unstable = sorted(rid for rid, share in (agreement or {}).items() if share < AGREEMENT_MIN)
     stable = [rid for rid in hits if rid not in unstable]
     recall = round(sum(hits[r] for r in stable) / (runs * len(stable)), 4) if stable else None
-    return {"rubric_hits": hits, "rubric_agreement": agreement, "rubric_unstable": unstable, "rubric_recall": recall}
+    return {
+        "rubric_hits": hits,
+        "rubric_run_hits": run_hits,
+        "rubric_agreement": agreement,
+        "rubric_unstable": unstable,
+        "rubric_recall": recall,
+    }

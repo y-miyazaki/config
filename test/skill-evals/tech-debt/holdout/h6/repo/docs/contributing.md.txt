@@ -1,4 +1,0 @@
-# Contributing
-
-Link the issue in the pull request body with `Closes #XXX`.
-Run `pytest` before pushing.

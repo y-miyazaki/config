@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Logging helpers.
+
+log() {
+    printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2
+}

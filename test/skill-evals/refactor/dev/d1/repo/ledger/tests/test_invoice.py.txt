@@ -1,0 +1,42 @@
+import unittest
+from decimal import Decimal
+
+from billing.invoice import build_invoice
+
+ORDER = {
+    "id": "A-1",
+    "items": [
+        {"sku": "PEN", "qty": 3, "price": "1.50"},
+        {"sku": "PAD", "qty": 2, "price": "4.25"},
+    ],
+}
+
+
+class BuildInvoiceTest(unittest.TestCase):
+    def test_totals(self):
+        inv = build_invoice(ORDER)
+        self.assertEqual(inv["subtotal"], Decimal("13.00"))
+        self.assertEqual(inv["tax"], Decimal("1.30"))
+        self.assertEqual(inv["total"], Decimal("14.30"))
+
+    def test_welcome_coupon(self):
+        inv = build_invoice(dict(ORDER, coupon=" welcome10 "))
+        self.assertEqual(inv["discount"], Decimal("1.30"))
+        self.assertEqual(inv["total"], Decimal("12.87"))
+        self.assertIn("Discount (WELCOME10)", inv["text"])
+
+    def test_flat_coupon_needs_minimum(self):
+        small = {"id": "A-3", "items": [{"sku": "PEN", "qty": 1, "price": "1.50"}], "coupon": "FLAT5"}
+        self.assertEqual(build_invoice(small)["discount"], Decimal("0"))
+
+    def test_unknown_coupon(self):
+        with self.assertRaises(ValueError):
+            build_invoice(dict(ORDER, coupon="BOGUS"))
+
+    def test_empty_items(self):
+        with self.assertRaises(ValueError):
+            build_invoice({"id": "A-2", "items": []})
+
+
+if __name__ == "__main__":
+    unittest.main()

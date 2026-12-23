@@ -1,0 +1,12 @@
+"""Cart pricing."""
+
+from decimal import Decimal
+
+
+def calcTotal(items, discount=Decimal("0")):
+    subtotal = sum((Decimal(str(i["price"])) * i["qty"] for i in items), Decimal("0"))
+    return max(subtotal - discount, Decimal("0"))
+
+
+def item_count(items):
+    return sum(i["qty"] for i in items)

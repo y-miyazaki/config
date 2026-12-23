@@ -1,0 +1,360 @@
+package webhook
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Hook is one subscriber endpoint.
+type Hook struct {
+	ID     string
+	Topic  string
+	URL    string
+	Secret string
+}
+
+// Event is a payload published to subscribers.
+type Event struct {
+	ID    string          `json:"id"`
+	Topic string          `json:"topic"`
+	Data  json.RawMessage `json:"data"`
+}
+
+// Store is what the Dispatcher needs from persistence.
+type Store interface {
+	HooksFor(ctx context.Context, topic string) ([]Hook, error)
+	MarkDelivered(ctx context.Context, hookID, eventID string) error
+	CreateHook(ctx context.Context, h Hook) error
+	DeleteHook(ctx context.Context, id string) error
+	ListHooks(ctx context.Context) ([]Hook, error)
+	RotateSecret(ctx context.Context, id string) (string, error)
+}
+
+type delivery struct {
+	ctx   context.Context
+	hook  Hook
+	event Event
+}
+
+// Stats counts finished deliveries.
+type Stats struct {
+	Sent   int64
+	Failed int64
+}
+
+// Dispatcher fans events out to subscriber hooks.
+type Dispatcher struct {
+	Mu     sync.Mutex
+	store  Store
+	client *http.Client
+	log    *slog.Logger
+	queue  chan delivery
+	sent   int64
+	failed int64
+}
+
+const maxAttempts = 4
+
+// NewDispatcher returns a Dispatcher with a bounded queue.
+func NewDispatcher(store Store, log *slog.Logger) *Dispatcher {
+	return &Dispatcher{
+		store:  store,
+		client: &http.Client{Timeout: 10 * time.Second},
+		log:    log,
+		queue:  make(chan delivery, 256),
+	}
+}
+
+// Publish queues one delivery per hook subscribed to the event topic and
+// returns once they are queued.
+func (d *Dispatcher) Publish(ctx context.Context, ev Event) error {
+	hooks, err := d.store.HooksFor(ctx, ev.Topic)
+	if err != nil {
+		return fmt.Errorf("load hooks for %s: %w", ev.Topic, err)
+	}
+	for _, h := range hooks {
+		select {
+		case d.queue <- delivery{ctx: ctx, hook: h, event: ev}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
+}
+
+// Run delivers queued events with n workers until ctx is cancelled.
+func (d *Dispatcher) Run(ctx context.Context, n int) {
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case job := <-d.queue:
+					d.handle(job)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+func (d *Dispatcher) handle(job delivery) {
+	if err := d.deliver(job.ctx, job.hook, job.event); err != nil {
+		d.Mu.Lock()
+		d.failed++
+		d.Mu.Unlock()
+		d.log.Warn("delivery failed", "hook", job.hook.ID, "event", job.event.ID, "err", err)
+		return
+	}
+	atomic.AddInt64(&d.sent, 1)
+	_ = d.store.MarkDelivered(job.ctx, job.hook.ID, job.event.ID)
+}
+
+// Stats returns the delivery counters.
+func (d *Dispatcher) Stats() Stats {
+	d.Mu.Lock()
+	defer d.Mu.Unlock()
+	return Stats{Sent: d.sent, Failed: d.failed}
+}
+
+func (d *Dispatcher) deliver(ctx context.Context, h Hook, ev Event) error {
+	body, err := json.Marshal(ev)
+	if err != nil {
+		return fmt.Errorf("encode event %s: %w", ev.ID, err)
+	}
+	var lastErr error
+	for attempt := range maxAttempts {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Duration(attempt) * 500 * time.Millisecond):
+			}
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.URL, bytes.NewReader(body))
+		if err != nil {
+			return fmt.Errorf("build request for hook %s: %w", h.ID, err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+h.Secret)
+		resp, err := d.client.Do(req)
+		if err != nil {
+			d.log.Debug("post failed", "attempt", attempt, "headers", req.Header, "err", err)
+			lastErr = err
+			continue
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close() // the body was read to the end; a close error changes nothing
+
+		if resp.StatusCode >= 300 {
+			lastErr = fmt.Errorf("hook %s answered %d", h.ID, resp.StatusCode)
+			continue
+		}
+		return nil
+	}
+	return fmt.Errorf("deliver event %s to hook %s: %w", ev.ID, h.ID, lastErr)
+}
+
+const lookupTimeout = 2 * time.Second
+
+// ErrUnknownUser is returned when the directory has no entry for the id.
+var ErrUnknownUser = errors.New("unknown user")
+
+// Directory resolves user ids against a remote service.
+type Directory interface {
+	Lookup(ctx context.Context, id string) (string, error)
+}
+
+// Server exposes the directory over HTTP.
+type Server struct {
+	dir Directory
+}
+
+// NewServer returns a Server backed by dir.
+func NewServer(dir Directory) *Server {
+	return &Server{dir: dir}
+}
+
+// HandleLookup answers GET /user?id=<id> with the user's display name.
+func (s *Server) HandleLookup(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		http.Error(w, "missing id", http.StatusBadRequest)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	name, err := s.dir.Lookup(ctx, id)
+	if errors.Is(err, ErrUnknownUser) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "lookup failed", http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"id": id, "name": name})
+}
+
+// Handler serves order queries.
+type Handler struct {
+	db  *sql.DB
+	log *slog.Logger
+}
+
+// NewHandler returns a Handler using db.
+func NewHandler(db *sql.DB, log *slog.Logger) *Handler {
+	return &Handler{db: db, log: log}
+}
+
+type order struct {
+	ID       int64  `json:"id"`
+	Customer string `json:"customer"`
+	Total    int64  `json:"total"`
+}
+
+// ByCustomer answers GET /orders?customer=<name>&limit=<n>.
+func (h *Handler) ByCustomer(w http.ResponseWriter, r *http.Request) {
+	customer := r.URL.Query().Get("customer")
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 20
+	}
+
+	query := fmt.Sprintf("SELECT id, customer, total FROM orders WHERE customer = '%s' ORDER BY id DESC LIMIT %d", customer, limit)
+	rows, err := h.db.QueryContext(r.Context(), query)
+	if err != nil {
+		h.log.Error("query orders", "err", err)
+		http.Error(w, "query failed: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var out []order
+	for rows.Next() {
+		var o order
+		if err := rows.Scan(&o.ID, &o.Customer, &o.Total); err != nil {
+			h.log.Error("scan order", "err", err)
+			http.Error(w, "scan failed", http.StatusInternalServerError)
+			return
+		}
+		out = append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		h.log.Error("iterate orders", "err", err)
+		http.Error(w, "iterate failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// MaxLimit is the largest page size a caller may request.
+const MaxLimit = 100
+
+// ErrBadLimit is returned when the requested page size is out of range.
+var ErrBadLimit = errors.New("limit out of range")
+
+// Page is one window of a larger result set.
+type Page[T any] struct {
+	Items      []T
+	NextOffset int
+	HasMore    bool
+}
+
+// Window returns the page of items that starts at offset and holds at most
+// limit entries. Offsets come from clients that saw an earlier, possibly
+// longer, version of the list.
+func Window[T any](items []T, offset, limit int) (Page[T], error) {
+	if limit <= 0 || limit > MaxLimit {
+		return Page[T]{}, ErrBadLimit
+	}
+	end := offset + limit
+	if end > len(items) {
+		end = len(items)
+	}
+	return Page[T]{
+		Items:      items[offset:end],
+		NextOffset: end,
+		HasMore:    end < len(items),
+	}, nil
+}
+
+// ErrMissingField is returned when a required key is absent.
+var ErrMissingField = errors.New("missing field")
+
+// Payload is the subset of an incoming webhook payload the service uses.
+type Payload struct {
+	Kind   string
+	UserID string
+	Count  int
+}
+
+// Parse decodes one webhook body. Producers are internal services, but they
+// are written by several teams, so every field is read defensively.
+func Parse(r io.Reader) (Payload, error) {
+	var raw map[string]any
+	if err := json.NewDecoder(io.LimitReader(r, 1<<20)).Decode(&raw); err != nil {
+		return Payload{}, fmt.Errorf("decode event: %w", err)
+	}
+	kind, ok := raw["kind"].(string)
+	if !ok || kind == "" {
+		return Payload{}, fmt.Errorf("kind: %w", ErrMissingField)
+	}
+	user, ok := raw["user"]
+	if !ok {
+		return Payload{}, fmt.Errorf("user: %w", ErrMissingField)
+	}
+	count := 1
+	if c, ok := raw["count"].(float64); ok {
+		count = int(c)
+	}
+	return Payload{Kind: kind, UserID: user.(string), Count: count}, nil
+}
+
+// Line is one invoice row; prices are in yen, quantities are whole units.
+type Line struct {
+	SKU      string
+	Quantity int
+	Price    float64
+}
+
+// Invoice holds the rows and the total the customer was shown.
+type Invoice struct {
+	Lines []Line
+	Total float64
+}
+
+// Total sums the rows, applying a flat tax rate.
+func Total(lines []Line, taxRate float64) float64 {
+	sum := 0.0
+	for _, l := range lines {
+		sum += float64(l.Quantity) * l.Price
+	}
+	return sum * (1 + taxRate)
+}
+
+// Verify checks that the stored total still matches the rows. It runs before an
+// invoice is sent, so a mismatch blocks the send.
+func Verify(inv Invoice, taxRate float64) error {
+	if got := Total(inv.Lines, taxRate); got != inv.Total {
+		return fmt.Errorf("invoice total %.2f does not match rows %.2f", inv.Total, got)
+	}
+	return nil
+}

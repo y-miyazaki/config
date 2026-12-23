@@ -1,0 +1,9 @@
+"""Receipt text."""
+
+from cart import pricing
+
+
+def receipt(cart):
+    lines = [f"{i['qty']} x {i['name']}" for i in cart["items"]]
+    lines.append(f"TOTAL {pricing.calcTotal(cart['items'])}")
+    return "\n".join(lines)

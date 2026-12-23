@@ -1,0 +1,32 @@
+package config
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestParseConfig(t *testing.T) {
+	cfg, err := ParseConfig([]byte("# agent\nendpoint = https://x.example\ninterval=1m\ntags = a, ,b\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Interval != time.Minute || cfg.Retries != 3 || strings.Join(cfg.Tags, "|") != "a|b" {
+		t.Fatalf("got %+v", cfg)
+	}
+}
+
+func TestParseConfigErrors(t *testing.T) {
+	for in, want := range map[string]string{
+		"endpoint=http://x":                      "line 1: endpoint must use https",
+		"endpoint=https://x\nendpoint=https://y": "line 2: duplicate key",
+		"retries=11\nendpoint=https://x":         "line 1: invalid retries",
+		"nokey":                                  "line 1: missing '='",
+		"retries=2":                              "endpoint is required",
+	} {
+		_, err := ParseConfig([]byte(in))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want %q", in, err, want)
+		}
+	}
+}

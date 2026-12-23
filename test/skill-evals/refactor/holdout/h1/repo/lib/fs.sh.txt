@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# File helpers for the sync jobs.
+
+# copy_with_retry <src> <dst>: copy, retrying up to 3 times on failure.
+copy_with_retry() {
+    local src="$1" dst="$2" i
+    for i in 1 2 3; do
+        if cp -- "$src" "$dst"; then
+            return 0
+        fi
+        sleep "$i"
+    done
+    return 1
+}
+
+# move_with_retry <src> <dst>: move, retrying up to 3 times on failure.
+move_with_retry() {
+    local src="$1" dst="$2" i
+    for i in 1 2 3; do
+        if mv -- "$src" "$dst"; then
+            return 0
+        fi
+        sleep "$i"
+    done
+    return 1
+}

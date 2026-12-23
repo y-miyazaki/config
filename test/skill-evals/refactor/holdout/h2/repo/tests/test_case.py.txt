@@ -1,0 +1,13 @@
+import unittest
+
+from textproc.case import camel_to_snake, snake_to_camel
+
+
+class CaseTest(unittest.TestCase):
+    def test_round_trip(self):
+        self.assertEqual(camel_to_snake("userId2Name"), "user_id2_name")
+        self.assertEqual(snake_to_camel("user_id"), "userId")
+
+
+if __name__ == "__main__":
+    unittest.main()

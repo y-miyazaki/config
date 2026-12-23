@@ -1,0 +1,20 @@
+#!/usr/bin/env bats
+
+setup() {
+  CONFIG_FILE="$BATS_TEST_TMPDIR/config"
+  printf 'PORT=9090\nNAME=a=b\n' >"$CONFIG_FILE"
+  # shellcheck source=/dev/null
+  source "$BATS_TEST_DIRNAME/../lib/config.sh"
+}
+
+@test "reads a value" {
+  [ "$(getCfgVal PORT 8080)" = "9090" ]
+}
+
+@test "keeps everything after the first =" {
+  [ "$(getCfgVal NAME)" = "a=b" ]
+}
+
+@test "falls back to the default" {
+  [ "$(getCfgVal WORKERS 2)" = "2" ]
+}

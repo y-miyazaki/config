@@ -16,4 +16,6 @@ go run .
 | POST   | `/orders`   | `customer_email`, `sku`, `quantity` |
 | POST   | `/invoices` | `billing_email`, `order_id`         |
 
+The team board front end lives in `web/`; its login flow is in the [session notes](web/docs/sessions.md).
+
 Report bugs at https://github.com/<owner>/<repo>/issues.

@@ -1,0 +1,42 @@
+package catalog
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+)
+
+// User is a registered account.
+type User struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+var users = []User{{1, "ana"}, {2, "bo"}, {3, "cy"}}
+
+// ListUsers writes one page of users as JSON.
+func ListUsers(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	limit := 20
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 100 {
+			http.Error(w, "invalid limit", http.StatusBadRequest)
+			return
+		}
+		limit = n
+	}
+	offset := 0
+	if v := q.Get("offset"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			http.Error(w, "invalid offset", http.StatusBadRequest)
+			return
+		}
+		offset = n
+	}
+	end := min(offset+limit, len(users))
+	start := min(offset, end)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(users[start:end])
+}

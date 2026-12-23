@@ -1,0 +1,23 @@
+"""Subscription pricing."""
+
+PLANS = {"basic": 8, "team": 15, "business": 29}
+
+
+def monthly_rate(plan, seats):
+    if plan not in PLANS:
+        raise ValueError(f"unknown plan: {plan}")
+    if not isinstance(seats, int) or isinstance(seats, bool):
+        raise TypeError("seats must be an integer")
+    if seats < 1 or seats > 500:
+        raise ValueError("seats must be between 1 and 500")
+    return PLANS[plan] * seats
+
+
+def annual_rate(plan, seats):
+    if plan not in PLANS:
+        raise ValueError(f"unknown plan: {plan}")
+    if not isinstance(seats, int) or isinstance(seats, bool):
+        raise TypeError("seats must be an integer")
+    if seats < 1 or seats > 500:
+        raise ValueError("seats must be between 1 and 500")
+    return PLANS[plan] * seats * 10

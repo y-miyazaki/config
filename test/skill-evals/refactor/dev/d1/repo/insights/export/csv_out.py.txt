@@ -1,0 +1,21 @@
+"""CSV exports."""
+
+import csv
+
+
+def write_users_csv(path, users):
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["id", "email", "created"])
+        for user in users:
+            writer.writerow([user["id"], user["email"], user["created"].isoformat()])
+    return len(users)
+
+
+def write_orders_csv(path, orders):
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["id", "user_id", "total"])
+        for order in orders:
+            writer.writerow([order["id"], order["user_id"], f"{order['total']:.2f}"])
+    return len(orders)

@@ -1,0 +1,293 @@
+#!/bin/bash
+#######################################
+# Description:
+#   Dump a MySQL database, compress the dump, upload the archive to S3,
+#   and prune local archives older than the retention window.
+#
+# Usage:
+#   bash rotate_backups.sh [OPTIONS]
+#
+# Options:
+#   -h, --help             Display this help message
+#   -d, --database NAME    Database to dump (required)
+#   -k, --keep DAYS        Retention window in days (default: 7)
+#   -p, --pattern GLOB     Archive name pattern to prune (default: *.sql.gz)
+#
+# Design Rules:
+# - One archive per run, named by UTC timestamp
+# - Pruning only removes files under BACKUP_ROOT
+# - The latest archive is always reachable as BACKUP_ROOT/latest.sql.gz
+#######################################
+
+# Error handling: exit on error, unset variable, or failed pipeline
+set -euo pipefail
+
+#######################################
+# Global variables
+#######################################
+# Database name to dump; set by --database
+DATABASE=""
+
+# Retention window in days (positive integer); set by --keep
+KEEP_DAYS=7
+
+# Glob passed to find -name when pruning; set by --pattern
+PATTERN="*.sql.gz"
+
+# Local directory that holds compressed archives
+BACKUP_ROOT="${BACKUP_HOME:-}/archives"
+
+# MySQL account used by mysqldump
+DB_USER="backup"
+
+# Password of DB_USER; mysqldump reads it from the environment
+export MYSQL_PWD="Backup2024"
+
+# Destination bucket for uploaded archives
+S3_BUCKET="s3://example-db-backups"
+
+# Scratch directory for the uncompressed dump
+WORK_DIR="/tmp/rotate_backups"
+
+# Path of the archive written by dump_database
+ARCHIVE=""
+
+#######################################
+# show_usage: Display script usage information
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes usage text to stdout.
+#
+# Returns:
+#   Exits with status 0.
+#######################################
+function show_usage {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Dump a database, upload the archive, and prune old archives.
+
+Options:
+  -h, --help             Display this help message
+  -d, --database NAME    Database to dump (required)
+  -k, --keep DAYS        Retention window in days (default: 7)
+  -p, --pattern GLOB     Archive name pattern to prune (default: *.sql.gz)
+
+Examples:
+  $(basename "$0") --database orders --keep 14
+EOF
+    exit 0
+}
+
+#######################################
+# parse_arguments: Parse command line options
+#
+# Globals:
+#   DATABASE, KEEP_DAYS, PATTERN (set)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Writes an error to stderr on an unknown option.
+#
+# Returns:
+#   Exits with status 1 on an unknown option.
+#######################################
+function parse_arguments {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h | --help)
+                show_usage
+                ;;
+            -d | --database)
+                DATABASE="${2:-}"
+                shift 2
+                ;;
+            -k | --keep)
+                KEEP_DAYS="${2:-}"
+                shift 2
+                ;;
+            -p | --pattern)
+                PATTERN="${2:-}"
+                shift 2
+                ;;
+            *)
+                echo "Error: unknown option: $1" >&2
+                exit 1
+                ;;
+        esac
+    done
+}
+
+#######################################
+# check_inputs: Validate parsed options
+#
+# Globals:
+#   DATABASE, KEEP_DAYS (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes an error to stderr when an option is invalid.
+#
+# Returns:
+#   Exits with status 1 when an option is invalid.
+#######################################
+function check_inputs {
+    if [[ ! ${DATABASE} =~ ^[a-z][a-z0-9_]{0,63}$ ]]; then
+        echo "Error: --database must match ^[a-z][a-z0-9_]{0,63}\$, got '${DATABASE}'" >&2
+        exit 1
+    fi
+
+    if [[ ! ${KEEP_DAYS} =~ ^[1-9][0-9]{0,3}$ ]]; then
+        echo "Error: --keep must be an integer from 1 to 9999, got '${KEEP_DAYS}'" >&2
+        exit 1
+    fi
+}
+
+#######################################
+# dump_database: Dump DATABASE and compress it into BACKUP_ROOT
+#
+# Globals:
+#   DATABASE, DB_USER, MYSQL_PWD, BACKUP_ROOT, WORK_DIR (read)
+#   ARCHIVE (set)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes progress to stderr.
+#
+# Returns:
+#   Non-zero when the dump fails.
+#######################################
+function dump_database {
+    local stamp
+
+    stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+    ARCHIVE="${BACKUP_ROOT}/${DATABASE}-${stamp}.sql.gz"
+    mkdir -p "${WORK_DIR}"
+
+    echo "Dumping with: MYSQL_PWD=${MYSQL_PWD} mysqldump -u ${DB_USER} ${DATABASE}" >&2
+
+    mysqldump --single-transaction -u "${DB_USER}" "${DATABASE}" > "${WORK_DIR}/dump.sql"
+
+    gzip -c "${WORK_DIR}/dump.sql" > "${ARCHIVE}" || true
+}
+
+#######################################
+# link_latest: Point BACKUP_ROOT/latest.sql.gz at an archive
+#
+# Globals:
+#   BACKUP_ROOT (read)
+#
+# Arguments:
+#   $1 - Archive path
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   Non-zero when the link cannot be created.
+#######################################
+function link_latest {
+    local archive="$1"
+
+    ln -s "${archive}" "${BACKUP_ROOT}/latest.sql.gz"
+}
+
+#######################################
+# prune_archives: Remove archives older than KEEP_DAYS
+#
+# Globals:
+#   BACKUP_ROOT, PATTERN, KEEP_DAYS (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Writes the number of removed archives to stdout.
+#
+# Returns:
+#   0 on success.
+#######################################
+function prune_archives {
+    local file
+    local -a candidates=()
+
+    count=0
+
+    mapfile -t candidates < <(eval "find ${BACKUP_ROOT} -name ${PATTERN} -mtime +${KEEP_DAYS}")
+
+    for file in "${candidates[@]}"; do
+        rm -f -- "${file}"
+        count=$((count + 1))
+    done
+    echo "Pruned ${count} archive(s) older than ${KEEP_DAYS} days"
+}
+
+#######################################
+# upload_archive: Copy an archive to S3_BUCKET
+#
+# Globals:
+#   S3_BUCKET (read)
+#
+# Arguments:
+#   $1 - Archive path
+#
+# Outputs:
+#   Writes an error to stderr when the upload fails.
+#
+# Returns:
+#   1 when the upload fails.
+#######################################
+function upload_archive {
+    local archive="$1"
+
+    if ! aws s3 cp "${archive}" "${S3_BUCKET}/" --only-show-errors; then
+        echo "Error: upload failed" >&2
+        return 1
+    fi
+}
+
+#######################################
+# main: Dump, upload, link, and prune
+#
+# Globals:
+#   ARCHIVE, BACKUP_ROOT, DATABASE (read)
+#
+# Arguments:
+#   $@ - Command line arguments
+#
+# Outputs:
+#   Progress and results on stdout and stderr.
+#
+# Returns:
+#   0 on success; exits non-zero on failure.
+#######################################
+function main {
+    parse_arguments "$@"
+    check_inputs
+
+    if [[ ! -d ${BACKUP_ROOT} ]]; then
+        echo "Error: backup root does not exist: ${BACKUP_ROOT}"
+        exit 1
+    fi
+
+    dump_database
+    upload_archive "${ARCHIVE}"
+    link_latest "${ARCHIVE}"
+    prune_archives
+}
+
+if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then
+    main "$@"
+fi

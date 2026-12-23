@@ -1,0 +1,18 @@
+"""Invoice PDF text blocks."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+
+def _format_amount(amount, currency):
+    value = Decimal(str(amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return f"{value:,.2f} {currency.upper()}"
+
+
+def total_block(subtotal, tax, currency):
+    return "\n".join(
+        [
+            f"Subtotal  {_format_amount(subtotal, currency)}",
+            f"Tax       {_format_amount(tax, currency)}",
+            f"Total     {_format_amount(Decimal(str(subtotal)) + Decimal(str(tax)), currency)}",
+        ]
+    )

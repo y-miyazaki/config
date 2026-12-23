@@ -1,0 +1,23 @@
+import unittest
+
+from pricing.rates import annual_rate, monthly_rate
+
+
+class RatesTest(unittest.TestCase):
+    def test_monthly(self):
+        self.assertEqual(monthly_rate("team", 3), 45)
+
+    def test_annual_has_two_months_free(self):
+        self.assertEqual(annual_rate("basic", 2), 160)
+
+    def test_bad_input(self):
+        with self.assertRaises(ValueError):
+            monthly_rate("gold", 1)
+        with self.assertRaises(TypeError):
+            annual_rate("team", True)
+        with self.assertRaises(ValueError):
+            annual_rate("team", 501)
+
+
+if __name__ == "__main__":
+    unittest.main()

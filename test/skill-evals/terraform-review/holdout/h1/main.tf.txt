@@ -4,13 +4,16 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.60"
+      version = ">= 5.60, < 6.0"
+    }
+    archive = {
+      source = "hashicorp/archive"
     }
   }
 }
 
 provider "aws" {
-  region = "eu-west-1"
+  region = var.region
 }
 
 provider "aws" {
@@ -20,17 +23,80 @@ provider "aws" {
 
 variable "domain_name" {
   type        = string
-  description = "Public host name served by the distribution."
+  description = "(Required) Public host name served by the distribution."
 }
 
 variable "zone_id" {
   type        = string
-  description = "Route 53 hosted zone that owns domain_name."
+  description = "(Required) Route 53 hosted zone that owns domain_name."
+}
+
+variable "cluster_name" {
+  type        = string
+  description = "(Required) Name of the EKS cluster that runs the application origin."
+}
+
+variable "kubernetes_version" {
+  type        = string
+  description = "(Required) Kubernetes control plane version, for example 1.30."
+}
+
+variable "subnet_ids" {
+  type        = list(string)
+  description = "(Required) Private subnets in at least two availability zones for the EKS cluster, its nodes and the session cache."
 }
 
 variable "origin_domain_name" {
   type        = string
-  description = "DNS name of the HTTPS application origin."
+  description = "(Required) DNS name of the HTTPS ingress in front of the cluster."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "(Optional) Tags added to every resource."
+  default     = {}
+}
+
+variable "region" {
+  type        = string
+  description = "(Optional) AWS region of the storefront platform."
+  default     = "eu-west-1"
+}
+
+variable "name" {
+  type        = string
+  description = "(Required) Prefix for every stream, bucket, cache, secret and role name."
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "(Required) VPC that hosts the session cache."
+}
+
+variable "client_security_group_id" {
+  type        = string
+  description = "(Required) Security group of the application tasks allowed to connect to the cache."
+}
+
+variable "db_username" {
+  type        = string
+  description = "(Required) Database user whose password is rotated."
+}
+
+variable "initial_password" {
+  type        = string
+  description = "(Required) Bootstrap database password; replaced by the first rotation."
+  sensitive   = true
+}
+
+variable "rotation_days" {
+  type        = number
+  description = "(Optional) Days between automatic credential rotations."
+  default     = 30
+}
+
+locals {
+  tags = merge(var.tags, { Service = "storefront" })
 }
 
 data "aws_cloudfront_cache_policy" "optimized" {
@@ -48,6 +114,7 @@ data "aws_cloudfront_origin_request_policy" "all_viewer" {
 resource "aws_acm_certificate" "site" {
   domain_name       = var.domain_name
   validation_method = "DNS"
+  tags              = merge(local.tags, { Name = var.domain_name })
 
   lifecycle {
     create_before_destroy = true
@@ -74,6 +141,7 @@ resource "aws_acm_certificate_validation" "site" {
 resource "aws_cloudfront_distribution" "site" {
   enabled = true
   aliases = [var.domain_name]
+  tags    = merge(local.tags, { Name = var.domain_name })
 
   origin {
     origin_id   = "app"
@@ -118,7 +186,365 @@ resource "aws_cloudfront_distribution" "site" {
   }
 }
 
+data "aws_iam_policy_document" "assume" {
+  for_each = toset(["eks", "ec2"])
+
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["${each.key}.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "cluster" {
+  name               = "${var.cluster_name}-cluster"
+  assume_role_policy = data.aws_iam_policy_document.assume["eks"].json
+  tags               = merge(local.tags, { Name = "${var.cluster_name}-cluster" })
+}
+
+resource "aws_iam_role_policy_attachment" "cluster" {
+  role       = aws_iam_role.cluster.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+}
+
+resource "aws_kms_key" "cluster_secrets" {
+  description             = "Envelope encryption of Kubernetes secrets in ${var.cluster_name}."
+  deletion_window_in_days = 30
+  enable_key_rotation     = true
+  tags                    = merge(local.tags, { Name = "${var.cluster_name}-secrets" })
+}
+
+resource "aws_cloudwatch_log_group" "cluster" {
+  name              = "/aws/eks/${var.cluster_name}/cluster"
+  retention_in_days = 90
+  tags              = merge(local.tags, { Name = "${var.cluster_name}-cluster" })
+}
+
+resource "aws_eks_cluster" "this" {
+  name                      = var.cluster_name
+  role_arn                  = aws_iam_role.cluster.arn
+  version                   = var.kubernetes_version
+  enabled_cluster_log_types = ["api", "audit", "authenticator"]
+  tags                      = merge(local.tags, { Name = var.cluster_name })
+
+  encryption_config {
+    resources = ["secrets"]
+
+    provider {
+      key_arn = aws_kms_key.cluster_secrets.arn
+    }
+  }
+
+  vpc_config {
+    subnet_ids              = var.subnet_ids
+    endpoint_private_access = true
+    endpoint_public_access  = true
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.cluster, aws_cloudwatch_log_group.cluster]
+}
+
+resource "aws_iam_role" "node" {
+  name               = "${var.cluster_name}-node"
+  assume_role_policy = data.aws_iam_policy_document.assume["ec2"].json
+  tags               = merge(local.tags, { Name = "${var.cluster_name}-node" })
+}
+
+resource "aws_iam_role_policy_attachment" "node" {
+  for_each = toset([
+    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+  ])
+
+  role       = aws_iam_role.node.name
+  policy_arn = each.value
+}
+
+resource "aws_eks_node_group" "default" {
+  cluster_name    = aws_eks_cluster.this.name
+  node_group_name = "default"
+  node_role_arn   = aws_iam_role.node.arn
+  subnet_ids      = var.subnet_ids
+  instance_types  = ["m6i.large"]
+  tags            = merge(local.tags, { Name = "${var.cluster_name}-default" })
+
+  scaling_config {
+    min_size     = 2
+    desired_size = 3
+    max_size     = 6
+  }
+
+  # The cluster autoscaler owns desired_size after creation.
+  lifecycle {
+    ignore_changes = [scaling_config[0].desired_size]
+  }
+}
+
+resource "aws_kinesis_stream" "events" {
+  name             = "${var.name}-events"
+  retention_period = 48
+  tags             = merge(local.tags, { Name = "${var.name}-events" })
+
+  stream_mode_details {
+    stream_mode = "ON_DEMAND"
+  }
+}
+
+resource "aws_s3_bucket" "archive" {
+  bucket = "${var.name}-events-archive"
+  tags   = merge(local.tags, { Name = "${var.name}-events-archive" })
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "archive" {
+  bucket = aws_s3_bucket.archive.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "archive" {
+  bucket                  = aws_s3_bucket.archive.id
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = true
+  restrict_public_buckets = true
+}
+
+data "aws_iam_policy_document" "firehose_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["firehose.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "firehose" {
+  statement {
+    actions   = ["kinesis:DescribeStream", "kinesis:GetShardIterator", "kinesis:GetRecords", "kinesis:ListShards"]
+    resources = ["arn:aws:kinesis:eu-west-1:111122223333:stream/${var.name}-events"]
+  }
+
+  statement {
+    actions   = ["s3:AbortMultipartUpload", "s3:GetBucketLocation", "s3:ListBucket", "s3:PutObject"]
+    resources = [aws_s3_bucket.archive.arn, "${aws_s3_bucket.archive.arn}/*"]
+  }
+}
+
+resource "aws_iam_role" "firehose" {
+  name               = "${var.name}-firehose"
+  assume_role_policy = data.aws_iam_policy_document.firehose_assume.json
+  tags               = merge(local.tags, { Name = "${var.name}-firehose" })
+}
+
+resource "aws_iam_role_policy" "firehose" {
+  role   = aws_iam_role.firehose.id
+  policy = data.aws_iam_policy_document.firehose.json
+}
+
+resource "aws_kinesis_firehose_delivery_stream" "archive" {
+  name        = "${var.name}-archive"
+  destination = "extended_s3"
+  tags        = merge(local.tags, { Name = "${var.name}-archive" })
+
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.events.arn
+    role_arn           = aws_iam_role.firehose.arn
+  }
+
+  extended_s3_configuration {
+    role_arn            = aws_iam_role.firehose.arn
+    bucket_arn          = aws_s3_bucket.archive.arn
+    prefix              = "events/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
+    error_output_prefix = "errors/!{firehose:error-output-type}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
+    buffering_size      = 64
+    buffering_interval  = 300
+    compression_format  = "GZIP"
+  }
+
+  depends_on = [aws_iam_role_policy.firehose]
+}
+
+resource "aws_elasticache_subnet_group" "sessions" {
+  name       = "${var.name}-sessions"
+  subnet_ids = var.subnet_ids
+  tags       = merge(local.tags, { Name = "${var.name}-sessions" })
+}
+
+resource "aws_security_group" "cache" {
+  name        = "${var.name}-cache"
+  description = "Session cache, reachable from application tasks only."
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "${var.name}-cache" })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "from_clients" {
+  security_group_id            = aws_security_group.cache.id
+  referenced_security_group_id = var.client_security_group_id
+  ip_protocol                  = "tcp"
+  from_port                    = 6379
+  to_port                      = 6379
+  tags                         = merge(local.tags, { Name = "${var.name}-cache-clients" })
+}
+
+resource "aws_elasticache_parameter_group" "sessions" {
+  name   = "${var.name}-sessions"
+  family = "redis6.x"
+  tags   = merge(local.tags, { Name = "${var.name}-sessions" })
+
+  parameter {
+    name  = "maxmemory-policy"
+    value = "volatile-lru"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "slow_log" {
+  name              = "/elasticache/${var.name}/slow-log"
+  retention_in_days = 30
+  tags              = merge(local.tags, { Name = "${var.name}-slow-log" })
+}
+
+resource "aws_elasticache_replication_group" "sessions" {
+  replication_group_id       = "${var.name}-sessions"
+  description                = "Session cache for ${var.name}"
+  engine                     = "redis"
+  engine_version             = "7.1"
+  node_type                  = "cache.r7g.large"
+  num_cache_clusters         = 2
+  port                       = 6379
+  parameter_group_name       = aws_elasticache_parameter_group.sessions.name
+  subnet_group_name          = aws_elasticache_subnet_group.sessions.name
+  security_group_ids         = [aws_security_group.cache.id]
+  automatic_failover_enabled = true
+  multi_az_enabled           = true
+  at_rest_encryption_enabled = true
+  snapshot_retention_limit   = 7
+  snapshot_window            = "17:00-18:00"
+  maintenance_window         = "sun:18:30-sun:19:30"
+  tags                       = merge(local.tags, { Name = "${var.name}-sessions" })
+
+  log_delivery_configuration {
+    destination      = aws_cloudwatch_log_group.slow_log.name
+    destination_type = "cloudwatch-logs"
+    log_format       = "json"
+    log_type         = "slow-log"
+  }
+}
+
+resource "aws_secretsmanager_secret" "db" {
+  name        = "${var.name}/db-credentials"
+  description = "Application database credentials, rotated automatically."
+  tags        = merge(local.tags, { Name = "${var.name}-db-credentials" })
+}
+
+# The rotator owns the secret value after the first rotation.
+resource "aws_secretsmanager_secret_version" "initial" {
+  secret_id     = aws_secretsmanager_secret.db.id
+  secret_string = jsonencode({ username = var.db_username, password = var.initial_password })
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
+}
+
+data "aws_iam_policy_document" "rotator" {
+  statement {
+    actions   = ["secretsmanager:DescribeSecret", "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecretVersionStage"]
+    resources = [aws_secretsmanager_secret.db.arn]
+  }
+}
+
+resource "aws_iam_role" "rotator" {
+  name = "${var.name}-rotator"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "lambda.amazonaws.com" } }]
+  })
+  tags = merge(local.tags, { Name = "${var.name}-rotator" })
+}
+
+resource "aws_iam_role_policy" "rotator" {
+  role   = aws_iam_role.rotator.id
+  policy = data.aws_iam_policy_document.rotator.json
+}
+
+resource "aws_iam_role_policy_attachment" "rotator_logs" {
+  role       = aws_iam_role.rotator.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+data "archive_file" "rotator" {
+  type        = "zip"
+  source_dir  = "${path.module}/rotator"
+  output_path = "${path.module}/build/rotator.zip"
+}
+
+resource "aws_cloudwatch_log_group" "rotator" {
+  name              = "/aws/lambda/${var.name}-rotator"
+  retention_in_days = 30
+  tags              = merge(local.tags, { Name = "${var.name}-rotator" })
+}
+
+resource "aws_lambda_function" "rotator" {
+  function_name    = "${var.name}-rotator"
+  role             = aws_iam_role.rotator.arn
+  runtime          = "python3.12"
+  handler          = "app.handler"
+  timeout          = 30
+  filename         = data.archive_file.rotator.output_path
+  source_code_hash = data.archive_file.rotator.output_base64sha256
+  tags             = merge(local.tags, { Name = "${var.name}-rotator" })
+
+  depends_on = [aws_cloudwatch_log_group.rotator]
+}
+
+resource "aws_lambda_permission" "secretsmanager" {
+  statement_id  = "AllowSecretsManagerInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.rotator.function_name
+  principal     = "secretsmanager.amazonaws.com"
+  source_arn    = aws_secretsmanager_secret.db.arn
+}
+
+resource "aws_secretsmanager_secret_rotation" "db" {
+  secret_id           = aws_secretsmanager_secret.db.id
+  rotation_lambda_arn = aws_lambda_function.rotator.arn
+
+  rotation_rules {
+    automatically_after_days = var.rotation_days
+  }
+}
+
 output "distribution_domain_name" {
   description = "CloudFront domain name to alias the public host name to."
   value       = aws_cloudfront_distribution.site.domain_name
+}
+
+output "cluster_endpoint" {
+  description = "Kubernetes API server endpoint."
+  value       = aws_eks_cluster.this.endpoint
+}
+
+output "stream_arn" {
+  description = "ARN producers write clickstream events to."
+  value       = aws_kinesis_stream.events.arn
+}
+
+output "cache_primary_endpoint" {
+  description = "Endpoint applications use for session writes."
+  value       = aws_elasticache_replication_group.sessions.primary_endpoint_address
+}
+
+output "secret_arn" {
+  description = "ARN of the rotated database credential secret."
+  value       = aws_secretsmanager_secret.db.arn
 }

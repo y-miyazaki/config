@@ -1,0 +1,21 @@
+#!/usr/bin/env bats
+
+setup() {
+  # shellcheck source=/dev/null
+  source "$BATS_TEST_DIRNAME/../lib/net.sh"
+  SLEPT=()
+  sleep() { SLEPT+=("$1"); }
+}
+
+@test "retry waits longer after each failed attempt" {
+  run_failing() { return 1; }
+  run retry 4 1 run_failing
+  [ "$status" -eq 1 ]
+  retry 4 1 run_failing || true
+  [ "${SLEPT[*]}" = "1 2 3" ]
+}
+
+@test "retry stops on the first success" {
+  retry 3 5 true
+  [ "${#SLEPT[@]}" -eq 0 ]
+}

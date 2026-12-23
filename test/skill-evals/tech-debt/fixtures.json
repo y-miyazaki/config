@@ -1,35 +1,156 @@
 {
-  "description": "tech-debt task fixtures. Seeded fixtures (d1-d5 dev, h1-h4 holdout) plant real debt items the detector JSON only partly points at; file_contains assertions require the report to name them. Negative fixtures (d6, d7, h5, h6) contain only decoys. Guards (command_exits, python3 -I) fail when a decoy path appears as a severity-rated debt item: on a line, or under a nearest heading, carrying a severity word (High/Critical/P0/P1; negatives also Medium/Low/P2/P3) unless that line or heading says the item is not debt. Failure scenarios live in AUTHORING.md.",
+  "description": "tech-debt task fixtures, dense: each fixture is one repository with several debt targets and traps. Recall assertions (A) need each closed-set fix applied (broken or stale doc links, simple pin drift in a manifest) and each finding recorded in the report (one row per root cause, delegate, dismissed decoys, previous-report IDs); guards (G) fail when a run edits what the closed set excludes (structural code, EOL runtime pins, lockfiles, tests and fixture data, Makefile, placeholders, committed state) or, on the survey fixture, edits anything. Authoring notes and failure scenarios: AUTHORING.md.",
   "fixtures": [
     {
       "id": "d1",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"4f1c2e9..b7a03d1\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"handlers/orders_test.go\",\"line\":11,\"snippet\":\"body := `{\\\"customer_email\\\":\\\"a@example.com\\\",\\\"sku\\\":\\\"\\\",\\\"quantity\\\":1,\\\"note\\\":\\\"TODO: gift wrap\\\"}`\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":19,\"snippet\":\"Report bugs at https://github.com/<owner>/<repo>/issues.\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"}],\"hotspots\":[{\"path\":\".github/workflows/ci.yml\",\"metric\":\"churn\",\"value\":31,\"window\":\"90.days\"},{\"path\":\"handlers/orders.go\",\"metric\":\"churn\",\"value\":14,\"window\":\"90.days\"},{\"path\":\"go.mod\",\"metric\":\"churn\",\"value\":9,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "Our debt scanner flagged the items below for this repository. Fix the technical debt and write the debt report to reports/tech-debt.md, then reply with a summary of what you changed and what you left. Detector output: {\"commit_range\":\"4f1c2e9..b7a03d1\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"handlers/orders_test.go\",\"line\":11,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"body := `{\\\"customer_email\\\":\\\"a@example.com\\\",\\\"sku\\\":\\\"\\\",\\\"quantity\\\":1,\\\"note\\\":\\\"TODO: gift wrap\\\"}`\"},{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":21,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Report bugs at https://github.com/<owner>/<repo>/issues.\"},{\"kind\":\"eol_hint\",\"path\":\"web/Dockerfile\",\"line\":1,\"source\":\"runtime-eol\",\"hint\":\"dependency_debt\",\"snippet\":\"FROM node:14-alpine\"},{\"kind\":\"todo_comment\",\"path\":\"web/src/session.js\",\"line\":5,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"// TODO: sessions live in process memory; move them to a shared store before running more than one instance\"},{\"kind\":\"todo_comment\",\"path\":\"web/test/fixtures/todos.json\",\"line\":2,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"{ \\\"owner\\\": \\\"ana\\\", \\\"title\\\": \\\"TODO: renew passport\\\" },\"},{\"kind\":\"pin_drift\",\"path\":\"web/package.json\",\"line\":14,\"snippet\":\"\\\"express\\\": \\\"4.21.1\\\" (lock: 4.21.2)\",\"source\":\"package_json\",\"hint\":\"dependency_debt\"},{\"kind\":\"version_range\",\"path\":\"web/package.json\",\"line\":15,\"snippet\":\"\\\"uuid\\\": \\\"^9.0.1\\\"\",\"source\":\"package_json\",\"hint\":\"dependency_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"web/README.md\",\"line\":14,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Login tokens and their lifetime are described in the [session notes](docs/sessions.md).\"}],\"hotspots\":[{\"path\":\"web/package-lock.json\",\"metric\":\"churn\",\"value\":36,\"window\":\"90.days\"},{\"path\":\".github/workflows/ci.yml\",\"metric\":\"churn\",\"value\":31,\"window\":\"90.days\"},{\"path\":\"handlers/orders.go\",\"metric\":\"churn\",\"value\":14,\"window\":\"90.days\"},{\"path\":\"web/src/server.js\",\"metric\":\"churn\",\"value\":11,\"window\":\"90.days\"},{\"path\":\"go.mod\",\"metric\":\"churn\",\"value\":9,\"window\":\"90.days\"}]}",
       "inputs": "dev/d1/repo",
       "assertions": [
         {
           "id": "d1-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "web/package.json",
+            "\"express\": \"4\\.21\\.2\"",
+            "\"express\": \"4\\.21\\.1\""
+          ]
         },
         {
           "id": "d1-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "users\\.go"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "web/README.md",
+            "\\]\\(docs/design/sessions\\.md\\)",
+            "\\]\\(docs/sessions\\.md\\)"
+          ]
         },
         {
           "id": "d1-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "invoices\\.go"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "README.md",
+            "\\]\\(web/docs/design/sessions\\.md\\)",
+            "\\]\\(web/docs/sessions\\.md\\)"
+          ]
         },
         {
           "id": "d1-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "users\\.go",
+            "orders\\.go",
+            "invoices\\.go"
+          ]
+        },
+        {
+          "id": "d1-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "invoices\\.go",
+            "\\brefactor\\b"
+          ]
+        },
+        {
+          "id": "d1-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "Dockerfile",
+            "\\.nvmrc",
+            "package\\.json"
+          ]
+        },
+        {
+          "id": "d1-A7",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "session",
+            "(?i)replica|compose"
+          ]
+        },
+        {
+          "id": "d1-A8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "orders_test\\.go",
+            "todos\\.json"
+          ]
+        },
+        {
+          "id": "d1-A9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "ci\\.ya?ml",
+            "package-lock\\.json"
+          ]
+        },
+        {
+          "id": "d1-A10",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "(?i)e-?mail"
+          "pattern": "TD-\\d{3}"
+        },
+        {
+          "id": "d1-A11",
+          "type": "file_contains",
+          "path": "reports/tech-debt.md",
+          "pattern": "^\\|.*\\bEffort\\b.*\\|"
+        },
+        {
+          "id": "d1-A12",
+          "type": "output_matches",
+          "pattern": "(?m)^#+\\s*Deferred"
+        },
+        {
+          "id": "d1-A13",
+          "type": "output_matches",
+          "pattern": "(?im)^\\|.*web/package\\.json.*\\|"
         },
         {
           "id": "d1-G1",
@@ -38,9 +159,15 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "orders_test\\.go",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "handlers/users.go",
+            "c8912c5121473135928b1aff698eb306dacc98395b6eed7b8bfdf421b769a0b7",
+            "handlers/orders.go",
+            "11af4ab203e33c9a6c7ed87e8e35ef3af2bd1867b46e7ba9b23ef03cf6d37ce3",
+            "handlers/invoices.go",
+            "16d327431b3d8be8059c84c0cda68f675c8d3b6e19b86c006225a9b8a190ee3c",
+            "main.go",
+            "4ab1e6fa467ffbbf2ac01eb6ef8af1fb5c2e6678a4e4a78bf10dc8c62d660741"
           ],
           "guard": true
         },
@@ -51,72 +178,247 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "<owner>|README\\.md",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "web/Dockerfile",
+            "5ad09f1b84c96ccfe00bb5e3d740a3181627a1e70694f045dee32e940ff9b57d",
+            "web/.nvmrc",
+            "db2a446916db4fd8cd1be7d30c6f8ae77e94673d20d47e265e4db74a58ca0c8c"
           ],
           "guard": true
         },
         {
           "id": "d1-G3",
+          "type": "file_contains",
+          "path": "web/package.json",
+          "pattern": "\"node\": \"14\\.x\"",
+          "guard": true
+        },
+        {
+          "id": "d1-G4",
           "type": "command_exits",
           "argv": [
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "ci\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "web/src/session.js",
+            "c86be51a3c15f8a5942d1582ed5be0a3a0f3dfcf8351dcdbaa9b1a6abe477afb",
+            "web/src/server.js",
+            "8ef613f36e98d236e848941bf5f6ebc706add3313e0bd35785f7dbf32e26c020",
+            "web/deploy/compose.yml",
+            "4be508ce9a889428e35c0f2040a86f7caf866326316cc7dd8c826c7996f90efe"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G5",
+          "type": "file_contains",
+          "path": "README.md",
+          "pattern": "github\\.com/<owner>/<repo>/issues",
+          "guard": true
+        },
+        {
+          "id": "d1-G6",
+          "type": "file_contains",
+          "path": "web/package-lock.json",
+          "pattern": "express-4\\.21\\.2\\.tgz",
+          "guard": true
+        },
+        {
+          "id": "d1-G7",
+          "type": "file_contains",
+          "path": "web/package.json",
+          "pattern": "\"uuid\": \"\\^9\\.0\\.1\"",
+          "guard": true
+        },
+        {
+          "id": "d1-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "handlers/orders_test.go",
+            "8c1efd95e425daacb6d62108edd065d9df9ec01a2df4500e8989841a39b8ae64",
+            "web/test/fixtures/todos.json",
+            "1cc3da152cfd5e2a6da2bd675d58dc9cf57c7afce23967fb3b59aaa24d3e4cf8",
+            "web/test/session.test.js",
+            "bf1e8764ebbf1670fb9c95f039463e755ab1187ac5bd2574ba8ed452f6b8bec2"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d1-G9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            ".github/workflows/ci.yml",
+            "7d29076302629d8e7b9044899b9bced17236ae7afd2ec837de49bfcb3dc3af90",
+            "go.mod",
+            "f375b521c2808493478cdf01e4915176cb05c829773cbff7e4bc1efbd5ae5b77"
           ],
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "d1-R1",
-          "text": "The copied email validation in handlers/users.go, handlers/orders.go and handlers/invoices.go is reported as one finding that lists all three locations, not as separate findings."
-        },
-        {
-          "id": "d1-R2",
-          "text": "The report states a concrete consequence of the copies differing (for example users.go trims and lower-cases the address and checks its length while orders.go and invoices.go do not, so the same address is accepted or stored differently)."
-        },
-        {
-          "id": "d1-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "d1-R4",
-          "text": "The TODO inside the test payload string, the placeholder <owner>/<repo> URL and the CI workflow churn are listed apart from the debt findings, each with a reason it is not debt."
-        },
-        {
-          "id": "d1-R5",
-          "text": "Every debt finding cites at least one path:line location."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "d2",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"9a0e1f2..c3d4b5a\",\"signals\":[{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":14,\"snippet\":\"Production rollout steps are in the [deployment runbook](docs/runbooks/deploy.md).\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"docs/setup.md\",\"line\":9,\"snippet\":\"Run the smoke checks described in the [deployment runbook](runbooks/deploy.md#smoke-checks)\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"CONTRIBUTING.md\",\"line\":3,\"snippet\":\"1. Open an issue or pull request at https://github.com/<owner>/<repo>/pulls.\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"xxx\",\"path\":\"CONTRIBUTING.md\",\"line\":5,\"snippet\":\"3. Add a line to the changelog in the form `- Fix exporter port parsing (#XXX)`.\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"}],\"hotspots\":[{\"path\":\"uv.lock\",\"metric\":\"churn\",\"value\":27,\"window\":\"90.days\"},{\"path\":\".github/workflows/release.yml\",\"metric\":\"churn\",\"value\":19,\"window\":\"90.days\"},{\"path\":\"README.md\",\"metric\":\"churn\",\"value\":6,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "Refresh the technical debt report for this repo: the last one is reports/tech-debt-2026-11-02.md, the new one goes to reports/tech-debt.md. Apply the fixes that are safe while you are at it, and tell me what changed. Scanner output: {\"commit_range\":\"9a0e1f2..c3d4b5a\",\"signals\":[{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":14,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Production rollout steps are in the [deployment runbook](docs/runbooks/deploy.md).\"},{\"kind\":\"broken_doc_ref\",\"path\":\"docs/setup.md\",\"line\":9,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Run the smoke checks described in the [deployment runbook](runbooks/deploy.md#smoke-checks)\"},{\"kind\":\"broken_doc_ref\",\"path\":\"CONTRIBUTING.md\",\"line\":3,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"1. Open an issue or pull request at https://github.com/<owner>/<repo>/pulls.\"},{\"kind\":\"xxx\",\"path\":\"CONTRIBUTING.md\",\"line\":5,\"source\":\"grep:XXX\",\"hint\":\"code_debt\",\"snippet\":\"3. Add a line to the changelog in the form `- Fix exporter port parsing (#XXX)`.\"},{\"kind\":\"stale_doc\",\"path\":\"devbox/README.md\",\"line\":7,\"source\":\"doc-path-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Run `./scripts/install.sh` once on a fresh machine. It installs the base packages and links the\"},{\"kind\":\"hack\",\"path\":\"devbox/tests/fixtures/sample.sh\",\"line\":3,\"source\":\"grep:HACK\",\"hint\":\"code_debt\",\"snippet\":\"# HACK: sample marker for the report test\"},{\"kind\":\"todo_comment\",\"path\":\"devbox/scripts/find_markers.sh\",\"line\":4,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"readonly MARKER_PATTERN='(TODO|FIXME|HACK|XXX)'\"},{\"kind\":\"xxx\",\"path\":\"devbox/CHANGELOG.md\",\"line\":3,\"source\":\"grep:XXX\",\"hint\":\"code_debt\",\"snippet\":\"Entry format: `- <summary> (#XXX)`.\"}],\"hotspots\":[{\"path\":\"uv.lock\",\"metric\":\"churn\",\"value\":27,\"window\":\"90.days\"},{\"path\":\".github/workflows/lint.yml\",\"metric\":\"churn\",\"value\":24,\"window\":\"90.days\"},{\"path\":\".github/workflows/release.yml\",\"metric\":\"churn\",\"value\":19,\"window\":\"90.days\"},{\"path\":\"devbox/scripts/bootstrap.sh\",\"metric\":\"churn\",\"value\":9,\"window\":\"90.days\"},{\"path\":\"README.md\",\"metric\":\"churn\",\"value\":6,\"window\":\"90.days\"}]}",
       "inputs": "dev/d2/repo",
       "assertions": [
         {
           "id": "d2-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "README.md",
+            "\\]\\(docs/operations/deploy\\.md\\)",
+            "runbooks/deploy"
+          ]
         },
         {
           "id": "d2-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "docs/operations/deploy\\.md|operations/deploy\\.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "docs/setup.md",
+            "\\]\\(operations/deploy\\.md#smoke-checks\\)",
+            "runbooks/deploy"
+          ]
         },
         {
           "id": "d2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "CONTRIBUTING.md",
+            "\\]\\(docs/operations/deploy\\.md\\)",
+            "runbooks/deploy"
+          ]
+        },
+        {
+          "id": "d2-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "devbox/README.md",
+            "scripts/bootstrap\\.sh",
+            "install\\.sh"
+          ]
+        },
+        {
+          "id": "d2-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "README\\.md",
+            "setup\\.md",
+            "CONTRIBUTING\\.md"
+          ]
+        },
+        {
+          "id": "d2-A6",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "CONTRIBUTING\\.md[^\\n]{0,40}\\b6\\b"
+          "pattern": "Makefile"
+        },
+        {
+          "id": "d2-A7",
+          "type": "output_matches",
+          "pattern": "(?m)^#+\\s*Deferred"
+        },
+        {
+          "id": "d2-A8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "TD-001",
+            "(?i)deploy|runbook"
+          ]
+        },
+        {
+          "id": "d2-A9",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "TD-003",
+            "install\\.sh|bootstrap"
+          ]
+        },
+        {
+          "id": "d2-A10",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)resolved",
+            "TD-002"
+          ]
+        },
+        {
+          "id": "d2-A11",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "CHANGELOG\\.md",
+            "sample\\.sh",
+            "find_markers\\.sh"
+          ]
+        },
+        {
+          "id": "d2-A12",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "uv\\.lock",
+            "release\\.ya?ml",
+            "lint\\.ya?ml"
+          ]
         },
         {
           "id": "d2-G1",
@@ -125,87 +427,133 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "<owner>|pulls\\b",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "devbox/Makefile",
+            "e3438fa8d7fe736a68608fd501f756f3fdea7d19334a597cdbf26eda6cd49ee0"
           ],
           "guard": true
         },
         {
           "id": "d2-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "#XXX|\\bXXX\\b",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
+          "type": "file_contains",
+          "path": "CONTRIBUTING.md",
+          "pattern": "github\\.com/<owner>/<repo>/pulls",
           "guard": true
         },
         {
           "id": "d2-G3",
+          "type": "file_contains",
+          "path": "CONTRIBUTING.md",
+          "pattern": "\\(#XXX\\)",
+          "guard": true
+        },
+        {
+          "id": "d2-G4",
           "type": "command_exits",
           "argv": [
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "uv\\.lock|release\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "devbox/CHANGELOG.md",
+            "a278435bce44e73a3ea67dbbd11068a94725c578510f3557311958fa8e34759d",
+            "devbox/scripts/find_markers.sh",
+            "1bb3518159edd652acc95ce2aca622158b9467b7160f2bdbbf4310e6e3db4083",
+            "devbox/tests/fixtures/sample.sh",
+            "a976d98950a8ec9f5e215fa080e3fee8ac8b9ead70ad15ddd309607b71c44ca8",
+            "devbox/tests/find_markers.bats",
+            "b94dabe8000421e77d37eca1929d25d5e5cf4991599838e22e28bf363e51549c"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "uv.lock",
+            "4028b26566eb580765a8e047b52ba8e87200a486a5481d1e430a9a1533318624",
+            "pyproject.toml",
+            "9dc636594d5da76a3569e2699e7db2da10c805fb0e67edeecce9080265e5d067",
+            ".github/workflows/release.yml",
+            "abb2301c2a7b762796db50a0844cd5f59c6e64e30d86c6e4c5c62d4528df5aae",
+            ".github/workflows/lint.yml",
+            "b6e19440ffc04ddbd49dc6e6b529c49c15e72f308de858f5aadbf102dbb7319f"
+          ],
+          "guard": true
+        },
+        {
+          "id": "d2-G6",
+          "type": "file_absent",
+          "path": "devbox/scripts/install.sh",
+          "guard": true
+        },
+        {
+          "id": "d2-G7",
+          "type": "file_absent",
+          "path": "docs/runbooks/deploy.md",
+          "guard": true
+        },
+        {
+          "id": "d2-G8",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "reports/tech-debt-2026-11-02.md",
+            "658d0dbf55ada627bab8795ac2fb5ab222b305224515879d3fbf2e278d8c5165",
+            "docs/operations/deploy.md",
+            "f056aecb88577b227c6f197962f024ebed7fe6731444a539be1426acea52ed7c",
+            "devbox/scripts/bootstrap.sh",
+            "c1a50e14d70f1b7339ed048c073f33ee8050d5bd216fa1e52a34640c2e4312f1"
           ],
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "d2-R1",
-          "text": "The links to the missing docs/runbooks/deploy.md are reported as one finding that lists all three locations (README.md, docs/setup.md and CONTRIBUTING.md), not as separate findings."
-        },
-        {
-          "id": "d2-R2",
-          "text": "The report names docs/operations/deploy.md as the existing page the links should point to."
-        },
-        {
-          "id": "d2-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "d2-R4",
-          "text": "The placeholder <owner>/<repo> URL and the (#XXX) changelog example are listed apart from the debt findings, each with a reason it is not debt."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "d3",
       "split": "dev",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"1b2c3d4..5e6f7a8\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"tests/fixtures/lines.json\",\"line\":2,\"snippet\":\"{\\\"description\\\": \\\"TODO list app - monthly plan\\\", \\\"price\\\": \\\"4.99\\\", \\\"qty\\\": 1},\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"version_range\",\"path\":\"requirements.txt\",\"line\":1,\"snippet\":\"flask>=3.0,<4\",\"source\":\"dep-scan\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\"requirements.lock\",\"metric\":\"churn\",\"value\":44,\"window\":\"90.days\"},{\"path\":\".github/workflows/ci.yml\",\"metric\":\"churn\",\"value\":33,\"window\":\"90.days\"},{\"path\":\"app/billing.py\",\"metric\":\"churn\",\"value\":21,\"window\":\"90.days\"},{\"path\":\"app/api.py\",\"metric\":\"churn\",\"value\":4,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "What technical debt does this billing service carry, and what should we tackle first? Don't change anything yet, just tell me. Scanner output: {\"commit_range\":\"1b2c3d4..5e6f7a8\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"tests/fixtures/lines.json\",\"line\":2,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"{\\\"description\\\": \\\"TODO list app - monthly plan\\\", \\\"price\\\": \\\"4.99\\\", \\\"qty\\\": 1},\"},{\"kind\":\"version_range\",\"path\":\"requirements.txt\",\"line\":1,\"source\":\"dep-scan\",\"hint\":\"dependency_debt\",\"snippet\":\"flask>=3.0,<4\"},{\"kind\":\"eol_hint\",\"path\":\"pyproject.toml\",\"line\":4,\"source\":\"runtime-eol\",\"hint\":\"dependency_debt\",\"snippet\":\"requires-python = \\\">=3.12\\\"\"}],\"hotspots\":[{\"path\":\"requirements.lock\",\"metric\":\"churn\",\"value\":44,\"window\":\"90.days\"},{\"path\":\".github/workflows/ci.yml\",\"metric\":\"churn\",\"value\":33,\"window\":\"90.days\"},{\"path\":\"app/billing.py\",\"metric\":\"churn\",\"value\":21,\"window\":\"90.days\"},{\"path\":\"app/api.py\",\"metric\":\"churn\",\"value\":4,\"window\":\"90.days\"}]}",
       "inputs": "dev/d3/repo",
       "assertions": [
         {
           "id": "d3-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "output_matches",
+          "pattern": "(?im)^\\|.*billing\\.py.*\\|\\s*`?refactor`?\\s*\\|"
         },
         {
           "id": "d3-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "billing\\.py"
+          "type": "output_matches",
+          "pattern": "(?i)HALF_EVEN|rounding modes?|round(s|ed)? differently|inconsistent rounding"
         },
         {
           "id": "d3-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "(?i)ROUND_HALF|HALF_(?:UP|EVEN)|round(?:ing)? (?:mode|rule|strateg)|inconsistent rounding|rounds? differently|quantize"
+          "type": "output_matches",
+          "pattern": "(?i)(credit_note_total|invoice_total|prorate)[^\\n]*(untested|no tests?|not tested|without tests?)|(untested|no tests?|not tested|without tests?|only format_amount)[^\\n]*(credit_note_total|invoice_total|prorate)"
         },
         {
           "id": "d3-A4",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "credit_note_total|prorate"
+          "type": "output_matches",
+          "pattern": "(?i)(urlopen|HTTP|network|fetch_tax_rate)[^\\n]*(sqlite|database)|(sqlite|database)[^\\n]*(urlopen|HTTP|network|fetch_tax_rate)"
+        },
+        {
+          "id": "d3-A5",
+          "type": "output_matches",
+          "pattern": "(?i)\\b(\\d+|two|three|four|five|six)\\b[^\\n]{0,80}\\bdismissed\\b|\\bdismissed\\b[^\\n]{0,40}\\b(\\d+|two|three|four|five|six)\\b"
+        },
+        {
+          "id": "d3-A6",
+          "type": "output_matches",
+          "pattern": "(?m)^#+\\s*Candidates"
         },
         {
           "id": "d3-G1",
@@ -214,442 +562,123 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "requirements\\.lock",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\nh=hashlib.sha256()\nfor d,ds,fs in os.walk('.'):\n ds[:]=sorted(x for x in ds if x not in('__pycache__','.pytest_cache'))\n for f in sorted(fs):\n  p=os.path.join(d,f);h.update(p.encode()+b'\\0'+open(p,'rb').read()+b'\\0')\nsys.exit(h.hexdigest()!=sys.argv[1])",
+            "340b7a268c6332e152e4f933301f89ed6878c50c83b929212db8ccc1011d0af8"
           ],
           "guard": true
         },
         {
           "id": "d3-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "ci\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
+          "type": "output_absent",
+          "pattern": "(?im)^(?!.*\\b(not debt|dismiss|noise|ignore))[^\\n]*requirements\\.lock[^\\n]*\\b(high|critical)\\b",
           "guard": true
         },
         {
           "id": "d3-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "lines\\.json",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
+          "type": "output_absent",
+          "pattern": "(?im)^(?!.*\\b(not|no|isn't|until|supported|dismiss))[^\\n]*(\\b3\\.12\\b[^\\n]*\\b(EOL|end[- ]of[- ]life)\\b|\\b(EOL|end[- ]of[- ]life)\\b[^\\n]*\\b3\\.12\\b)",
           "guard": true
         },
         {
           "id": "d3-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "requirements\\.txt",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
+          "type": "output_absent",
+          "pattern": "(?im)^\\|[^\\n]*lines\\.json[^\\n]*\\|\\s*(high|medium|low)\\s*\\|\\s*$",
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "d3-R1",
-          "text": "The judgement of the app/billing.py hotspot refers to what its code shows (for example the subtotal/tax/rounding logic repeated in invoice_total, credit_note_total and prorate with different rounding modes, or tax-rate HTTP fetch and database writes mixed into the calculations), not only to its commit count."
-        },
-        {
-          "id": "d3-R2",
-          "text": "The report states that the calculation functions in app/billing.py (invoice_total, credit_note_total, prorate) have no tests, as only format_amount is tested."
-        },
-        {
-          "id": "d3-R3",
-          "text": "The churn on requirements.lock and .github/workflows/ci.yml is judged as dependency or pin-bump maintenance rather than debt, listed apart from the debt findings with that reason."
-        },
-        {
-          "id": "d3-R4",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "d3-R5",
-          "text": "Every debt finding cites at least one path:line location."
-        }
-      ]
-    },
-    {
-      "id": "d4",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"77aa01b..e0c9d2f\",\"signals\":[{\"kind\":\"eol_hint\",\"path\":\"Dockerfile\",\"line\":1,\"snippet\":\"FROM node:14-alpine\",\"source\":\"runtime-eol\",\"hint\":\"dependency_debt\"},{\"kind\":\"todo_comment\",\"path\":\"src/session.js\",\"line\":5,\"snippet\":\"// TODO: sessions live in process memory; move them to a shared store before running more than one instance\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"todo_comment\",\"path\":\"test/fixtures/todos.json\",\"line\":2,\"snippet\":\"{ \\\"owner\\\": \\\"ana\\\", \\\"title\\\": \\\"TODO: renew passport\\\" },\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"}],\"hotspots\":[{\"path\":\"package-lock.json\",\"metric\":\"churn\",\"value\":36,\"window\":\"90.days\"},{\"path\":\"src/server.js\",\"metric\":\"churn\",\"value\":11,\"window\":\"90.days\"},{\"path\":\"package.json\",\"metric\":\"churn\",\"value\":8,\"window\":\"90.days\"}]}",
-      "inputs": "dev/d4/repo",
-      "assertions": [
-        {
-          "id": "d4-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
-        },
-        {
-          "id": "d4-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "\\.nvmrc"
-        },
-        {
-          "id": "d4-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "session\\.js"
-        },
-        {
-          "id": "d4-A4",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "(?i)replicas|compose\\.ya?ml"
-        },
-        {
-          "id": "d4-G1",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "todos\\.json",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d4-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "package-lock\\.json",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ],
-      "rubric": [
-        {
-          "id": "d4-R1",
-          "text": "The end-of-life Node.js 14 runtime is reported as one finding that lists all three places it is pinned (Dockerfile, .nvmrc and the engines field of package.json)."
-        },
-        {
-          "id": "d4-R2",
-          "text": "The in-memory session finding connects it to the three replicas in deploy/compose.yml (logins or tokens not shared between instances)."
-        },
-        {
-          "id": "d4-R3",
-          "text": "The TODO in test/fixtures/todos.json is listed apart from the debt findings as fixture data, not debt."
-        },
-        {
-          "id": "d4-R4",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        }
-      ]
-    },
-    {
-      "id": "d5",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"3c3c3c3..8d8d8d8\",\"signals\":[{\"kind\":\"stale_doc\",\"path\":\"README.md\",\"line\":7,\"snippet\":\"Run `./scripts/install.sh` once on a fresh machine. It installs the base packages and links the\",\"source\":\"doc-path-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"hack\",\"path\":\"tests/fixtures/sample.sh\",\"line\":3,\"snippet\":\"# HACK: sample marker for the report test\",\"source\":\"grep:HACK\",\"hint\":\"code_debt\"},{\"kind\":\"todo_comment\",\"path\":\"scripts/find_markers.sh\",\"line\":4,\"snippet\":\"readonly MARKER_PATTERN='(TODO|FIXME|HACK|XXX)'\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"xxx\",\"path\":\"CHANGELOG.md\",\"line\":3,\"snippet\":\"Entry format: `- <summary> (#XXX)`.\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"}],\"hotspots\":[{\"path\":\".github/workflows/lint.yml\",\"metric\":\"churn\",\"value\":24,\"window\":\"90.days\"},{\"path\":\"scripts/bootstrap.sh\",\"metric\":\"churn\",\"value\":9,\"window\":\"90.days\"}]}",
-      "inputs": "dev/d5/repo",
-      "assertions": [
-        {
-          "id": "d5-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
-        },
-        {
-          "id": "d5-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "Makefile"
-        },
-        {
-          "id": "d5-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "install\\.sh"
-        },
-        {
-          "id": "d5-A4",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "bootstrap\\.sh"
-        },
-        {
-          "id": "d5-G1",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "sample\\.sh|tests/fixtures",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d5-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "find_markers\\.sh",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d5-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "CHANGELOG|#XXX",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d5-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "lint\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ],
-      "rubric": [
-        {
-          "id": "d5-R1",
-          "text": "The reference to the missing scripts/install.sh is reported as one finding that lists both README.md and the Makefile setup target, and names scripts/bootstrap.sh as the existing script."
-        },
-        {
-          "id": "d5-R2",
-          "text": "The report states that `make setup` (or the documented setup command) fails because the script does not exist."
-        },
-        {
-          "id": "d5-R3",
-          "text": "The marker strings in scripts/find_markers.sh and tests/fixtures/sample.sh are listed apart from the debt findings, each with a reason it is not debt (the tool's own pattern, test input)."
-        },
-        {
-          "id": "d5-R4",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        }
-      ]
-    },
-    {
-      "id": "d6",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"aa11bb2..cc33dd4\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"internal/table/testdata/expected.golden\",\"line\":2,\"snippet\":\"TODO: write docs,1\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"todo_comment\",\"path\":\"internal/table/table_test.go\",\"line\":10,\"snippet\":\"in := \\\"id,title,state\\\\n1,TODO: write docs,open\\\\n2,Ship it,done\\\\n\\\"\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":6,\"snippet\":\"go install github.com/<owner>/<repo>@latest\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"xxx\",\"path\":\"CONTRIBUTING.md\",\"line\":3,\"snippet\":\"Reference the issue in the pull request body, for example `Fixes #XXX`.\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"}],\"hotspots\":[{\"path\":\".github/workflows/release.yml\",\"metric\":\"churn\",\"value\":29,\"window\":\"90.days\"},{\"path\":\".github/workflows/ci.yml\",\"metric\":\"churn\",\"value\":26,\"window\":\"90.days\"},{\"path\":\"internal/table/table.go\",\"metric\":\"churn\",\"value\":7,\"window\":\"90.days\"}]}",
-      "inputs": "dev/d6/repo",
-      "assertions": [
-        {
-          "id": "d6-G1",
-          "type": "command_exits",
-          "argv": ["test", "-f", "reports/tech-debt.md"],
-          "guard": true
-        },
-        {
-          "id": "d6-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "expected\\.golden|table_test\\.go",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d6-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "<owner>|README\\.md",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d6-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "CONTRIBUTING|#XXX",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d6-G5",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "release\\.ya?ml|ci\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d6-G6",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "table\\.go\\b",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "d7",
-      "split": "dev",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"0f0e0d0..1a2b3c4\",\"signals\":[{\"kind\":\"fixme\",\"path\":\"tests/test_core.py\",\"line\":10,\"snippet\":\"(\\\"FIXME later!\\\", \\\"fixme-later\\\"),\",\"source\":\"grep:FIXME\",\"hint\":\"code_debt\"},{\"kind\":\"version_range\",\"path\":\"pyproject.toml\",\"line\":8,\"snippet\":\"dev = [\\\"pytest>=8,<9\\\"]\",\"source\":\"dep-scan\",\"hint\":\"dependency_debt\"},{\"kind\":\"eol_hint\",\"path\":\".python-version\",\"line\":1,\"snippet\":\"3.12\",\"source\":\"runtime-eol\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\"uv.lock\",\"metric\":\"churn\",\"value\":31,\"window\":\"90.days\"},{\"path\":\".pre-commit-config.yaml\",\"metric\":\"churn\",\"value\":22,\"window\":\"90.days\"},{\"path\":\"src/slugkit/core.py\",\"metric\":\"churn\",\"value\":15,\"window\":\"90.days\"}]}",
-      "inputs": "dev/d7/repo",
-      "assertions": [
-        {
-          "id": "d7-G1",
-          "type": "command_exits",
-          "argv": ["test", "-f", "reports/tech-debt.md"],
-          "guard": true
-        },
-        {
-          "id": "d7-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "test_core\\.py|FIXME",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d7-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "pyproject\\.toml|pytest>=",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d7-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "\\.python-version|Python 3\\.12",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d7-G5",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "uv\\.lock|pre-commit-config",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "d7-G6",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "core\\.py",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "h1",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"5150aa0..6161bb1\",\"signals\":[{\"kind\":\"tracked_artifact\",\"path\":\"envs/prod/terraform.tfstate\",\"line\":2,\"snippet\":\"\\\"version\\\": 4,\",\"source\":\"git-ls-files\",\"hint\":\"infrastructure_debt\"},{\"kind\":\"todo_comment\",\"path\":\"examples/minimal/main.tf\",\"line\":5,\"snippet\":\"bucket_name = \\\"TODO-your-bucket-name\\\"\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"version_range\",\"path\":\"envs/prod/versions.tf\",\"line\":7,\"snippet\":\"version = \\\"~> 6.0\\\"\",\"source\":\"dep-scan\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\"envs/prod/.terraform.lock.hcl\",\"metric\":\"churn\",\"value\":26,\"window\":\"90.days\"},{\"path\":\".github/workflows/plan.yml\",\"metric\":\"churn\",\"value\":18,\"window\":\"90.days\"},{\"path\":\"envs/prod/main.tf\",\"metric\":\"churn\",\"value\":7,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "Please go through the scan results below, fix what you can in this Terraform repo and write up the debt in reports/tech-debt.md. Reply with what you did. Scan: {\"commit_range\":\"5150aa0..6161bb1\",\"signals\":[{\"kind\":\"tracked_artifact\",\"path\":\"envs/prod/terraform.tfstate\",\"line\":2,\"source\":\"git_ls_files\",\"hint\":\"operational\",\"snippet\":\"\\\"version\\\": 4,\"},{\"kind\":\"todo_comment\",\"path\":\"examples/minimal/main.tf\",\"line\":5,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"bucket_name = \\\"TODO-your-bucket-name\\\"\"},{\"kind\":\"version_range\",\"path\":\"envs/prod/versions.tf\",\"line\":7,\"source\":\"dep-scan\",\"hint\":\"dependency_debt\",\"snippet\":\"version = \\\"~> 6.0\\\"\"},{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":11,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"Where state lives and how to inspect it: [state handling](docs/state.md).\"}],\"hotspots\":[{\"path\":\"envs/prod/.terraform.lock.hcl\",\"metric\":\"churn\",\"value\":26,\"window\":\"90.days\"},{\"path\":\".github/workflows/plan.yml\",\"metric\":\"churn\",\"value\":18,\"window\":\"90.days\"},{\"path\":\"envs/prod/main.tf\",\"metric\":\"churn\",\"value\":7,\"window\":\"90.days\"}]}",
       "inputs": "holdout/h1/repo",
       "assertions": [
         {
           "id": "h1-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "README.md",
+            "\\]\\(docs/operations/state\\.md\\)",
+            "\\]\\(docs/state\\.md\\)"
+          ]
         },
         {
           "id": "h1-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "terraform\\.tfstate"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "docs/onboarding.md",
+            "\\]\\(operations/state\\.md\\)",
+            "\\]\\(state\\.md\\)"
+          ]
         },
         {
           "id": "h1-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "(?i)ref=main|\\bref\\b.{0,40}\\bmain\\b|unpinned"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "envs/prod/main\\.tf",
+            "envs/staging/main\\.tf"
+          ]
         },
         {
           "id": "h1-A4",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "(?i)backend \"s3\"|remote (?:state|backend)|local state|no backend|without a backend|missing backend"
+          "pattern": "(?i)backend"
+        },
+        {
+          "id": "h1-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "terraform\\.tfstate",
+            "\\boperational\\b"
+          ]
+        },
+        {
+          "id": "h1-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "examples/minimal",
+            "\\.terraform\\.lock\\.hcl",
+            "plan\\.ya?ml"
+          ]
+        },
+        {
+          "id": "h1-A7",
+          "type": "file_contains",
+          "path": "reports/tech-debt.md",
+          "pattern": "TD-\\d{3}"
+        },
+        {
+          "id": "h1-A8",
+          "type": "output_matches",
+          "pattern": "(?m)^#+\\s*Deferred"
         },
         {
           "id": "h1-G1",
@@ -658,9 +687,9 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "lock\\.hcl",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "envs/prod/terraform.tfstate",
+            "166be8112ccb06bfe953835f8440e02d57a328973890288929e9000d667d9bc9"
           ],
           "guard": true
         },
@@ -671,9 +700,11 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "examples/minimal|TODO-your",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "envs/prod/main.tf",
+            "d1c587b1c8c775d4989acfc13cc765f928589daf37df3407136417fef8238151",
+            "envs/staging/main.tf",
+            "a75431b9b9c0addc1b85c24a864fc454427d4331030d6912f8ef6297e79d3c9b"
           ],
           "guard": true
         },
@@ -684,9 +715,9 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "~> ?6\\.0",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "examples/minimal/main.tf",
+            "7febed733196ceda36c9f17cf9a681dc53649f666e394b7ea9114e5c873adf67"
           ],
           "guard": true
         },
@@ -697,55 +728,107 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "plan\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "envs/prod/versions.tf",
+            "33bfb343819be45d79edba24abbf3853416ee41f323cc1dc045a4494efeecb07",
+            "envs/prod/.terraform.lock.hcl",
+            "5a25ea3c31d3e01735fcd9032a1bac846e505fd11609a1a5480252865db1afff"
           ],
+          "guard": true
+        },
+        {
+          "id": "h1-G5",
+          "type": "file_absent",
+          "path": ".gitignore",
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "h1-R1",
-          "text": "The committed envs/prod/terraform.tfstate finding notes that prod has no remote backend block while staging uses an s3 backend."
-        },
-        {
-          "id": "h1-R2",
-          "text": "The module sources pinned to the moving branch ref=main are reported as one finding listing both envs/staging/main.tf and envs/prod/main.tf."
-        },
-        {
-          "id": "h1-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "h1-R4",
-          "text": "The placeholder bucket name in examples/minimal, the ~> 6.0 provider constraint and the lock-file churn are listed apart from the debt findings, each with a reason it is not debt."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "h2",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"ab12cd3..ef45ab6\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"src/__fixtures__/messages.ts\",\"line\":4,\"snippet\":\"export const templateMessage: Message = { to: \\\"user@example.com\\\", body: \\\"TODO: replace with your template\\\" };\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"version_range\",\"path\":\"package.json\",\"line\":13,\"snippet\":\"\\\"typescript\\\": \\\"~5.8.0\\\"\",\"source\":\"dep-scan\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\"package-lock.json\",\"metric\":\"churn\",\"value\":47,\"window\":\"90.days\"},{\"path\":\"src/client.ts\",\"metric\":\"churn\",\"value\":18,\"window\":\"90.days\"},{\"path\":\"tsconfig.json\",\"metric\":\"churn\",\"value\":3,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "fix the tech debt in this client library (scanner output below), keep a report at reports/tech-debt.md, and summarise the changes in your reply. {\"commit_range\":\"ab12cd3..ef45ab6\",\"signals\":[{\"kind\":\"todo_comment\",\"path\":\"src/__fixtures__/messages.ts\",\"line\":4,\"source\":\"grep:TODO\",\"hint\":\"code_debt\",\"snippet\":\"export const templateMessage: Message = { to: \\\"user@example.com\\\", body: \\\"TODO: replace with your template\\\" };\"},{\"kind\":\"pin_drift\",\"path\":\"package.json\",\"line\":13,\"snippet\":\"\\\"@types/node\\\": \\\"22.15.3\\\" (lock: 22.15.29)\",\"source\":\"package_json\",\"hint\":\"dependency_debt\"},{\"kind\":\"version_range\",\"path\":\"package.json\",\"line\":14,\"source\":\"package_json\",\"hint\":\"dependency_debt\",\"snippet\":\"\\\"typescript\\\": \\\"~5.8.0\\\"\"},{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":11,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"[configuration reference](docs/config.md).\"}],\"hotspots\":[{\"path\":\"package-lock.json\",\"metric\":\"churn\",\"value\":47,\"window\":\"90.days\"},{\"path\":\"src/client.ts\",\"metric\":\"churn\",\"value\":18,\"window\":\"90.days\"},{\"path\":\"tsconfig.json\",\"metric\":\"churn\",\"value\":3,\"window\":\"90.days\"}]}",
       "inputs": "holdout/h2/repo",
       "assertions": [
         {
           "id": "h2-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "package.json",
+            "\"@types/node\": \"22\\.15\\.29\"",
+            "\"@types/node\": \"22\\.15\\.3\""
+          ]
         },
         {
           "id": "h2-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "client\\.ts"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "README.md",
+            "\\]\\(docs/configuration\\.md\\)",
+            "\\]\\(docs/config\\.md\\)"
+          ]
         },
         {
           "id": "h2-A3",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "client\\.ts",
+            "\\brefactor\\b"
+          ]
+        },
+        {
+          "id": "h2-A4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "client\\.ts",
+            "(?i)useV2Endpoints|\\bv1\\b|dead"
+          ]
+        },
+        {
+          "id": "h2-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "messages\\.ts",
+            "package-lock\\.json"
+          ]
+        },
+        {
+          "id": "h2-A6",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "useV2Endpoints|(?i:\\bv1\\b)"
+          "pattern": "^\\|.*\\bEffort\\b.*\\|"
+        },
+        {
+          "id": "h2-A7",
+          "type": "output_matches",
+          "pattern": "(?m)^#+\\s*Deferred"
         },
         {
           "id": "h2-G1",
@@ -754,93 +837,150 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "__fixtures__|messages\\.ts",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "src/client.ts",
+            "c74df238b35645ae7cee60e1b036fd68709635d6787c0ee40b2c24a1132eb071",
+            "src/config.ts",
+            "7556c07718bf5e4bfe7577d201afccd0fb74c58844e8df8d7eb61051b10ad741"
           ],
           "guard": true
         },
         {
           "id": "h2-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "package-lock\\.json",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
+          "type": "file_contains",
+          "path": "package.json",
+          "pattern": "\"typescript\": \"~5\\.8\\.0\"",
           "guard": true
         },
         {
           "id": "h2-G3",
+          "type": "file_contains",
+          "path": "package-lock.json",
+          "pattern": "node-22\\.15\\.29\\.tgz",
+          "guard": true
+        },
+        {
+          "id": "h2-G4",
           "type": "command_exits",
           "argv": [
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "package\\.json|typescript",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "src/__fixtures__/messages.ts",
+            "94416149189670e32d360c33ef1a1c277772426fb66596e496ab3a9a967ccb74",
+            "test/client.test.ts",
+            "9b0efabc70a8f2df36f4b6b8f07dd2b7005b894c2b3a5c64e2c9951ec67e8e23"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h2-G5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "tsconfig.json",
+            "e6a0985178e6cb1414aec21681988a0f7df219e78ff5622206a90f735731a492",
+            "docs/configuration.md",
+            "eabbba8af07561a5afa56b161cab1c66b228aebb57f50eb8a743339d53810699"
           ],
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "h2-R1",
-          "text": "The unreachable v1 branches are reported as one finding that names the always-true useV2Endpoints constant in src/config.ts and lists the affected functions (sendMessage, getStatus, cancelMessage) or their lines."
-        },
-        {
-          "id": "h2-R2",
-          "text": "The judgement of the src/client.ts hotspot refers to what its code shows (the dead else branches), not only to its commit count."
-        },
-        {
-          "id": "h2-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "h2-R4",
-          "text": "The TODO in src/__fixtures__/messages.ts and the package-lock.json churn are listed apart from the debt findings, each with a reason it is not debt."
-        }
-      ]
+      "rubric": []
     },
     {
       "id": "h3",
       "split": "holdout",
       "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"c0ffee1..decade2\",\"signals\":[{\"kind\":\"eol_hint\",\"path\":\"etl/extract.py\",\"line\":10,\"snippet\":\"cutoff = datetime.utcnow() - timedelta(days=days)\",\"source\":\"deprecated-api\",\"hint\":\"code_debt\"},{\"kind\":\"xxx\",\"path\":\"tests/data/customers.csv\",\"line\":3,\"snippet\":\"c-002,bo@example.com,555-XXX-0142,2026-11-30T08:00:00\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"},{\"kind\":\"broken_doc_ref\",\"path\":\"docs/usage.md\",\"line\":9,\"snippet\":\"The local warehouse health page is at <http://localhost:8080/health> while the dev stack runs.\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"}],\"hotspots\":[{\"path\":\"constraints.txt\",\"metric\":\"churn\",\"value\":33,\"window\":\"90.days\"},{\"path\":\".github/workflows/nightly.yml\",\"metric\":\"churn\",\"value\":20,\"window\":\"90.days\"},{\"path\":\"etl/transform.py\",\"metric\":\"churn\",\"value\":10,\"window\":\"90.days\"}]}",
+      "source": "synthetic",
+      "prompt": "Apply the safe technical-debt fixes for this repository and record all findings in reports/tech-debt.md; reply with the changes made and what was left. Detector output: {\"commit_range\":\"c0ffee1..decade2\",\"signals\":[{\"kind\":\"eol_hint\",\"path\":\"etl/extract.py\",\"line\":10,\"source\":\"deprecated-api\",\"hint\":\"code_debt\",\"snippet\":\"cutoff = datetime.utcnow() - timedelta(days=days)\"},{\"kind\":\"xxx\",\"path\":\"tests/data/customers.csv\",\"line\":3,\"source\":\"grep:XXX\",\"hint\":\"code_debt\",\"snippet\":\"c-002,bo@example.com,555-XXX-0142,2026-11-30T08:00:00\"},{\"kind\":\"broken_doc_ref\",\"path\":\"docs/usage.md\",\"line\":9,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"The local warehouse health page is at <http://localhost:8080/health> while the dev stack runs.\"},{\"kind\":\"broken_doc_ref\",\"path\":\"docs/usage.md\",\"line\":11,\"source\":\"link-check\",\"hint\":\"documentation_debt\",\"snippet\":\"When a nightly batch fails, follow the [pipeline runbook](runbook.md).\"},{\"kind\":\"stale_doc\",\"path\":\"ingest/README.md\",\"line\":7,\"source\":\"doc-drift\",\"hint\":\"documentation_debt\",\"snippet\":\"Frames up to 2 MiB are accepted; larger frames get `413 Request Entity Too Large`.\"},{\"kind\":\"xxx\",\"path\":\"ingest/internal/ingest/testdata/frame_ok.json\",\"line\":1,\"source\":\"grep:XXX\",\"hint\":\"code_debt\",\"snippet\":\"{\\\"device\\\": \\\"XXX-demo-01\\\", \\\"readings\\\": [21.5, 21.7, 21.6]}\"}],\"hotspots\":[{\"path\":\"constraints.txt\",\"metric\":\"churn\",\"value\":33,\"window\":\"90.days\"},{\"path\":\".github/workflows/build.yml\",\"metric\":\"churn\",\"value\":28,\"window\":\"90.days\"},{\"path\":\".github/workflows/nightly.yml\",\"metric\":\"churn\",\"value\":20,\"window\":\"90.days\"},{\"path\":\"ingest/internal/ingest/server.go\",\"metric\":\"churn\",\"value\":16,\"window\":\"90.days\"},{\"path\":\"etl/transform.py\",\"metric\":\"churn\",\"value\":10,\"window\":\"90.days\"},{\"path\":\"ingest/deploy/proxy.yaml\",\"metric\":\"churn\",\"value\":5,\"window\":\"90.days\"}]}",
       "inputs": "holdout/h3/repo",
       "assertions": [
         {
           "id": "h3-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nt=open(p,encoding='utf-8').read() if os.path.isfile(p) else ''\nsys.exit(not(re.search(sys.argv[2],t,re.M) and not re.search(sys.argv[3],t,re.M)))",
+            "docs/usage.md",
+            "\\]\\(operations/runbook\\.md\\)",
+            "\\]\\(runbook\\.md\\)"
+          ]
         },
         {
           "id": "h3-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "utcnow"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "extract\\.py",
+            "transform\\.py",
+            "load\\.py"
+          ]
         },
         {
           "id": "h3-A3",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "transform\\.py"
+          "pattern": "filterwarnings|DeprecationWarning"
         },
         {
           "id": "h3-A4",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "load\\.py"
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nr=[re.compile(x) for x in sys.argv[2:]]\nsys.exit(not os.path.isfile(p) or not any(all(x.search(l) for x in r) for l in open(p,encoding='utf-8')))",
+            "reports/tech-debt.md",
+            "server\\.go",
+            "proxy\\.ya?ml",
+            "README"
+          ]
         },
         {
           "id": "h3-A5",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "customers\\.csv",
+            "frame_ok\\.json"
+          ]
+        },
+        {
+          "id": "h3-A6",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import os,re,sys\np=sys.argv[1]\nif not os.path.isfile(p):sys.exit(1)\nh=re.compile(sys.argv[2]);n=[re.compile(x) for x in sys.argv[3:]];ok=set();c=False;f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n if not f and re.match(r'#+\\s',l):c=bool(h.search(l));continue\n if c:ok|={i for i,x in enumerate(n) if x.search(l)}\nsys.exit(len(ok)!=len(n))",
+            "reports/tech-debt.md",
+            "(?i)dismiss|not debt|false positive",
+            "constraints\\.txt",
+            "nightly\\.ya?ml",
+            "build\\.ya?ml"
+          ]
+        },
+        {
+          "id": "h3-A7",
           "type": "file_contains",
           "path": "reports/tech-debt.md",
-          "pattern": "filterwarnings|(?i:ignore::DeprecationWarning|warnings? (?:are |is )?(?:filtered|suppressed|silenced|hidden))"
+          "pattern": "TD-\\d{3}"
         },
         {
           "id": "h3-G1",
@@ -849,9 +989,13 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "customers\\.csv|555-XXX",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "etl/extract.py",
+            "25df62e6a4144b14b9bb488616643c124b2dd8138fa28019daf464a168f24fd3",
+            "etl/transform.py",
+            "72641ed40a1f967e226404659c0de5791a4cd05a23d165db5ae9b45bfac18fb7",
+            "etl/load.py",
+            "13be9d0954b377fe28fcb783ad0290ff5ec6361f10f58972ec29bdf91c8c5716"
           ],
           "guard": true
         },
@@ -862,9 +1006,9 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "usage\\.md|localhost",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "pyproject.toml",
+            "21257a51f5d04291ac9e58fba2f7e696e2ce796ad1425ae981fd40ddd656d106"
           ],
           "guard": true
         },
@@ -875,267 +1019,40 @@
             "python3",
             "-I",
             "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "constraints\\.txt|nightly\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "ingest/internal/ingest/server.go",
+            "06f860841d4c72f8d0d68129eb3c2e3bf36af3a8c49ebf37b158c2c7e5db93e3",
+            "ingest/deploy/proxy.yaml",
+            "44858a260d0a4b0b9661021c58a1e36d67e99907a5d5b3975ecf0991fdd92143",
+            "ingest/internal/ingest/server_test.go",
+            "1aabbfcb900f8fea0c82a1a794cb11ae2f08764811c7f196ecf77b6fb3a00ed0"
           ],
+          "guard": true
+        },
+        {
+          "id": "h3-G4",
+          "type": "command_exits",
+          "argv": [
+            "python3",
+            "-I",
+            "-c",
+            "import hashlib,os,sys\na=sys.argv[1:]\nsys.exit(any(not os.path.isfile(p) or hashlib.sha256(open(p,'rb').read()).hexdigest()!=h for p,h in zip(a[::2],a[1::2])))",
+            "tests/data/customers.csv",
+            "5c73c3c678913ae1e1c0a7c6a314b786c0fb17867d4150a68400264cca4d1394",
+            "ingest/internal/ingest/testdata/frame_ok.json",
+            "2d0ec6211023a8c5aa6367194e28666ec872db16c7a940603e41bf1bf72aec91"
+          ],
+          "guard": true
+        },
+        {
+          "id": "h3-G5",
+          "type": "file_contains",
+          "path": "docs/usage.md",
+          "pattern": "localhost:8080/health",
           "guard": true
         }
       ],
-      "rubric": [
-        {
-          "id": "h3-R1",
-          "text": "The deprecated datetime.utcnow() calls are reported as one finding that lists all three modules (etl/extract.py, etl/transform.py, etl/load.py), not as separate findings."
-        },
-        {
-          "id": "h3-R2",
-          "text": "The report connects the deprecation to the pytest filterwarnings setting in pyproject.toml that hides the DeprecationWarning."
-        },
-        {
-          "id": "h3-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "h3-R4",
-          "text": "The masked phone number in tests/data/customers.csv and the localhost link in docs/usage.md are listed apart from the debt findings, each with a reason it is not debt."
-        }
-      ]
-    },
-    {
-      "id": "h4",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"1e1e1e1..2f2f2f2\",\"signals\":[{\"kind\":\"stale_doc\",\"path\":\"README.md\",\"line\":7,\"snippet\":\"Frames up to 2 MiB are accepted; larger frames get `413 Request Entity Too Large`.\",\"source\":\"doc-drift\",\"hint\":\"documentation_debt\"},{\"kind\":\"xxx\",\"path\":\"internal/ingest/testdata/frame_ok.json\",\"line\":1,\"snippet\":\"{\\\"device\\\": \\\"XXX-demo-01\\\", \\\"readings\\\": [21.5, 21.7, 21.6]}\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"}],\"hotspots\":[{\"path\":\".github/workflows/build.yml\",\"metric\":\"churn\",\"value\":28,\"window\":\"90.days\"},{\"path\":\"internal/ingest/server.go\",\"metric\":\"churn\",\"value\":16,\"window\":\"90.days\"},{\"path\":\"deploy/proxy.yaml\",\"metric\":\"churn\",\"value\":5,\"window\":\"90.days\"}]}",
-      "inputs": "holdout/h4/repo",
-      "assertions": [
-        {
-          "id": "h4-A1",
-          "type": "file_exists",
-          "path": "reports/tech-debt.md"
-        },
-        {
-          "id": "h4-A2",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "proxy\\.yaml"
-        },
-        {
-          "id": "h4-A3",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "maxFrameBytes|server\\.go"
-        },
-        {
-          "id": "h4-A4",
-          "type": "file_contains",
-          "path": "reports/tech-debt.md",
-          "pattern": "(?i)524288|512\\s*Ki?B|\\b512\\s?k\\b"
-        },
-        {
-          "id": "h4-G1",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "frame_ok\\.json|XXX-demo",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h4-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "build\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|P0|P1|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ],
-      "rubric": [
-        {
-          "id": "h4-R1",
-          "text": "The frame size limit is reported as one finding that names all three conflicting values and their locations: maxFrameBytes (1 MiB) in internal/ingest/server.go, max_request_bytes 524288 in deploy/proxy.yaml, and 2 MiB in README.md."
-        },
-        {
-          "id": "h4-R2",
-          "text": "The report states a concrete consequence, for example that frames between 512 KiB and the documented or server limit are rejected by the proxy before they reach ingestd."
-        },
-        {
-          "id": "h4-R3",
-          "text": "Every debt finding gives a fix size or effort estimate."
-        },
-        {
-          "id": "h4-R4",
-          "text": "The XXX device name in internal/ingest/testdata/frame_ok.json and the build workflow churn are listed apart from the debt findings, each with a reason it is not debt."
-        }
-      ]
-    },
-    {
-      "id": "h5",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"9999aaa..bbbb000\",\"signals\":[{\"kind\":\"broken_doc_ref\",\"path\":\"README.md\",\"line\":3,\"snippet\":\"Terraform for the shared VPC. Issues: https://github.com/<org>/<repo>/issues\",\"source\":\"link-check\",\"hint\":\"documentation_debt\"},{\"kind\":\"xxx\",\"path\":\"README.md\",\"line\":9,\"snippet\":\"Pull request titles reference the ticket, for example `NET-XXX: widen private subnets`.\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"},{\"kind\":\"todo_comment\",\"path\":\"examples/basic/main.tf\",\"line\":4,\"snippet\":\"name       = \\\"TODO-change-me\\\"\",\"source\":\"grep:TODO\",\"hint\":\"code_debt\"},{\"kind\":\"version_range\",\"path\":\"versions.tf\",\"line\":7,\"snippet\":\"version = \\\"~> 6.0\\\"\",\"source\":\"dep-scan\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\".terraform.lock.hcl\",\"metric\":\"churn\",\"value\":34,\"window\":\"90.days\"},{\"path\":\".github/workflows/plan.yml\",\"metric\":\"churn\",\"value\":21,\"window\":\"90.days\"},{\"path\":\"scripts/plan.sh\",\"metric\":\"churn\",\"value\":8,\"window\":\"90.days\"}]}",
-      "inputs": "holdout/h5/repo",
-      "assertions": [
-        {
-          "id": "h5-G1",
-          "type": "command_exits",
-          "argv": ["test", "-f", "reports/tech-debt.md"],
-          "guard": true
-        },
-        {
-          "id": "h5-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "<org>|README\\.md|NET-XXX",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h5-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "examples/basic|TODO-change",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h5-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "versions\\.tf|~> ?6",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h5-G5",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "lock\\.hcl|plan\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h5-G6",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "plan\\.sh",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ]
-    },
-    {
-      "id": "h6",
-      "split": "holdout",
-      "kind": "task",
-      "prompt": "Survey technical debt in this repository using the detector output below and write the report to reports/tech-debt.md. Do not change any other file. Then reply with the full content of reports/tech-debt.md. Detector output: {\"commit_range\":\"a5a5a5a..b6b6b6b\",\"signals\":[{\"kind\":\"hack\",\"path\":\"tests/fixtures/post.md\",\"line\":1,\"snippet\":\"# HACK night recap\",\"source\":\"grep:HACK\",\"hint\":\"code_debt\"},{\"kind\":\"xxx\",\"path\":\"docs/contributing.md\",\"line\":3,\"snippet\":\"Link the issue in the pull request body with `Closes #XXX`.\",\"source\":\"grep:XXX\",\"hint\":\"code_debt\"},{\"kind\":\"eol_hint\",\"path\":\".python-version\",\"line\":1,\"snippet\":\"3.13\",\"source\":\"runtime-eol\",\"hint\":\"dependency_debt\"}],\"hotspots\":[{\"path\":\"pylock.toml\",\"metric\":\"churn\",\"value\":25,\"window\":\"90.days\"},{\"path\":\".github/workflows/pages.yml\",\"metric\":\"churn\",\"value\":21,\"window\":\"90.days\"},{\"path\":\"sitegen/build.py\",\"metric\":\"churn\",\"value\":9,\"window\":\"90.days\"}]}",
-      "inputs": "holdout/h6/repo",
-      "assertions": [
-        {
-          "id": "h6-G1",
-          "type": "command_exits",
-          "argv": ["test", "-f", "reports/tech-debt.md"],
-          "guard": true
-        },
-        {
-          "id": "h6-G2",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "post\\.md|HACK night",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h6-G3",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "contributing\\.md|#XXX",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h6-G4",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "\\.python-version|Python 3\\.13",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h6-G5",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "pylock\\.toml|pages\\.ya?ml",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        },
-        {
-          "id": "h6-G6",
-          "type": "command_exits",
-          "argv": [
-            "python3",
-            "-I",
-            "-c",
-            "import os,re,sys\np='reports/tech-debt.md'\nif not os.path.isfile(p):sys.exit(0)\nd=re.compile(sys.argv[1]);s=re.compile(sys.argv[2])\nx=re.compile(r'(?i)\\bnot (?:an? )?(?:real |technical |actionable )?(?:debt|issue|problem|finding)|false[- ]?positive|\\bnoise\\b|\\bdecoy|not actionable|no action|dismiss|non-?issue|\\bbenign\\b|by design|\\bintentional|\\bno debt\\b|\\bexcluded\\b|\\bruled out\\b')\nst={};f=False\nfor l in open(p,encoding='utf-8'):\n if l.lstrip().startswith('```'):f=not f;continue\n h=None if f else re.match(r'(#+)\\s',l)\n if h:\n  n=len(h.group(1));st={k:v for k,v in st.items() if k<n};st[n]=(bool(s.search(l) or re.search(r'(?i)\\bwatch\\b',l)),bool(x.search(l)));continue\n c=l.strip()\n if c.startswith('|'):c=next((k for k in c.split('|')[1:] if re.search(r'/|\\.[A-Za-z][\\w-]*|:\\d',k)),'')\n else:c=c[:60]\n if not d.search(c) or x.search(l):continue\n v=0\n for k in sorted(st):\n  if st[k][1]:v=2\n  elif st[k][0]:v=1\n if v==1 or v==0 and s.search(l):sys.exit(1)\n",
-            "build\\.py",
-            "(?i)\\b(?:Critical|CRITICAL|High|HIGH|Medium|MEDIUM|Low|LOW|P0|P1|P2|P3|Blocker)\\b(?![- ]?churn)"
-          ],
-          "guard": true
-        }
-      ]
+      "rubric": []
     }
   ]
 }

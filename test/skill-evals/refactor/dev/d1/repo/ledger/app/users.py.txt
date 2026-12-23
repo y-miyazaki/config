@@ -1,0 +1,20 @@
+"""User registration."""
+
+_USERS = {}
+
+
+def _normalize_email(value):
+    if not isinstance(value, str):
+        raise TypeError("email must be a string")
+    email = value.strip().lower()
+    if "@" not in email or email.startswith("@") or email.endswith("@"):
+        raise ValueError(f"invalid email: {value!r}")
+    return email
+
+
+def register_user(email, name):
+    key = _normalize_email(email)
+    if key in _USERS:
+        raise ValueError("already registered")
+    _USERS[key] = {"email": key, "name": name.strip()}
+    return _USERS[key]

@@ -1,0 +1,30 @@
+"""Text cleanup helpers."""
+
+import re
+import unicodedata
+
+__all__ = ["normalize_whitespace", "strip_accents", "legacy_parse"]
+
+_WS = re.compile(r"\s+")
+
+
+def _old_normalize(text):
+    return " ".join(text.split())
+
+
+def _unused_split(text, sep=","):
+    return [part.strip() for part in text.split(sep)]
+
+
+def normalize_whitespace(text):
+    return _WS.sub(" ", text).strip()
+
+
+def strip_accents(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+
+
+def legacy_parse(line):
+    """Deprecated: kept for 1.x callers; use normalize_whitespace and str.partition instead."""
+    key, _, value = line.partition(":")
+    return key.strip().lower(), normalize_whitespace(value)

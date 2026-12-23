@@ -4,6 +4,12 @@ export interface RetryOptions {
     jitter?: () => number;
 }
 
+/**
+ * Delay before retry number `attempt` (1-based): baseMs doubled for each further
+ * attempt and capped at maxMs. When jitter is given, its result (clamped to
+ * [0, 1]) shortens the delay by up to half. Throws RangeError for an attempt
+ * that is not a positive integer or when not 0 < baseMs <= maxMs.
+ */
 export function retryDelay(attempt: number, options: RetryOptions): number {
     if (!Number.isInteger(attempt) || attempt < 1) {
         throw new RangeError(`attempt must be a positive integer: ${attempt}`);

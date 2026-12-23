@@ -1,0 +1,5 @@
+# Onboarding
+
+1. Get read access to the `acme-tfstate` bucket from the platform team.
+2. Read how state is stored: [state handling](state.md).
+3. Run a plan in `envs/staging/` before touching prod.

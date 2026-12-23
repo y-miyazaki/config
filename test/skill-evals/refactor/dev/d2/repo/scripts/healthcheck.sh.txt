@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Exit 0 when the service answers on /healthz within the timeout.
+set -euo pipefail
+
+readonly URL="${HEALTH_URL:-http://127.0.0.1:8080/healthz}"
+readonly TIMEOUT="${HEALTH_TIMEOUT:-5}"
+
+main() {
+    if curl --fail --silent --max-time "$TIMEOUT" "$URL" > /dev/null; then
+        echo "healthy"
+        return 0
+    fi
+    echo "unhealthy: $URL" >&2
+    return 1
+}
+
+main "$@"

@@ -1,0 +1,23 @@
+"""Print the total size of a directory tree."""
+
+import os
+import sys
+
+from utils import fmt
+
+
+def total_bytes(root):
+    total = 0
+    for dirpath, _dirs, files in os.walk(root):
+        total += sum(os.path.getsize(os.path.join(dirpath, f)) for f in files)
+    return total
+
+
+def main(argv):
+    root = argv[1] if len(argv) > 1 else "."
+    print(fmt.fmtSize(total_bytes(root)), root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

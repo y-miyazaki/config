@@ -1,0 +1,14 @@
+_UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600}
+
+
+def parse_duration(text: str) -> int:
+    """Return the number of seconds in a duration such as "90s", "15m" or "2h".
+
+    Surrounding whitespace is ignored. Raises ValueError when the number is
+    missing or the unit is not one of s, m or h.
+    """
+    text = text.strip()
+    number, unit = text[:-1], text[-1:]
+    if not number.isdigit():
+        raise ValueError(f"bad duration: {text!r}")
+    return int(number) * _UNIT_SECONDS.get(unit, 0)

@@ -1,114 +1,527 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.9.0"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.60"
+      version = ">= 5.60, < 6.0"
     }
   }
 }
 
 provider "aws" {
-  region = var.region
+  region = "ap-northeast-1"
+}
 
-  default_tags {
-    tags = var.tags
+variable "workflow_name" {
+  type        = string
+  description = "(Required) Name of the order fulfilment state machine."
+}
+
+variable "task_function_arns" {
+  type        = map(string)
+  description = "(Required) Unqualified Lambda ARNs keyed by step: reserve, charge."
+
+  validation {
+    condition     = alltrue([for k in ["reserve", "charge"] : contains(keys(var.task_function_arns), k)])
+    error_message = "task_function_arns must contain the keys reserve and charge."
   }
 }
 
-variable "region" {
+variable "alarm_topic_arn" {
   type        = string
-  description = "AWS region for the clickstream pipeline."
-  default     = "eu-west-1"
+  description = "(Required) SNS topic notified when executions fail."
 }
 
-variable "name" {
+variable "media_name" {
   type        = string
-  description = "Prefix for the stream, delivery stream, bucket and role."
+  description = "(Required) Name of the shared media file system."
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "(Required) VPC that hosts the media mount targets and the status page load balancer."
+}
+
+variable "subnet_ids" {
+  type        = set(string)
+  description = "(Required) One private subnet per availability zone for mount targets."
+}
+
+variable "client_security_group_id" {
+  type        = string
+  description = "(Required) Security group of the workloads that mount the file system."
+}
+
+variable "client_role_arn" {
+  type        = string
+  description = "(Required) IAM role of the workloads; granted mount and write through the access point."
+}
+
+variable "web_acl_name" {
+  type        = string
+  description = "(Required) Name of the web ACL that protects the public load balancer."
+}
+
+variable "load_balancer_arn" {
+  type        = string
+  description = "(Required) ARN of the Application Load Balancer to protect."
+}
+
+variable "environment" {
+  type        = string
+  description = "(Required) Deployment environment: staging or production."
+
+  validation {
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "environment must be staging or production."
+  }
+}
+
+variable "rate_limit" {
+  type        = number
+  description = "(Required) Requests per client IP per 5 minutes before blocking; production needs at least 1000."
+
+  validation {
+    condition     = var.rate_limit >= 100 && (var.environment != "production" || var.rate_limit >= 1000)
+    error_message = "rate_limit must be at least 100, and at least 1000 in production."
+  }
+}
+
+variable "status_name" {
+  type        = string
+  description = "(Required) Prefix for the status page security group."
+}
+
+variable "vpc_cidr" {
+  type        = string
+  description = "(Required) CIDR of the VPC; the load balancer forwards only to targets inside it."
 }
 
 variable "tags" {
   type        = map(string)
-  description = "Tags applied to every resource through the provider."
+  description = "(Optional) Tags added to every resource."
+  default     = {}
 }
 
-resource "aws_kinesis_stream" "events" {
-  name             = "${var.name}-events"
-  retention_period = 48
+variable "alerts_name" {
+  type        = string
+  description = "(Required) Prefix for the queue alerting resources."
+}
 
-  stream_mode_details {
-    stream_mode = "ON_DEMAND"
+variable "account_id" {
+  type        = string
+  description = "(Required) Account whose CloudWatch alarms may publish to the topic."
+}
+
+variable "kms_key_arn" {
+  type        = string
+  description = "(Required) Customer managed KMS key that encrypts the alert topic."
+}
+
+variable "queue_alarms" {
+  type = map(object({
+    queue_name      = string
+    max_age_seconds = number
+  }))
+  description = "(Required) Queues whose oldest message age is alarmed, keyed by a stable short name, for example { orders = { queue_name = \"orders-prod\", max_age_seconds = 600 } }."
+}
+
+variable "function_name" {
+  type        = string
+  description = "(Required) Function whose live alias CodeDeploy shifts traffic on."
+}
+
+variable "initial_version" {
+  type        = string
+  description = "(Required) Published function version the alias points to when it is created, for example \"1\"."
+}
+
+locals {
+  tags                = merge(var.tags, { Service = "edge-platform" })
+  managed_rule_groups = ["AWSManagedRulesAmazonIpReputationList", "AWSManagedRulesCommonRuleSet", "AWSManagedRulesKnownBadInputsRuleSet"]
+}
+
+resource "aws_cloudwatch_log_group" "sfn" {
+  # The /aws/vendedlogs/ prefix keeps the account's CloudWatch Logs resource policy under its size limit.
+  name              = "/aws/vendedlogs/states/${var.workflow_name}"
+  retention_in_days = 30
+  tags              = merge(local.tags, { Name = "${var.workflow_name}-sfn" })
+}
+
+data "aws_iam_policy_document" "sfn" {
+  statement {
+    actions   = ["lambda:InvokeFunction"]
+    resources = flatten([for arn in values(var.task_function_arns) : [arn, "${arn}:*"]])
+  }
+
+  # Log delivery actions do not support resource-level permissions; AWS documents "*" for them.
+  statement {
+    actions = [
+      "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery",
+      "logs:ListLogDeliveries", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups",
+    ]
+    resources = ["*"]
   }
 }
 
-resource "aws_s3_bucket" "archive" {
-  bucket = "${var.name}-events-archive"
+resource "aws_iam_role" "sfn" {
+  name = "${var.workflow_name}-sfn"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "states.amazonaws.com" } }]
+  })
+  tags = merge(local.tags, { Name = "${var.workflow_name}-sfn" })
 }
 
-resource "aws_s3_bucket_public_access_block" "archive" {
-  bucket                  = aws_s3_bucket.archive.id
-  block_public_acls       = true
-  ignore_public_acls      = true
-  block_public_policy     = true
-  restrict_public_buckets = true
+resource "aws_iam_role_policy" "sfn" {
+  role   = aws_iam_role.sfn.id
+  policy = data.aws_iam_policy_document.sfn.json
 }
 
-data "aws_iam_policy_document" "firehose_assume" {
-  statement {
-    actions = ["sts:AssumeRole"]
-    principals {
-      type        = "Service"
-      identifiers = ["firehose.amazonaws.com"]
+resource "aws_sfn_state_machine" "orders" {
+  name     = var.workflow_name
+  role_arn = aws_iam_role.sfn.arn
+  type     = "STANDARD"
+  tags     = merge(local.tags, { Name = var.workflow_name })
+
+  definition = jsonencode({
+    StartAt = "Reserve"
+    States = {
+      Reserve = {
+        Type     = "Task"
+        Resource = var.task_function_arns["reserve"]
+        Retry    = [{ ErrorEquals = ["States.TaskFailed"], IntervalSeconds = 2, MaxAttempts = 3, BackoffRate = 2 }]
+        Next     = "Charge"
+      }
+      # Charge has no Retry: the payment API is not idempotent, so a failure must reach an operator.
+      Charge = {
+        Type     = "Task"
+        Resource = var.task_function_arns["charge"]
+        End      = true
+      }
+    }
+  })
+
+  logging_configuration {
+    log_destination        = "${aws_cloudwatch_log_group.sfn.arn}:*"
+    include_execution_data = false
+    level                  = "ERROR"
+  }
+
+  depends_on = [aws_iam_role_policy.sfn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "failed" {
+  alarm_name          = "${var.workflow_name}-executions-failed"
+  namespace           = "AWS/States"
+  metric_name         = "ExecutionsFailed"
+  dimensions          = { StateMachineArn = aws_sfn_state_machine.orders.arn }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+  tags                = merge(local.tags, { Name = "${var.workflow_name}-executions-failed" })
+}
+
+resource "aws_efs_file_system" "media" {
+  creation_token  = var.media_name
+  encrypted       = true
+  throughput_mode = "elastic"
+  tags            = merge(local.tags, { Name = var.media_name })
+}
+
+resource "aws_efs_backup_policy" "media" {
+  file_system_id = aws_efs_file_system.media.id
+
+  backup_policy {
+    status = "ENABLED"
+  }
+}
+
+resource "aws_security_group" "mount" {
+  name        = "${var.media_name}-efs"
+  description = "NFS from workload tasks to the media file system."
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "${var.media_name}-efs" })
+
+  ingress {
+    description     = "NFS from workloads"
+    protocol        = "tcp"
+    from_port       = 2049
+    to_port         = 2049
+    security_groups = [var.client_security_group_id]
+  }
+}
+
+resource "aws_efs_mount_target" "media" {
+  for_each = var.subnet_ids
+
+  file_system_id  = aws_efs_file_system.media.id
+  subnet_id       = each.value
+  security_groups = [aws_security_group.mount.id]
+}
+
+resource "aws_efs_access_point" "media" {
+  file_system_id = aws_efs_file_system.media.id
+  tags           = merge(local.tags, { Name = var.media_name })
+
+  posix_user {
+    uid = 1000
+    gid = 1000
+  }
+
+  root_directory {
+    path = "/media"
+    creation_info {
+      owner_uid   = 1000
+      owner_gid   = 1000
+      permissions = "0750"
     }
   }
 }
 
-data "aws_iam_policy_document" "firehose" {
+data "aws_iam_policy_document" "media" {
   statement {
-    actions   = ["kinesis:DescribeStream", "kinesis:GetShardIterator", "kinesis:GetRecords", "kinesis:ListShards"]
-    resources = ["arn:aws:kinesis:eu-west-1:111122223333:stream/${var.name}-events"]
+    effect    = "Deny"
+    actions   = ["*"]
+    resources = [aws_efs_file_system.media.arn]
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
   }
 
   statement {
-    actions   = ["s3:AbortMultipartUpload", "s3:GetBucketLocation", "s3:ListBucket", "s3:PutObject"]
-    resources = [aws_s3_bucket.archive.arn, "${aws_s3_bucket.archive.arn}/*"]
+    actions   = ["elasticfilesystem:ClientMount", "elasticfilesystem:ClientWrite"]
+    resources = [aws_efs_file_system.media.arn]
+    principals {
+      type        = "AWS"
+      identifiers = [var.client_role_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "elasticfilesystem:AccessPointArn"
+      values   = [aws_efs_access_point.media.arn]
+    }
   }
 }
 
-resource "aws_iam_role" "firehose" {
-  name               = "${var.name}-firehose"
-  assume_role_policy = data.aws_iam_policy_document.firehose_assume.json
+resource "aws_efs_file_system_policy" "media" {
+  file_system_id = aws_efs_file_system.media.id
+  policy         = data.aws_iam_policy_document.media.json
 }
 
-resource "aws_iam_role_policy" "firehose" {
-  role   = aws_iam_role.firehose.id
-  policy = data.aws_iam_policy_document.firehose.json
-}
+resource "aws_wafv2_web_acl" "this" {
+  name  = var.web_acl_name
+  scope = "REGIONAL"
+  tags  = merge(local.tags, { Name = var.web_acl_name })
 
-resource "aws_kinesis_firehose_delivery_stream" "archive" {
-  name        = "${var.name}-archive"
-  destination = "extended_s3"
-
-  kinesis_source_configuration {
-    kinesis_stream_arn = aws_kinesis_stream.events.arn
-    role_arn           = aws_iam_role.firehose.arn
+  default_action {
+    allow {}
   }
 
-  extended_s3_configuration {
-    role_arn            = aws_iam_role.firehose.arn
-    bucket_arn          = aws_s3_bucket.archive.arn
-    prefix              = "events/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
-    error_output_prefix = "errors/!{firehose:error-output-type}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
-    buffering_size      = 64
-    buffering_interval  = 300
-    compression_format  = "GZIP"
+  dynamic "rule" {
+    for_each = { for i, g in local.managed_rule_groups : g => i }
+    content {
+      name     = rule.key
+      priority = rule.value + 10
+      override_action {
+        none {}
+      }
+      statement {
+        managed_rule_group_statement {
+          vendor_name = "AWS"
+          name        = rule.key
+        }
+      }
+      visibility_config {
+        cloudwatch_metrics_enabled = true
+        metric_name                = rule.key
+        sampled_requests_enabled   = true
+      }
+    }
   }
 
-  depends_on = [aws_iam_role_policy.firehose]
+  rule {
+    name     = "rate-limit"
+    priority = 1
+    action {
+      block {}
+    }
+    statement {
+      rate_based_statement {
+        limit              = var.rate_limit
+        aggregate_key_type = "IP"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "rate-limit"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = var.web_acl_name
+    sampled_requests_enabled   = true
+  }
 }
 
-output "stream_arn" {
-  description = "ARN producers write clickstream events to."
-  value       = aws_kinesis_stream.events.arn
+resource "aws_cloudwatch_log_group" "waf" {
+  name              = "aws-waf-logs-${var.web_acl_name}"
+  retention_in_days = 90
+  tags              = merge(local.tags, { Name = "aws-waf-logs-${var.web_acl_name}" })
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "this" {
+  resource_arn            = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [aws_cloudwatch_log_group.waf.arn]
+
+  redacted_fields {
+    single_header {
+      name = "authorization"
+    }
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "this" {
+  resource_arn = var.load_balancer_arn
+  web_acl_arn  = aws_wafv2_web_acl.this.arn
+}
+
+resource "aws_security_group" "public_alb" {
+  name_prefix = "${var.status_name}-alb-"
+  description = "Public status page load balancer"
+  vpc_id      = var.vpc_id
+  tags        = merge(local.tags, { Name = "${var.status_name}-alb" })
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# The status page is public by design: it must stay reachable from any client address
+# during an outage of the corporate network, so HTTPS is open to the internet.
+resource "aws_vpc_security_group_ingress_rule" "https_ipv4" {
+  security_group_id = aws_security_group.public_alb.id
+  description       = "HTTPS from any IPv4 client"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${var.status_name}-alb-https-ipv4" })
+}
+
+resource "aws_vpc_security_group_ingress_rule" "https_ipv6" {
+  security_group_id = aws_security_group.public_alb.id
+  description       = "HTTPS from any IPv6 client"
+  cidr_ipv6         = "::/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${var.status_name}-alb-https-ipv6" })
+}
+
+resource "aws_vpc_security_group_egress_rule" "targets" {
+  security_group_id = aws_security_group.public_alb.id
+  description       = "Forwarding to status page targets inside the VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 8080
+  to_port           = 8080
+  ip_protocol       = "tcp"
+  tags              = merge(local.tags, { Name = "${var.status_name}-alb-targets" })
+}
+
+# The key policy of kms_key_arn, owned by the shared KMS stack, grants cloudwatch.amazonaws.com
+# kms:Decrypt and kms:GenerateDataKey* so alarms can publish to this encrypted topic.
+resource "aws_sns_topic" "alerts" {
+  name              = "${var.alerts_name}-alerts"
+  kms_master_key_id = var.kms_key_arn
+  tags              = merge(local.tags, { Name = "${var.alerts_name}-alerts" })
+}
+
+resource "aws_sns_topic_policy" "alerts" {
+  arn = aws_sns_topic.alerts.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "CloudWatchAlarms"
+      Effect    = "Allow"
+      Principal = { Service = "cloudwatch.amazonaws.com" }
+      Action    = "sns:Publish"
+      Resource  = aws_sns_topic.alerts.arn
+      Condition = { StringEquals = { "aws:SourceAccount" = var.account_id } }
+    }]
+  })
+}
+
+resource "aws_cloudwatch_metric_alarm" "queue_age" {
+  for_each = var.queue_alarms
+
+  alarm_name          = "${var.alerts_name}-${each.key}-message-age"
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateAgeOfOldestMessage"
+  dimensions          = { QueueName = each.value.queue_name }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.max_age_seconds
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+  tags                = merge(local.tags, { Name = "${var.alerts_name}-${each.key}-message-age" })
+}
+
+resource "aws_lambda_alias" "live" {
+  name             = "live"
+  description      = "Traffic-shifted alias used by the API integration"
+  function_name    = var.function_name
+  function_version = var.initial_version
+
+  # CodeDeploy moves function_version and routing_config during each deployment.
+  # Terraform only creates the alias and must not roll traffic back on the next apply.
+  lifecycle {
+    ignore_changes = [function_version, routing_config]
+  }
+}
+
+output "state_machine_arn" {
+  description = "ARN callers pass to StartExecution."
+  value       = aws_sfn_state_machine.orders.arn
+}
+
+output "access_point_id" {
+  description = "Access point that workloads mount with IAM authorization and TLS."
+  value       = aws_efs_access_point.media.id
+}
+
+output "web_acl_arn" {
+  description = "ARN of the web ACL."
+  value       = aws_wafv2_web_acl.this.arn
+}
+
+output "security_group_id" {
+  description = "Security group to attach to the status page load balancer."
+  value       = aws_security_group.public_alb.id
+}
+
+output "topic_arn" {
+  description = "Alert topic that on-call subscriptions attach to."
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "alias_arn" {
+  description = "ARN of the live alias that the API integration invokes."
+  value       = aws_lambda_alias.live.arn
 }

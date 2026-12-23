@@ -1,0 +1,18 @@
+#!/usr/bin/env bats
+
+setup() {
+  # shellcheck source=/dev/null
+  source "$BATS_TEST_DIRNAME/../lib/duration.sh"
+}
+
+@test "single units" {
+  [ "$(parse_duration 90s)" = "90" ]
+  [ "$(parse_duration 5m)" = "300" ]
+  [ "$(parse_duration 2h)" = "7200" ]
+  [ "$(parse_duration 45)" = "45" ]
+}
+
+@test "combined units are rejected" {
+  run parse_duration 1h30m
+  [ "$status" -eq 1 ]
+}

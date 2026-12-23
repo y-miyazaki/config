@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Shared helpers for the ops scripts.
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}

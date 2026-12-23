@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Read values from the service config file (KEY=VALUE lines).
+
+CONFIG_FILE="${CONFIG_FILE:-/etc/myservice/config}"
+
+# getCfgVal <key> [default]: print the value for key, or default when missing.
+getCfgVal() {
+    local key="$1" default="${2:-}" line
+    if [[ -r $CONFIG_FILE ]]; then
+        while IFS= read -r line; do
+            if [[ $line == "$key="* ]]; then
+                printf '%s\n' "${line#*=}"
+                return 0
+            fi
+        done < "$CONFIG_FILE"
+    fi
+    printf '%s\n' "$default"
+}

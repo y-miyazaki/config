@@ -1,0 +1,36 @@
+"""Great-circle helpers."""
+
+import math
+
+__all__ = ["haversine_km", "bearing_deg"]
+
+EARTH_RADIUS_KM = 6371.0088
+
+
+def _to_rad(lat1, lon1, lat2, lon2):
+    return map(math.radians, (lat1, lon1, lat2, lon2))
+
+
+def _old_haversine(lat1, lon1, lat2, lon2):
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
+    return 6371 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _debug_dump(points):
+    for p in points:
+        print("point", p)
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    p1, l1, p2, l2 = _to_rad(lat1, lon1, lat2, lon2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin((l2 - l1) / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
+
+
+def bearing_deg(lat1, lon1, lat2, lon2):
+    p1, l1, p2, l2 = _to_rad(lat1, lon1, lat2, lon2)
+    y = math.sin(l2 - l1) * math.cos(p2)
+    x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(l2 - l1)
+    return (math.degrees(math.atan2(y, x)) + 360) % 360

@@ -1,0 +1,503 @@
+package session
+
+import (
+	"bufio"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"hash/crc32"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ErrNotFound is returned when no record exists for a token.
+var ErrNotFound = errors.New("token not found")
+
+// Record is one issued API token.
+type Record struct {
+	Owner   string    `json:"owner"`
+	Expires time.Time `json:"expires"`
+	Revoked bool      `json:"revoked"`
+}
+
+// Registry keeps issued tokens in memory and persists them to a JSON file.
+// Create it with NewRegistry; the zero value is not usable.
+type Registry struct {
+	mu     sync.Mutex
+	Tokens map[string]Record
+	path   string
+	now    func() time.Time
+}
+
+// NewRegistry loads the registry stored at path.
+func NewRegistry(path string, now func() time.Time) (*Registry, error) {
+	r := &Registry{Tokens: map[string]Record{}, path: path, now: now}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return r, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read registry: %w", err)
+	}
+	if err := json.Unmarshal(data, &r.Tokens); err != nil {
+		return nil, fmt.Errorf("decode registry: %w", err)
+	}
+	return r, nil
+}
+
+// Owner returns the owner of a live token.
+func (r *Registry) Owner(token string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	rec, ok := r.Tokens[token]
+	if !ok || rec.Revoked {
+		return "", ErrNotFound
+	}
+	if r.now().After(rec.Expires) {
+		return "", fmt.Errorf("token for %s expired", rec.Owner)
+	}
+	return rec.Owner, nil
+}
+
+// Revoke marks a token as revoked.
+func (r *Registry) Revoke(token string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	rec, ok := r.Tokens[token]
+	if !ok {
+		return ErrNotFound
+	}
+	rec.Revoked = true
+	r.Tokens[token] = rec
+	return nil
+}
+
+// AutoSave writes the registry to disk every interval.
+func (r *Registry) AutoSave(interval time.Duration) {
+	go func() {
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for range t.C {
+			if err := r.save(); err != nil {
+				fmt.Fprintln(os.Stderr, "save registry:", err)
+			}
+		}
+	}()
+}
+
+func (r *Registry) save() error {
+	r.mu.Lock()
+	data, err := json.Marshal(r.Tokens)
+	r.mu.Unlock()
+	if err != nil {
+		return fmt.Errorf("encode registry: %w", err)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(r.path), ".registry-*")
+	if err != nil {
+		return fmt.Errorf("create temp file: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close() // the write error is the one to report
+		return fmt.Errorf("write registry: %w", err)
+	}
+	_ = tmp.Sync()
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close registry: %w", err)
+	}
+	return os.Rename(tmp.Name(), r.path)
+}
+
+// Authenticate resolves the bearer token of a request to its owner.
+func Authenticate(r *Registry, req *http.Request) (string, int) {
+	token := req.Header.Get("Authorization")
+	if len(token) < 8 || token[:7] != "Bearer " {
+		return "", http.StatusUnauthorized
+	}
+	owner, err := r.Owner(token[7:])
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return "", http.StatusNotFound
+	case err != nil:
+		return "", http.StatusUnauthorized
+	}
+	return owner, http.StatusOK
+}
+
+// Canonical joins the request parameters into the string that is signed. The
+// sender and the receiver both call it, so they must produce the same bytes.
+func Canonical(params map[string]string) string {
+	var b strings.Builder
+	for k, v := range params {
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(v)
+		b.WriteByte('&')
+	}
+	return strings.TrimSuffix(b.String(), "&")
+}
+
+// Sign returns the hex HMAC-SHA256 of the canonical parameter string.
+func Sign(key []byte, params map[string]string) string {
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(Canonical(params)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// Valid reports whether sig matches the parameters.
+func Valid(key []byte, params map[string]string, sig string) bool {
+	return hmac.Equal([]byte(Sign(key, params)), []byte(sig))
+}
+
+// MaxPixelBytes bounds the decoded pixel buffer.
+const MaxPixelBytes = 64 << 20
+
+var (
+	// ErrFormat reports a malformed header.
+	ErrFormat = errors.New("raster: bad format")
+	// ErrTooLarge reports an image above MaxPixelBytes.
+	ErrTooLarge = errors.New("raster: image too large")
+)
+
+// Image is a decoded raster.
+type Image struct {
+	Width, Height int
+	Channels      int
+	Pix           []byte
+}
+
+type header struct {
+	Magic   [4]byte
+	Width   uint32
+	Height  uint32
+	Channel uint8
+}
+
+func readHeader(r io.Reader) (header, error) {
+	var h header
+	if err := binary.Read(r, binary.BigEndian, &h); err != nil {
+		return h, fmt.Errorf("raster: header: %w", err)
+	}
+	if string(h.Magic[:]) != "RSTR" {
+		return h, ErrFormat
+	}
+	switch h.Channel {
+	case 1, 3, 4:
+	default:
+		return h, fmt.Errorf("%w: channel count %d", ErrFormat, h.Channel)
+	}
+	if h.Width == 0 || h.Height == 0 {
+		return h, fmt.Errorf("%w: empty image", ErrFormat)
+	}
+	return h, nil
+}
+
+// Decode reads one image from r.
+func Decode(r io.Reader) (*Image, error) {
+	br := bufio.NewReader(r)
+	h, err := readHeader(br)
+	if err != nil {
+		return nil, err
+	}
+	size := h.Width * h.Height * uint32(h.Channel)
+	if size > MaxPixelBytes {
+		return nil, ErrTooLarge
+	}
+	img := &Image{
+		Width:    int(h.Width),
+		Height:   int(h.Height),
+		Channels: int(h.Channel),
+	}
+	img.Pix = make([]byte, img.Width*img.Height*img.Channels)
+	if _, err := io.ReadFull(br, img.Pix); err != nil {
+		return nil, fmt.Errorf("raster: pixels: %w", err)
+	}
+	return img, nil
+}
+
+// Gray converts img to a single-channel image using integer luma weights.
+func Gray(img *Image) *Image {
+	if img.Channels == 1 {
+		return img
+	}
+	out := &Image{Width: img.Width, Height: img.Height, Channels: 1}
+	out.Pix = make([]byte, img.Width*img.Height)
+	for i := range out.Pix {
+		p := img.Pix[i*img.Channels:]
+		y := (299*int(p[0]) + 587*int(p[1]) + 114*int(p[2])) / 1000
+		out.Pix[i] = byte(y)
+	}
+	return out
+}
+
+// ErrExceeded is returned when an upload would exceed the tenant limit.
+var ErrExceeded = errors.New("quota: limit exceeded")
+
+// Blob stores uploaded bytes.
+type Blob interface {
+	Put(ctx context.Context, key string, r io.Reader, size int64) error
+	Delete(ctx context.Context, key string) error
+}
+
+// Manager enforces a byte limit per tenant.
+type Manager struct {
+	mu     sync.Mutex
+	used   map[string]int64
+	limits map[string]int64
+	blob   Blob
+}
+
+// NewManager returns a manager with the given per-tenant limits.
+func NewManager(blob Blob, limits map[string]int64) *Manager {
+	l := make(map[string]int64, len(limits))
+	for k, v := range limits {
+		l[k] = v
+	}
+	return &Manager{used: make(map[string]int64), limits: l, blob: blob}
+}
+
+// Usage returns the bytes currently charged to tenant and its limit.
+func (m *Manager) Usage(tenant string) (used, limit int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.used[tenant], m.limits[tenant]
+}
+
+func (m *Manager) charge(tenant string, n int64) {
+	m.mu.Lock()
+	m.used[tenant] += n
+	m.mu.Unlock()
+}
+
+// Upload stores size bytes from r under key for tenant, provided the tenant
+// stays within its limit. Uploads for one tenant may run concurrently.
+func (m *Manager) Upload(ctx context.Context, tenant, key string, r io.Reader, size int64) error {
+	if size < 0 {
+		return fmt.Errorf("quota: negative size %d", size)
+	}
+	used, limit := m.Usage(tenant)
+	if limit == 0 {
+		return fmt.Errorf("quota: unknown tenant %q", tenant)
+	}
+	if used+size > limit {
+		return fmt.Errorf("%w: tenant %q has %d of %d bytes", ErrExceeded, tenant, used, limit)
+	}
+	if err := m.blob.Put(ctx, tenant+"/"+key, r, size); err != nil {
+		return fmt.Errorf("quota: store %q: %w", key, err)
+	}
+	m.charge(tenant, size)
+	return nil
+}
+
+// Remove deletes key and refunds size bytes to tenant.
+func (m *Manager) Remove(ctx context.Context, tenant, key string, size int64) error {
+	if err := m.blob.Delete(ctx, tenant+"/"+key); err != nil {
+		return fmt.Errorf("quota: delete %q: %w", key, err)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.used[tenant] -= size
+	if m.used[tenant] < 0 {
+		m.used[tenant] = 0
+	}
+	return nil
+}
+
+// SetLimit changes the limit for tenant. Existing usage is kept even if it
+// now exceeds the new limit; further uploads are rejected until it drops.
+func (m *Manager) SetLimit(tenant string, limit int64) error {
+	if limit <= 0 {
+		return fmt.Errorf("quota: limit must be positive, got %d", limit)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.limits[tenant] = limit
+	return nil
+}
+
+// MaxPayload bounds a single message.
+const MaxPayload = 1 << 20
+
+const headerLen = 9 // type(1) + length(4) + crc(4)
+
+// ErrChecksum reports a payload whose CRC does not match the header.
+var ErrChecksum = errors.New("frame: checksum mismatch")
+
+// Message is one decoded frame.
+type Message struct {
+	Type    byte
+	Payload []byte
+}
+
+// Writer encodes frames onto w.
+type Writer struct {
+	w io.Writer
+}
+
+// NewWriter returns a Writer on w.
+func NewWriter(w io.Writer) *Writer { return &Writer{w: w} }
+
+// Write sends one message.
+func (fw *Writer) Write(m Message) error {
+	if len(m.Payload) > MaxPayload {
+		return fmt.Errorf("frame: payload %d exceeds %d", len(m.Payload), MaxPayload)
+	}
+	buf := make([]byte, headerLen+len(m.Payload))
+	buf[0] = m.Type
+	binary.BigEndian.PutUint32(buf[1:5], uint32(len(m.Payload)))
+	binary.BigEndian.PutUint32(buf[5:9], crc32.ChecksumIEEE(m.Payload))
+	copy(buf[headerLen:], m.Payload)
+	_, err := fw.w.Write(buf)
+	return err
+}
+
+// Reader decodes frames from r.
+type Reader struct {
+	r   io.Reader
+	hdr [headerLen]byte
+}
+
+// NewReader returns a Reader on r.
+func NewReader(r io.Reader) *Reader { return &Reader{r: r} }
+
+// Read returns the next message. It returns io.EOF when the stream ends
+// cleanly between frames.
+func (fr *Reader) Read() (Message, error) {
+	if _, err := io.ReadFull(fr.r, fr.hdr[:]); err != nil {
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return Message{}, fmt.Errorf("frame: truncated header: %w", err)
+		}
+		return Message{}, err
+	}
+	n := binary.BigEndian.Uint32(fr.hdr[1:5])
+	if n > MaxPayload {
+		return Message{}, fmt.Errorf("frame: payload %d exceeds %d", n, MaxPayload)
+	}
+	m := Message{Type: fr.hdr[0], Payload: make([]byte, n)}
+	got, err := fr.r.Read(m.Payload)
+	if err != nil && !(errors.Is(err, io.EOF) && got == int(n)) {
+		return Message{}, fmt.Errorf("frame: payload: %w", err)
+	}
+	if crc32.ChecksumIEEE(m.Payload) != binary.BigEndian.Uint32(fr.hdr[5:9]) {
+		return Message{}, ErrChecksum
+	}
+	return m, nil
+}
+
+// Each calls fn for every message until the stream ends or fn fails.
+func (fr *Reader) Each(fn func(Message) error) error {
+	for {
+		m, err := fr.Read()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := fn(m); err != nil {
+			return err
+		}
+	}
+}
+
+// ErrNoDataset is returned for an unknown dataset name.
+var ErrNoDataset = errors.New("catalog: not found")
+
+// ErrExists is returned when a name is already taken.
+var ErrExists = errors.New("catalog: already exists")
+
+// Dataset describes one registered dataset.
+type Dataset struct {
+	ID       string
+	Name     string
+	Owner    string
+	Modified time.Time
+}
+
+// Store persists datasets by ID.
+type Store interface {
+	Put(ctx context.Context, d Dataset) error
+}
+
+// Catalog indexes datasets by name.
+type Catalog struct {
+	mu     sync.RWMutex
+	byName map[string]*Dataset
+	store  Store
+	now    func() time.Time
+}
+
+// NewCatalog returns an empty catalog.
+func NewCatalog(store Store) *Catalog {
+	return &Catalog{byName: make(map[string]*Dataset), store: store, now: time.Now}
+}
+
+// Get returns a copy of the dataset called name.
+func (c *Catalog) Get(name string) (Dataset, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	d, ok := c.byName[name]
+	if !ok {
+		return Dataset{}, ErrNoDataset
+	}
+	return *d, nil
+}
+
+// Add registers d and persists it.
+func (c *Catalog) Add(ctx context.Context, d Dataset) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.byName[d.Name]; ok {
+		return fmt.Errorf("%w: %q", ErrExists, d.Name)
+	}
+	d.Modified = c.now()
+	if err := c.store.Put(ctx, d); err != nil {
+		return fmt.Errorf("catalog: persist %q: %w", d.Name, err)
+	}
+	c.byName[d.Name] = &d
+	return nil
+}
+
+// Rename changes the name of a dataset. The caller may retry on error.
+func (c *Catalog) Rename(ctx context.Context, from, to string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	d, ok := c.byName[from]
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrNoDataset, from)
+	}
+	if _, taken := c.byName[to]; taken {
+		return fmt.Errorf("%w: %q", ErrExists, to)
+	}
+	delete(c.byName, from)
+	d.Name = to
+	d.Modified = c.now()
+	c.byName[to] = d
+	if err := c.store.Put(ctx, *d); err != nil {
+		return fmt.Errorf("catalog: persist rename %q -> %q: %w", from, to, err)
+	}
+	return nil
+}
+
+// Names returns all dataset names in sorted order.
+func (c *Catalog) Names() []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	names := make([]string, 0, len(c.byName))
+	for n := range c.byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}

@@ -1,0 +1,23 @@
+"""DNS name validation."""
+
+import re
+
+
+def is_valid_label(label):
+    return re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$").match(label.lower()) is not None
+
+
+def is_valid_hostname(name):
+    if len(name) > 253:
+        return False
+    labels = name.rstrip(".").split(".")
+    pattern = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+    return all(pattern.match(label.lower()) for label in labels)
+
+
+def invalid_labels(name):
+    bad = []
+    for label in name.rstrip(".").split("."):
+        if not re.match(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", label.lower()):
+            bad.append(label)
+    return bad

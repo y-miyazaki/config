@@ -1,0 +1,19 @@
+"""List files with their sizes."""
+
+import os
+import sys
+
+from utils.fmt import fmtSize
+
+
+def main(argv):
+    root = argv[1] if len(argv) > 1 else "."
+    for name in sorted(os.listdir(root)):
+        path = os.path.join(root, name)
+        if os.path.isfile(path):
+            print(f"{fmtSize(os.path.getsize(path)):>10}  {name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,20 @@
+"""Order intake."""
+
+_ORDERS = []
+
+
+def _normalize_email(value):
+    if not isinstance(value, str):
+        raise TypeError("email must be a string")
+    email = value.strip().lower()
+    if "@" not in email or email.startswith("@") or email.endswith("@"):
+        raise ValueError(f"invalid email: {value!r}")
+    return email
+
+
+def place_order(email, items):
+    if not items:
+        raise ValueError("an order needs at least one item")
+    order = {"id": len(_ORDERS) + 1, "email": _normalize_email(email), "items": list(items)}
+    _ORDERS.append(order)
+    return order

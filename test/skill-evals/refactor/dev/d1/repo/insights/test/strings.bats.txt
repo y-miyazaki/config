@@ -1,0 +1,14 @@
+#!/usr/bin/env bats
+
+setup() {
+  # shellcheck source=/dev/null
+  source "$BATS_TEST_DIRNAME/../lib/strings.sh"
+}
+
+@test "trim strips both ends" {
+  [ "$(trim "  a b  ")" = "a b" ]
+}
+
+@test "join_by joins with a separator" {
+  [ "$(join_by , a b c)" = "a,b,c" ]
+}

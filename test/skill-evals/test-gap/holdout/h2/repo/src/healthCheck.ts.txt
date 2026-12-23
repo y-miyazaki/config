@@ -1,0 +1,17 @@
+export type Status = "up" | "down";
+
+/**
+ * Reports "up" when a GET of url answers with a 2xx status, and "down" for any
+ * other status or when the request itself fails.
+ */
+export async function checkWorker(
+    url: string,
+    fetchImpl: typeof fetch = fetch,
+): Promise<Status> {
+    try {
+        const res = await fetchImpl(url, { method: "GET" });
+        return res.ok ? "up" : "down";
+    } catch {
+        return "down";
+    }
+}

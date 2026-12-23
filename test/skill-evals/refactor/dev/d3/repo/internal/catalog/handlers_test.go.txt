@@ -1,0 +1,34 @@
+package catalog
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func call(h http.HandlerFunc, target string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	h(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	return rec
+}
+
+func TestListUsersPage(t *testing.T) {
+	rec := call(ListUsers, "/users?limit=2&offset=1")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "bo") || strings.Contains(rec.Body.String(), "ana") {
+		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestListOrdersBadLimit(t *testing.T) {
+	if rec := call(ListOrders, "/orders?limit=0"); rec.Code != 400 {
+		t.Fatalf("want 400, got %d", rec.Code)
+	}
+}
+
+func TestOffsetPastEnd(t *testing.T) {
+	rec := call(ListOrders, "/orders?offset=9")
+	if strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Fatalf("got %q", rec.Body.String())
+	}
+}

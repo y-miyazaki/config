@@ -1,7 +1,0 @@
-module "network" {
-  source = "../../modules/network"
-
-  name       = "TODO-change-me"
-  cidr_block = "10.0.0.0/16"
-  azs        = ["eu-west-1a"]
-}

@@ -1,0 +1,23 @@
+import unittest
+
+from reports.builder import ReportBuilder
+
+
+class RenderTest(unittest.TestCase):
+    def test_table_with_totals(self):
+        out = ReportBuilder(["team", "open"]).render([{"team": "core", "open": 3}, {"team": "web", "open": 12}], title="Bugs")
+        self.assertEqual(
+            out,
+            "## Bugs\n\n| team | open |\n| ---- | ---- |\n| core |    3 |\n| web  |   12 |\n| Total |   15 |\n",
+        )
+
+    def test_empty(self):
+        self.assertEqual(ReportBuilder(["a"]).render([]), "_No data._\n")
+
+    def test_text_only_has_no_total_row(self):
+        out = ReportBuilder(["name"]).render([{"name": "x"}])
+        self.assertNotIn("Total", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

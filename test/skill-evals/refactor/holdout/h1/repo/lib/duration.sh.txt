@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# parse_duration <value>: print seconds for 90s, 5m, 2h, or a bare number of seconds.
+parse_duration() {
+    local value="$1"
+    if [[ $value =~ ^([0-9]+)([smh]?)$ ]]; then
+        local n="${BASH_REMATCH[1]}"
+        case "${BASH_REMATCH[2]}" in
+            h) echo $((n * 3600)) ;;
+            m) echo $((n * 60)) ;;
+            *) echo "$n" ;;
+        esac
+        return 0
+    fi
+    echo "invalid duration: $value" >&2
+    return 1
+}

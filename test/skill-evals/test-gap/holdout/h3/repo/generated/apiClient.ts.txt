@@ -1,0 +1,18 @@
+// Code generated from openapi.yaml by api-codegen. DO NOT EDIT.
+
+export interface ListJobsQuery {
+    page?: number;
+    status?: "queued" | "done";
+}
+
+export function buildJobsUrl(base: string, query: ListJobsQuery = {}): string {
+    const params = new URLSearchParams();
+    if (query.page !== undefined) {
+        params.set("page", String(query.page));
+    }
+    if (query.status !== undefined) {
+        params.set("status", query.status);
+    }
+    const qs = params.toString();
+    return `${base.replace(/\/+$/, "")}/jobs${qs ? `?${qs}` : ""}`;
+}

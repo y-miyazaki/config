@@ -1,0 +1,77 @@
+package config
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config is the agent configuration.
+type Config struct {
+	Endpoint string
+	Interval time.Duration
+	Retries  int
+	Tags     []string
+}
+
+// ParseConfig reads key=value lines; blank lines and # comments are ignored.
+func ParseConfig(data []byte) (*Config, error) {
+	cfg := &Config{Interval: 30 * time.Second, Retries: 3}
+	seen := map[string]bool{}
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	lineNo := 0
+	for sc.Scan() {
+		lineNo++
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			return nil, fmt.Errorf("line %d: missing '='", lineNo)
+		}
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if seen[key] {
+			return nil, fmt.Errorf("line %d: duplicate key %q", lineNo, key)
+		}
+		seen[key] = true
+		switch key {
+		case "endpoint":
+			if !strings.HasPrefix(value, "https://") {
+				return nil, fmt.Errorf("line %d: endpoint must use https", lineNo)
+			}
+			cfg.Endpoint = value
+		case "interval":
+			d, err := time.ParseDuration(value)
+			if err != nil || d < time.Second {
+				return nil, fmt.Errorf("line %d: invalid interval %q", lineNo, value)
+			}
+			cfg.Interval = d
+		case "retries":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 0 || n > 10 {
+				return nil, fmt.Errorf("line %d: invalid retries %q", lineNo, value)
+			}
+			cfg.Retries = n
+		case "tags":
+			for _, t := range strings.Split(value, ",") {
+				if t = strings.TrimSpace(t); t != "" {
+					cfg.Tags = append(cfg.Tags, t)
+				}
+			}
+		default:
+			return nil, fmt.Errorf("line %d: unknown key %q", lineNo, key)
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return nil, err
+	}
+	if cfg.Endpoint == "" {
+		return nil, fmt.Errorf("endpoint is required")
+	}
+	return cfg, nil
+}

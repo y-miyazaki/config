@@ -1,0 +1,24 @@
+"""JSON exports."""
+
+import json
+
+
+def write_summary_json(path, users, orders):
+    data = {}
+    data["users"] = len(users)
+    data["orders"] = len(orders)
+    total = 0
+    for o in orders:
+        total = total + o["total"]
+    data["revenue"] = round(total, 2)
+    by_user = {}
+    for o in orders:
+        if o["user_id"] in by_user:
+            by_user[o["user_id"]] = by_user[o["user_id"]] + 1
+        else:
+            by_user[o["user_id"]] = 1
+    data["orders_per_user"] = by_user
+    fh = open(path, "w", encoding="utf-8")
+    json.dump(data, fh, indent=2, sort_keys=True)
+    fh.close()
+    return data

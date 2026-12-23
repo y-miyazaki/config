@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Drop and recreate the local development database.
+set -euo pipefail
+
+DB_NAME="${DB_NAME:-app_dev}"
+
+confirm() {
+    local answer
+    if [[ ${ASSUME_YES:-0} == 1 ]]; then
+        return 0
+    fi
+    read -r -p "$1 [y/N] " answer
+    [[ $answer == [yY] || $answer == [yY][eE][sS] ]]
+}
+
+if confirm "Drop database $DB_NAME?"; then
+    dropdb --if-exists "$DB_NAME"
+    createdb "$DB_NAME"
+    echo "database $DB_NAME recreated"
+else
+    echo "aborted"
+    exit 1
+fi
