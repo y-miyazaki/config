@@ -10,7 +10,13 @@
 # Design Rules:
 # - OPEN_REJECTIONS_JSON is a JSON array persisted across attempts
 # - REJECT_FEEDBACK is markdown consumed by the maker retry prompt
+# - A rejection decided by a deterministic check is closed by that same check passing
+#   (rejections_resolve_open); only a checker APPROVE closes the others
 #######################################
+
+# Issue text of the report-format rejection; verifier.sh records and later resolves it by this text.
+# shellcheck disable=SC2034
+REJECTIONS_ISSUE_REPORT_FORMAT="Agent report output format or Changes/Deferred consistency failed"
 
 #######################################
 # rejections_append_open: Append one structured rejection to OPEN_REJECTIONS_JSON
@@ -105,6 +111,28 @@ function rejections_record_structured {
     rejections_sync_feedback
     printf '%s\n' "REJECT" > "${attempt_dir}/verdict"
     printf '%s\n' "${summary}" > "${attempt_dir}/reason"
+}
+
+#######################################
+# rejections_resolve_open: Close every open rejection with the given issue text
+#
+# Globals:
+#   OPEN_REJECTIONS_JSON - Entries whose issue equals $1 are removed
+#   REJECT_FEEDBACK - Updated via rejections_sync_feedback
+#
+# Arguments:
+#   $1 - Issue description of the rejections to close
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   None
+#
+#######################################
+function rejections_resolve_open {
+    OPEN_REJECTIONS_JSON=$(jq -c --arg issue "$1" 'map(select(.issue != $issue))' <<< "${OPEN_REJECTIONS_JSON}")
+    rejections_sync_feedback
 }
 
 #######################################

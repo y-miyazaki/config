@@ -516,7 +516,7 @@ For L2 and above where auto-fixes are performed, branch isolation is mandatory. 
 | L1    | `loop-agent-once`                                                    | Read-only on the checked-out workspace (no worktree branch) |
 | L2/L3 | `loop-worktree-setup` → `loop-execute` (bundle and cleanup internal) | Isolated worktree path and agent branch                     |
 
-**Unified contract**: `ci-loop-agent.yaml` L2/L3 outputs `{ branch, has_changes, verdict, reason, attempts, open_rejections, usage_json, notify_context_json }`. `has_changes` means `loop-execute` wrote a bundle of the agent branch (commits not on the base branch); the agent job never pushes, and `loop-finalize` verifies the bundle and pushes the branch. Verification runs inside `loop-execute` (separate checker session); finalize and `loop-notify-pr` consume those outputs for all engines.
+**Unified contract**: `ci-loop-agent.yaml` L2/L3 outputs `{ branch, has_changes, verdict, reason, attempts, open_rejections, usage_json, notify_context_json }`. `has_changes` means `loop-execute` wrote a bundle of the agent branch (commits not on the base branch); the agent job never pushes, and `loop-finalize` verifies the bundle and pushes the branch. Verification runs inside `loop-execute` (separate checker session); finalize and `loop-notify-pr` consume those outputs for all engines. A rejection decided by the deterministic `agent_report_check` is closed when that check passes on a later attempt (`rejections_resolve_open`): the checker session never receives the maker report, so it could not confirm the fix and would reject again.
 
 **Worktree principles:**
 

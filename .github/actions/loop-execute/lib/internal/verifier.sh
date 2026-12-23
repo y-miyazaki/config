@@ -293,12 +293,14 @@ function verifier_run {
         format_violations="$(check_agent_report_run "${agent_output_file}" "${changed_files}" "${AGENT_REPORT_CHECK:-}" || true)"
         if [[ -n ${format_violations} ]]; then
             rejections_record_structured "${attempt_dir}" "${attempt_num}" "${changed_files//$'\n'/,}" \
-                "Agent report output format or Changes/Deferred consistency failed" \
+                "${REJECTIONS_ISSUE_REPORT_FORMAT}" \
                 "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis" \
                 "${format_violations}"
             cd "${old_pwd}" || return 1
             return 0
         fi
+        # The deterministic check passed: the checker gets no maker report, so it could never confirm this fix
+        rejections_resolve_open "${REJECTIONS_ISSUE_REPORT_FORMAT}"
     fi
 
     diff_stat=$(git diff --stat "origin/${BASE_BRANCH}...HEAD" -- . ':!.loop/' || true)

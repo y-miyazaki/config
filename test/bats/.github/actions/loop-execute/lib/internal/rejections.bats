@@ -7,6 +7,7 @@
 # - rejections_append_open adds structured entry
 # - rejections_format_open_for_prompt renders markdown
 # - rejections_record_structured writes attempt artifacts
+# - rejections_resolve_open closes only the rejections with the given issue and refreshes the feedback
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -47,4 +48,21 @@ setup() {
     [ "$(cat "${attempt_dir}/reject-issue")" = "issue text" ]
     [[ ${REJECT_FEEDBACK} == *"issue text"* ]]
     rm -rf "${attempt_dir}"
+}
+
+@test "rejections_resolve_open closes only the rejections with the given issue and refreshes the feedback" {
+    rejections_append_open 1 "a.md" "${REJECTIONS_ISSUE_REPORT_FORMAT}" "emit sections"
+    rejections_append_open 2 "b.md" "wrong scope" "fix scope"
+    rejections_resolve_open "${REJECTIONS_ISSUE_REPORT_FORMAT}"
+    [ "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -eq 1 ]
+    [ "$(jq -r '.[0].issue' <<< "${OPEN_REJECTIONS_JSON}")" = "wrong scope" ]
+    [[ ${REJECT_FEEDBACK} == *"wrong scope"* ]]
+    [[ ${REJECT_FEEDBACK} != *"emit sections"* ]]
+
+    rejections_resolve_open "no such issue"
+    [ "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -eq 1 ]
+
+    rejections_resolve_open "wrong scope"
+    [ "${OPEN_REJECTIONS_JSON}" = "[]" ]
+    [ -z "${REJECT_FEEDBACK}" ]
 }
