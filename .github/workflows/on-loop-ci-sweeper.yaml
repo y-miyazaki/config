@@ -78,7 +78,6 @@ jobs:
         3. No files outside the allowlist were modified
         4. No denylist paths were touched
         5. No secrets, credentials, or sensitive values were added or exposed
-        6. The maker report states that validation was not run locally (CI validates the PR) and does not claim passing checks
 
         ## Criteria for REJECT
 
@@ -86,7 +85,6 @@ jobs:
         - Symptom-only changes that do not address the logged failure
         - Changes touching more than five files without clear necessity
         - Modifications outside the allowlist
-        - A claim that checks passed although the maker ran none
         - Fixes for infra/env failures that should have been deferred
         - Hallucinated paths, commands, or APIs not present in the repository
         - Diffs whose primary purpose is raising test coverage thresholds (coverage gate failures) — classify Watch, no edit

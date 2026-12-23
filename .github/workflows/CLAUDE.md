@@ -204,6 +204,10 @@ Applies to `on-loop-*.yaml` callers whose input includes Issue, PR comment, or C
 - Write a permission path rule as `Edit(path)`; `Write(path)` matches no call.
 - Bats `loop-caller-parity` pins the first bullet (no `validate.sh` allow rule) and the maker sentence; the checker and `Edit(path)` bullets are not pinned, so check them by hand.
 
+## Checker criteria (MUST)
+
+The checker session receives the detect result, the branch diff and its stat, never the maker report: `loop-execute` checks the report itself, deterministically, through `agent_report_check`. `agent_checker_instructions` in `on-loop-*.yaml` **MUST** therefore state only criteria the checker can decide from the diff and the detect result. A criterion about report content (a survey, validation commands run, a pass claim, `### Changes` / `### Deferred` consistency) can never be confirmed, so the checker rejects every run on it. Put a report-content rule in the maker instructions, and let `agent_report_check` enforce the structure.
+
 ## Cross-job values, landing commits, and trusted ref (MUST)
 
 - A value that two jobs must agree on (artifact name, target key) is computed once and passed as a job output (`needs.<job>.outputs.*`). Do not recompute it in the second job: `GITHUB_RUN_ATTEMPT` changes when only failed jobs are re-run.
