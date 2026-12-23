@@ -110,6 +110,13 @@ def parse_block(lines: list[str], start: int, header_indent: int) -> tuple[list[
     return entries, i
 
 
+def line_indent_and_header(line: str) -> tuple[int, str]:
+    stripped = line.strip()
+    indent = len(line) - len(line.lstrip())
+    header = stripped if stripped.endswith(":") else f"{stripped}:"
+    return indent, header
+
+
 def sort_maps_in_text(text: str) -> str:
     lines = text.splitlines(keepends=True)
     out: list[str] = []
@@ -118,9 +125,7 @@ def sort_maps_in_text(text: str) -> str:
 
     while i < n:
         line = lines[i]
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip())
-        header = stripped if stripped.endswith(":") else f"{stripped}:"
+        indent, header = line_indent_and_header(line)
 
         if header in MAP_HEADERS:
             out.append(line)
@@ -144,9 +149,7 @@ def check_maps_in_text(text: str, path: str) -> list[str]:
 
     while i < n:
         line = lines[i]
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip())
-        header = stripped if stripped.endswith(":") else f"{stripped}:"
+        indent, header = line_indent_and_header(line)
 
         if header in MAP_HEADERS:
             header_line = i + 1
