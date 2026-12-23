@@ -1,18 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-23T08:49:02Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-23T08:56:01Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
       "open_rejections": [],
       "last_reject_reason": "Two local, behavior-preserving dedups tied to duplication_block hints (yaml_map_order.py helper extraction; nodejs/validate.sh run_tests tail merge); no scope violations. Risk medium (runtime script code): human review advised.",
-      "pending": {
-        "sha": "7afb0ec30ecad184d18aa21aa68418e1ebf0d7c7",
-        "pr": 1650,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1650",
-        "loop_name": "refactor",
-        "created_at": "2026-12-23T08:49:02Z"
-      }
+      "last_sha": "7afb0ec30ecad184d18aa21aa68418e1ebf0d7c7"
     }
   }
 }
