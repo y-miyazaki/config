@@ -35,7 +35,7 @@ on:
         required: false
         type: string
       ruff_version:
-        default: "0.17.7"
+        default: "0.17.8"
         description: "ruff version installed with pip"
         required: false
         type: string
