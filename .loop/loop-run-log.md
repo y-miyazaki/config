@@ -6,10 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-23T08:26:40Z","loop_name":"tech-debt","duration_s":795,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"45136852854","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
-{"run_id":"2026-11-23T09:04:56Z","loop_name":"docs-updater","duration_s":56,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"45143699449","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
-{"run_id":"2026-11-23T10:10:59Z","loop_name":"test-gap","duration_s":59,"outcome":"error","skip_reason":"none","tokens_total":0,"workflow_run":"45153550440","attempts":1,"has_changes":false,"verdict":"REJECT","agent_result":"success","target_key":"integration:main"}
-{"run_id":"2026-11-23T12:14:44Z","loop_name":"github-issue-autofix","duration_s":21,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"45172381870","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-11-24T03:04:24Z","loop_name":"ci-sweeper","duration_s":21,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45316842341","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-24T03:24:57Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45319293116","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-24T03:31:03Z","loop_name":"ci-sweeper","duration_s":21,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45320002001","skip_detail":"integration:main: consecutive_failures 3"}
@@ -285,3 +281,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-23T13:07:36Z","loop_name":"ci-sweeper","duration_s":22,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51339690036","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-23T15:24:06Z","loop_name":"ci-sweeper","duration_s":40,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51367894055","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-23T15:24:44Z","loop_name":"ci-sweeper","duration_s":22,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51367944457","skip_detail":"integration:main: consecutive_failures 3"}
+{"run_id":"2026-12-24T06:39:05Z","loop_name":"ci-sweeper","duration_s":26,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51528384579","skip_detail":"integration:main: consecutive_failures 3"}
