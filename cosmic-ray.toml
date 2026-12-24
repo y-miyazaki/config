@@ -1,0 +1,10 @@
+# cosmic-ray settings for the Python scripts (ci-python-mutation).
+# cosmic-ray edits sources in place: run it locally on a clean tree only.
+[cosmic-ray]
+module-path = "scripts"
+timeout = 30.0
+excluded-modules = []
+test-command = "python -m pytest -x -q -p no:cacheprovider test/pytest/scripts"
+
+[cosmic-ray.distributor]
+name = "local"

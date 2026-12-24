@@ -179,6 +179,7 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 | `ci-go`                            | Go tests, golangci-lint, govulncheck, and an optional coverage threshold (warn or fail)                         |
 | `ci-go-mutation`                   | Go mutation testing with gremlins (warn or fail on a test-efficacy threshold)                                   |
 | `ci-python`                        | Python lint and tests: ruff check/format and pytest (Python, pytest and ruff versions as inputs)                |
+| `ci-python-mutation`               | Python mutation testing with cosmic-ray (warn or fail on a test-efficacy threshold)                             |
 | `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace                               |
 | `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                                 |
 | `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                                  |

@@ -586,7 +586,7 @@ def test_compare_samples_relabelings_with_a_fixed_seed_above_the_exact_limit():
     assert 0 < lo <= first["score_delta"] <= hi
 
 
-def simulate(items: int, trials: int, gain: float = 0.0, seed: int = 1) -> dict:
+def simulate(items: int, trials: int, gain: float = 0.0, seed: int = 1) -> float:
     """Share of keeps on one run per arm: each item has its own hit rate (the old one in [0.5, 0.95]); the new skill
     adds `gain` to every rate (capped at 1). category-measurement.md lists the results of this model."""
     rng = random.Random(seed)  # noqa: S311 - seeded simulation, not security

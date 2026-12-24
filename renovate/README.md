@@ -236,6 +236,7 @@ Enabled managers include:
 - `python` (`python_version` input, `python-version` datasource; only `X.Y.Z` defaults, so `3.x` is left alone)
 - `pytest`
 - `ruff` (`ruff_version` input, pypi)
+- `cosmic-ray` (`cosmic_ray_version` input, pypi)
 - `goreleaser/goreleaser`
 - `koalaman/shellcheck`
 - `schemaspy/schemaspy`

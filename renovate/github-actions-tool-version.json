@@ -138,6 +138,17 @@
       "extractVersionTemplate": "^govulncheck/v(?<version>.*)$"
     },
     {
+      "description": "CustomManager: Update cosmic-ray version in workflow inputs",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "cosmic_ray_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+      ],
+      "depNameTemplate": "cosmic-ray",
+      "datasourceTemplate": "pypi"
+    },
+
+    {
       "description": "CustomManager: Update gremlins version in workflow inputs (disabled: requires checksum update)",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],

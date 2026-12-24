@@ -10,6 +10,10 @@ Evaluation criteria for comparison documents: [tool-comparison-evaluation-rules]
 
 Write every document under `docs/report/**` in Japanese. Keep product names, identifiers, commands, and URLs in their original form. Headings and titles that name products or comparison targets may stay in English; prose, table cells, and History rows are Japanese.
 
+## Neutrality (MUST)
+
+Reports are repository-neutral. Do not write one repository's circumstances: its current adoption state, file paths, workflow names, pinned versions, issue numbers, or measurements taken on its code. State conditions by scale and necessity instead. Existing History rows stay as written.
+
 ## History table (MUST)
 
 Applies to every `## History` section in `docs/report/**`.

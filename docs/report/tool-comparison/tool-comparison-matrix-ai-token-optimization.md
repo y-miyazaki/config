@@ -9,6 +9,7 @@ AI Agent のトークン消費を減らすツールの選定・比較の判断�
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-24 | 特定リポジトリの事情 (採用状況・設定・パス) を除き、条件の形に書き換えた。推奨するツールは変えていない                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2026-12-20 | 定期更新 (版・リンク・本リポジトリとの照合)。context-mode の「本リポジトリ採用」を ✅ に訂正 (2026-12-11 の採用判断と表が不一致だった)。Headroom のリポジトリ・ドキュメントを headroomlabs-ai / docs.headroomlabs.ai に更新し、本リポジトリの固定版を 0.46.0 に訂正 (2026-12-19 に更新済み)。公称削減率、`headroom wrap cursor` の記載、`HEADROOM_OFFLINE` を PyPI 0.46.0 の説明で確認して追記。最新版を更新 (context-mode v2.2.22、lean-ctx v3.12.25、mcp-compressor 0.40.4、mcp-rtk v1.6.0 は crates.io で MIT を確認)。context-mode v2.2.22 も Cursor に未対応 (README の対応 Agent 11 種)。Headroom の Proxy と Claude Code の MCP tool search・Code Mode の制約を公式ドキュメントで確認し併用条件に追記。比較候補 (squeez、terse-mcp) を補足に記載。採否は変更なし。未検証: mcp-compressor 0.40.4 での GitHub リモート MCP 接続、Headroom の Proxy が tool search のフィールドを転送するか、`headroom wrap cursor` の動作、rtk の v1.3.0 より新しい版、Cloudflare Code Mode / MCP Portal の変更、各 Stars (2026-12-11 の値のまま) |
 | 2026-12-20 | context-mode と Headroom の併用を 2×2 (各 n=10、haiku、3,000 行のテスト出力を Bash で実行する課題) で実測し、「実セッション試行」に追記。併用時のみ入力側が約 10% 減ったが有意とは言えず (約 2.3σ、単一課題)、context-mode 単独では差なし。Headroom の経路は未検証、`ctx_resume` は未測定。採否は変更なし (追試待ち)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-12-11 | context-mode を L2 の採用に変更 (Claude Code のみ、plugin として `env/common/claude_plugins.txt` で導入、`ctx_execute` と `ctx_batch` は許可リストに入れない)。実測では削減を確認できておらず、効果は継続性と大きな出力の隔離に限る                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -38,20 +39,19 @@ AI Agent のトークン消費を減らすツールの選定・比較の判断�
 | ドキュメント                         | [Blog](https://blog.cloudflare.com/code-mode-mcp/) / [MCP Portal](https://developers.cloudflare.com/changelog/post/2026-03-26-mcp-portal-context-optimization/) | [README](https://github.com/mksglu/context-mode#readme)                                                                                     | [Docs](https://docs.headroomlabs.ai/docs)                                                                    | [README](https://github.com/yvgude/lean-ctx#readme) | [README](https://github.com/atlassian-labs/mcp-compressor#readme) | [README](https://github.com/ThomasTartrau/mcp-rtk#readme) | [README](https://github.com/rtk-ai/rtk#readme) |
 | ライセンス                           | 商用 (Cloudflare)                                                                                                                                               | ELv2 (source-available)                                                                                                                     | Apache-2.0                                                                                                   | Apache-2.0 (一部 `sdk/` `ee/` は別条件)             | Apache-2.0                                                        | MIT (crates.io 1.6.0 で確認)                              | Apache-2.0 (CLI)。`rtk-engine` は BUSL-1.1     |
 | 言語                                 | N/A (SaaS)                                                                                                                                                      | TypeScript (Node.js 24.15+)                                                                                                                 | Python / Rust                                                                                                | Rust                                                | Rust (Python パッケージ)                                          | Rust                                                      | Rust                                           |
-| 最新版 (2026-12-20)                  | -                                                                                                                                                               | v2.2.22 (2026-12-18。本リポジトリは v2.2.12 固定)                                                                                           | v0.46.0 (2026-12-09。本リポジトリも 0.46.0)                                                                  | v3.12.25 (2026-12-19)                               | 0.40.4 (2026-12-18。本リポジトリは 0.34.0 固定)                   | v1.6.0 (2026-04-23、crates.io)                            | v1.3.0 (2026-12-11 時点。以降は未確認)         |
+| 最新版 (2026-12-20)                  | -                                                                                                                                                               | v2.2.22 (2026-12-18)                                                                                                                        | v0.46.0 (2026-12-09)                                                                                         | v3.12.25 (2026-12-19)                               | 0.40.4 (2026-12-18)                                               | v1.6.0 (2026-04-23、crates.io)                            | v1.3.0 (2026-12-11 時点。以降は未確認)         |
 | GitHub Stars (2026-12-11)            | N/A                                                                                                                                                             | 35.8k                                                                                                                                       | 81.9k (未照合)                                                                                               | 4.0k                                                | 148                                                               | 1 (2026-06 時点)                                          | 89.4k (未照合)                                 |
 | レイヤー                             | L1 / L4                                                                                                                                                         | L2 / L4                                                                                                                                     | L3                                                                                                           | L2                                                  | L1                                                                | L2 (MCP レスポンスのみ)                                   | L2 (Bash 出力のみ)                             |
 | 導入形態                             | リモート MCP (OAuth)                                                                                                                                            | Claude Code plugin / npm + Hook + MCP                                                                                                       | `headroom wrap claude` (Proxy) / Library / MCP                                                               | MCP + Shell Hook (Proxy は任意)                     | Proxy (他 MCP をラップ)                                           | Proxy (他 MCP をラップ)                                   | PreToolUse Hook (Bash 書き換え)                |
 | 効果発動方式                         | Agent 呼び出し依存                                                                                                                                              | Hook で透過 + Agent 呼び出し                                                                                                                | Proxy / Library は透過。MCP 形態は Agent 呼び出し依存                                                        | Hook は透過                                         | 透過 (Proxy)                                                      | 透過 (Proxy)                                              | 透過 (Hook)                                    |
 | 公称削減率 (自己申告)                | 99.9% (Cloudflare API 限定の例)                                                                                                                                 | 中央値 99.4% (10 KB 以上の出力、バイト換算)                                                                                                 | 4 つの Agent シナリオで入力 21〜57%、繰り返しの JSON・ログで 90% 以上                                        | 公称なし (README が旧ベンチ表を撤回)                | 公称なし                                                          | 60-90%                                                    | 60-90% (コマンド出力)                          |
 | 可逆性                               | ✅ 無損失                                                                                                                                                       | ⚠️ 原本は SQLite に保存され検索可                                                                                                           | ⚠️ 有損失だが原本をキャッシュし `headroom_retrieve` で復元可                                                 | ⚠️ 読み取りモード依存                               | ✅ 定義のみ圧縮                                                   | ❌ 有損失                                                 | ❌ 有損失 (`git diff` の変更行を省略)          |
-| 独立した実測                         | ❌                                                                                                                                                              | ⚠️ 本リポジトリで実測 (59 KB 以上の出力のみ 96〜99%)                                                                                        | ❌                                                                                                           | ⚠️ 本リポジトリで実測 (削減 0%)                     | ❌                                                                | ❌                                                        | ⚠️ 本リポジトリで実測 (37〜71%)                |
+| 独立した実測                         | ❌                                                                                                                                                              | ⚠️ 実測あり (59 KB 以上の出力のみ 96〜99%)                                                                                                  | ❌                                                                                                           | ⚠️ 実測あり (削減 0%)                               | ❌                                                                | ❌                                                        | ⚠️ 実測あり (37〜71%)                          |
 | ホスト実行からの分離                 | ✅ (V8 isolate)                                                                                                                                                 | ⚠️ `ctx_execute` がユーザー権限で実行                                                                                                       | -                                                                                                            | -                                                   | -                                                                 | -                                                         | -                                              |
 | 対応 Agent                           | MCP クライアント全般                                                                                                                                            | 11 (Claude Code / Codex / Gemini CLI / Qwen Code / Pi / OMP / OpenCode / Copilot CLI / Kiro / VS Code / ZCode)。Cursor は README に記載なし | `headroom wrap` で Claude Code / Codex / Copilot / Cursor など 15 種 (PyPI の説明。Cursor は未検証)          | 未確認                                              | MCP クライアント全般                                              | stdio MCP 全般                                            | 18 Agent (README の記載、未照合)               |
-| セッション継続 (compaction 後の復帰) | ❌                                                                                                                                                              | ✅ `ctx_resume` (2,048 B 以下のスナップショット)。README のベンチは 442,893 B → 2,019 B、本リポジトリでは未測定                             | 未確認                                                                                                       | ✅ (CCP: クロスセッションメモリ。旧文書の記載)      | ❌                                                                | ❌                                                        | ❌                                             |
+| セッション継続 (compaction 後の復帰) | ❌                                                                                                                                                              | ✅ `ctx_resume` (2,048 B 以下のスナップショット)。README のベンチは 442,893 B → 2,019 B、未測定                                             | 未確認                                                                                                       | ✅ (CCP: クロスセッションメモリ。旧文書の記載)      | ❌                                                                | ❌                                                        | ❌                                             |
 | 全出力の索引・検索                   | ❌                                                                                                                                                              | ✅ SQLite FTS5 (`ctx_search`)。大きな出力の原本が残る                                                                                       | ⚠️ 圧縮した原本のみ `headroom_retrieve`                                                                      | 未確認                                              | ❌                                                                | ❌                                                        | ❌                                             |
 | 外部送信                             | ホスト型 (Cloudflare 経由)                                                                                                                                      | ✅ なし (README: zero telemetry、オフライン動作)。有料の Gateway は別製品で、リクエストがそのサーバーを経由する                             | ⚠️ beacon は既定で有効 (`HEADROOM_BEACON=off` で停止。`HEADROOM_OFFLINE=1` は更新確認なども含めて全て止める) | 未確認                                              | ✅ なし (ローカル Proxy)                                          | ✅ なし (ローカル Proxy)                                  | 未確認                                         |
-| 本リポジトリ採用                     | ❌                                                                                                                                                              | ✅ (Claude Code のみ、plugin v2.2.12)                                                                                                       | ✅ (mise 固定、0.46.0)                                                                                       | ❌ (2026-11-18 不採用)                              | ✅                                                                | ❌                                                        | ❌ (2026-11-18 不採用)                         |
 
 注意:
 
@@ -74,59 +74,41 @@ AI Agent のトークン消費を減らすツールの選定・比較の判断�
 | `git diff` 巨大出力 | 素通し                                       | 高削減 (他者実測 99% 級)                |
 | 再読込キャッシュ    | ✅ (~13 tokens / 再読み込み)                 | ❌                                      |
 | Read / Grep 置換    | ✅ (`hook redirect` + MCP)                   | ❌ (Bash のみ)                          |
-| 本リポジトリ採用    | ❌ (2026-11-18 不採用)                       | ❌ (2026-11-18 不採用)                  |
 
 参考: [rtk vs lean-ctx 実測比較 (Elcamy Tech Blog)](https://blog.elcamy.com/articles/token-killer-bench)
 
-## 実測比較 (2026-11-18、本リポジトリ)
+## 実測比較 (2026-11-18)
 
 環境は aarch64、見積もりは `bytes / 4`。lean-ctx 3.12.2 と rtk (oss) を比較した。
 
-| ケース                             | raw (tokens)     | lean-ctx | rtk | 備考                                                                  |
-| ---------------------------------- | ---------------- | -------- | --- | --------------------------------------------------------------------- |
-| `git status`                       | 221              | 0%       | 59% | rtk は書式を変更 (`On branch` 行が消える)                             |
-| `git diff HEAD~3`                  | 8,680            | 0%       | 47% | rtk は変更行 685 件のうち約 196 件のみ残す (要約表示。全体は読めない) |
-| `git log -n 30`                    | 2,303            | 0%       | 56% | rtk はハッシュ・作者・件名のみ                                        |
-| `ls -la`                           | 98               | 0%       | 71% |                                                                       |
-| `find scripts -type f`             | 463              | 0%       | 37% | rtk は 1 行に複数ファイルをまとめる                                   |
-| `grep -rn` / `git log -p` / `bats` | 724 / 1,794 / 92 | 0%       | 0%  | 両ツールとも素通し                                                    |
-
+- 対象は git・ファイル一覧・検索・テストの小〜中規模の出力 (raw で約 100〜8,700 tokens)。
+- lean-ctx は全ケースで 0%。
+- rtk は `git status` / `git diff` / `git log` / `ls` / `find` で 37〜71% 削減した。`git diff` は変更行 685 件のうち約 196 件のみ残す。`grep -rn`、`git log -p`、`bats` は素通し (0%)。
 - lean-ctx のシェル出力は無損失で、単発の実行では削減されない。効果は同一出力の再実行を `[unchanged …]` に置き換える重複排除に限られ、これは未測定。
 - rtk は削減できるが有損失。`git diff` の変更行を省略するため、レビューや原因調査では全体を読めない。
-- lean-ctx は導入時の `onboard` が `AGENTS.md`、`.claude/settings.local.json`、`~/.claude/CLAUDE.md` を確認なしに変更し、`postinstall` の無効化方針とも衝突した。権限 4 ファイルの同期と `BASH_ENV` による Bats テストへの影響も維持コストになった。
+- lean-ctx は導入時の `onboard` が `AGENTS.md`、`.claude/settings.local.json`、`~/.claude/CLAUDE.md` を確認なしに変更し、インストールスクリプトを無効化する方針とも衝突し得る。設定を版管理して複数 Agent で共有する場合や、`BASH_ENV` の影響を受けるシェルテストがある場合は、維持コストになる。
 - 再導入する場合は、同一コマンドの再実行を含む測定で重複排除の効果を確認してから判断する。
 
-## 実測比較: context-mode (2026-12-11、本リポジトリ)
+## 実測比較: context-mode (2026-12-11)
 
-検証スクリプト `scripts/self/token/measure_context_mode.sh` で測定した。npm パッケージ (v2.2.12) を一時ディレクトリに展開し、一時 HOME で MCP サーバーとフックだけを起動する。グローバル導入、plugin 登録、設定ファイルの変更は行わない。実行前後で `~/.claude/settings.json`、`~/.context-mode`、リポジトリの差分・未追跡ファイル・無視パス一覧が変わらないことを同スクリプトが確認する (結果: 変更なし)。既存の無視ファイルの内容変更は検知できない。
+npm パッケージ (v2.2.12) を一時ディレクトリに展開し、一時 HOME で MCP サーバーとフックだけを起動して測定した。グローバル導入、plugin 登録、設定ファイルの変更は行わない。
 
-| ケース                 | raw (bytes) | context-mode (intent なし) | context-mode (intent あり) |
-| ---------------------- | ----------- | -------------------------- | -------------------------- |
-| `git status`           | 975         | 975                        | 987                        |
-| `git diff HEAD~3`      | 59,482      | 2,225                      | 2,253                      |
-| `git log -n 30`        | 6,782       | 6,782                      | 6,739                      |
-| `ls -la`               | 3,115       | 3,115                      | 3,131                      |
-| `find scripts -type f` | 2,235       | 2,235                      | 2,251                      |
-| `grep -rn`             | 2,501       | 2,501                      | 2,517                      |
-| `git log -p -n 5`      | 6,643       | 6,643                      | 6,645                      |
-| 合成ログ (2,000 行)    | 140,904     | 1,739                      | 1,767                      |
-
+- 6.8 KB 以下の対象は git・ファイル一覧・検索の出力、59 KB 以上の対象は `git diff HEAD~3` (59,482 B) と合成ログ (2,000 行、140,904 B)。
 - 6.8 KB 以下の出力は、intent なしでは raw と同じバイト数、intent ありでは -43〜+16 bytes の範囲で、ほぼ素通しになる。削減されたのは 59 KB 以上の出力 (`git diff HEAD~3` で 96%、合成ログで 99%)。素通しと削減の境界は README の `OUTPUT_CAP` (16,384 B) であり、この間のサイズは測っていない。
 - 大きな出力の原本は索引に保存され、`ctx_search` で中間の行 (合成ログの 1,500 行目) を取り出せた。無損失ではないが、原本は失われない。
 - PreToolUse フックは、サイズが上限を超える Read を拒否し (140,904 B のファイル全体)、`offset` と `limit` 付きの Read は許可した。大きなファイルの全体読みが、Agent に `ctx_execute` などへ誘導される。
-- 制限: 測定は `ctx_execute` を直接呼んだもの。実セッションの削減量は、Agent がどれだけ `ctx_execute` を選ぶか、フックが何を差し戻すかで変わる。Headroom との併用効果は測っていない。`git diff HEAD~3` の raw は作業ツリーの状態に依存する。
-- 再実行: `bash scripts/self/token/measure_context_mode.sh` (Node 24.15 以上と npm が必要。`--package-dir` で展開済みパッケージを使うと npm を使わない)。
+- 制限: 測定は `ctx_execute` を直接呼んだもの。実セッションの削減量は、Agent がどれだけ `ctx_execute` を選ぶか、フックが何を差し戻すかで変わる。Headroom との併用効果は測っていない。
 
 ### context-mode の削減以外の機能
 
-README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは分けて整理する。以下は README の主張で、本リポジトリでは未検証。
+README (v2.2.12) の記載を、[実測比較: context-mode](#実測比較-context-mode-2026-12-11) とは分けて整理する。以下は README の主張で、未検証。
 
 - **compaction 後の復帰:** 大きなツール出力は `context.db` に保存され、compaction 時に 2,048 B 以下のスナップショットが残る。復帰後は `ctx_resume` で状態を、`ctx_search` で過去の出力をキーワードで引ける。README のベンチ (`e-long-session`) は 442,893 B の履歴が 2,019 B のブロックになる。
 - **データの扱い:** プラグインは全データを `~/.context-mode` (プロジェクトごとの `context.db`) に置き、テレメトリを持たず、インストール後はオフラインで動く。ネットワークを使うのは、Agent が頼んだ URL の取得、`doctor` の版確認、`upgrade` などユーザーが起動した操作のみ。
 - **Code Mode 相当:** Agent が短いスクリプトを書き、サンドボックスが出力のうち印字した部分だけを返す。これは Claude Code 固有の Code Mode ([Tool Comparison Matrix (AI Token Optimization: Claude Code)](tool-comparison-matrix-ai-token-optimization-claude.md)) とは別の実装で、Agent を問わない。
 - **フックの転送:** 大きな Read、curl、WebFetch を、`ctx_execute` や `ctx_index` + `ctx_search` に差し戻す。README のベンチでは差し戻し (hook redirect) が最も削減率が高い (中央値 99.8%)。フックの遅延は Agent ごとに 7.5〜12.3 ms。
-- **Context Mode Gateway:** 有料の別製品 (ホスト型)。全リクエストを対象にし、Recall・Memory・Protect などを持つが、リクエストがそのサーバーを経由する。本リポジトリでは評価対象外 (外部サーバーへの送信になるため別途判断が必要)。
-- **未測定:** 本リポジトリでは `ctx_resume` による復帰、WebFetch / curl の差し戻し、実セッションでの Agent の選択を測っていない。
+- **Context Mode Gateway:** 有料の別製品 (ホスト型)。全リクエストを対象にし、Recall・Memory・Protect などを持つが、リクエストがそのサーバーを経由する。本比較では評価対象外 (外部サーバーへの送信になるため別途判断が必要)。
+- **未測定:** `ctx_resume` による復帰、WebFetch / curl の差し戻し、実セッションでの Agent の選択を測っていない。
 
 ### 実セッション試行 (2026-12-11、haiku、各条件 n=3)
 
@@ -146,7 +128,7 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 
 #### Headroom との併用 (2026-12-20、haiku、各条件 n=10)
 
-合成リポジトリの `run_tests.sh` (約 3,000 行、失敗 2 件が中間に混在) を Bash で実行させ、失敗したテスト名だけを答えさせた。`claude -p --model haiku` で、Headroom の有無は `ANTHROPIC_BASE_URL` (devcontainer の既定、Proxy は 127.0.0.1:8787) の設定有無、context-mode の有無は `--settings` の `enabledPlugins` で切り替えた。他のプラグインは全て無効にした。
+合成リポジトリの `run_tests.sh` (約 3,000 行、失敗 2 件が中間に混在) を Bash で実行させ、失敗したテスト名だけを答えさせた。`claude -p --model haiku` で、Headroom の有無は `ANTHROPIC_BASE_URL` (Proxy は 127.0.0.1:8787) の設定有無、context-mode の有無は `--settings` の `enabledPlugins` で切り替えた。他のプラグインは全て無効にした。
 
 | Headroom | context-mode | 正答  | `ctx_execute` を使った回数 | 入力側トークン (平均 ± SD) | 費用 USD (平均) |
 | -------- | ------------ | ----- | -------------------------- | -------------------------- | --------------- |
@@ -164,28 +146,28 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 
 **→ L1 は mcp-compressor、L3 は Headroom、L2 は context-mode (Claude Code のみ) を採用する。rtk、lean-ctx、mcp-rtk とコード実行型 (Cloudflare) は採用しない。**
 
-| レイヤー                 | 採否   | ツール         | 役割                                                                                                                                                                             |
-| ------------------------ | ------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1 ツール定義            | 採用   | mcp-compressor | ツール数の多い MCP (GitHub MCP、codebase-memory-mcp) の JSON Schema を要約する                                                                                                   |
-| L3 LLM API リクエスト    | 採用   | Headroom       | `headroom wrap claude` の Proxy として、リクエスト全体を圧縮する (原本はキャッシュされ `headroom_retrieve` で復元可)。MCP 形態は併用可                                           |
-| L2 コマンド / ツール出力 | 採用   | context-mode   | Claude Code のみ (plugin、`env/common/claude_plugins.txt`)。大きな出力の隔離と SQLite 検索、compaction 後の復帰に使う。rtk、lean-ctx、mcp-rtk の理由は [不採用条件](#不採用条件) |
-| L4 コード実行            | 未採用 | -              | Cloudflare は Cloudflare 環境前提。context-mode の理由は [不採用条件](#不採用条件)。Claude Code の Code Mode は別文書で扱う                                                      |
+| レイヤー                 | 採否   | ツール         | 役割                                                                                                                                            |
+| ------------------------ | ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1 ツール定義            | 採用   | mcp-compressor | ツール数の多い MCP (GitHub MCP、codebase-memory-mcp) の JSON Schema を要約する                                                                  |
+| L3 LLM API リクエスト    | 採用   | Headroom       | `headroom wrap claude` の Proxy として、リクエスト全体を圧縮する (原本はキャッシュされ `headroom_retrieve` で復元可)。MCP 形態は併用可          |
+| L2 コマンド / ツール出力 | 採用   | context-mode   | Claude Code のみ (plugin)。大きな出力の隔離と SQLite 検索、compaction 後の復帰に使う。rtk、lean-ctx、mcp-rtk の理由は [不採用条件](#不採用条件) |
+| L4 コード実行            | 未採用 | -              | Cloudflare は Cloudflare 環境前提。context-mode の理由は [不採用条件](#不採用条件)。Claude Code の Code Mode は別文書で扱う                     |
 
 ### 選定方針
 
 - 先に削減できる場所を特定する。ツール定義が支配的なら L1、会話全体が膨らむなら L3、特定コマンドの巨大出力なら L2 を選ぶ。
 - 有損失の圧縮は、レビューや原因調査で全体を読む必要があるリポジトリでは避ける。可逆なもの (Headroom の原本キャッシュ、context-mode の SQLite 保存) を優先する。
-- 公称削減率は自己申告のため、採否の根拠にしない。本リポジトリで測定できたものだけを根拠にする。
+- 公称削減率は自己申告のため、採否の根拠にしない。自分の利用条件で測定できたものだけを根拠にする。
 - 削減率以外も比べる。compaction 後の継続、出力の検索、外部送信の有無、対応 Agent を、比較表の同名の行で確認する。
 
 ### 採用条件
 
-- **mcp-compressor:** ツール数が多い MCP サーバーがある。ツール数が 1〜2 の MCP (context7、fetch) は包まない。0.35.0 以降は GitHub のリモート MCP への接続に失敗していた (0.40.1 でも再現) が、0.40.4 (2026-12-18) では接続と tools/list を確認できたため (2026-12-20)、本リポジトリは 0.40.4 に更新した。
-- **context-mode:** Claude Code で使う。Cursor は対応 Agent にないため対象外。ELv2 (SaaS 再配布不可) と、`ctx_execute` がホスト上でユーザー権限のコードを実行する点を受け入れる。コード実行系ツール (`ctx_execute`、`ctx_batch`) は許可リストに入れず、毎回確認する。本リポジトリの実測 ([実測比較: context-mode](#実測比較-context-mode-2026-12-11本リポジトリ)) では 6.8 KB 以下の出力は削減されず、Agent が Bash を直接使う課題では削減を確認できなかった。効果は大きな出力の隔離と継続性にあり、トークン削減の保証ではない。
+- **mcp-compressor:** ツール数が多い MCP サーバーがある。ツール数が 1〜2 の MCP (context7、fetch) は包まない。0.35.0 以降は GitHub のリモート MCP への接続に失敗していた (0.40.1 でも再現) が、0.40.4 (2026-12-18) では接続と tools/list を確認できた (2026-12-20)。GitHub のリモート MCP を包む場合は 0.40.4 以降を使う。
+- **context-mode:** Claude Code で使う。Cursor は対応 Agent にないため対象外。ELv2 (SaaS 再配布不可) と、`ctx_execute` がホスト上でユーザー権限のコードを実行する点を受け入れる。コード実行系ツール (`ctx_execute`、`ctx_batch`) は許可リストに入れず、毎回確認する。実測 ([実測比較: context-mode](#実測比較-context-mode-2026-12-11)) では 6.8 KB 以下の出力は削減されず、Agent が Bash を直接使う課題では削減を確認できなかった。効果は大きな出力の隔離と継続性にあり、トークン削減の保証ではない。
 - **Headroom:** Proxy として Agent と LLM API の間に置ける環境。Apache-2.0、原本の復元が可能。
-  - 外部送信 (Headroom Labs への匿名サマリー、beacon) は既定で有効。`HEADROOM_BEACON=off` で止める。ローカル集計 (`/stats` 用、外部へは出ない) は既定で無効のため `HEADROOM_TELEMETRY=on` で有効にする。どちらも devcontainer の `containerEnv` で設定する (0.45.0 のソースで確認)。`HEADROOM_TELEMETRY=off` は beacon も止めるが、ローカル集計も無効のままになる。
+  - 外部送信 (Headroom Labs への匿名サマリー、beacon) は既定で有効。`HEADROOM_BEACON=off` で止める。ローカル集計 (`/stats` 用、外部へは出ない) は既定で無効のため `HEADROOM_TELEMETRY=on` で有効にする。どちらも環境変数 (dev container では `containerEnv`) で設定する (0.45.0 のソースで確認)。`HEADROOM_TELEMETRY=off` は beacon も止めるが、ローカル集計も無効のままになる。
   - 0.46.0 の PyPI の説明でも、beacon は Proxy と MCP サーバーで既定で有効とされる。`HEADROOM_OFFLINE=1` は beacon に加えて更新確認・モデルと料金表のダウンロードも止める。
-  - PyPI の説明には `headroom wrap cursor` があるが、本リポジトリでは未検証。Proxy を使えない環境では MCP 形態になり、Agent が `headroom_compress` を呼んだときしか効かない。
+  - PyPI の説明には `headroom wrap cursor` があるが、未検証。Proxy を使えない環境では MCP 形態になり、Agent が `headroom_compress` を呼んだときしか効かない。
 
 ### 不採用条件
 
@@ -206,7 +188,7 @@ README (v2.2.12) の記載を、本リポジトリの実測 (上の表) とは�
 
 - lean-ctx: 同一コマンド再実行の重複排除効果を測定できたとき。
 - context-mode: Headroom (L3) と併用したときの追加効果と `ctx_resume` の効果を実セッションで測定できたとき、または版が上がって Cursor に対応したとき。効果が確認できなければ採用を外す。
-- mcp-compressor: マイナー更新ごと (GitHub のリモート MCP への接続は 0.40.4 で確認済み。Renovate の更新抑止は外した)。
+- mcp-compressor: マイナー更新ごと (GitHub のリモート MCP への接続は 0.40.4 で確認済み)。
 - Headroom: 次のマイナー版で同梱ツールや既定のテレメトリ方針が変わったとき。
 - 全体: 四半期ごと、または Claude Code の組み込み機能が変わったとき ([Tool Comparison Matrix (AI Token Optimization: Claude Code)](tool-comparison-matrix-ai-token-optimization-claude.md) を確認する)。
 

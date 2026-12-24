@@ -1,11 +1,12 @@
 # Tool Comparison Matrix (Docs Site Generator)
 
-Markdown ドキュメントサイトの生成ツール選定の判断材料。本リポジトリは MkDocs Material (`mkdocs.yml`) で運用しており、Material for MkDocs の保守終了予定を受けて移行先を評価する。
+Markdown ドキュメントサイトの生成ツール選定の判断材料。Material for MkDocs の保守終了予定を受けて、MkDocs Material (`mkdocs.yml`) で運用している場合の移行先を評価する。
 
 ## History
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-24 | 特定リポジトリの事情 (採用状況・設定・パス) を除き、条件の形に書き換えた。推奨するツールは変えていない                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2026-12-20 | 定期更新: `最新版` 行を追加し、`主用途` 行を評価ルールの推奨順へ移動。保守状況を GitHub タグ / コミット日付と PyPI で更新 (Zensical 0.1.7 は 2026-12-17、mkdocs-material 9.8.3 は 2026-12-17 で PyPI 分類子 `7 - Inactive`、MkDocs は 1.6.1 / 2.0.dev6 から変化なし、Docusaurus 最新 v3.10.2・Hugo v0.172.4・Starlight 0.43.3)。Zensical 公式 Upcoming changes で 0.1.0 (2026-11-05) の alpha 卒業・1.0 まで 0.x 継続・Studio 有償版を確認し、不採用条件を更新。ProperDocs / mkdocs-materialx を追加候補として記載 (互換性は未検証)。本リポジトリで `mkdocs-material` が未固定である点を追記。Zensical の `mdx_truly_sane_lists` 対応は公式ページに記載がなく未検証。判断 (Zensical で試験ビルドして移行可否を判断) は維持 |
 | 2026-11-18 | 初版作成。Docusaurus / Hugo / MkDocs (Material) / Starlight / Zensical を比較。Material の EOL (2027-05-05) 対応が契機。追記: MkDocs 本体は BSD-2-Clause (1.6.1 は 2024-08-30 公開、2.0.dev6 が 2026-09-15)。Zensical は公式に stable/beta の表明なし (PyPI 分類子は Beta)。Docusaurus の正規 URL は github.com/meta/docusaurus で確認 (MIT)                                                                                                                                                                                                                                                                                                                                                                               |
 
@@ -28,14 +29,14 @@ Markdown ドキュメントサイトの生成ツール選定の判断材料。�
 
 ### Guidelines
 
-**→ 現行の MkDocs Material 構成を維持しつつ、EOL (2027-05-05) 前に Zensical で試験ビルドして移行可否を判断する (条件付き推奨)。**
+**→ MkDocs Material を使っている場合は、現行構成を維持しつつ、EOL (2027-05-05) 前に Zensical で試験ビルドして移行可否を判断する (条件付き推奨)。**
 
 - 選定方針: 移行コストを最小にする。`mkdocs.yml` の nav・theme・plugins をそのまま読める Zensical が最小変更の移行先
-- 採用条件 (Zensical): 試験ビルドで `mkdocs.yml` の全プラグイン (本リポジトリは `mdx-truly-sane-lists` を使用) が動作または代替される場合
+- 採用条件 (Zensical): 試験ビルドで `mkdocs.yml` の全プラグイン (`mdx-truly-sane-lists` などの拡張を含む) が動作または代替される場合
 - 不採用条件 (Zensical): 必須プラグインが非対応の場合。安定性は、公式が 0.1.0 (2026-11-05) で alpha 系を卒業し「本番サイトのビルドに使える、1.0 を待つ必要はない」と表明した一方、1.0 までは 0.x で公開 API が変わり得るとしている (PyPI 分類子は `Development Status :: 4 - Beta`、zensical 0.1.7)。0.x 期間中はバージョンを固定し、更新時に試験ビルドで差分を確認する
 - 有償要素: Zensical 本体は MIT。執筆支援の Zensical Studio はクローズドソースで Free / Pro / Team の有償版あり (2026-11-05 開始)。サイト生成には不要
-- 他の候補: Docusaurus / Starlight / Hugo は設定の再構築が必要で、Markdown 中心の本リポジトリでは移行コストに見合う利点が現時点で確認できない
-- 追加候補 (表には未追加): ProperDocs (MkDocs 1.x 系の継続を掲げる fork、BSD-2-Clause、PyPI 最新 1.6.7 は 2026-03-20) と mkdocs-materialx (Material for MkDocs の fork、MIT、PyPI 最新 10.2.3 は 2026-11-21)。いずれも `mkdocs.yml` / 本リポジトリのプラグインとの互換性は未検証。Material の後継を作者チーム自身が提供する Zensical より優先する理由は現時点でない
-- 本リポジトリの現状: `mise.toml` は `pipx:mkdocs` 1.6.1 を固定する一方、`mkdocs-material` と `mdx-truly-sane-lists` は postinstall の `uv pip install` でバージョン未固定のまま導入している。EOL までの間に Material の更新でビルドが変わり得るため、移行判断までは `mkdocs-material` のバージョン固定を推奨する
+- 他の候補: Docusaurus / Starlight / Hugo は設定の再構築が必要で、Markdown 中心のドキュメントでは移行コストに見合う利点が現時点で確認できない
+- 追加候補 (表には未追加): ProperDocs (MkDocs 1.x 系の継続を掲げる fork、BSD-2-Clause、PyPI 最新 1.6.7 は 2026-03-20) と mkdocs-materialx (Material for MkDocs の fork、MIT、PyPI 最新 10.2.3 は 2026-11-21)。いずれも `mkdocs.yml` / 利用するプラグインとの互換性は未検証。Material の後継を作者チーム自身が提供する Zensical より優先する理由は現時点でない
+- 版の固定: EOL までの間に Material の更新でビルドが変わり得るため、移行判断までは `mkdocs-material` とプラグインのバージョン固定を推奨する
 - 併用条件: なし (単一ジェネレータで運用する)
 - 更新条件: Zensical の安定版表明、2027-05-05 までの EOL 変更、必須プラグインの互換状況が変わった場合に再評価する

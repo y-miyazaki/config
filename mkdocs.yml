@@ -137,6 +137,7 @@ nav:
           - Docs Site Generator: report/tool-comparison/tool-comparison-matrix-docs.md
           - Go: report/tool-comparison/tool-comparison-matrix-go.md
           - Node.js: report/tool-comparison/tool-comparison-matrix-nodejs.md
+          - Python: report/tool-comparison/tool-comparison-matrix-python.md
           - Shell Script: report/tool-comparison/tool-comparison-matrix-shell-script.md
           - Terraform: report/tool-comparison/tool-comparison-matrix-terraform.md
           - Overall Matrix: report/tool-comparison/tool-comparison-matrix.md

@@ -1,0 +1,182 @@
+#######################################
+# Description:
+#   Reusable workflow: Python mutation testing
+#   Runs cosmic-ray against the existing pytest tests and checks test efficacy (100 - survival rate).
+#   The tests are the normal pytest tests; no separate mutation test files are needed.
+#
+# Usage:
+#   Call from a workflow job:
+#     uses: y-miyazaki/config/.github/workflows/ci-python-mutation.yaml@<commit SHA>
+#   Pass inputs via with:. No secrets are needed.
+#   The caller repository holds the cosmic-ray config (config_path), for example:
+#     [cosmic-ray]
+#     module-path = "src"
+#     timeout = 30.0
+#     excluded-modules = []
+#     test-command = "python -m pytest -x -q"
+#
+#     [cosmic-ray.distributor]
+#     name = "local"
+#
+# Design Rules:
+#   - mutation_mode warn reports an unmet threshold as a warning; fail fails the job
+#   - mutation_threshold (test efficacy) is a percentage (0-100); 0 disables the threshold
+#   - A failing baseline test run, zero mutants, a mutant that could not be evaluated, or a tool error always fails the job
+#   - NOTE: accepted: cosmic-ray and pytest are installed with pip by pinned version only, not by hash, so wheel content is not verified against a known digest. Why: there is no lockfile or hash list to verify against, and the job holds only contents: read with no secrets. Revisit: when callers pass a hash-pinned requirements file.
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - renovate/github-actions-tool-version.json
+#######################################
+name: ci-python-mutation
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: "Logical component name (e.g. base)"
+        required: true
+        type: string
+      config_path:
+        default: "cosmic-ray.toml"
+        description: "Path to the cosmic-ray config file, from the repository root"
+        required: false
+        type: string
+      cosmic_ray_version:
+        default: "8.9.0"
+        description: "cosmic-ray version installed with pip"
+        required: false
+        type: string
+      mutation_mode:
+        default: "warn"
+        description: "How an unmet mutation_threshold is handled: warn (annotation only) or fail (fail the job)"
+        required: false
+        type: string
+      mutation_threshold:
+        default: 0
+        description: "Minimum test efficacy in percent (0-100). 0 reports only."
+        required: false
+        type: number
+      pytest_version:
+        default: "9.2.0"
+        description: "pytest version installed with pip"
+        required: false
+        type: string
+      python_version:
+        default: "3.14.6"
+        description: "Python version for setup-python"
+        required: false
+        type: string
+      requirements_file:
+        default: ""
+        description: "Requirements file with the dependencies the tests need. Empty installs none."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  COMPONENT: ${{ inputs.component }}
+  CONFIG_PATH: ${{ inputs.config_path }}
+  COSMIC_RAY_VERSION: ${{ inputs.cosmic_ray_version }}
+  MUTATION_MODE: ${{ inputs.mutation_mode }}
+  MUTATION_THRESHOLD: ${{ inputs.mutation_threshold }}
+  PYTEST_VERSION: ${{ inputs.pytest_version }}
+  REQUIREMENTS_FILE: ${{ inputs.requirements_file }}
+
+jobs:
+  mutation:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Install cosmic-ray and pytest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "cosmic-ray==${COSMIC_RAY_VERSION}" "pytest==${PYTEST_VERSION}"
+          if [[ -n ${REQUIREMENTS_FILE} ]]; then
+            python -m pip install --quiet -r "${REQUIREMENTS_FILE}"
+          fi
+
+      - name: Exec cosmic-ray
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${MUTATION_MODE}" in
+            warn | fail) ;;
+            *)
+              echo "::error::mutation_mode must be warn or fail: ${MUTATION_MODE}"
+              exit 2
+              ;;
+          esac
+          if ! [[ ${MUTATION_THRESHOLD} =~ ^[0-9]+$ ]] || ((MUTATION_THRESHOLD > 100)); then
+            echo "::error::mutation_threshold must be an integer from 0 to 100: ${MUTATION_THRESHOLD}"
+            exit 2
+          fi
+          mkdir -p mutation
+          session="mutation/cosmic-ray.sqlite"
+          report="mutation/cosmic-ray-${COMPONENT}.txt"
+          cosmic-ray init "${CONFIG_PATH}" "${session}"
+          cosmic-ray baseline "${CONFIG_PATH}"
+          cosmic-ray exec "${CONFIG_PATH}" "${session}"
+          cr-report "${session}" > "${report}"
+          tail -n 3 "${report}"
+          if grep -qx 'total jobs: 0' "${report}"; then
+            echo "::error::cosmic-ray generated no mutants; check module-path in ${CONFIG_PATH}"
+            exit 1
+          fi
+          # cosmic-ray counts every outcome except SURVIVED as killed, so a broken run would raise the efficacy
+          if grep -Eq 'WorkerOutcome\.(ABNORMAL|EXCEPTION|NO_TEST)|TestOutcome\.INCOMPETENT' "${report}"; then
+            echo "::error::cosmic-ray could not evaluate some mutants; see the mutation report"
+            exit 1
+          fi
+          survival="$(cr-rate "${session}")"
+          if awk -v s="${survival}" -v t="${MUTATION_THRESHOLD}" 'BEGIN { exit !(t > 0 && 100 - s < t) }'; then
+            message="Test efficacy is below ${MUTATION_THRESHOLD}% (surviving mutants: ${survival}%)"
+            if [[ ${MUTATION_MODE} == "warn" ]]; then
+              echo "::warning::${message}"
+            else
+              echo "::error::${message}"
+              exit 1
+            fi
+          fi
+
+      - name: Upload Mutation Report Artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: ignore
+          name: mutation-${{ env.COMPONENT }}
+          path: mutation
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        uses: y-miyazaki/config/.github/actions/summary@40c0990f23434118585624c5833ffff20a19a1d5 # v1.12.28
+        with:
+          artifacts: |
+            mutation-${{ env.COMPONENT }}
+          outputs: |
+            (none)
+          params: |
+            component: ${{ env.COMPONENT }}
+            cosmic_ray_version: ${{ env.COSMIC_RAY_VERSION }}
+            mutation_mode: ${{ env.MUTATION_MODE }}
+            mutation_threshold: ${{ env.MUTATION_THRESHOLD }}
+          status: "${{ job.status }}"
+          title: "${{ format('Python mutation: {0}', env.COMPONENT) }}"

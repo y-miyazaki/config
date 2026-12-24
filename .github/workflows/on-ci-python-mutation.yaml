@@ -1,0 +1,40 @@
+#######################################
+# Description:
+#   CI workflow: Python mutation testing by hand
+#   Runs cosmic-ray for the Python scripts under scripts/. Manual only: mutation runs are slow and optional.
+#
+# Usage:
+#   Runs on: workflow_dispatch
+#
+# Design Rules:
+#   - mutation_mode warn: an efficacy below mutation_threshold is reported as a warning only
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#######################################
+name: on-ci-python-mutation
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  python-mutation:
+    permissions:
+      contents: read
+    uses: y-miyazaki/config/.github/workflows/ci-python-mutation.yaml@40c0990f23434118585624c5833ffff20a19a1d5 # v1.12.28
+    with:
+      component: "scripts"
+      mutation_mode: "warn"
+      mutation_threshold: 90

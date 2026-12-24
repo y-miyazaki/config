@@ -3452,6 +3452,10 @@ backend = "npm:prettier"
 version = "0.0.12"
 backend = "pipx:aws-mfa"
 
+[[tools."pipx:cosmic-ray"]]
+version = "8.9.0"
+backend = "pipx:cosmic-ray"
+
 [[tools."pipx:headroom-ai"]]
 version = "0.46.0"
 backend = "pipx:headroom-ai"
