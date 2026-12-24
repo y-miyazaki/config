@@ -1,13 +1,13 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
-# Tests for env/common/scripts/on_create.sh, env/common/scripts/update_content.sh,
-# env/common/scripts/post_create.sh and env/common/scripts/post_start.sh
+# Tests for env/common/scripts/on_create.sh, env/common/scripts/update_content.sh, env/common/scripts/post_create.sh and env/common/scripts/post_start.sh
 #
 # Use cases:
 # - adjust_ownership chowns existing config paths including ~/.claude and skips missing ones
 # - every lifecycle script prints usage on --help and fails on an unknown argument
 # - each lifecycle script runs exactly its own steps in the documented order
+# - post_start reinstalls the git hooks on every start, because a host-side install can overwrite them
 # - update_content installs mise tools and the global node before apm, aqua, pre-commit and tflint
 # - install_apm runs apm install --frozen, warns with lockfile recovery steps on failure, and skips without apm.yml
 
@@ -126,10 +126,10 @@ run_install_apm() {
     [ "$output" = "$(printf '%s\n' configure_claude_statusline configure_cursor_statusline configure_github_credentials install_claude_plugins)" ]
 }
 
-@test "post_start runs only the codebase index step" {
+@test "post_start reinstalls the git hooks, then indexes the codebase" {
     run_steps post_start.sh
     [ "$status" -eq 0 ]
-    [ "$output" = "index_codebase_memory" ]
+    [ "$output" = "$(printf '%s\n' install_pre_commit index_codebase_memory)" ]
 }
 
 @test "update_content installs mise tools and the global node before the dependent tools" {

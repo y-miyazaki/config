@@ -126,9 +126,9 @@ Schedule: **`0 9 * * 3`** (Wednesday 09:00 UTC, weekly) and `workflow_dispatch`.
 | `detect_script`                                         | omitted (built-in range detect)                                                |
 | `detect_branch_match` / `state_branch`                  | `main` / `main`                                                                |
 | `detect_max_targets`                                    | `1`                                                                            |
-| `agent_engine` / `agent_cli_version`                    | `claude` / `2.1.318` (pinned; see [CLI version pinning](#cli-version-pinning)) |
+| `agent_engine` / `agent_cli_version`                    | `claude` / `2.1.357` (pinned; see [CLI version pinning](#cli-version-pinning)) |
 | `agent_maker_skill_name`                                | `code-review` (Claude Code built-in skill)                                     |
-| `agent_maker_model` / `agent_checker_model`             | `claude-sonnet-5` / `claude-opus-5`                                            |
+| `agent_maker_model` / `agent_checker_model`             | `claude-sonnet-5-6` / `claude-opus-5-6`                                        |
 | `agent_edit_target` / `agent_edit_allowlist`            | `report` / `.loop-code-review/findings.json` only                              |
 | `agent_unchanged_verdict`                               | `REJECT` (mandatory for `issue_create`)                                        |
 | `agent_tool_allowlist`                                  | `Bash(git cat-file:*)`, `Bash(git ls-files:*)`, `Bash(git rev-parse:*)`        |
@@ -246,7 +246,7 @@ Issues created before a Deliver Message failure remain; the next run skips them 
 
 ### CLI version pinning
 
-The built-in `code-review` skill ships inside the Claude Code CLI, so a CLI update can change the loop behavior silently. The caller pins `agent_cli_version: 2.1.318`. A repo-local Renovate regex manager in `.github/renovate.json` tracks that line; a package rule disables automerge for it, so a human reviews each version change.
+The built-in `code-review` skill ships inside the Claude Code CLI, so a CLI update can change the loop behavior silently. The caller pins `agent_cli_version: 2.1.357`. A repo-local Renovate regex manager in `.github/renovate.json` tracks that line; a package rule disables automerge for it, so a human reviews each version change.
 
 ## Implementation Checklist
 

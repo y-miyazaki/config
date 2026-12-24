@@ -67,8 +67,8 @@ jobs:
         - Any finding that is speculative, a preference, or already handled in the code
         - Any file other than `.loop-code-review/findings.json` changed
       agent_checker_max_turns: 100
-      agent_checker_model: claude-sonnet-5-5
-      agent_cli_version: 2.1.351
+      agent_checker_model: claude-opus-5-6
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: .loop-code-review/findings.json
       agent_edit_target: report
       agent_engine: claude
@@ -84,7 +84,7 @@ jobs:
         Write all findings as one JSON array to `.loop-code-review/findings.json`. Write an empty array `[]` when there are none.
         Do not modify any other file. Do not create GitHub Issues, comments, or labels.
       agent_maker_max_turns: 100
-      agent_maker_model: claude-sonnet-5
+      agent_maker_model: claude-sonnet-5-6
       agent_maker_skill_name: code-review
       agent_tool_allowlist: |
         Bash(git cat-file:*)

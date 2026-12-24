@@ -146,7 +146,7 @@ Reusable workflow は、ローカルのセットアップに関係なく push/PR
 
 ## Layer 6: Setup Automation (セットアップ自動化)
 
-`env/common/scripts/` 配下のスクリプトは devcontainer のライフサイクルコマンド (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`、共通ステップは `lib/init_steps.sh`) として実行され、全ての強制レイヤーを有効にする。`updateContentCommand` (`update_content.sh`) は index を除く以下のツールステップを実行し、`postStartCommand` (`post_start.sh`) は起動のたびに index を実行する。
+`env/common/scripts/` 配下のスクリプトは devcontainer のライフサイクルコマンド (`onCreateCommand` → `updateContentCommand` → `postCreateCommand` → `postStartCommand`、共通ステップは `lib/init_steps.sh`) として実行され、全ての強制レイヤーを有効にする。`updateContentCommand` (`update_content.sh`) は index を除く以下のツールステップを実行し、`postStartCommand` (`post_start.sh`) は起動のたびに `prek install` と index を実行する (ホスト側の install が共有の `.git` の hook を上書きしても戻る)。
 
 | ステップ                              | 効果                                                                                                                                                                                                                 |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -161,10 +161,10 @@ Reusable workflow は、ローカルのセットアップに関係なく push/PR
 
 ## 設計判断
 
-| 判断                                                          | 根拠                                                                                                                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                                             |
-| commitlint は pre-commit のみ (Agent hook なし)               | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                         |
+| 判断                                                          | 根拠                                                                                                                                                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pre-commit で網羅していても Agent hooks に betterleaks を置く | コミット時より前に、AI 支援開発中に即座にフィードバックを返せる。                                                                                                                            |
+| commitlint は pre-commit のみ (Agent hook なし)               | 実行タイミングはコミット時で同一であり、Agent hook を追加してもカバー範囲は増えない。                                                                                                        |
 | 共通の lint 設定はリポジトリで配布 (APM では配布しない)       | APM が配布するのはエージェント関連ファイルのみ。`.golangci.yaml`、`ruff.toml`、`.tflint.hcl`、`trivy.yaml` は `install.sh` (`--type go` / `--type python` / `--type terraform`) で配布する。 |
 
 ## 既知のギャップと今後の方向性

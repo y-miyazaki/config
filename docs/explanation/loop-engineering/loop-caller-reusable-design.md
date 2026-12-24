@@ -96,14 +96,14 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@<commit SHA> # vX.Y.Z
     with:
       agent_maker_max_turns: 100
-      agent_maker_model: claude-sonnet-5
+      agent_maker_model: claude-sonnet-5-6
       agent_maker_effort: medium
       agent_loop_max_attempts: 3
       agent_checker_instructions: |
         ## Criteria for APPROVE
         ...
       agent_checker_max_turns: 100
-      agent_checker_model: claude-sonnet-5-5
+      agent_checker_model: claude-opus-5-6
       agent_checker_effort: medium
       agent_edit_allowlist: CHANGELOG.md
       detect_branch_match: main

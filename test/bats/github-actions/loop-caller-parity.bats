@@ -32,6 +32,7 @@
 # - every on-loop caller that allows a skill validate.sh denies the maker Edit on .claude/skills
 # - callers that read untrusted text allow no repository script
 # - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
+# - every on-loop fix caller with a ** allowlist denies .github actions and workflows
 
 bats_require_minimum_version 1.5.0
 
@@ -1554,5 +1555,16 @@ PY
     for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
         grep -q 'Bash(bash .claude/skills/' "${wf}" || continue
         [ "$(grep -c 'Edit(.claude/skills/\*\*)' "${wf}")" -eq "$(grep -c 'agent_tool_allowlist: |' "${wf}")" ]
+    done
+}
+
+@test "every on-loop fix caller with a ** allowlist denies .github actions and workflows" {
+    local file jobs denied
+    for file in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        # report-target callers never push edits
+        [[ $(grep -c 'agent_edit_target: fix' "${file}") -gt 0 ]] || continue
+        jobs=$(grep -cF 'agent_edit_allowlist: "**"' "${file}" || true)
+        denied=$(grep -cF 'agent_edit_denylist: ".github/actions/**,.github/workflows/**"' "${file}" || true)
+        [ "${jobs}" -eq "${denied}" ]
     done
 }

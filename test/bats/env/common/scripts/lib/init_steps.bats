@@ -417,6 +417,15 @@ EOF
     [ ! -s "${CALL_LOG}" ]
 }
 
+@test "install_pre_commit warns when only the pre-commit hook install fails" {
+    printf '#!/bin/bash\n[[ $* != install ]]\n' > "${MOCK_BIN}/prek"
+    chmod +x "${MOCK_BIN}/prek"
+    : > "${WORK}/.pre-commit-config.yaml"
+    run --separate-stderr env PATH="${MOCK_BIN}:${PATH}" bash -c "source '${SCRIPT}' && REPO_ROOT='${WORK}' && install_pre_commit"
+    [ "$status" -eq 0 ]
+    [[ $stderr == *"prek install failed"* ]]
+}
+
 @test "install_pre_commit warns and returns 0 when prek install fails" {
     printf '#!/bin/bash\nexit 1\n' > "${MOCK_BIN}/prek"
     chmod +x "${MOCK_BIN}/prek"

@@ -150,7 +150,7 @@ Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-calle
 | `agent_checker_effort`       | Checker reasoning effort. Only engines with an effort flag (claude) consume it | `medium`                                                                    |
 | `agent_checker_instructions` | APPROVE/REJECT rubric (evidence kinds, in-diff lines, base-read evidence)      | Inline in caller workflow                                                   |
 | `agent_checker_max_turns`    | Max checker turns                                                              | `100`                                                                       |
-| `agent_checker_model`        | Checker model ID                                                               | `claude-opus-5`                                                             |
+| `agent_checker_model`        | Checker model ID                                                               | `claude-opus-5-6`                                                           |
 | `agent_checker_skill_name`   | Checker skill                                                                  | `loop-verifier`                                                             |
 | `agent_edit_allowlist`       | File edit allowlist (`**` = unrestricted)                                      | `**`                                                                        |
 | `agent_edit_target`          | Agent artifact type (the report file is the only file written)                 | `report`                                                                    |
@@ -159,7 +159,7 @@ Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-calle
 | `agent_maker_effort`         | Maker reasoning effort. Only engines with an effort flag (claude) consume it   | `medium`                                                                    |
 | `agent_maker_instructions`   | Domain maker task (review skill, read-only engine review, repo exclusions)     | Inline in caller workflow                                                   |
 | `agent_maker_max_turns`      | Max maker turns per attempt                                                    | `100`                                                                       |
-| `agent_maker_model`          | Maker model ID                                                                 | `claude-sonnet-5`                                                           |
+| `agent_maker_model`          | Maker model ID                                                                 | `claude-sonnet-5-6`                                                         |
 | `agent_maker_skill_name`     | Skill package                                                                  | `github-pr-review`                                                          |
 | `agent_tool_allowlist`       | Read-only tool allowlist for the maker                                         | `gh api -X GET`, `gh issue view`, `gh pr diff`, `gh pr view`, `git show`    |
 | `agent_unchanged_verdict`    | Verdict when no file diff (a missing report is a failed run)                   | `REJECT`                                                                    |
