@@ -39,7 +39,7 @@ uvx = true # Install uv/uvx via pipx for better isolation and performance.
 #   - npm:awsp: shell functions (_awsp), no executable to shim
 
 # A Runtime tools
-aqua = "v2.66.1"
+aqua = "v2.66.2"
 node = "24.24.0"
 pnpm = { version = "12.30.1", depends = ["node"] }
 python = "3.14.6" # pinned: onnxruntime (pipx:headroom-ai dependency) has no cp315 wheels yet
