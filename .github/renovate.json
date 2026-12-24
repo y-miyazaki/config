@@ -11,7 +11,6 @@
   "gitIgnoredAuthors": [
     "41898282+github-actions[bot]@users.noreply.github.com"
   ],
-  "platformAutomerge": true,
   "customManagers": [
     {
       "description": "CustomManager: Track the pinned Claude Code CLI version of the on-loop-code-review caller (repo-local: the built-in code-review skill ships inside the CLI, so every update needs a human review)",
@@ -64,8 +63,7 @@
         "zizmorcore/zizmor"
       ],
       "matchUpdateTypes": ["minor", "patch"],
-      "minimumReleaseAge": "7 days",
-      "platformAutomerge": true
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Rules: Automerge minor/patch updates for pre-commit hook versions (repo-local override of the base preset, which does not automerge)",
@@ -77,8 +75,7 @@
       ],
       "matchManagers": ["custom.regex"],
       "matchUpdateTypes": ["minor", "patch"],
-      "minimumReleaseAge": "7 days",
-      "platformAutomerge": true
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Rules: Self-repo pins are managed by pin_config_actions.sh, not Renovate",
@@ -92,8 +89,7 @@
       "automerge": false,
       "matchDepNames": ["@anthropic-ai/claude-code"],
       "matchFileNames": [".github/workflows/on-loop-code-review.yaml"],
-      "matchManagers": ["custom.regex"],
-      "platformAutomerge": false
+      "matchManagers": ["custom.regex"]
     }
   ]
 }

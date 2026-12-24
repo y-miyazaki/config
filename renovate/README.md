@@ -194,7 +194,6 @@ Each group rule sets:
 
 - The preset sets `platformAutomerge: false`: Renovate merges an automerge PR itself, after its own status checks pass. This works without any branch protection, but Renovate merges only when it sees passing status checks or check runs on the branch: a repository with no status check at all is never merged unless it sets `"ignoreTests": true`.
 - A repository that wants GitHub's native auto-merge sets `"platformAutomerge": true` in its own Renovate config. Do this only when the target branch has required status checks (a ruleset or branch protection): GitHub auto-merge merges as soon as the required checks pass, and with none configured it merges immediately.
-- This repository sets `platformAutomerge: true` in `.github/renovate.json`.
 
 ### Safe Update Types (cross-cutting)
 
