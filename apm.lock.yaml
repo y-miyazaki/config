@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.40.1
+apm_version: 1.0.0
 manifest_targets:
 - claude
 - cursor
@@ -15454,6 +15454,15 @@ deployments:
   content_hash: sha256:b73a4a1c425d4205e354ddcd80f541e6ffbf4a2f51acb448cf8d64fb0615aac3
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:2848b380846d479864c7f178abb5cf31d3324ff3c38a80c4843d7d2cae20c36f
+- kind: uri
+  target: mcp
   value: fetch
   runtime: claude
   scope: project
@@ -15513,6 +15522,7 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
   - fetch
   - github
 mcp_config_provenance:
