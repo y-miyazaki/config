@@ -120,7 +120,7 @@ claude = { version = "2.1.357", lazy = true, lazy_bins = ["claude"] }           
 
 # Security related tools
 "aqua:j178/prek" = { version = "0.6.1", lazy = true, lazy_bins = ["prek"] } # pre-commit compatible hook runner (Rust)
-"pipx:semgrep" = { version = "1.189.0", depends = ["python"], lazy = true, lazy_bins = ["semgrep", "pysemgrep"] } # SAST scanner (uvx-backed pipx)
+"pipx:semgrep" = { version = "1.190.0", depends = ["python"], lazy = true, lazy_bins = ["semgrep", "pysemgrep"] } # SAST scanner (uvx-backed pipx)
 "aqua:aquasecurity/trivy" = { version = "0.77.0", lazy = true, lazy_bins = ["trivy"] }                             # vulnerability scanner
 
 # Terraform related tools
