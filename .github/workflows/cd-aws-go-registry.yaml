@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - NOTE: accepted: setup-trivy does not verify a binary restored from cache. Why: writing that cache already needs code execution in a trusted run, and caching saves the download. Revisit: when setup-trivy can verify a restored binary
 #
 # Dependencies:
 #   None
@@ -117,6 +117,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ secrets.AWS_REGION }}
+          mask-aws-account-id: true
           role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
 
       - name: Setup Amazon ECR
@@ -184,6 +185,7 @@ jobs:
         if: env.TRIVY_IMAGE_SCAN == 'true'
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
+          # Cache enabled on purpose: saves the Trivy download (see Design Rules).
           cache: true
           version: ${{ env.TRIVY_VERSION }} # zizmor: ignore[unpinned-tools] pinned via the trivy_version input default
 

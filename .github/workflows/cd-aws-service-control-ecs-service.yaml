@@ -105,6 +105,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ secrets.AWS_REGION }}
+          mask-aws-account-id: true
           role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
 
       - name: Discover ECS Services
@@ -266,6 +267,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ secrets.AWS_REGION }}
+          mask-aws-account-id: true
           role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
 
       - name: Control ECS Service

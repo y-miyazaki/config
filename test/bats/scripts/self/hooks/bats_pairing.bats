@@ -12,7 +12,7 @@
 # - find_unpaired skips skill script copies but pairs package source scripts and glob-named hook suites
 # - find_unpaired uses the glob-header fallback only when no exact header names the script
 # - main clears the seen state once nothing is unpaired
-# - main stays silent when nothing is unpaired or stop_hook_active is true
+# - main stays silent when nothing is unpaired, stop_hook_active is true or a subagent runs
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -82,6 +82,14 @@ _run() {
     _run "printf '{\"stop_hook_active\":true}' | bash '${HOOK_SCRIPT}'"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
+}
+
+@test "main stays silent while a subagent runs and reports afterwards" {
+    printf '# change\n' >> "${REPO}/scripts/a.sh"
+    _run "printf '{\"background_tasks\":[{\"type\":\"subagent\",\"status\":\"running\"}]}' | bash '${HOOK_SCRIPT}'"
+    [ -z "$output" ]
+    _run "bash '${HOOK_SCRIPT}' </dev/null"
+    [ -n "$output" ]
 }
 
 @test "main clears the seen state once nothing is unpaired" {

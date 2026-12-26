@@ -9,10 +9,10 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - Coverage is sent to Codecov only when codecov_upload is true, whatever the repository visibility
 #
 # Dependencies:
-#   - Secrets: CODECOV_TOKEN (optional, Codecov upload for private repositories)
+#   - Permissions: id-token: write (requested by the test job; used only when codecov_upload is true)
 #
 # References:
 #   None
@@ -22,6 +22,11 @@ name: ci-go
 on:
   workflow_call:
     inputs:
+      codecov_upload:
+        default: false
+        description: "Upload the coverage report to Codecov (codecov.io, OIDC). Off by default for public and private repositories: the report leaves the repository only when the caller turns it on."
+        required: false
+        type: boolean
       component:
         description: "Logical component name (e.g. base)"
         required: true
@@ -57,7 +62,7 @@ on:
         type: string
     secrets:
       CODECOV_TOKEN:
-        description: "Codecov token for private repositories (optional for public repos). If provided, the token will be used to upload coverage."
+        description: "Deprecated and unused: Codecov upload uses OIDC. Kept so existing callers do not fail."
         required: false
 
 permissions:
@@ -230,31 +235,12 @@ jobs:
           path: ${{ env.GO_PROJECT_PATH }}/coverage
           retention-days: 30
 
-      - name: Determine repository visibility
-        id: repo_visibility
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const { data } = await github.rest.repos.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-            });
-            return data.private ? 'true' : 'false';
-
-      - name: Check Codecov token
-        id: codecov_token
-        shell: bash
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-        run: echo "present=$([[ -n ${CODECOV_TOKEN} ]] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
-
       - name: Upload to Codecov
-        if: ${{ (steps.repo_visibility.outputs.result != 'true') || (steps.codecov_token.outputs.present == 'true') }}
+        if: ${{ inputs.codecov_upload }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           fail_ci_if_error: false
           files: ${{ env.GO_PROJECT_PATH }}/coverage/coverage.out
-          token: ${{ secrets.CODECOV_TOKEN }}
           use_oidc: true
 
       - name: Summary

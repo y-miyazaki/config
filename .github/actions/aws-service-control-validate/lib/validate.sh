@@ -12,7 +12,7 @@
 #     and keeps the items that pass EXCLUDE_PATTERNS / INCLUDE_PATTERNS (substring match on any "match" string)
 #   - EXCLUDE_PATTERNS / INCLUDE_PATTERNS must be JSON arrays; any other value fails closed (never ignored)
 #   - manual mode uses MANUAL_TARGETS_JSON
-#   - empty targets emit targets=[] without failing
+#   - empty targets emit targets=[] without failing; auto_discover with an empty DISCOVERED_B64 fails closed
 #
 # Output:
 #   action and targets on GITHUB_OUTPUT
@@ -64,12 +64,13 @@ function check_service_control_inputs {
     local target_json=""
 
     if [[ ${AUTO_DISCOVER} == "true" ]]; then
-        if [[ -n ${DISCOVERED_B64:-} ]]; then
-            filter_candidates "$(printf '%s' "${DISCOVERED_B64}" | base64 --decode)" || return 1
-            target_json="${FILTERED_TARGETS_JSON}"
-        else
-            target_json='[]'
+        # Unverifiable: fail closed. Discovery emits "[]" for no resources, so empty means the job output was lost.
+        if [[ -z ${DISCOVERED_B64:-} ]]; then
+            echo "❌ Error: discovered_b64 is empty. The runner drops a job output that contains a masked value (for example a resource name with the AWS account ID); see the discover job warnings, or set the targets manually" >&2
+            return 1
         fi
+        filter_candidates "$(printf '%s' "${DISCOVERED_B64}" | base64 --decode)" || return 1
+        target_json="${FILTERED_TARGETS_JSON}"
         echo "Using auto-discovered ${RESOURCE_LABEL}"
     else
         target_json="${MANUAL_TARGETS_JSON}"

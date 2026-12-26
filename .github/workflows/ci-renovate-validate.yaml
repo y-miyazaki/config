@@ -62,6 +62,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+          # Cache enabled on purpose: speeds up installs (setup-node default).
+          package-manager-cache: true
 
       - name: Install renovate
         run: npm install -g "renovate@${RENOVATE_VERSION}" # zizmor: ignore[adhoc-packages]

@@ -18,6 +18,10 @@
 # - agent-managed synced files are not listed as changes, hand-edited settings are
 # - detect_agent names the agent from the event JSON
 # - every agent package ships the same script
+# - a launched review (Skill tool, typed command) records the state, so the gate passes until the tree changes
+# - a review limited to a target or run with --fix, another skill and a subagent are not recorded
+# - running subagents defer the request without recording the state; a background shell does not
+# - a recorded review resets the review request count of the session
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -50,6 +54,88 @@ _run_hook() {
 }
 _run_copilot() {
     run bash -c "cd '${REPO}' && printf '%s' '{\"sessionId\":\"${1:-s2}\",\"transcriptPath\":\"/nonexistent\",\"stopReason\":\"end_turn\"}' | ${2:-} '${HOOK}'"
+}
+
+# $1 - event JSON without session_id, $2 - env assignment
+_run_event() {
+    local payload
+    payload=$(jq -nc --argjson e "$1" '$e + {session_id:"s1",transcript_path:"/nonexistent"}')
+    run env ${2:+"$2"} bash -c 'cd "$1" && printf "%s" "$2" | "$3"' _ "${REPO}" "${payload}" "${HOOK}"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+_skill_event() { jq -nc --arg s "$1" --arg a "${2:-}" '{hook_event_name:"PostToolUse",tool_name:"Skill",tool_input:{skill:$s,args:$a}}'; }
+_agent_event() { jq -nc --arg t "$1" --arg d "$2" '{hook_event_name:"PostToolUse",tool_name:"Agent",tool_input:{subagent_type:$t,description:$d,prompt:"p"}}'; }
+_gate_passes() {
+    _run_hook
+    [ -z "$output" ]
+}
+_gate_asks() {
+    _run_hook
+    [ "$(printf '%s' "$output" | jq -r .decision)" = "block" ]
+}
+
+@test "a launched review of the whole diff passes the gate until the tree changes" {
+    local event
+    for event in "$(_skill_event code-review)" "$(_skill_event code-review 'low --max-findings 5')" \
+        "$(_skill_event mattpocock-skills:code-review)" \
+        '{"hook_event_name":"UserPromptExpansion","command_name":"code-review","command_args":"high"}'; do
+        _dirty
+        _run_event "${event}"
+        _gate_passes
+    done
+    _dirty
+    _gate_asks
+}
+
+@test "a review of a target or with --fix, another skill and a subagent are not recorded" {
+    local event
+    export REVIEW_GATE_MAX_PROMPTS=20
+    for event in "$(_skill_event code-review 'low src/a.sh')" "$(_skill_event code-review 123)" \
+        "$(_skill_event superpowers:receiving-code-review)" "$(_skill_event commit)" \
+        "$(_skill_event code-review 'low --fix')" "$(_agent_event code-reviewer 'Review PR 123')" \
+        '{"hook_event_name":"UserPromptExpansion","command_name":"help","command_args":""}' \
+        '{"hook_event_name":"PostToolUse","tool_name":"Skill"}'; do
+        _dirty
+        _run_event "${event}"
+        _gate_asks
+    done
+}
+
+# $1 - background_tasks JSON
+_run_stop_with_tasks() {
+    local payload
+    payload=$(jq -nc --argjson b "$1" '{hook_event_name:"Stop",session_id:"s1",transcript_path:"/nonexistent",background_tasks:$b}')
+    run bash -c 'cd "$1" && printf "%s" "$2" | "$3"' _ "${REPO}" "${payload}" "${HOOK}"
+}
+
+@test "running subagents defer the request until they finish, a background shell does not" {
+    _dirty
+    _run_stop_with_tasks '[{"id":"b","type":"shell","status":"running"},{"id":"a","type":"subagent","status":"running"}]'
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    _run_stop_with_tasks '[{"id":"b","type":"shell","status":"running"},{"id":"a","type":"subagent","status":"completed"}]'
+    [ "$(printf '%s' "$output" | jq -r .decision)" = "block" ]
+}
+
+@test "the configured review command is recorded" {
+    _dirty
+    _run_event "$(_skill_event my-review)" REVIEW_GATE_COMMAND_CLAUDE=/my-review
+    _gate_passes
+    _dirty
+    _run_event "$(_skill_event plug:my-review)" REVIEW_GATE_COMMAND_CLAUDE=/plug:my-review
+    _gate_passes
+}
+
+@test "a recorded review resets the review request count of the session" {
+    export REVIEW_GATE_MAX_PROMPTS=1
+    _dirty
+    _gate_asks
+    _dirty
+    _gate_passes
+    _run_event "$(_skill_event code-review)"
+    _dirty
+    _gate_asks
 }
 
 @test "Copilot and Cursor name their own review command" {

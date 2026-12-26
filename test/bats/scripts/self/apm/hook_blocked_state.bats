@@ -54,6 +54,28 @@ run_hook() {
     run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" MOCK_BETTERLEAKS_RC=${rc} bash '${HOOK}' <<< '${stop_json}'"
 }
 
+@test "a failure is reported only after the running subagents finished" {
+    local tasks='"background_tasks":[{"type":"shell","status":"running"},{"type":"subagent","status":"%s"}]'
+    local json
+    # shellcheck disable=SC2059
+    json="{\"hook_event_name\":\"Stop\",\"session_id\":\"s1\",$(printf "${tasks}" running)}"
+    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" bash '${HOOK}' <<< '${json}'"
+    [ "$status" -eq 0 ]
+    [ -z "${output}" ]
+    # shellcheck disable=SC2059
+    json="{\"hook_event_name\":\"Stop\",\"session_id\":\"s1\",$(printf "${tasks}" completed)}"
+    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" bash '${HOOK}' <<< '${json}'"
+    [[ ${output} == *'"decision": "block"'* ]]
+}
+
+@test "a running workflow defers the report, a running teammate does not" {
+    local json='{"hook_event_name":"Stop","session_id":"s1","background_tasks":[{"type":"workflow","status":"running"}]}'
+    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" bash '${HOOK}' <<< '${json}'"
+    [ -z "${output}" ]
+    run bash -c "cd '${REPO}' && PATH='${MOCK_BIN}':\"\$PATH\" bash '${HOOK}' <<< '${json/workflow/teammate}'"
+    [[ ${output} == *'"decision": "block"'* ]]
+}
+
 @test "HOOK_BLOCK_LIMIT=1 skips from the second identical failure" {
     export HOOK_BLOCK_LIMIT=1
     run_hook 1

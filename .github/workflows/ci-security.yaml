@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - NOTE: accepted: setup-trivy does not verify a binary restored from cache. Why: writing that cache already needs code execution in a trusted run, and caching saves the download. Revisit: when setup-trivy can verify a restored binary
 #
 # Dependencies:
 #   None
@@ -127,6 +127,7 @@ jobs:
       - name: Setup Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
+          # Cache enabled on purpose: saves the Trivy download (see Design Rules).
           cache: true
           version: ${{ env.TRIVY_VERSION }} # zizmor: ignore[unpinned-tools] pinned via input default
 

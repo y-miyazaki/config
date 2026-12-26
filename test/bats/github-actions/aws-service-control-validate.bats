@@ -141,8 +141,16 @@ CANDIDATES='[{"item":"queue-a","match":["queue-a"],"label":"queue-a"},{"item":"q
     [[ $output == *"exclude_patterns is not a JSON array"* ]]
 }
 
-@test "auto-discover with empty discovered_b64 yields empty targets" {
+@test "auto-discover with empty discovered_b64 fails closed" {
     run env ACTION=start AUTO_DISCOVER=true DISCOVERED_B64="" MANUAL_TARGETS_JSON="[]" INPUT_FIELD_NAME=x RESOURCE_LABEL=x GITHUB_OUTPUT="${GITHUB_OUTPUT}" bash "${VALIDATE_LIB}"
+    [ "$status" -eq 1 ]
+    [[ $output == *"discovered_b64 is empty"* ]]
+    run grep -q '^targets' "${GITHUB_OUTPUT}"
+    [ "$status" -ne 0 ]
+}
+
+@test "auto-discover with an empty candidate list yields empty targets" {
+    run_discovered '[]'
     [ "$status" -eq 0 ]
     grep -q '^\[\]$' "${GITHUB_OUTPUT}"
 }

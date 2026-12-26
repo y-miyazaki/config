@@ -158,6 +158,10 @@ function main {
     if [[ -n ${HOOK_STDIN_DATA} ]] && [[ $(printf '%s' "${HOOK_STDIN_DATA}" | jq -r '.stop_hook_active // false' 2> /dev/null) == "true" ]]; then
         exit 0
     fi
+    # Subagents still edit the tree: the stop after they finish checks it (same rule as is_blocked_state)
+    if printf '%s' "$HOOK_STDIN_DATA" | jq -e 'any(.background_tasks[]?; (.type == "subagent" or .type == "workflow") and .status == "running")' > /dev/null 2>&1; then
+        exit 0
+    fi
     local root
     root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
     cd "${root}" || exit 0

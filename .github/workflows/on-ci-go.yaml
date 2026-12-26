@@ -79,6 +79,7 @@ jobs:
       pull-requests: write
     uses: y-miyazaki/config/.github/workflows/ci-go.yaml@04a0393187300956755713d4723758ed1e78f3ed # v1.12.29
     with:
+      codecov_upload: true
       component: "terraform"
       coverage_mode: "warn"
       coverage_threshold: 80
