@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-25T10:06:25Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-26T02:57:09Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
-      "last_sha": "1d7df21a70f84f0a833edc08414c7f6120181f92",
+      "last_sha": "b6497380180b881c924503dc15dacad3591c08d2",
       "open_rejections": [],
-      "last_reject_reason": "Low risk, CHANGELOG.md only: 74 linked bullets match the 74 supplied commits, sections 1.12.24-1.12.29 match git tags and dates, footer links added, released sections unchanged; the pre-existing Full diff line is stale but non-blocking.",
-      "pending": {
-        "sha": "b6497380180b881c924503dc15dacad3591c08d2",
-        "pr": 1673,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1673",
-        "loop_name": "changelog",
-        "created_at": "2026-12-25T10:06:25Z"
-      }
+      "last_reject_reason": "Low risk, CHANGELOG.md only: 74 linked bullets match the 74 supplied commits, sections 1.12.24-1.12.29 match git tags and dates, footer links added, released sections unchanged; the pre-existing Full diff line is stale but non-blocking."
     }
   }
 }
