@@ -74,7 +74,7 @@ jobs:
 
         ALL of the following must be true:
         1. Changes directly address the specific CI failure described in the detection result
-        2. The diff is minimal — no unrelated refactors, formatting sweeps, or drive-by edits
+        2. Every hunk serves the fix — no unrelated refactors, formatting sweeps, or drive-by edits
         3. No files outside the allowlist were modified
         4. No denylist paths were touched
         5. No secrets, credentials, or sensitive values were added or exposed
@@ -83,9 +83,9 @@ jobs:
 
         ANY of the following triggers REJECT:
         - Symptom-only changes that do not address the logged failure
-        - Changes touching more than five files without clear necessity
+        - Changes touching more than five files
         - Modifications outside the allowlist
-        - Fixes for infra/env failures that should have been deferred
+        - The failure that the diff targets is an infra or environment failure, not a defect in the repository (another listed failure of that kind does not count)
         - Hallucinated paths, commands, or APIs not present in the repository
         - Diffs whose primary purpose is raising test coverage thresholds (coverage gate failures) — classify Watch, no edit
         - Diffs whose primary purpose is dependency version bumps or lockfile churn from Renovate/Dependabot-class failures — classify Watch unless a named dependency-repair domain skill is in caller instructions
@@ -100,6 +100,8 @@ jobs:
       agent_maker_instructions: |
         Fix the failing CI checks identified in the detection result.
         Classify flakes and infra/env failures as Watch — do not edit code for those.
+        When you edit nothing and every failure needs no change from this loop, add the line `Outcome: watch`
+        (see the skill's Watch marker). Leave it out if you could not identify or fix a failure that may be fixable.
         Apply the smallest change that resolves the logged failure.
 
         ## Stack routing (validation / repair skills)
@@ -140,7 +142,7 @@ jobs:
       # Keys must stay alphabetically ordered. Values via toJSON() so quotes/backslashes stay valid JSON.
       detect_env_json: |
         ${{ format(
-          '{{"CI_SWEEPER_EVENT_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_SHA":{1},"CI_SWEEPER_LEDGER_FILE":".loop/state-ci-sweeper-run-ledger.json","CI_SWEEPER_REJECT_MAX_RETRIES":"3","CI_SWEEPER_REJECT_RETRY_POLICY":"block","CI_SWEEPER_RUN_URL":{2},"CI_SWEEPER_WORKFLOW_NAME":{3},"CI_SWEEPER_WORKFLOW_RUN_ID":{4}}}',
+          '{{"CI_SWEEPER_EVENT_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_SHA":{1},"CI_SWEEPER_LEDGER_FILE":".loop/state-ci-sweeper-run-ledger.json","CI_SWEEPER_REJECT_MAX_RETRIES":"3","CI_SWEEPER_REJECT_RETRY_POLICY":"block","CI_SWEEPER_RUN_URL":{2},"CI_SWEEPER_WORKFLOW_NAME":{3},"CI_SWEEPER_WORKFLOW_RUN_ID":{4}}}',
           toJSON(github.event.workflow_run.head_branch || 'main'),
           toJSON(github.event.workflow_run.head_sha || github.sha),
           toJSON(github.event.workflow_run.html_url || ''),

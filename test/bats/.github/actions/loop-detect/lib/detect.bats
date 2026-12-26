@@ -1119,7 +1119,9 @@ output_matrix_keys() {
     [ "$(jq -c '.result' <<< "${CANDIDATES_JSON[0]}")" = '{"status":"ok","skip":false,"result":{"issue_number":1,"title":"one","key":"issue:1"}}' ]
     [ "$(jq -c '.result' <<< "${CANDIDATES_JSON[1]}")" = '{"status":"ok","skip":false,"result":{"issue_number":2,"key":"issue:2"}}' ]
     [ "$(jq -r '.verifier_context' <<< "${CANDIDATES_JSON[0]}")" = "## Issue 1" ]
-    [ "$(jq -r '.verifier_context' <<< "${CANDIDATES_JSON[1]}")" = "" ]
+    # No explicit context: the checker is told which Issue is its target, and nothing about the other item
+    [[ "$(jq -r '.verifier_context' <<< "${CANDIDATES_JSON[1]}")" == *"issue_number: 2"* ]]
+    [[ "$(jq -r '.verifier_context' <<< "${CANDIDATES_JSON[1]}")" != *"Issue 1"* ]]
 }
 
 @test "items mode caps at detect_max_targets" {
@@ -1497,4 +1499,12 @@ run_in_work() {
     [ -n "${SKIP_DETAIL}" ]
     run record_admission_refusal "pull_request:9" '{"admit":true,"skip_reason":"","detail":""}'
     [ "$status" -eq 1 ]
+}
+
+@test "resolve_scoped_head_branch reads workflow_run scope from detect_env_json entries" {
+    unset LOOP_SCOPED_HEAD_BRANCH CI_SWEEPER_WORKFLOW_RUN_ID CI_SWEEPER_EVENT_HEAD_BRANCH
+    LOOP_DETECT_ENV_ARGS=("CI_SWEEPER_WORKFLOW_RUN_ID=42" "CI_SWEEPER_EVENT_HEAD_BRANCH=feature/x")
+    run resolve_scoped_head_branch
+    [ "$status" -eq 0 ]
+    [ "$output" = "feature/x" ]
 }

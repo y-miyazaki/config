@@ -61,6 +61,9 @@ source "${SCRIPT_DIR}/lib/all.sh"
 #######################################
 SCOPE="all"
 SINCE_REF=""
+# Log lines that name a problem, and the generic line that only says a step failed
+LOG_DIAGNOSTIC_PATTERN='##\[error\]|##\[warning\]|\bMD[0-9]{3}\b|\berror:|\bfailed:|\bSC[0-9]{4}\b|Z (not ok |# \(in test file|#   `)|\[x\] |\[✖\]'
+LOG_EXIT_PATTERN='##\[error\]Process completed with exit code'
 
 declare -a FAILURES_JSON=()
 declare -a IGNORED_JSON=()
@@ -230,6 +233,10 @@ function append_ignored {
 #######################################
 # classify_failure_type: Classify failure from log excerpt heuristics
 #
+# Description:
+#   An excerpt without a specific diagnostic is raw step output. Only its last lines tell the
+#   cause: a word such as "registry" further up is noise.
+#
 # Globals:
 #   None
 #
@@ -248,6 +255,9 @@ function append_ignored {
 #######################################
 function classify_failure_type {
     local log_excerpt="$1"
+    if [[ -z "$(specific_diagnostics "${log_excerpt}")" ]]; then
+        log_excerpt="$(tail -n 10 <<< "${log_excerpt}")"
+    fi
     # Do not match bare 502/503/504 — those appear inside timestamps (e.g. 1850472).
     if grep -qiE 'timeout|timed out|\boom\b|out of memory|\bHTTP[/ ]*50[234]\b|\b50[234] (Bad Gateway|Service Unavailable|Gateway Timeout)\b|service unavailable|registry|rate limit|waiting for a runner|no runners (available|online|found)|runner (has lost|not found|offline|unavailable)|could not acquire a runner|job was not acquired' <<< "${log_excerpt}"; then
         echo "infra"
@@ -303,6 +313,12 @@ function collect_failures_for_run {
         return 0
     fi
 
+    if resolved_by_later_run "${workflow_path}" "${head_branch}" "${run_id}"; then
+        append_ignored "${workflow_name}" "${run_id}" "${head_branch}" "-" "-" \
+            "resolved by a later successful run"
+        return 0
+    fi
+
     if ! commit_is_relevant "${head_sha}"; then
         append_ignored "${workflow_name}" "${run_id}" "${head_branch}" "-" "-" \
             "outside since range"
@@ -336,6 +352,46 @@ function collect_failures_for_run {
         append_failure "${workflow_name}" "${run_id}" "${head_sha}" "${head_branch}" "${run_url}" \
             "${job_name}" "${failure_type}" "${log_excerpt}" "${workflow_path}" "${job_url}" "${job_id}"
     done < <(fetch_failed_jobs "${run_id}")
+}
+
+#######################################
+# resolved_by_later_run: Check whether a newer run of the same workflow already passed
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Workflow file path
+#   $2 - Head branch of the failed run
+#   $3 - Failed run ID
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the newest finished run after $3 (same workflow, branch and event) succeeded;
+#   1 otherwise, including when GitHub cannot be read
+#
+# Usage:
+#   if resolved_by_later_run "${workflow_path}" "${head_branch}" "${run_id}"; then ...
+#
+#######################################
+function resolved_by_later_run {
+    local workflow_path="${1%%@*}"
+    local head_branch="$2"
+    local run_id="$3"
+    local event runs_json
+
+    [[ -n ${workflow_path} && -n ${head_branch} && ${run_id} =~ ^[0-9]+$ ]] || return 1
+    event="$(gh run view "${run_id}" --json event --jq '.event // empty' 2> /dev/null || true)"
+    [[ -n ${event} ]] || return 1
+    runs_json="$(gh run list --workflow "${workflow_path##*/}" --branch "${head_branch}" --event "${event}" \
+        --limit 20 --json databaseId,conclusion 2> /dev/null || true)"
+    jq -e --argjson failed "${run_id}" '
+        [.[] | select(.databaseId > $failed)
+            | select(.conclusion == "success" or .conclusion == "failure" or .conclusion == "startup_failure")]
+        | (max_by(.databaseId) | .conclusion) == "success"
+    ' > /dev/null 2>&1 <<< "${runs_json}"
 }
 
 #######################################
@@ -656,8 +712,14 @@ function fetch_failed_jobs {
 #######################################
 # fetch_log_excerpt: Fetch truncated failed log excerpt for a job
 #
+# Description:
+#   Secrets are redacted before any line is selected or cut: a cut can separate a value from the
+#   key name or PEM header that the redaction patterns need. This excerpt limit is the only one;
+#   readers of log_excerpt do not cut it again, because the cause is often at its end.
+#
 # Globals:
-#   None
+#   LOG_DIAGNOSTIC_PATTERN - Lines that name a problem (read)
+#   LOG_EXIT_PATTERN - Generic exit-code line (read)
 #
 # Arguments:
 #   $1 - Workflow run ID
@@ -689,9 +751,16 @@ function fetch_log_excerpt {
                 "job_filter_miss job=${job_name} raw_bytes=${raw_bytes}; using full failed log"
         fi
     fi
+    excerpt="$(sanitize_log_excerpt "${excerpt}")"
+    # A step header lists its script and environment, not its output: keep only its first line
+    excerpt="$(sed -E '/##\[group\]Run /,/##\[endgroup\]/{/##\[group\]Run /!d}' <<< "${excerpt}")"
     # Prefer actionable diagnostics over trailing summary/cleanup noise.
-    diagnostics="$(grep -iE '##\[error\]|##\[warning\]|\bMD[0-9]{3}\b|\berror:|\bfailed:|\bSC[0-9]{4}\b' <<< "${excerpt}" || true)"
-    if [[ -n ${diagnostics} ]]; then
+    diagnostics="$(grep -iE "${LOG_DIAGNOSTIC_PATTERN}" <<< "${excerpt}" || true)"
+    if [[ -z "$(specific_diagnostics "${excerpt}")" ]] && grep -qE "${LOG_EXIT_PATTERN}" <<< "${excerpt}"; then
+        excerpt="$(grep -m1 -B60 -E "${LOG_EXIT_PATTERN}" <<< "${excerpt}" | sed -E 's/^[^\t]*\t[^\t]*\t[0-9T:.-]+Z //')"
+        ((${#excerpt} <= 4000)) || excerpt="${excerpt: -4000}"
+        mode="before_exit"
+    elif [[ -n ${diagnostics} ]]; then
         excerpt="${diagnostics}"
         mode="diagnostics"
     else
@@ -701,7 +770,6 @@ function fetch_log_excerpt {
             "no diagnostic lines for job=${job_name}; using ${mode} (may omit lint rule IDs)"
     fi
     excerpt="${excerpt:0:4000}"
-    excerpt="$(sanitize_log_excerpt "${excerpt}")"
     excerpt_bytes="${#excerpt}"
     log_ci_sweeper_notice "log-excerpt" "run:${run_id}" \
         "job=${job_name} mode=${mode} raw_bytes=${raw_bytes} excerpt_bytes=${excerpt_bytes}"
@@ -1183,6 +1251,33 @@ function should_skip_processed_run {
             return 0
             ;;
     esac
+}
+
+#######################################
+# specific_diagnostics: Print the log lines that say what failed
+#
+# Description:
+#   Warnings and the generic exit-code line alone never say what failed.
+#
+# Globals:
+#   LOG_DIAGNOSTIC_PATTERN - Lines that name a problem (read)
+#   LOG_EXIT_PATTERN - Generic exit-code line (read)
+#
+# Arguments:
+#   $1 - Log text
+#
+# Outputs:
+#   Matching lines on stdout; nothing when there are none
+#
+# Returns:
+#   0 always
+#
+# Usage:
+#   specific="$(specific_diagnostics "${log_text}")"
+#
+#######################################
+function specific_diagnostics {
+    grep -iE "${LOG_DIAGNOSTIC_PATTERN}" <<< "$1" | grep -vE "##\[warning\]|${LOG_EXIT_PATTERN}" || true
 }
 
 #######################################

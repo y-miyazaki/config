@@ -9,6 +9,7 @@
 #
 # Design Rules:
 # - Deterministic denylist/allowlist checks run before the LLM checker
+# - The maker report is checked by check_agent_report.sh only; the checker never receives it, so no report rubric is added to its prompt
 # - Checker output prefers fenced JSON; legacy formats are fallback only
 #######################################
 
@@ -18,6 +19,8 @@
 # Checker context kept inline in the prompt; longer context goes to a file the checker reads (an env var holds at most 128 KiB)
 readonly VERIFIER_CONTEXT_INLINE_MAX=16000
 parsed=""
+# true once a checker session returned a readable verdict in this run: only then may a retry use REGRESSION mode
+CHECKER_HAS_REVIEWED="false"
 verdict=""
 reason=""
 files=""
@@ -48,26 +51,6 @@ function verifier_extract_last_json_fence {
         capture { block = block $0 "\n" }
         END { if (n > 0) printf "%s", blocks[n] }
     ' "${output_file}"
-}
-
-#######################################
-# verifier_format_criteria_file: Print the path of the agent output format criteria
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Absolute path of agent_output_format_criteria.md (next to this file) to stdout
-#
-# Returns:
-#   0 always
-#
-#######################################
-function verifier_format_criteria_file {
-    printf '%s\n' "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/agent_output_format_criteria.md"
 }
 
 #######################################
@@ -180,11 +163,13 @@ function verifier_parse_output {
 #
 # Globals:
 #   BASE_BRANCH, AGENT_EDIT_DENYLIST, AGENT_EDIT_ALLOWLIST, WORKTREE_PATH
+#   CHECKER_HAS_REVIEWED - Whether a checker already returned a readable verdict (read/write); false selects INITIAL mode
 #   CHECKER_TRUSTED_PATHS - Optional comma-separated list replacing the default trusted instruction paths
 #   RUNNER_TEMP - Parent of the checker worktree (optional, default /tmp)
 #   AGENT_UNCHANGED_VERDICT - Verdict for an empty branch diff (APPROVE|REJECT)
 #   AGENT_CHECKER_EFFORT, AGENT_CHECKER_INSTRUCTIONS, AGENT_CHECKER_MAX_TURNS
 #   AGENT_CHECKER_MODEL
+#   AGENT_LOOP_MAX_ATTEMPTS - Attempt cap shown to the checker; the last attempt adds PROMPT_VERIFIER_FINAL
 #   OPEN_REJECTIONS_JSON, AGENT_MAKER_SKILL_NAME, AGENT_REPORT_CHECK, VERIFIER_CONTEXT
 #   PROMPT_VERIFIER_* prompt env vars
 #
@@ -315,14 +300,6 @@ function verifier_run {
     if [[ -z ${criteria} && -z ${VERIFIER_SKILL_ROOT:-} ]]; then
         criteria="${PROMPT_VERIFIER_DEFAULT_CRITERIA}"
     fi
-    if check_agent_report_requires_check "${AGENT_REPORT_CHECK:-}"; then
-        local format_criteria_file
-        format_criteria_file="$(verifier_format_criteria_file)"
-        if [[ -f ${format_criteria_file} ]]; then
-            criteria="${criteria}"$'\n\n'"$(cat "${format_criteria_file}")"
-        fi
-    fi
-
     # The checker reads the branch, not the maker's instruction files: build its own tree
     if ! checker_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/loop-checker-tree.XXXXXX")" \
         || ! checker_tree_prepare "${WORKTREE_PATH}" "${checker_dir}" "origin/${BASE_BRANCH}"; then
@@ -343,16 +320,23 @@ function verifier_run {
     {
         verifier_skill_write_slash
         printf '\n'
-        if [[ ${attempt_num} -gt 1 && "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -gt 0 ]]; then
+        # A rejection from a path or format guard means no checker has read the branch yet: stay in INITIAL mode
+        if [[ ${CHECKER_HAS_REVIEWED} == "true" && "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -gt 0 ]]; then
             open_rejections_text="$(rejections_format_open_for_prompt)"
             common_render_template "${PROMPT_VERIFIER_REGRESSION}" \
                 attempt "${attempt_num}" \
+                max_attempts "${AGENT_LOOP_MAX_ATTEMPTS}" \
                 open_rejections "${open_rejections_text}" \
                 attempt_delta "${attempt_diff_stat}"
             printf '\n\n'
         else
-            common_render_template "${PROMPT_VERIFIER_INITIAL}" attempt "${attempt_num}"
+            common_render_template "${PROMPT_VERIFIER_INITIAL}" \
+                attempt "${attempt_num}" \
+                max_attempts "${AGENT_LOOP_MAX_ATTEMPTS}"
             printf '\n\n'
+        fi
+        if [[ ${attempt_num} -ge ${AGENT_LOOP_MAX_ATTEMPTS} ]]; then
+            printf '%s\n\n' "${PROMPT_VERIFIER_FINAL}"
         fi
         echo "## Task"
         echo ""
@@ -429,6 +413,8 @@ function verifier_run {
     fi
     if [[ ${parsed} != "true" ]]; then
         echo "::warning::Checker verdict parse failed; defaulting to REJECT"
+    else
+        CHECKER_HAS_REVIEWED="true"
     fi
     if [[ ${verdict} != "APPROVE" ]]; then
         verdict="REJECT"

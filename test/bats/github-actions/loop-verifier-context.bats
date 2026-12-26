@@ -7,6 +7,8 @@
 # - explicit verifier_context field is returned as-is
 # - failures shape renders CI Failures markdown
 # - a list shape renders its header once and one line per item (failures, commits, hints, signals with hotspots)
+# - an Issue item without its own context names the Issue, so the checker knows its stated target
+# - a log excerpt reaches the checker whole, including its last line
 # - unknown shape returns empty string
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -57,8 +59,23 @@ setup() {
     [[ $output == *"boom"* ]]
 }
 
+@test "verifier_context_build_from_result names the source Issue of an Issue item" {
+    run verifier_context_build_from_result '{"issue_number":12}'
+    [ "$status" -eq 0 ]
+    [[ $output == *"## Source Issue"* ]]
+    [[ $output == *"gh issue view 12"* ]]
+}
+
 @test "verifier_context_build_from_result returns empty for unknown shape" {
     run verifier_context_build_from_result '{"foo":"bar"}'
     [ "$status" -eq 0 ]
     [ -z "$output" ]
+}
+
+@test "verifier_context_build_from_result keeps the end of a long log excerpt" {
+    local detect_json
+    detect_json="$(jq -nc '{failures: [{log_excerpt: (("x" * 3900) + "\nlockfile is out of sync")}]}')"
+    run verifier_context_build_from_result "${detect_json}"
+    [ "$status" -eq 0 ]
+    [[ $output == *"lockfile is out of sync"* ]]
 }

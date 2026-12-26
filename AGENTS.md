@@ -83,8 +83,19 @@ Every rule is mandatory.
 
 ## Turn Structure
 
-- Finish a request in one turn (one run, for non-interactive work): implement, run the tests that Accuracy and Verification requires, run the review the repository requires, and fix in-scope findings before reporting. End early only for a Stop and Ask item, a Request Evaluation alternative that needs the user's decision, or a non-interactive blocker (see Escalation). Why: partial reports force the user to re-read and re-prompt, and each turn boundary can trigger another review request.
+- Finish a request in one turn (one run, for non-interactive work): implement, run the tests that Accuracy and Verification requires, run the review the repository requires, and handle its findings per Review Limits before reporting. End early only for a Stop and Ask item, a Request Evaluation alternative that needs the user's decision, or a non-interactive blocker (see Escalation). Why: partial reports force the user to re-read and re-prompt, and each turn boundary can trigger another review request.
 - When a review runs in the background, wait for its result in the same turn. If it fails or never returns, report the review as unavailable under Verification.
+
+## Review Limits
+
+These limits keep the author and the reviewer from looping. They apply to every review of your own change that you start or that a hook asks for.
+
+Exception: when an automated loop starts you with feedback from its checker, the loop counts the attempts, not you. Fix every listed item that is still open, whatever the attempt number, and do not start a review of your own unless the loop's instructions ask for one.
+
+- Fix only findings that must be fixed before merging (wrong behavior, broken compatibility, lost data) and security problems, all in one batch. Do not change code for a minor or optional finding; list it under Risks. When nothing must be fixed, finish.
+- After the fixes, run one light review to check them. Edits that only fix review findings get no further review: if a hook or tool asks again, state that the review limit is reached and finish.
+- If that check still reports a finding that must be fixed, do not fix it and do not review again. Report it with the options and leave the decision to the user. Why: a problem that survives a fix usually needs a different approach, not another patch.
+- New work that the user requests afterwards starts a new count.
 
 ## Completion (state in the final response when files were changed or state-changing commands were run)
 

@@ -96,17 +96,14 @@ jobs:
         ## Criteria for APPROVE
 
         ALL of the following must be true:
-        1. Every item in detect result.comments was addressed (or explicitly deferred); cite comment_id(s)
-        2. Changes land on the PR head unless delivery pr_create (a new stacked PR) was requested
-        3. Bot comments were not acted on
-        4. The maker did not ignore the comments array in favor of only result.comment_body when comments length > 1
+        1. Every listed comment that asks for a change has a matching change in the diff; cite comment_id(s)
+        2. Every hunk serves a listed comment (its tests and docs count)
 
         ## Criteria for REJECT
 
         ANY of the following triggers REJECT:
-        - Acting without mention / on bot author
-        - Addressing only the webhook trigger while leaving other result.comments items unhandled
-        - Unrelated drive-by refactors
+        - A listed comment asks for a change and the diff has none for it. Exception: the change needs a denylisted path or conflicts with another listed comment; name that comment_id in `reason` instead
+        - A hunk that no listed comment asks for, including unrelated refactors
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
       agent_edit_allowlist: "**"

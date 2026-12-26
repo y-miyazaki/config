@@ -23,6 +23,8 @@
 # - detect_ci_failures accepts ledger path outside .loop when under repository root
 # - detect_ci_failures staged scope is noop without gh or token
 # - detect_ci_failures rejects range scope without since ref
+# - classify_failure_type reads only the last lines of raw output without a diagnostic
+# - fetch_log_excerpt drops the step environment and redacts before it cuts
 # - … and 18 more scenarios covered by @test names
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -717,4 +719,99 @@ EOF
     run bash "${DETECT_SCRIPT}" --scope range
     [ "$status" -eq 1 ]
     assert_detect_ci_failures_error_json "${output}" "requires --since"
+}
+
+@test "resolved_by_later_run is true only when the newest later run succeeded" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/usr/bin/env bash
+if [[ "$2" == "view" ]]; then
+    echo push
+else
+    echo "${MOCK_RUNS}"
+fi
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+
+    export MOCK_RUNS='[{"databaseId":12,"conclusion":"success"},{"databaseId":10,"conclusion":"failure"}]'
+    run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
+    [ "$status" -eq 0 ]
+
+    export MOCK_RUNS='[{"databaseId":13,"conclusion":"failure"},{"databaseId":12,"conclusion":"success"}]'
+    run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
+    [ "$status" -ne 0 ]
+
+    export MOCK_RUNS='[{"databaseId":10,"conclusion":"failure"}]'
+    run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
+    [ "$status" -ne 0 ]
+}
+
+@test "fetch_log_excerpt keeps the lines before a bare exit-code error" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/usr/bin/env bash
+printf 'job\tstep\t2026-01-01T00:00:00.0Z lockfile is out of sync\n'
+printf 'job\tstep\t2026-01-01T00:00:01.0Z ##[error]Process completed with exit code 1.\n'
+printf 'job\tstep\t2026-01-01T00:00:02.0Z Post job cleanup.\n'
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+
+    run fetch_log_excerpt "1" "job"
+    [ "$status" -eq 0 ]
+    [[ $output == *"lockfile is out of sync"* ]]
+    [[ $output != *"Post job cleanup"* ]]
+}
+
+# Mock gh so that --log-failed prints ${MOCK_LOG}, one "job<TAB>step<TAB>timestamp " prefix per line
+mock_failed_log() {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/usr/bin/env bash
+sed 's/^/job\tstep\t2026-01-01T00:00:00.0Z /' <<< "${MOCK_LOG}"
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+}
+
+@test "classify_failure_type reads only the last lines of raw output without a diagnostic" {
+    local filler
+    filler="$(printf 'output %s\n' {1..12})"
+    [ "$(classify_failure_type "npm registry notice"$'\n'"${filler}")" = "regression" ]
+    [ "$(classify_failure_type "${filler}"$'\n'"connection timed out")" = "infra" ]
+    [ "$(classify_failure_type "##[error]connection timed out"$'\n'"${filler}")" = "infra" ]
+}
+
+@test "fetch_log_excerpt drops the step environment, so its names do not decide the failure type" {
+    export MOCK_LOG='##[group]Run npm ci
+env:
+  NPM_REGISTRY: https://example.com
+##[endgroup]
+lockfile is out of sync
+##[error]Process completed with exit code 1.'
+    mock_failed_log
+    local excerpt
+    excerpt="$(fetch_log_excerpt "1" "job" 2> /dev/null)"
+    [[ ${excerpt} == *"Run npm ci"* ]]
+    [[ ${excerpt} == *"lockfile is out of sync"* ]]
+    [[ ${excerpt} != *"NPM_REGISTRY"* ]]
+    [ "$(classify_failure_type "${excerpt}")" = "regression" ]
+}
+
+@test "fetch_log_excerpt redacts a secret before the cut separates it from its key name" {
+    local value filler
+    value="EXAMPLEVALUE$(printf 'q%.0s' {1..60})"
+    filler="$(printf 'x%.0s' {1..3905})"
+    export MOCK_LOG="api_key=${value}
+${filler}
+##[error]Process completed with exit code 1."
+    mock_failed_log
+    run fetch_log_excerpt "1" "job"
+    [ "$status" -eq 0 ]
+    [[ $output == *"xxxx"* ]]
+    [[ $output != *"qqqq"* ]]
 }

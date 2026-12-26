@@ -78,10 +78,13 @@ function common_check_agent_unchanged_verdict {
 # common_load_default_prompts: Apply built-in prompt defaults
 #
 # Description:
-#   Fills empty PROMPT_* env vars with loop-execute defaults.
+#   Fills empty PROMPT_* env vars with loop-execute defaults. The mode prompts carry state only (mode,
+#   attempt, prior rejections): the checker skill owns the decision rules, and PROMPT_VERIFIER_TASK
+#   holds a short version for a run without the skill.
 #
 # Globals:
 #   PROMPT_IMPLEMENTER_FEEDBACK - Maker retry template
+#   PROMPT_VERIFIER_FINAL - Execute-owned notice added to the last attempt
 #   PROMPT_VERIFIER_INITIAL - Execute-owned INITIAL mode intro
 #   PROMPT_VERIFIER_REGRESSION - Execute-owned REGRESSION mode body
 #   PROMPT_VERIFIER_TASK - Optional task override (empty when a checker skill is bound)
@@ -106,11 +109,14 @@ function common_load_default_prompts {
 
     verifier_skill_bind
 
+    if [[ -z ${PROMPT_VERIFIER_FINAL:-} ]]; then
+        PROMPT_VERIFIER_FINAL=$'This is the last attempt: no retry follows this verdict.'
+    fi
     if [[ -z ${PROMPT_VERIFIER_INITIAL:-} ]]; then
-        PROMPT_VERIFIER_INITIAL=$'You are in INITIAL verification mode (attempt {{attempt}}).\nScrutinize the branch diff for factual blockers and scope violations.'
+        PROMPT_VERIFIER_INITIAL=$'You are in INITIAL verification mode (attempt {{attempt}} of {{max_attempts}}).\nNo checker has judged this branch yet.'
     fi
     if [[ -z ${PROMPT_VERIFIER_REGRESSION:-} ]]; then
-        PROMPT_VERIFIER_REGRESSION=$'You are in REGRESSION verification mode (attempt {{attempt}}).\nCheck whether prior open rejections were fixed. Do not hunt for new nits.\n\n### Rules\n\n- REJECT only if a prior open rejection is still unfixed or factually wrong\n- REJECT if this attempt introduced a new factual error in changed files\n- Do NOT REJECT for style, preference, or unrelated nits\n- Do NOT re-litigate an open rejection that this attempt correctly fixed\n\n### Prior Open Rejections\n\n{{open_rejections}}\n\n### This Attempt\047s Delta\n```\n{{attempt_delta}}\n```'
+        PROMPT_VERIFIER_REGRESSION=$'You are in REGRESSION verification mode (attempt {{attempt}} of {{max_attempts}}).\n\n### Prior Open Rejections\n\n{{open_rejections}}\n\n### This Attempt\047s Delta\n```\n{{attempt_delta}}\n```'
     fi
 
     if [[ -n ${VERIFIER_SKILL_ROOT:-} && -f ${VERIFIER_SKILL_ROOT}/SKILL.md ]]; then
@@ -118,7 +124,7 @@ function common_load_default_prompts {
     fi
 
     if [[ -z ${PROMPT_VERIFIER_TASK:-} ]]; then
-        PROMPT_VERIFIER_TASK=$'Review the changes produced by the loop maker agent and determine whether they should be merged.'
+        PROMPT_VERIFIER_TASK=$'Review the changes produced by the loop maker agent and determine whether they should be merged.\n\nREJECT only for a blocker, and report every blocker in one verdict: a broken criterion; a factual error; a prior open rejection that is still unfixed; a secret or credential added or exposed; a test, assertion, or check disabled or weakened to pass; a change that does not address the stated target or touches files unrelated to it. Style, preference, and optional improvements are never a reason to REJECT.'
         if [[ -n ${AGENT_CHECKER_SKILL_NAME:-} ]]; then
             echo "::warning::checker skill SKILL.md unavailable; using embedded task fallback" >&2
         fi

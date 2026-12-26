@@ -15,6 +15,8 @@
 # - detect_env_build_args rejects a key that is already set
 # - detect_env_build_args rejects array and object values
 # - detect_env_build_args rejects values containing a newline
+# - detect_env_get prints the value of an exact key and keeps "=" in it
+# - detect_env_get prints nothing for an absent key, a key prefix and an empty entry list
 # - the entries reach a child process through env
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -108,6 +110,28 @@ setup() {
     [ "${#LOOP_DETECT_ENV_ARGS[@]}" -eq 0 ]
     detect_env_build_args "{}"
     [ "${#LOOP_DETECT_ENV_ARGS[@]}" -eq 0 ]
+}
+
+@test "detect_env_get prints nothing for an absent key, a key prefix and an empty entry list" {
+    detect_env_build_args '{"DETECT_T_KEY_LONG":"x"}'
+    run detect_env_get DETECT_T_ABSENT
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run detect_env_get DETECT_T_KEY
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    detect_env_build_args "{}"
+    run detect_env_get DETECT_T_KEY_LONG
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "detect_env_get prints the value of an exact key and keeps = in it" {
+    detect_env_build_args '{"DETECT_T_K":"a=b c","DETECT_T_L":"other"}'
+    run detect_env_get DETECT_T_K
+    [ "$status" -eq 0 ]
+    [ "$output" = "a=b c" ]
+    [ -z "${DETECT_T_K+x}" ]
 }
 
 @test "the entries reach a child process through env" {

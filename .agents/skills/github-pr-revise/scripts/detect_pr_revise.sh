@@ -394,6 +394,10 @@ function build_trigger_comments_array {
 #######################################
 # build_verifier_context_markdown: Build verifier_context for batched comments
 #
+# Description:
+#   Bodies are not cut: the checker matches every change to a comment, so a request missing here
+#   would make a correct change look unrequested.
+#
 # Globals:
 #   PR_COMMENTS_JSON
 #   PR_NUMBER
@@ -435,7 +439,7 @@ function build_verifier_context_markdown {
                         else ""
                         end
                     )
-                    + " — " + ((.body // "") | gsub("\n"; " ") | .[0:160])
+                    + " — " + ((.body // "") | gsub("\n"; " "))
                     + "\n"
                 ) | join(""))
             end

@@ -5,7 +5,6 @@
 
 # Use cases:
 # - verifier_extract_last_json_fence returns the last json block
-# - verifier_format_criteria_file points at the format criteria file next to verifier.sh
 # - verifier_parse_output parses fenced JSON APPROVE
 # - verifier_parse_output parses fenced JSON REJECT with files array
 # - verifier_parse_output does not read prose starting with APPROVE as a verdict, and reads a bare verdict line with a colon reason
@@ -29,6 +28,9 @@
 # - verifier_run keeps the checker verdict when the checker left the tree untouched
 # - verifier_run records the files the checker names and infers them only when the JSON has none
 # - verifier_run runs the checker in a tree without the maker's instruction files and passes their changes as data
+# - verifier_run stays in INITIAL mode until a checker returned a readable verdict, then uses REGRESSION mode
+# - verifier_run does not give the checker a rubric about the maker report, which it never receives
+# - verifier_run tells the checker the attempt cap and adds the last-attempt notice only on the last attempt
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -40,6 +42,7 @@ source "${_bats_support}/support/common.bash"
 setup() {
     bats_source_rel ".github/actions/loop-execute/lib/internal/_init.sh"
     OPEN_REJECTIONS_JSON='[]'
+    AGENT_LOOP_MAX_ATTEMPTS=3
 }
 
 @test "verifier_extract_last_json_fence returns the last json block" {
@@ -58,13 +61,6 @@ EOF
     [[ ${result} == *'"verdict":"APPROVE"'* ]]
     [[ ${result} != *'"reason":"first"'* ]]
     rm -f "${tmpf}"
-}
-
-@test "verifier_format_criteria_file points at the format criteria file next to verifier.sh" {
-    run verifier_format_criteria_file
-    [ "$status" -eq 0 ]
-    [ "$output" = "$(bats_workspace_root)/.github/actions/loop-execute/lib/internal/agent_output_format_criteria.md" ]
-    [ -f "$output" ]
 }
 
 @test "verifier_parse_output parses fenced JSON APPROVE" {
@@ -538,6 +534,91 @@ _verifier_checker_fixture() {
     [ "${#output}" -lt 20000 ]
     [[ ${output} == *"Truncated at ${VERIFIER_CONTEXT_INLINE_MAX} of 200000 characters"* ]]
     [ "$(wc -c < "${BATS_TEST_TMPDIR}/verifier-context.md")" -eq 200001 ]
+}
+
+@test "verifier_run uses REGRESSION mode only after a checker returned a readable verdict" {
+    local dir="${BATS_TEST_TMPDIR}/attempt-mode"
+
+    _verifier_checker_fixture
+    unset PROMPT_VERIFIER_FINAL PROMPT_VERIFIER_INITIAL PROMPT_VERIFIER_REGRESSION
+    common_load_default_prompts
+
+    # Attempt 1: the allowlist guard rejects before any checker session
+    AGENT_EDIT_ALLOWLIST="docs/**"
+    function agent_run_capture { printf 'no verdict\n' > "$1"; }
+    verifier_run "${dir}-1" 1 "true"
+    [ ! -e "${dir}-1/checker-prompt.txt" ]
+    [ "${CHECKER_HAS_REVIEWED}" = "false" ]
+
+    # Attempt 2: first checker session, but its output is unreadable
+    AGENT_EDIT_ALLOWLIST=""
+    verifier_run "${dir}-2" 2 "true"
+    grep -q 'INITIAL verification mode (attempt 2 of 3)' "${dir}-2/checker-prompt.txt"
+    [ "${CHECKER_HAS_REVIEWED}" = "false" ]
+
+    # Attempt 3: still INITIAL; a readable REJECT is recorded as a review
+    function agent_run_capture {
+        printf '```json\n{"verdict":"REJECT","reason":"r","files":["b.txt"],"issue":"i","fix":"f"}\n```\n' > "$1"
+    }
+    verifier_run "${dir}-3" 3 "true"
+    grep -q 'INITIAL verification mode (attempt 3 of 3)' "${dir}-3/checker-prompt.txt"
+    [ "${CHECKER_HAS_REVIEWED}" = "true" ]
+
+    AGENT_LOOP_MAX_ATTEMPTS=4
+    verifier_run "${dir}-4" 4 "true"
+    grep -q 'REGRESSION verification mode (attempt 4 of 4)' "${dir}-4/checker-prompt.txt"
+    grep -q 'Prior Open Rejections' "${dir}-4/checker-prompt.txt"
+}
+
+@test "verifier_run gives the checker no rubric about the maker report" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-no-report"
+
+    _verifier_checker_fixture
+    AGENT_REPORT_CHECK="paths"
+    mkdir -p "${attempt_dir}"
+    printf 'report\n' > "${attempt_dir}/agent-output.txt"
+    check_agent_report_reconcile_with_branch_diff() { :; }
+    check_agent_report_run() { :; }
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+    run verifier_run "${attempt_dir}" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}/verdict")" = "APPROVE" ]
+    run grep -qE '### (Changes|Deferred)|## (Overview|Verification)' "${attempt_dir}/checker-prompt.txt"
+    [ "$status" -eq 1 ]
+}
+
+@test "verifier_run tells the checker the attempt cap and adds the last-attempt notice only on the last attempt" {
+    local dir="${BATS_TEST_TMPDIR}/attempt-cap"
+
+    _verifier_checker_fixture
+    unset PROMPT_VERIFIER_FINAL PROMPT_VERIFIER_INITIAL PROMPT_VERIFIER_REGRESSION
+    common_load_default_prompts
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${dir}-1" 1 "true"
+    [ "$status" -eq 0 ]
+    grep -q 'INITIAL verification mode (attempt 1 of 3)' "${dir}-1/checker-prompt.txt"
+    run grep -q 'last attempt' "${dir}-1/checker-prompt.txt"
+    [ "$status" -eq 1 ]
+
+    rejections_append_open 1 "b.txt" "wrong" "fix it"
+    CHECKER_HAS_REVIEWED="true"
+    run verifier_run "${dir}-2" 2 "true"
+    [ "$status" -eq 0 ]
+    grep -q 'REGRESSION verification mode (attempt 2 of 3)' "${dir}-2/checker-prompt.txt"
+    run grep -q 'last attempt' "${dir}-2/checker-prompt.txt"
+    [ "$status" -eq 1 ]
+
+    run verifier_run "${dir}-3" 3 "true"
+    [ "$status" -eq 0 ]
+    grep -q 'attempt 3 of 3' "${dir}-3/checker-prompt.txt"
+    grep -q 'last attempt' "${dir}-3/checker-prompt.txt"
+    run grep -q '{{' "${dir}-3/checker-prompt.txt"
+    [ "$status" -eq 1 ]
 }
 
 @test "verifier_run runs the checker in a tree without the maker's instruction files and passes their changes as data" {

@@ -1264,7 +1264,7 @@ function record_skip_detail {
 function require_scoped_head_for_workflow_run {
     local scoped_head="$1"
 
-    if [[ -z ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
+    if [[ -z ${CI_SWEEPER_WORKFLOW_RUN_ID:-$(detect_env_get CI_SWEEPER_WORKFLOW_RUN_ID)} ]]; then
         return 0
     fi
     if [[ -n ${scoped_head} ]]; then
@@ -1336,9 +1336,10 @@ function resolve_scoped_head_branch {
         return 0
     fi
 
-    if [[ -n ${CI_SWEEPER_WORKFLOW_RUN_ID:-} ]]; then
+    # The caller passes these in detect_env_json, which is not exported into this process.
+    if [[ -n ${CI_SWEEPER_WORKFLOW_RUN_ID:-$(detect_env_get CI_SWEEPER_WORKFLOW_RUN_ID)} ]]; then
         # Prefer EVENT_HEAD_BRANCH (stable); never CI_SWEEPER_HEAD_BRANCH (rewritten per scan).
-        printf '%s' "${CI_SWEEPER_EVENT_HEAD_BRANCH:-}"
+        printf '%s' "${CI_SWEEPER_EVENT_HEAD_BRANCH:-$(detect_env_get CI_SWEEPER_EVENT_HEAD_BRANCH)}"
         return 0
     fi
 

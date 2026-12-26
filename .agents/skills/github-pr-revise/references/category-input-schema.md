@@ -37,4 +37,4 @@ The skill detect script (`scripts/detect_pr_revise.sh`) emits one JSON object:
 - The top-level `comment_*`, `path`, `line`, `side`, and `diff_hunk` fields describe the single trigger comment; empty strings mean the field does not apply (for example an `issue_comment` has no `path`).
 - `result.gate` carries facts for the caller; the agent does not act on it.
 - `status: "error"` is fatal: stop and report the error text.
-- `verifier_context` is a markdown string listing the comments, for a verifying step (when the caller runs one).
+- `verifier_context` is a markdown string listing the comments with their whole bodies, for a verifying step (when the caller runs one).

@@ -309,6 +309,15 @@ EOF
     [ "$status" -eq 0 ]
 }
 
+@test "detect_pr_revise gives the checker the whole body of a long comment" {
+    comments="$(jq -nc '[{comment_id: 1, body: ("@loop " + ("a" * 400) + "\nsecond request"), source: "issue_comment"}]')"
+    run env PR_NUMBER=5 PR_MENTION='@loop' PR_COMMENT_BODY='@loop one' \
+        PR_ACTOR_TYPE=User PR_COMMENTS_JSON="${comments}" bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    run jq -e '.verifier_context | test("second request")' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
 @test "detect_pr_revise emits comments from PR_COMMENTS_JSON override" {
     comments='[{"comment_id":1,"body":"@loop one","path":"a.go","line":10,"side":"RIGHT","diff_hunk":"@@","in_reply_to_id":null,"source":"pull_request_review_comment","actor":"maintainer"},{"comment_id":2,"body":"@loop two","path":"","line":null,"side":"","diff_hunk":"","in_reply_to_id":null,"source":"issue_comment","actor":"maintainer"}]'
     run env PR_NUMBER=5 PR_MENTION='@loop' PR_COMMENT_BODY='@loop one' \

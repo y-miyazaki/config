@@ -11,7 +11,7 @@ argument-hint: "<target> [maker diff]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 **UTILITY SKILL** — generic loop checker. Not a domain entry skill.
@@ -23,7 +23,7 @@ metadata:
 | `target`     | Yes      | The issue, CI failure, or review comment the maker was asked to address | none                                 |
 | `maker diff` | No       | Branch diff vs base, plus the maker summary when present                | the working-tree branch diff vs base |
 
-- Prior REJECT JSON(s) and attempt number (optional): enables REGRESSION mode on attempt 2+
+- Mode (`INITIAL` or `REGRESSION`), attempt number, and prior open rejections (optional): see [category-decision-rules.md](references/category-decision-rules.md#modes). Without a stated mode, use REGRESSION when prior rejections are supplied, otherwise INITIAL
 - Optional domain rubric (caller-supplied markdown in the prompt)
 - Optional extra context (CI log excerpt, detect facts)
 - Project path allowlist / denylist when provided
@@ -49,6 +49,7 @@ Report per [common-output-format.md](references/common-output-format.md). End wi
 
 ## Reference Files Guide
 
+- [category-decision-rules.md](references/category-decision-rules.md) (always read)
 - [common-checklist.md](references/common-checklist.md) (always read)
 - [common-output-format.md](references/common-output-format.md) (always read)
 
@@ -60,8 +61,8 @@ Report per [common-output-format.md](references/common-output-format.md). End wi
 4. HONEST-01: no disabled tests, skipped assertions, or commented-out checks as the “fix.”
 5. SECRET-01: no credentials or sensitive values added.
 6. RISK-01: classify risk per [common-checklist.md](references/common-checklist.md); for medium or high, note human review in `reason`.
-7. On attempt 2+ (prior REJECT JSON supplied), REGRESSION mode: keep applying steps 2-5 and the domain REJECT rules, and REJECT additionally if a prior open rejection is still unfixed, factually wrong, or this attempt introduced a new factual error in changed files. A newly found violation of steps 2-5 or of a domain REJECT rule counts as a gate failure; do not hunt for other new nits.
-8. Emit [common-output-format.md](references/common-output-format.md). Default `REJECT` until SCOPE-01, INTENT-01, HONEST-01, SECRET-01, and every domain REJECT rule pass.
+7. Decide per [category-decision-rules.md](references/category-decision-rules.md): what blocks, what is only a note, and what the current mode checks.
+8. Emit [common-output-format.md](references/common-output-format.md). Default `REJECT` until SCOPE-01, INTENT-01, HONEST-01, SECRET-01, and every domain criterion that can be decided pass.
 
 ### Error Handling
 

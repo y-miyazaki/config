@@ -232,7 +232,7 @@ No `workflow_run_id` / ci ledger.
 
 - Worktree from `target.from` on integration branch
 - Checker diff baseline: `to.branch`
-- `verifier_context`: detect fact summary (changed files, affected docs). Platform always wires; may be brief
+- `verifier_context`: detect fact summary (changed files, affected docs). Platform always wires; may be brief. A first run (no `last_sha`) is a full scan and lists no changed file; the rubric then accepts a hunk that corrects a statement the repository contradicts
 
 ## Finalize
 

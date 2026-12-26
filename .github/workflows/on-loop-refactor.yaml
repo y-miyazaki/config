@@ -59,7 +59,7 @@ jobs:
 
         ANY of the following triggers REJECT:
         - Cross-package moves, new design patterns, or deep-module redesign
-        - Architecture-improvement or proposal-only output with no safe local or same-package structural apply
+        - Architecture-improvement changes
         - Lint-primary diffs (rename/quote/gofmt-only) not tied to a detect hint
         - Feature, behavior-changing, or dependency upgrade changes
         - Modifications outside the allowlist

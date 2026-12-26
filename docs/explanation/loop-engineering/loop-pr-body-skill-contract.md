@@ -190,7 +190,7 @@ Loop automation skills listed in `check_agent_report.sh` (`changelog`, `ci-sweep
 
 Checks include: required `## Overview` / `## Summary` / `## Verification`; `### Changes` when diff is non-empty; forbidden legacy sections (`Fixes Applied`, `Outcome`, top-level `## Changes`); **Deferred vs git diff** consistency (catches [PR #454](https://github.com/y-miyazaki/config/pull/454)-class bugs).
 
-LLM rubric: `.github/actions/loop-execute/lib/internal/agent_output_format_criteria.md` (auto-appended for these skills). Interactive/chat runs skip this gate.
+The LLM checker gets no rubric about the report, because it never receives the report. Interactive/chat runs skip this gate.
 
 ## Quality bar
 

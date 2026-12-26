@@ -12,6 +12,9 @@
 #   the legacy NO_CHANGES_VERDICT name
 # - common_check_agent_unchanged_verdict fails on values other than APPROVE / REJECT
 # - common_parse_output_field extracts legacy line fields
+# - common_load_default_prompts fills empty prompt env vars and keeps a caller-set value
+# - common_load_default_prompts names every checker gate in the fallback task
+# - common_load_default_prompts gives the mode prompts their state placeholders
 # - common_materialize_matrix_handoff_context resolves detect JSON from loop-handoff artifact
 # - common_materialize_matrix_handoff_context gives an entity prompt the full detect JSON the skills read
 # - common_materialize_matrix_handoff_context writes detect file and keeps prompt compact
@@ -60,6 +63,30 @@ EOF
     common_load_default_prompts
     [[ ${PROMPT_VERIFIER_TASK} == *"loop maker"* ]]
     [[ ${PROMPT_VERIFIER_OUTPUT_CONTRACT} == *'"verdict"'* ]]
+}
+
+@test "common_load_default_prompts gives the mode prompts their state placeholders" {
+    unset PROMPT_VERIFIER_FINAL PROMPT_VERIFIER_INITIAL PROMPT_VERIFIER_REGRESSION
+    common_load_default_prompts
+    [[ ${PROMPT_VERIFIER_FINAL} == *"last attempt"* ]]
+    [[ ${PROMPT_VERIFIER_INITIAL} == *"{{attempt}} of {{max_attempts}}"* ]]
+    [[ ${PROMPT_VERIFIER_REGRESSION} == *"{{attempt}} of {{max_attempts}}"* ]]
+    [[ ${PROMPT_VERIFIER_REGRESSION} == *"{{open_rejections}}"* ]]
+    [[ ${PROMPT_VERIFIER_REGRESSION} == *"{{attempt_delta}}"* ]]
+}
+
+@test "common_load_default_prompts names every checker gate in the fallback task" {
+    unset PROMPT_VERIFIER_TASK
+    common_load_default_prompts
+    [[ ${PROMPT_VERIFIER_TASK} == *"secret or credential"* ]]
+    [[ ${PROMPT_VERIFIER_TASK} == *"disabled or weakened"* ]]
+    [[ ${PROMPT_VERIFIER_TASK} == *"stated target"* ]]
+}
+
+@test "common_load_default_prompts keeps a caller-set final notice" {
+    PROMPT_VERIFIER_FINAL="custom notice"
+    common_load_default_prompts
+    [ "${PROMPT_VERIFIER_FINAL}" = "custom notice" ]
 }
 
 @test "common_materialize_matrix_handoff_context resolves detect JSON from loop-handoff artifact" {

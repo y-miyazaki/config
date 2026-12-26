@@ -240,7 +240,7 @@ level: L2
 ```yaml
 detect_env_json: |
   ${{ format(
-    '{{"CI_SWEEPER_EVENT_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_SHA":{1},"CI_SWEEPER_LEDGER_FILE":".loop/state-ci-sweeper-run-ledger.json","CI_SWEEPER_REJECT_MAX_RETRIES":"3","CI_SWEEPER_REJECT_RETRY_POLICY":"block","CI_SWEEPER_RUN_URL":{2},"CI_SWEEPER_WORKFLOW_NAME":{3},"CI_SWEEPER_WORKFLOW_RUN_ID":{4}}}',
+    '{{"CI_SWEEPER_EVENT_HEAD_BRANCH":{0},"CI_SWEEPER_HEAD_SHA":{1},"CI_SWEEPER_LEDGER_FILE":".loop/state-ci-sweeper-run-ledger.json","CI_SWEEPER_REJECT_MAX_RETRIES":"3","CI_SWEEPER_REJECT_RETRY_POLICY":"block","CI_SWEEPER_RUN_URL":{2},"CI_SWEEPER_WORKFLOW_NAME":{3},"CI_SWEEPER_WORKFLOW_RUN_ID":{4}}}',
     toJSON(github.event.workflow_run.head_branch || 'main'),
     toJSON(github.event.workflow_run.head_sha || github.sha),
     toJSON(github.event.workflow_run.html_url || ''),
@@ -252,11 +252,12 @@ detect_env_json: |
 | JSON key                       | Description                                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `CI_SWEEPER_EVENT_HEAD_BRANCH` | Stable failed-run head (not rewritten per scan). With `WORKFLOW_RUN_ID`, scopes `loop-detect` to that head only. |
-| `CI_SWEEPER_HEAD_BRANCH`       | Initial head; `loop-detect` rewrites per scan context                                                            |
 | `CI_SWEEPER_HEAD_SHA`          | Failed run head SHA                                                                                              |
 | `CI_SWEEPER_WORKFLOW_RUN_ID`   | Failed run ID for ledger dedupe + trigger-aware target scoping                                                   |
 | `CI_SWEEPER_WORKFLOW_NAME`     | Failed workflow display name                                                                                     |
 | `CI_SWEEPER_RUN_URL`           | HTML URL of failed run                                                                                           |
+
+The caller does not pass `CI_SWEEPER_HEAD_BRANCH`: `loop-detect` sets it per scan, and a caller value would override it and attach one head's failure to another target.
 
 On `workflow_dispatch` the event fields are empty, so `CI_SWEEPER_WORKFLOW_RUN_ID` is `""` and detect scans every watch branch and eligible open PR.
 
@@ -286,7 +287,7 @@ Detect applies **only** stable gates — not semantic failure classification:
 | Workflow concurrency (`loop-state-main`) | `on-loop-*.yaml`                                                                           |
 | Budget / circuit breaker                 | `loop-detect`                                                                              |
 
-`failure_type` from grep heuristics is an optional **hint** for the Skill — not a detect gate. Default is `regression` when the log is not infra/env/flake. See [Execute — responsibility split](#execute--responsibility-split-a--b).
+`failure_type` from grep heuristics is an optional **hint** for the Skill — not a detect gate. Default is `regression` when the log is not infra/env/flake. An excerpt without a specific diagnostic line is classified by its last 10 lines only. See [Execute — responsibility split](#execute--responsibility-split-a--b).
 
 ### Integration mode
 
@@ -312,6 +313,8 @@ Requires `detect_pr_enabled: true`.
 
 **Rule:** Do not rely on `last_sha` alone to skip a still-failing workflow run. Under the `block` policy any ledger outcome (`pr_created`, `pr_pushed`, `watch`, `rejected`, or `unchanged`) blocks re-processing the same run ID. `last_sha` drops only runs whose head SHA is not `last_sha` or a descendant of it.
 
+Detect also ignores a failed run when the newest finished run after it (same workflow, branch, and event) succeeded: nothing is left to repair, the agent does not start, and the circuit breaker counter does not change.
+
 ### Run ledger and REJECT retry policy (caller / detect)
 
 Owned by the **caller** and detect scripts — not by skill triage. Configure via `detect_env_json`:
@@ -328,7 +331,7 @@ Owned by the **caller** and detect scripts — not by skill triage. Configure vi
 
 When the Skill classifies **Fix** but the maker produces no changes → REJECT → `outcome: rejected`.
 
-When the Skill classifies **Watch** (infra/flake/env) with no code edit → `outcome: watch` (not REJECT). See [Outcome enum](../../../reference/specification.md#outcome-enum).
+When the Skill classifies **Watch** (infra/flake/env) with no code edit → `outcome: watch` (not REJECT). `loop-execute` recognizes it by the report line `Outcome: watch` (the skill's Watch marker). See [Outcome enum](../../../reference/specification.md#outcome-enum).
 
 ### PR exclusion (`detect_pr_denylist`)
 
@@ -347,7 +350,7 @@ After finalize on `pull_request` targets, `loop-notify-pr` posts or updates a ma
 ## Execute
 
 - Worktree: `target.from` (see [platform table](../multi-branch-loops-design.md#execute-and-checker-platform))
-- **`verifier_context`:** failed job log excerpt from detect `result` — **always** wired (integration and pull_request)
+- **`verifier_context`:** failed job log excerpt from detect `result` — **always** wired (integration and pull_request). The detect script redacts the log before it cuts it (4000 characters); the checker gets the same excerpt as the maker
 
 ```yaml
 with:

@@ -208,6 +208,12 @@ Applies to `on-loop-*.yaml` callers whose input includes Issue, PR comment, or C
 
 The checker session receives the detect result, the branch diff and its stat, never the maker report: `loop-execute` checks the report itself, deterministically, through `agent_report_check`. `agent_checker_instructions` in `on-loop-*.yaml` **MUST** therefore state only criteria the checker can decide from the diff and the detect result. A criterion about report content (a survey, validation commands run, a pass claim, `### Changes` / `### Deferred` consistency) can never be confirmed, so the checker rejects every run on it. Put a report-content rule in the maker instructions, and let `agent_report_check` enforce the structure.
 
+Every line of the rubric blocks at every attempt, so write only what must stop a delivery:
+
+- State a fact that two readers decide the same way (a path, a count, a hunk that no finding explains). Do not use a word such as "unnecessary", "gratuitous", or "minimal" without that fact.
+- Do not repeat the generic gates or the mode rules of the checker skill. What blocks, what is only a note, and what a retry checks are owned by `loop-verifier` `references/category-decision-rules.md`.
+- `loop-execute` passes state only (mode, attempt, cap, prior rejections). Do not add decision rules to its prompt strings. The one exception is the fallback `PROMPT_VERIFIER_TASK`, used only without the checker skill: it names every blocker of the skill (the gates included) in short form, so change it together with the skill.
+
 ## Cross-job values, landing commits, and trusted ref (MUST)
 
 - A value that two jobs must agree on (artifact name, target key) is computed once and passed as a job output (`needs.<job>.outputs.*`). Do not recompute it in the second job: `GITHUB_RUN_ATTEMPT` changes when only failed jobs are re-run.
