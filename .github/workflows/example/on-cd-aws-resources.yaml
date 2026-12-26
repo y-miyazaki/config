@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   generate:
-    uses: y-miyazaki/config/.github/workflows/cd-aws-resources.yaml@54844293945d9df8157781d28402ad3e793fd450 # v1.12.30
+    uses: y-miyazaki/config/.github/workflows/cd-aws-resources.yaml@ad781a41d01e472b6481310c21a648bac74e5fdb # v1.12.30
 
     permissions:
       contents: read
