@@ -72,7 +72,7 @@ jobs:
         !contains(github.event.pull_request.labels.*.name, 'no-loop') &&
         !contains(github.event.pull_request.labels.*.name, 'loop-automation')
       )
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@051576136c0aee3212088510cabc2e09ef178ec4 # v1.12.31
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@c01560bea16c19d884ceedad1cbda4af8576bc22 # v1.12.31
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
