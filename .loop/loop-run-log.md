@@ -277,3 +277,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-26T09:06:38Z","loop_name":"ci-sweeper","duration_s":26,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51925833247","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-12-26T12:11:20Z","loop_name":"github-issue-autofix","duration_s":24,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"51945766316","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-12-26T15:49:41Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"51970667448","skip_detail":"integration:main: consecutive_failures 3"}
+{"run_id":"2026-12-26T16:35:30Z","loop_name":"ci-sweeper","duration_s":35,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"51976169716"}
