@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-23T01:32:53Z",
-      "outcome": "rejected",
+      "last_run": "2026-12-26T16:38:31Z",
+      "outcome": "watch",
       "consecutive_failures": 0,
       "last_sha": "419efa876cac76ab83c4c80fbbf1ff842342dfd6",
       "open_rejections": [],
-      "last_reject_reason": "No file changes produced; 2 tool call(s) denied by permission settings"
-    },
-    "pull_request:1367": {
-      "last_run": "2026-11-25T02:01:56Z",
-      "outcome": "error",
-      "consecutive_failures": 0,
-      "open_rejections": [],
-      "last_reject_reason": "No file changes produced; maker agent exited non-zero without spending tokens"
+      "last_reject_reason": "Skill classified as watch with no file changes"
     }
   }
 }
