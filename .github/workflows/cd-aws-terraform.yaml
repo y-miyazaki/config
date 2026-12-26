@@ -138,7 +138,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@e10eb5b60c74a087e51459c1db2414ccd0d7c8e8 # v1.12.30
+        uses: y-miyazaki/config/.github/actions/summary@c540c04a69d5881dc7d896bd7f51474acb2c8499 # v1.12.31
         with:
           artifacts: |
             (none)
