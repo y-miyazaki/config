@@ -17,7 +17,7 @@ dependencies:
       registry: false
       transport: stdio
       command: uvx
-      args: ["mcp-server-fetch==2026.12.11"]
+      args: ["mcp-server-fetch==2026.12.18"]
     # Wrapped with mcp-compressor (16 tools); delete_project is excluded at the proxy because a
     # per-tool permission deny cannot match tools called through the proxy's invoke_tool.
     - name: codebase-memory-mcp

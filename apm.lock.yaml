@@ -348,7 +348,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:16355b17b29e214d62764c2cae3b8734d0bafbc7aa732009acc489c442017a84
+  content_hash: sha256:4a54381befb2d87edb26a417aa03b56037f8b8eca1ce056a9f20903d796d2566
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -15454,15 +15454,6 @@ deployments:
   content_hash: sha256:b73a4a1c425d4205e354ddcd80f541e6ffbf4a2f51acb448cf8d64fb0615aac3
 - kind: uri
   target: mcp
-  value: fetch
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:ee56d4e8fd67de088091f5e6b311d515af13ec39dbeb373f3bc47b885a65d65d
-- kind: uri
-  target: mcp
   value: github
   runtime: claude
   scope: project
@@ -15498,7 +15489,7 @@ mcp_configs:
     name: fetch
     transport: stdio
     args:
-    - mcp-server-fetch==2026.12.11
+    - mcp-server-fetch==2026.12.18
     registry: false
     command: uvx
   github:
@@ -15513,7 +15504,6 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
-  - fetch
   - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common
