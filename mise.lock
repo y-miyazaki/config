@@ -202,78 +202,78 @@ checksum = "sha256:54522d20d5eb93d4162d876f52e68a8f9c7651c41a50258d25f39f2b027b9
 url = "https://github.com/Songmu/ecschedule/releases/download/v0.21.3/ecschedule_v0.21.3_windows_amd64.zip"
 
 [[tools."aqua:air-verse/air"]]
-version = "1.67.7"
+version = "1.68.0"
 backend = "aqua:air-verse/air"
 
 [tools."aqua:air-verse/air"."platforms.linux-arm64"]
-checksum = "sha256:8a8f9780066b7c6f3332d5dc6712ee94fa78a01a65f0f1eace309913cffb03c2"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235544"
+checksum = "sha256:e80e0b8ae990d9ecc99b257f5f1d114b69b7f0544e0e453ba077259f81a0aa70"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105669"
 
 [tools."aqua:air-verse/air"."platforms.linux-arm64-musl"]
-checksum = "sha256:8a8f9780066b7c6f3332d5dc6712ee94fa78a01a65f0f1eace309913cffb03c2"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235544"
+checksum = "sha256:e80e0b8ae990d9ecc99b257f5f1d114b69b7f0544e0e453ba077259f81a0aa70"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105669"
 
 [tools."aqua:air-verse/air"."platforms.linux-x64"]
-checksum = "sha256:412c7ce5ae99098f437cc301aaf1dcaaa291aac43088646a4b1e2a3d9fd03d20"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235214"
+checksum = "sha256:48e08ed1e485a28d0769c4711e2d9db48c2bc64fea9fff4be8c2b6ef99112e31"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105667"
 
 [tools."aqua:air-verse/air"."platforms.linux-x64-musl"]
-checksum = "sha256:412c7ce5ae99098f437cc301aaf1dcaaa291aac43088646a4b1e2a3d9fd03d20"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235214"
+checksum = "sha256:48e08ed1e485a28d0769c4711e2d9db48c2bc64fea9fff4be8c2b6ef99112e31"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105667"
 
 [tools."aqua:air-verse/air"."platforms.macos-arm64"]
-checksum = "sha256:01e8cf8c11502c2d782cf95785e028ed894ee1b02ae4d1f12a4050c551319f33"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235203"
+checksum = "sha256:1570469e8b5ec9f9b5a3540f793bae2689f819d3f6c6780c3578fee34a688560"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105916"
 
 [tools."aqua:air-verse/air"."platforms.macos-x64"]
-checksum = "sha256:d1605bd0a3ce8fde1d468c44e08a17ed27238859ec1d680f0326152ea2fd3377"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235215"
+checksum = "sha256:b4f183db9db17038c4ac7b83c5205e283b4c8ee6048edbd3d07df7dbd12e3855"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105939"
 
 [tools."aqua:air-verse/air"."platforms.windows-x64"]
-checksum = "sha256:11b05c83332fce6a672675423913d9505ac789df533c2c2410be5b25af4020c4"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_windows_amd64.tar.gz"
-url_api = "https://api.github.com/repos/air-verse/air/releases/assets/886235552"
+checksum = "sha256:f5b4a645b9c5a7656474fa7455dde62964861583616485f74cd00a4f2417eb19"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/air-verse/air/releases/assets/900105668"
 
 [[tools."aqua:air-verse/air"]]
-version = "1.67.7"
+version = "1.68.0"
 backend = "aqua:air-verse/air"
 
 [tools."aqua:air-verse/air".options]
 "vars.lazy" = "true"
 
 [tools."aqua:air-verse/air"."platforms.linux-arm64"]
-checksum = "sha256:8a8f9780066b7c6f3332d5dc6712ee94fa78a01a65f0f1eace309913cffb03c2"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_arm64.tar.gz"
+checksum = "sha256:e80e0b8ae990d9ecc99b257f5f1d114b69b7f0544e0e453ba077259f81a0aa70"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_arm64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.linux-arm64-musl"]
-checksum = "sha256:8a8f9780066b7c6f3332d5dc6712ee94fa78a01a65f0f1eace309913cffb03c2"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_arm64.tar.gz"
+checksum = "sha256:e80e0b8ae990d9ecc99b257f5f1d114b69b7f0544e0e453ba077259f81a0aa70"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_arm64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.linux-x64"]
-checksum = "sha256:412c7ce5ae99098f437cc301aaf1dcaaa291aac43088646a4b1e2a3d9fd03d20"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_amd64.tar.gz"
+checksum = "sha256:48e08ed1e485a28d0769c4711e2d9db48c2bc64fea9fff4be8c2b6ef99112e31"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_amd64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.linux-x64-musl"]
-checksum = "sha256:412c7ce5ae99098f437cc301aaf1dcaaa291aac43088646a4b1e2a3d9fd03d20"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_linux_amd64.tar.gz"
+checksum = "sha256:48e08ed1e485a28d0769c4711e2d9db48c2bc64fea9fff4be8c2b6ef99112e31"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_linux_amd64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.macos-arm64"]
-checksum = "sha256:01e8cf8c11502c2d782cf95785e028ed894ee1b02ae4d1f12a4050c551319f33"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_darwin_arm64.tar.gz"
+checksum = "sha256:1570469e8b5ec9f9b5a3540f793bae2689f819d3f6c6780c3578fee34a688560"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_darwin_arm64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.macos-x64"]
-checksum = "sha256:d1605bd0a3ce8fde1d468c44e08a17ed27238859ec1d680f0326152ea2fd3377"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_darwin_amd64.tar.gz"
+checksum = "sha256:b4f183db9db17038c4ac7b83c5205e283b4c8ee6048edbd3d07df7dbd12e3855"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_darwin_amd64.tar.gz"
 
 [tools."aqua:air-verse/air"."platforms.windows-x64"]
-checksum = "sha256:11b05c83332fce6a672675423913d9505ac789df533c2c2410be5b25af4020c4"
-url = "https://github.com/air-verse/air/releases/download/v1.67.7/air_1.67.7_windows_amd64.tar.gz"
+checksum = "sha256:f5b4a645b9c5a7656474fa7455dde62964861583616485f74cd00a4f2417eb19"
+url = "https://github.com/air-verse/air/releases/download/v1.68.0/air_1.68.0_windows_amd64.tar.gz"
 
 [[tools."aqua:aquasecurity/trivy"]]
 version = "0.77.0"
