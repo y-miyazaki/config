@@ -104,7 +104,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
 
       - name: Download and install arc
-        uses: y-miyazaki/config/.github/actions/github-release-install@d7d2bb919fab67273311b67adcf3d6ccb343d693 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/github-release-install@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
         with:
           asset_pattern: "arc-linux-amd64.tar.gz"
           binary: arc
@@ -198,7 +198,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@d7d2bb919fab67273311b67adcf3d6ccb343d693 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/summary@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
         with:
           artifacts: |
             ${{ steps.setup-parameters.outputs.artifact_name }}

@@ -42,7 +42,7 @@ permissions:
 
 jobs:
   renovate-validate-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-renovate-validate.yaml@d7d2bb919fab67273311b67adcf3d6ccb343d693 # v1.12.33
+    uses: y-miyazaki/config/.github/workflows/ci-renovate-validate.yaml@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
     with:
       config_files: ".github/renovate.json renovate/*.json"
     permissions:
