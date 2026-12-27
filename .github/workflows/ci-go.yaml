@@ -56,7 +56,7 @@ on:
         required: false
         type: string
       govulncheck_version:
-        default: "v1.1.4"
+        default: "v1.11.0"
         description: "govulncheck version to use"
         required: false
         type: string
