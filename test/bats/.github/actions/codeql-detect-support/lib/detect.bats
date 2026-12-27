@@ -10,6 +10,7 @@
 # - public repository sets skip=false
 # - private repository with Code Security enabled sets skip=false
 # - private repository without Code Security sets skip=true
+# - an unreadable repository sets skip=true with its own message, never "not enabled"
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -120,6 +121,15 @@ EOF
     [ "$status" -eq 0 ]
     grep -q '^skip=true$' "${GITHUB_OUTPUT}"
     [[ ${output} == *"CodeQL skipped"* ]]
+}
+
+@test "private repository that cannot be read sets skip=true with its own message" {
+    export MOCK_PRIVATE="unknown"
+    run detect_codeql_support
+    [ "$status" -eq 0 ]
+    grep -q '^skip=true$' "${GITHUB_OUTPUT}"
+    [[ ${output} == *"could not be determined"* ]]
+    [[ ${output} != *"is not enabled"* ]]
 }
 
 @test "public repository sets skip=false" {

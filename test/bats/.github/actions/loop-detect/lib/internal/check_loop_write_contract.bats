@@ -10,7 +10,7 @@
 # - finalize_label_allowlist is allowed only with issue_comment or pr_review
 # - L2 and L3 require agent_edit_target fix or report
 # - L2 and L3 require a non-empty agent_edit_allowlist and accept ** as unrestricted
-# - L2 and L3 accept any agent_edit_denylist without a brace group, including empty
+# - L2 and L3 accept any agent_edit_denylist without a brace group, including empty and literal brackets, and reject a leading / or trailing /
 # - L2 and L3 require agent_unchanged_verdict APPROVE or REJECT
 # - empty or unknown level is rejected at every call
 
@@ -338,4 +338,23 @@ setup() {
     [[ ${output} == *"do not support {a,b} groups"* ]]
     run check_loop_write_contract_all "L2" "none" "fix" "src/*.{go,mod}" "" "APPROVE" "" ""
     [ "$status" -eq 1 ]
+}
+
+@test "validate rejects denylist patterns that can never match a file" {
+    local pattern
+    for pattern in '/docs/**' 'docs/'; do
+        run check_loop_write_contract_all "L2" "none" "fix" "**" "${pattern}" "APPROVE" "" ""
+        [ "$status" -eq 1 ]
+        [[ $output == *"matches no file"* ]]
+    done
+}
+
+@test "validate accepts a denylist pattern with literal brackets in the path" {
+    run check_loop_write_contract_all "L2" "none" "fix" "**" 'app/[id]/**' "APPROVE" "" ""
+    [ "$status" -eq 0 ]
+}
+
+@test "validate accepts a denylist pattern ending in **/" {
+    run check_loop_write_contract_all "L2" "none" "fix" "**" 'docs/**/' "APPROVE" "" ""
+    [ "$status" -eq 0 ]
 }

@@ -31,7 +31,7 @@
 #   $3 - agent_maker_skill_name
 #   $4 - agent_maker_instructions
 #   $5 - level (L1 | L2 | L3)
-#   $6 - delivery (none | pr_create | pr_push)
+#   $6 - delivery (none | pr_create | pr_push | issue_comment | pr_review)
 #   $7 - agent_edit_target (fix | report; empty at L1)
 #   $8 - agent_edit_allowlist csv (empty at L1; ** = unrestricted)
 #
@@ -162,7 +162,7 @@ function entity_target_build_matrix {
 #   $1 - Skill name
 #   $2 - Prompt instructions
 #   $3 - Level (L1 | L2 | L3; agent_edit_allowed is derived from it)
-#   $4 - Delivery (none | pr_create | pr_push)
+#   $4 - Delivery (none | pr_create | pr_push | issue_comment | pr_review)
 #   $5 - agent_edit_target (fix | report; empty at L1)
 #   $6 - agent_edit_allowlist csv (empty at L1; ** = unrestricted)
 #

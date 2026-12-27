@@ -64,7 +64,8 @@ function checker_tree_pathspecs {
 #   None; writes <checker worktree>/.loop/trusted-paths.diff with the maker's changes to the trusted paths
 #
 # Returns:
-#   0 on success; 1 when the worktree or a restore fails (the caller removes the worktree)
+#   0 on success; 1 when the worktree or a restore fails; 2 when the branch tracks a symlink where the
+#   diff file is written (the caller removes the worktree in both cases)
 #######################################
 function checker_tree_prepare {
     local maker_dir="$1"
@@ -79,8 +80,15 @@ function checker_tree_prepare {
     [[ ${#specs[@]} -gt 0 ]] || return 1
 
     git -C "${maker_dir}" worktree add --detach "${checker_dir}" HEAD > /dev/null 2>&1 || return 1
+    # Boundary violation: a branch that tracks .loop or the diff file as a symlink would make the
+    # redirect below write outside the tree.
+    if [[ -L ${checker_dir}/.loop || -L ${checker_dir}/.loop/trusted-paths.diff ]]; then
+        echo "::error::The branch tracks .loop as a symlink; refusing to write through it"
+        return 2
+    fi
     mkdir -p "${checker_dir}/.loop" || return 1
-    git -C "${checker_dir}" diff "${base_ref}..HEAD" -- "${specs[@]}" > "${checker_dir}/.loop/trusted-paths.diff" || return 1
+    # Three dots: only the maker's changes, not base-branch changes made after the branch was cut.
+    git -C "${checker_dir}" diff "${base_ref}...HEAD" -- "${specs[@]}" > "${checker_dir}/.loop/trusted-paths.diff" || return 1
 
     while IFS= read -r -d '' path; do
         checker_tree_unlink "${checker_dir}" "${path}" || return 1

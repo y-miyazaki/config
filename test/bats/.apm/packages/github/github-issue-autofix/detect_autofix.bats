@@ -3,6 +3,14 @@
 
 bats_require_minimum_version 1.5.0
 
+# Tests for .apm/packages/github/.apm/skills/github-issue-autofix/scripts/detect_autofix.sh
+#
+# Use cases:
+# - an Issue that an open PR already closes is skipped, by a closing keyword with a space or a colon ("Fixes: #12")
+# - a closing keyword for another Issue number does not count
+# - the scan picks labelled Issues and excludes PRs, handled Issues and Issues of closed autofix PRs
+# - a gh or jq failure and missing prerequisites are reported as status error
+
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
     _bats_support="$(dirname "${_bats_support}")"
@@ -11,6 +19,27 @@ done
 source "${_bats_support}/support/common.bash"
 
 DETECT_SCRIPT="$(apm_skill_script_path github-issue-autofix detect_autofix.sh)"
+
+@test "detect_autofix reads a closing keyword with a colon and ignores other Issue numbers" {
+    # shellcheck disable=SC1090
+    source "${DETECT_SCRIPT}"
+    local body closed
+    export GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=unit-test-token PR_SCAN_LIMIT=100
+    gh() { jq -nc --arg b "${PR_BODY_TEXT}" '[{number:7,title:"t",body:$b,isDraft:false}]'; }
+
+    for body in 'Fixes: #12' 'closes:#12' 'Resolved : #12' 'Fixes #12'; do
+        PR_BODY_TEXT="${body}"
+        run open_pr_fixes_issue 12
+        [ "$status" -eq 0 ]
+        closed="$(jq -nc --arg b "${body}" '[{title:"t",body:$b,closedAt:"2026-01-01T00:00:00Z"}]')"
+        [ "$(scan_latest_closed_at "${closed}" 12)" = "2026-01-01T00:00:00Z" ]
+    done
+    for body in 'Fixes: #123' 'see #12' 'Fixes#12'; do
+        PR_BODY_TEXT="${body}"
+        run open_pr_fixes_issue 12
+        [ "$status" -eq 1 ]
+    done
+}
 
 @test "detect_autofix skips when ISSUE_NUMBER empty" {
     run env -u ISSUE_NUMBER -u GITHUB_EVENT_PATH bash "${DETECT_SCRIPT}"

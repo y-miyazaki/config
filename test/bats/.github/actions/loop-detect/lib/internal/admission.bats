@@ -11,6 +11,7 @@
 # - admission_budget_exceeded trips when daily run count reaches max
 # - admission_budget_exceeded allows runs under the daily cap
 # - admission_budget_exceeded trips when daily token count reaches max
+# - admission_budget_exceeded fails closed under a cost cap when usage or cost is unreadable
 # - admission_budget_exceeded counts legacy pattern and tokens_estimate log entries
 # - admission_budget_exceeded applies a token-only limit when no run limit is configured
 # - admission_budget_exceeded excludes skipped entries from run and token aggregation
@@ -26,6 +27,7 @@
 # - admission_evaluate refuses an entity a review of this loop already covers (dedupe.reviewed) with already_reviewed, and treats an absent or false fact as not reviewed
 # - admission_evaluate_target decides the circuit breaker first, then a pending PR that is OPEN or unresolved
 # - admission_evaluate and admission_evaluate_target share one circuit breaker verdict
+# - admission_circuit_breaker_verdict refuses a failure counter that is not a count (fact_missing) and admits a missing one
 # - admission_evaluate refuses a closed or merged entity, an untrusted or bot actor, a missing mention, an open PR, an open circuit breaker and a domain skip, in that order
 # - admission_evaluate applies the bot check to every source but schedule, the association check to webhooks (required) and to other sources (when reported), and the mention check to webhooks only
 
@@ -359,6 +361,19 @@ gate_json() {
     [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
 }
 
+@test "admission_circuit_breaker_verdict fails closed on a counter that is not a count" {
+    local value
+    for value in '"abc"' '-1' '1.5' '[]'; do
+        run admission_evaluate_target "{\"consecutive_failures\":${value}}" none
+        [ "$(jq -r '.admit' <<< "${output}")" = "false" ]
+        [ "$(jq -r '.skip_reason' <<< "${output}")" = "fact_missing" ]
+    done
+    for value in '{}' '{"consecutive_failures":null}' '{"consecutive_failures":0}'; do
+        run admission_evaluate_target "${value}" none
+        [ "$(jq -r '.admit' <<< "${output}")" = "true" ]
+    done
+}
+
 @test "admission_evaluate and admission_evaluate_target share one circuit breaker verdict" {
     local recent state gate
     recent="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -559,4 +574,70 @@ gate_json() {
     gate="$(gate_json | jq -c '.dedupe.open_pr = 7 | .dedupe.reviewed = true')"
     run admission_evaluate "${gate}" '{}'
     [ "$(jq -r '.skip_reason' <<< "${output}")" = "pending_pr" ]
+}
+
+@test "admission_budget_exceeded fails closed on an unreadable logged token count without evaluating it" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
+
+    jq -nc '{loops:{"docs-updater":{max_tokens_per_day:100}}}' > "${budget_file}"
+    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg bad "a[\$(touch ${GUARDS_TMP}/ran)]" \
+        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",tokens_total:$bad}' > "${log_file}"
+
+    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
+    [ "$status" -eq 0 ]
+    [ ! -e "${GUARDS_TMP}/ran" ]
+}
+
+@test "admission_budget_exceeded fails closed on a cap that is not a non-negative number" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json"
+
+    jq -nc '{loops:{"docs-updater":{max_runs_per_day:0.5}}}' > "${budget_file}"
+    run admission_budget_exceeded "docs-updater" "${budget_file}" "${GUARDS_TMP}/none" "" ""
+    [ "$status" -eq 0 ]
+    [[ $output == *"no readable caps"* ]]
+}
+
+@test "admission_budget_exceeded ignores an unreadable token count when no token cap is set" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
+
+    jq -nc '{loops:{"docs-updater":{max_runs_per_day:10}}}' > "${budget_file}"
+    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",tokens_total:"unknown"}' > "${log_file}"
+
+    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
+    [ "$status" -ne 0 ]
+}
+
+@test "admission_budget_exceeded fails closed when the usage field cannot be parsed" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
+
+    jq -nc '{loops:{"docs-updater":{max_tokens_per_day:100}}}' > "${budget_file}"
+    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",usage:"x",tokens_total:5000}' > "${log_file}"
+
+    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
+    [ "$status" -eq 0 ]
+}
+
+@test "admission_budget_exceeded fails closed under a cost cap when usage or cost is unreadable" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md" fields
+
+    jq -nc '{loops:{"docs-updater":{max_cost_usd_per_day:1}}}' > "${budget_file}"
+    for fields in '{"tokens_total":"unknown"}' '{"tokens_total":10,"cost_usd":"x"}'; do
+        jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson fields "${fields}" \
+            '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged"} + $fields' > "${log_file}"
+        run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
+        [ "$status" -eq 0 ]
+        [[ $output == *"usage is unknown"* ]]
+    done
+}
+
+@test "admission_budget_exceeded reads a cost in exponent notation under a cost cap" {
+    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
+
+    jq -nc '{loops:{"docs-updater":{max_cost_usd_per_day:1}}}' > "${budget_file}"
+    printf '{"run_id":"%s","loop_name":"docs-updater","outcome":"unchanged","tokens_total":10,"cost_usd":1e-7}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${log_file}"
+    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
+    [ "$status" -eq 1 ]
 }

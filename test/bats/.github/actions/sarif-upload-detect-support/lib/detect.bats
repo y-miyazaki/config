@@ -7,6 +7,7 @@
 # - public repository sets supported=true
 # - private repository with Code Security enabled sets supported=true
 # - private repository without Code Security sets supported=false
+# - an unreadable repository sets supported=false with its own message, never "not enabled"
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -69,4 +70,13 @@ teardown() {
     [ "$status" -eq 0 ]
     grep -q '^supported=false$' "${GITHUB_OUTPUT}"
     [[ ${output} == *"SARIF upload skipped"* ]]
+}
+
+@test "repository that cannot be read sets supported=false with its own message" {
+    export MOCK_PRIVATE="unknown"
+    run detect_sarif_upload_support
+    [ "$status" -eq 0 ]
+    grep -q '^supported=false$' "${GITHUB_OUTPUT}"
+    [[ ${output} == *"could not be determined"* ]]
+    [[ ${output} != *"is not enabled"* ]]
 }

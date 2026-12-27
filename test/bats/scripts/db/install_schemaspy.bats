@@ -7,6 +7,7 @@
 # - a SchemaSpy version without a pinned SHA-256 is refused before anything is downloaded
 # - an already installed SchemaSpy jar that does not match the pinned SHA-256 is downloaded again
 # - a downloaded SchemaSpy jar whose SHA-256 differs from the pinned value is not installed
+# - --help works without SCHEMASPY_CACHE_DIR and shows the variable name
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -34,6 +35,13 @@ EOF2
     chmod +x "${MOCK_BIN}/curl"
     export CURL_LOG
     export PATH="${MOCK_BIN}:${PATH}"
+}
+
+@test "install_schemaspy --help works without SCHEMASPY_CACHE_DIR and shows the variable name" {
+    run env -u SCHEMASPY_CACHE_DIR bash "${SCRIPT}" --help
+    [ "$status" -eq 0 ]
+    # shellcheck disable=SC2016 # the literal variable name is the expected help text
+    [[ $output == *'default: $SCHEMASPY_CACHE_DIR or '* ]]
 }
 
 @test "install_schemaspy refuses a SchemaSpy version without a pinned SHA-256" {

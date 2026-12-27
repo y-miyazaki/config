@@ -10,7 +10,7 @@
 # Design Rules:
 # - Cursor stream-json: sum terminal result events; model from system init
 # - Measured usage is aggregated across maker and checker sessions
-# - Other engines remain estimate-only until structured usage capture is added
+# - Claude stream-json is measured too (usage_accumulate_claude_stream); other engines are estimate-only
 #######################################
 
 #######################################
@@ -103,9 +103,8 @@ function usage_accumulate_claude_line {
 # Description:
 #   Claude Code emits one NDJSON event per line in stream-json mode and reports
 #   token usage once, on the terminal result event. Cache creation and cache
-#   read tokens are counted as input because they are tokens the run actually
-#   pushed through the model; agentic loops spend most of their input budget
-#   there, so omitting them would under-report a run by an order of magnitude.
+#   read tokens are totaled separately from input tokens (cache_read_tokens,
+#   cache_write_tokens) because they are priced differently.
 #
 # Globals:
 #   USAGE_INPUT_TOTAL - Running total of input tokens
@@ -585,7 +584,7 @@ function usage_render_claude_stream_log_summary {
 function usage_render_cursor_stream_log_summary {
     local stream_file="${1:?stream_file required}"
     local line event_type model="" duration_ms="0"
-    local tool_count=0 assistant_text="" tool_summary=""
+    local tool_count=0 assistant_text="" tool_summary="" summary_line
 
     [[ -f ${stream_file} ]] || return 0
 
@@ -600,7 +599,7 @@ function usage_render_cursor_stream_log_summary {
                 ;;
             tool_call)
                 if summary_line="$(usage_cursor_stream_tool_summary_line "${line}")"; then
-                    tool_summary="${tool_summary}${summary_line}"
+                    tool_summary+="${summary_line}"$'\n'
                     tool_count=$((tool_count + 1))
                 fi
                 ;;

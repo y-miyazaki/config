@@ -9,6 +9,7 @@
 # - branches_match_pattern regex mode matches extended regex
 # - branches_resolve_integration yields no branches when patterns are empty (no state_branch fallback)
 # - branches_resolve_integration list mode uses patterns as-is
+# - branches_list_remote lists remote branches without the origin/HEAD alias
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -76,4 +77,20 @@ setup() {
     [ "${#INTEGRATION_BRANCHES[@]}" -eq 2 ]
     [ "${INTEGRATION_BRANCHES[0]}" = "main" ]
     [ "${INTEGRATION_BRANCHES[1]}" = "develop" ]
+}
+
+@test "branches_list_remote lists remote branches without the origin/HEAD alias" {
+    local remote="${BATS_TEST_TMPDIR}/remote" work="${BATS_TEST_TMPDIR}/work"
+    bats_git_fresh_repo "${remote}"
+    bats_git_cmd -C "${remote}" checkout -q -b main
+    printf 'x\n' > "${remote}/a"
+    bats_git_commit "${remote}" init
+    bats_git_cmd -C "${remote}" branch release/1.0
+    bats_git_cmd clone -q "${remote}" "${work}"
+    git -C "${work}" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+
+    list_in_work() { cd "${work}" && branches_list_remote; }
+    run list_in_work
+    [ "$status" -eq 0 ]
+    [ "$output" = $'main\nrelease/1.0' ]
 }

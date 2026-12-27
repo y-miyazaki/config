@@ -155,8 +155,8 @@ def convert_line(line):
 
 
 def load_tracked(ref):
-    out = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], capture_output=True, text=True, check=True).stdout
-    return {p for p in out.split("\n") if p}
+    out = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", ref], capture_output=True, text=True, check=True).stdout
+    return {p for p in out.split("\0") if p}
 
 
 def load_changed():

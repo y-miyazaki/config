@@ -54,15 +54,25 @@ function load_db_credentials_from_json {
         fi
     done
 
-    DB_HOST=$(jq -r --arg key "${JSON_KEY_HOST}" '.[$key]' <<< "${credential_json}")
-    DB_PORT=$(jq -r --arg key "${JSON_KEY_PORT}" '.[$key]' <<< "${credential_json}")
-    DB_NAME_FROM_JSON=$(jq -r --arg key "${JSON_KEY_DATABASE_NAME}" '.[$key]' <<< "${credential_json}")
-    DB_USER=$(jq -r --arg key "${JSON_KEY_USERNAME}" '.[$key]' <<< "${credential_json}")
-    DB_PASSWORD=$(jq -r --arg key "${JSON_KEY_PASSWORD}" '.[$key]' <<< "${credential_json}")
+    DB_HOST=$(jq -r --arg key "${JSON_KEY_HOST}" '.[$key] // empty' <<< "${credential_json}")
+    DB_PORT=$(jq -r --arg key "${JSON_KEY_PORT}" '.[$key] // empty' <<< "${credential_json}")
+    DB_NAME_FROM_JSON=$(jq -r --arg key "${JSON_KEY_DATABASE_NAME}" '.[$key] // empty' <<< "${credential_json}")
+    DB_USER=$(jq -r --arg key "${JSON_KEY_USERNAME}" '.[$key] // empty' <<< "${credential_json}")
+    DB_PASSWORD=$(jq -r --arg key "${JSON_KEY_PASSWORD}" '.[$key] // empty' <<< "${credential_json}")
+
+    # A missing key must fail here, not reach the database as an empty (or "null") value
+    local field
+    for field in HOST PORT USERNAME PASSWORD; do
+        local value_var="DB_${field/USERNAME/USER}" key_var="JSON_KEY_${field}"
+        if [[ -z ${!value_var} ]]; then
+            echo "Error: key '${!key_var}' is missing or empty in the credential JSON" >&2
+            return 1
+        fi
+    done
 
     if [[ -n ${DB_NAME_INPUT} ]]; then
         DB_NAME="${DB_NAME_INPUT}"
-    elif [[ ${DB_NAME_FROM_JSON} != "null" && -n ${DB_NAME_FROM_JSON} ]]; then
+    elif [[ -n ${DB_NAME_FROM_JSON} ]]; then
         DB_NAME="${DB_NAME_FROM_JSON}"
     else
         echo "Error: Database name not found in JSON and db_name input not provided" >&2

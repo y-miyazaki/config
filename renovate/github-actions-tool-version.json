@@ -133,9 +133,8 @@
       "matchStrings": [
         "govulncheck_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
       ],
-      "depNameTemplate": "golang/vuln",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^govulncheck/v(?<version>.*)$"
+      "depNameTemplate": "golang.org/x/vuln",
+      "datasourceTemplate": "go"
     },
     {
       "description": "CustomManager: Update cosmic-ray version in workflow inputs",

@@ -546,6 +546,40 @@ function prepare_open_rejections {
     if [[ ${effect} == "reset" || (${effect} == "keep" && ${OUTCOME} != "watch") ]]; then
         OPEN_REJECTIONS='[]'
     fi
+    redact_rejection_text
+}
+
+#######################################
+# redact_rejection_text: Redact secrets from checker text before it is committed to the state branch
+#
+# Globals:
+#   OPEN_REJECTIONS - JSON array; issue and fix are redacted in place
+#   REJECT_REASON - Redacted in place
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function redact_rejection_text {
+    local count index field value
+
+    [[ -z ${REJECT_REASON} ]] || REJECT_REASON="$(redact_sensitive_text "${REJECT_REASON}")"
+    count="$(jq 'length' <<< "${OPEN_REJECTIONS}")"
+    for ((index = 0; index < count; index++)); do
+        for field in issue fix; do
+            value="$(jq -r --argjson i "${index}" --arg f "${field}" '.[$i][$f] // empty' <<< "${OPEN_REJECTIONS}")"
+            [[ -n ${value} ]] || continue
+            value="$(redact_sensitive_text "${value}")"
+            OPEN_REJECTIONS="$(jq -c --argjson i "${index}" --arg f "${field}" --arg v "${value}" \
+                '.[$i][$f] = $v' <<< "${OPEN_REJECTIONS}")"
+        done
+    done
 }
 
 #######################################

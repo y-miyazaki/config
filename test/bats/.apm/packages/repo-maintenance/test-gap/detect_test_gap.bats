@@ -11,6 +11,7 @@
 # - detect_test_gap coverage sensor emits files below the threshold from an LCOV report, lowest first, and warns on a missing or empty report
 # - detect_test_gap defaults to scope all and returns skip false on an empty repo
 # - detect_test_gap emits churn hotspots for frequently edited files
+# - detect_test_gap emits churn hotspots and unpaired gaps for a non-ASCII path
 # - detect_test_gap emits error JSON outside a git repository
 # - detect_test_gap emits verifier_context listing processed ledger paths when the ledger has recent entries
 # - detect_test_gap excludes skipped paths from hotspots
@@ -129,6 +130,14 @@ make_churn_repo() {
     [ "$status" -eq 0 ]
     run jq -e '.status == "ok" and .scope == "all" and .skip == false and (.hotspots | length) == 0 and (.warnings | type) == "array"' <<< "${output}"
     [ "$status" -eq 0 ]
+}
+
+@test "detect_test_gap emits churn hotspots and gaps for a non-ASCII path" {
+    make_churn_repo "src/日本.sh" 4
+    git_test_repo_git config core.quotePath true
+    git_test_repo_run "env TEST_GAP_CHURN_MIN=3 bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    jq -e '.hotspots[0].path == "src/日本.sh" and ([.gaps[] | select(.kind == "unpaired" and .path == "src/日本.sh")] | length) == 1' <<< "${output}"
 }
 
 @test "detect_test_gap emits churn hotspots for frequently edited files" {

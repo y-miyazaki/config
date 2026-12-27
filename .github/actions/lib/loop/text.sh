@@ -23,7 +23,7 @@
 #   None
 #
 # Arguments:
-#   $1 - Comma-separated string; surrounding spaces of each item are trimmed and empty items are dropped
+#   $1 - Comma- or newline-separated string; surrounding spaces of each item are trimmed and empty items are dropped
 #   $2 - Name of the array variable that receives the items
 #
 # Outputs:
@@ -41,7 +41,8 @@ function text_split_csv {
 
     _text_split_csv_out=()
     [[ -n ${csv} ]] || return 0
-    IFS=',' read -r -a raw <<< "${csv}"
+    # read stops at the first newline, which would silently drop the rest of a YAML block value.
+    IFS=',' read -r -a raw <<< "${csv//$'\n'/,}"
     for item in "${raw[@]}"; do
         item="${item#"${item%%[![:space:]]*}"}"
         item="${item%"${item##*[![:space:]]}"}"

@@ -26,6 +26,7 @@
 # - edit_paths_apply_platform_denylist_default merges the platform default with the caller denylist
 # - platform default denylist blocks secrets, private keys and executable agent config
 # - platform default denylist leaves ordinary files and instruction content editable
+# - the platform denylist blocks replacing .kiro or .vscode itself but not other files below .vscode
 
 bats_require_minimum_version 1.5.0
 
@@ -271,4 +272,12 @@ function make_diff_repo {
     [ "$status" -eq 0 ]
     run edit_paths_path_matches_glob "a/x.tf" "a/{x}*"
     [ "$status" -eq 1 ]
+}
+
+@test "platform default denylist blocks replacing an agent config directory itself" {
+    edit_paths_apply_platform_denylist_default
+    run edit_paths_collect_denylist_violations $'.kiro\napp/.vscode\n.kiro/hooks\n.kiro/settings\n.husky\n.vscode/launch.json'
+    [[ ${output} == *".kiro"* && ${output} == *"app/.vscode"* && ${output} == *".husky"* ]]
+    [[ ${output} == *".kiro/hooks"* && ${output} == *".kiro/settings"* ]]
+    [[ ${output} != *"launch.json"* ]]
 }

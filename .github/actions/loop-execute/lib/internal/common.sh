@@ -147,7 +147,6 @@ function common_load_default_prompts {
 # common_materialize_matrix_handoff_context: Resolve compact detect handoff at execute time
 #
 # Description:
-# Design Rules:
 #   loop-detect omits large detect JSON from target_matrix; resolve from inline JSON
 #   or loop-handoff artifact via LOOP_HANDOFF_DIR + HANDOFF_KEY. Write detect JSON
 #   to a runner-local file and point the maker prompt at that path instead

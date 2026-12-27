@@ -6,7 +6,7 @@
 # Use cases:
 # - several paths (files and directories) are validated in one run, duplicates collapse
 # - --fix passes --fix to markdownlint-cli2 and re-runs a plain lint for the status; the default run stays read-only
-# - --changed-only validates only Markdown files with uncommitted git changes, narrowed by paths
+# - --changed-only validates only Markdown files with uncommitted git changes, narrowed by paths, non-ASCII names included
 # - --quiet hides PASS lines but keeps the VALIDATION_RESULT block and failures
 # - the result block reports PASS, FAIL and SKIP per check with one-line details
 # - --verbose shows markdownlint-cli2 output
@@ -69,6 +69,18 @@ make_repo() {
     [ "$status" -ne 0 ]
 }
 
+@test "--changed-only validates Markdown files with a non-ASCII name" {
+    make_repo
+    git -C "${WORK}" config core.quotePath true
+    printf '# x\n' > "${WORK}/日本.md"
+    printf '# y\n' > "${WORK}/変更.md"
+    git -C "${WORK}" add 変更.md
+    run bash -c "cd '${WORK}' && bash '${VALIDATE}' --changed-only"
+    [ "$status" -eq 0 ]
+    grep -q "日本.md" "${MOCK_LOG}"
+    grep -q "変更.md" "${MOCK_LOG}"
+}
+
 @test "--changed-only validates modified and untracked Markdown files only" {
     make_repo
     run bash -c "cd '${WORK}' && bash '${VALIDATE}' --changed-only"
@@ -96,10 +108,10 @@ make_repo() {
     : > "${MOCK_LOG}"
     run bash -c "cd '${WORK}' && bash '${VALIDATE}' --fix a.md"
     [ "$status" -eq 0 ]
-    grep -q -- "lint args=\[--fix " "${MOCK_LOG}"
+    grep -q -- "lint args=\[--no-globs --fix " "${MOCK_LOG}"
     # The status comes from a plain re-run after the fix
     [ "$(grep -c -- "lint args=" "${MOCK_LOG}")" -eq 2 ]
-    grep -q -- "lint args=\[[^-]" "${MOCK_LOG}"
+    grep -q -- "lint args=\[--no-globs [^-]" "${MOCK_LOG}"
 }
 
 @test "--quiet keeps output on failure" {

@@ -4,6 +4,7 @@
 # Tests for scripts/terraform/integration.sh
 #
 # Use cases:
+# - parse_arguments accepts one environment and rejects a second argument or an option after it
 # - run_additional_checks runs tflint --init then tflint with --call-module-type=all, not the removed --module option
 # - run_additional_checks only warns when tflint reports issues
 # - run_additional_checks skips tflint when it is not installed
@@ -26,6 +27,20 @@ setup() {
 
 teardown() {
     rm -rf "${MOCK_BIN}" "${TFLINT_ARGS_FILE}"
+}
+
+@test "parse_arguments accepts one environment and rejects a second argument or an option after it" {
+    run bash -c "source '${INTEGRATION_SCRIPT}' && parse_arguments dev && echo ACCEPTED"
+    [ "$status" -eq 0 ]
+    [[ $output == *"ACCEPTED"* ]]
+
+    run bash -c "source '${INTEGRATION_SCRIPT}' && parse_arguments dev prd"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Unexpected argument: prd"* ]]
+
+    run bash -c "source '${INTEGRATION_SCRIPT}' && parse_arguments dev --bogus"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Unknown option: --bogus"* ]]
 }
 
 @test "run_additional_checks only warns when tflint reports issues" {

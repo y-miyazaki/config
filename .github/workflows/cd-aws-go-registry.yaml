@@ -12,7 +12,8 @@
 #   - NOTE: accepted: setup-trivy does not verify a binary restored from cache. Why: writing that cache already needs code execution in a trusted run, and caching saves the download. Revisit: when setup-trivy can verify a restored binary
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None

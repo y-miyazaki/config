@@ -12,7 +12,8 @@
 #   - NOTE: accepted: the resource list artifact (retention 30 days) is readable by anyone who can read the repository's workflow runs. Why: running this from a public repository is out of scope. Revisit: when public-repository use is supported
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -167,7 +168,11 @@ jobs:
           mkdir -p artifact-output/"${ARTIFACT_BASE}"
 
           # Move output to artifact base directory (move directory contents safely)
-          mv "$OUTDIR"/* "artifact-output/${ARTIFACT_BASE}/" || true
+          if [[ -z "$(ls "$OUTDIR")" ]]; then
+            echo "::warning::No files in ${OUTDIR}; the artifact is empty"
+          else
+            mv "$OUTDIR"/* "artifact-output/${ARTIFACT_BASE}/"
+          fi
 
           echo "Artifact structure:"
           ls -lR artifact-output/

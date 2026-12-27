@@ -9,6 +9,7 @@
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
+#   - Fail closed: a repository whose settings cannot be read is skipped with its own warning, never reported as "not enabled"
 #
 # Dependencies:
 #   - Input github_token (read access to the repository API)

@@ -114,7 +114,7 @@ function deliver_issue_create_run {
     local file="${LOOP_MESSAGE_DIR:-}/issues.json"
     local limit="${FINALIZE_ISSUE_LIMIT:-5}"
     local loop_name="${LOOP_NAME:-}"
-    local label encoded labels_csv="" err url meta_block body_file picks_file pick i hash title created=0
+    local label encoded labels_csv="" err url meta_block body_file picks_file pick i hash title created=0 err_file
     local -a labels=() label_args=() picks=() created_numbers=()
 
     deliver_issue_create_validate_input "${file}" "${limit}" || return 1
@@ -159,14 +159,16 @@ function deliver_issue_create_run {
             printf '<!-- %s:fp:%s -->\n' "${loop_name}" "${hash}"
             printf '%s\n\n%s\n' "$(deliver_issue_create_sanitize_body "${loop_name}" "$(jq -r --argjson i "${i}" '.[$i].body' "${file}")")" "${meta_block}"
         } > "${body_file}"
-        if ! url="$(gh issue create --repo "${GITHUB_REPOSITORY}" --title "${title}" --body-file "${body_file}" "${label_args[@]}" 2>&1)"; then
-            err="${url}"
-            rm -f "${body_file}"
+        # gh prints the Issue URL on stdout; warnings on stderr must not end up in the URL.
+        err_file="$(mktemp)"
+        if ! url="$(gh issue create --repo "${GITHUB_REPOSITORY}" --title "${title}" --body-file "${body_file}" "${label_args[@]}" 2> "${err_file}")"; then
+            err="$(cat "${err_file}")"
+            rm -f "${body_file}" "${err_file}"
             deliver_issue_create_summary "- failed creating \"${title}\" after ${created} created: ${created_numbers[*]:-none}"
             deliver_message_fail "Failed to create an issue after ${created} created (${created_numbers[*]:-none}): ${err}"
             return 1
         fi
-        rm -f "${body_file}"
+        rm -f "${body_file}" "${err_file}"
         created=$((created + 1))
         created_numbers+=("#${url##*/}")
         deliver_issue_create_summary "- created #${url##*/}: ${title}"

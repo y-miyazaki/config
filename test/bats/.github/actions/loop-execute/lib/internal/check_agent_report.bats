@@ -681,3 +681,16 @@ EOF
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
+
+@test "check_agent_report_run flags depth tier labels but not option flags" {
+    local out="${TEST_TMP}/tier.txt" text
+    # shellcheck disable=SC2016 # literal backticks are the report text under test
+    for text in '**O2**' '`O1`' 'O1/O2/O3' 'O2-level'; do
+        printf '## Overview\n\nUsed %s here.\n\n## Summary\n\n' "${text}" > "${out}"
+        run check_agent_report_run "${out}" "" "paths"
+        [[ $output == *"depth tier label"* ]]
+    done
+    printf '## Overview\n\nBuilt with gcc -O2 flags.\n\n## Summary\n\n' > "${out}"
+    run check_agent_report_run "${out}" "" "paths"
+    [[ $output != *"depth tier label"* ]]
+}

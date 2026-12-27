@@ -15,7 +15,8 @@
 #   - ecschedule -prune deletes by trackingId: with several scheduled task directories, set a unique trackingId in each config; without one, removed rules are kept and a warning is shown
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None

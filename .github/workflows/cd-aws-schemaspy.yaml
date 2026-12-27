@@ -14,7 +14,12 @@
 #   - Change schemaspy_version together with schemaspy_checksum; change a JDBC or SDK version together with its *_CHECKSUM env
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
+#   - Secret DB_HOST
+#   - Secret DB_PASSWORD
+#   - Secret DB_PORT
+#   - Secret DB_USERNAME
 #
 # References:
 #   None
@@ -54,7 +59,7 @@ on:
         type: string
       db_ssl_mode:
         default: "require"
-        description: "Database SSL mode. PostgreSQL: require|verify-full|verify-ca|disable (default: require). MySQL and Redshift: true|false (the default require means true)."
+        description: "Database SSL mode. require|verify-full|verify-ca|disable (default: require). MySQL and Redshift also accept true (same as require) and false (same as disable). verify-full needs a direct connection: with use_bastion the host is localhost and never matches the certificate."
         required: false
         type: string
       db_threads:
@@ -72,7 +77,7 @@ on:
         type: string
       json_key_database_name:
         default: "dbname"
-        description: "JSON key for database name (default: 'database')"
+        description: "JSON key for database name (default: 'dbname')"
         required: false
         type: string
       json_key_host:
@@ -370,10 +375,6 @@ jobs:
 
           # Build base SchemaSpy arguments (use runtime env vars set earlier)
           SSL_MODE="${DB_SSL_MODE}"
-          # The MySQL driver rejects "require" and the Redshift driver reads it as false (no SSL): both take a boolean
-          if [[ "${SSL_MODE}" == "require" && ("${DB_TYPE}" == "mysql" || "${DB_TYPE}" == "redshift") ]]; then
-            SSL_MODE="true"
-          fi
           echo "SSL Mode: ${SSL_MODE}"
 
           SCHEMASPY_ARGS=(
@@ -393,11 +394,24 @@ jobs:
               SCHEMASPY_ARGS+=(-connprops "sslmode\\=${SSL_MODE}")
               ;;
             redshift)
-              SCHEMASPY_ARGS+=(-db "${DB_NAME}?ssl=${SSL_MODE}")
+              # The Redshift driver reads any ssl value other than true as false (no SSL)
+              case "${SSL_MODE}" in
+                disable|false) SCHEMASPY_ARGS+=(-db "${DB_NAME}?ssl=false") ;;
+                require|true) SCHEMASPY_ARGS+=(-db "${DB_NAME}?ssl=true") ;;
+                verify-ca|verify-full) SCHEMASPY_ARGS+=(-db "${DB_NAME}?ssl=true&sslmode=${SSL_MODE}") ;;
+                *) echo "::error::Invalid db_ssl_mode for ${DB_TYPE}: ${SSL_MODE}"; exit 1 ;;
+              esac
               ;;
             mysql)
               SCHEMASPY_ARGS+=(-db "${DB_NAME}")
-              SCHEMASPY_ARGS+=(-connprops "useSSL\\=${SSL_MODE}")
+              # sslMode, not useSSL=true: the latter falls back to an unencrypted connection
+              case "${SSL_MODE}" in
+                disable|false) SCHEMASPY_ARGS+=(-connprops "sslMode\\=DISABLED") ;;
+                require|true) SCHEMASPY_ARGS+=(-connprops "sslMode\\=REQUIRED") ;;
+                verify-ca) SCHEMASPY_ARGS+=(-connprops "sslMode\\=VERIFY_CA") ;;
+                verify-full) SCHEMASPY_ARGS+=(-connprops "sslMode\\=VERIFY_IDENTITY") ;;
+                *) echo "::error::Invalid db_ssl_mode for ${DB_TYPE}: ${SSL_MODE}"; exit 1 ;;
+              esac
               ;;
           esac
 

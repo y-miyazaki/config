@@ -12,7 +12,8 @@
 #   None
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -172,7 +173,11 @@ jobs:
           set -euo pipefail
 
           mkdir -p artifact-output/"${ARTIFACT_BASE}"
-          mv "$OUTDIR"/* "artifact-output/${ARTIFACT_BASE}/" || true
+          if [[ -z "$(ls "$OUTDIR")" ]]; then
+            echo "::warning::No files in ${OUTDIR}; the artifact is empty"
+          else
+            mv "$OUTDIR"/* "artifact-output/${ARTIFACT_BASE}/"
+          fi
 
           echo "Artifact structure:"
           ls -lR artifact-output/

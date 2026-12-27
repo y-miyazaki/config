@@ -4,6 +4,7 @@
 # Tests for the inline shell of .github/workflows/ci-*.yaml
 #
 # Use cases:
+# - ci-aws-terraform decides in the same way in every job whether the cached providers can be reused
 # - ci-go fails when govulncheck itself fails and only warns when it finds vulnerabilities
 # - ci-security runs the dependency review when the compare API answers, skips it on 403/404, and fails otherwise
 # - ci-shell-script lists tracked scripts one per line, dot directories included, and honours ! exclusions
@@ -36,6 +37,19 @@ mock_command() {
 run_step() {
     workflow_run_block "${WORKFLOWS}/$1" "$2" > "${BATS_TEST_TMPDIR}/step.sh"
     run bash -c "cd '${BATS_TEST_TMPDIR}/work' && bash -e '${BATS_TEST_TMPDIR}/step.sh'"
+}
+
+@test "ci-aws-terraform uses one provider cache check in every job" {
+    # Each job runs on its own runner, so the check is repeated inline; the copies must not drift apart
+    local checks
+    checks="$(awk '
+        /providers_dir="/ { on = 1; block = "" }
+        on { block = block $0 "|" }
+        on && /; then$/ { print block; on = 0 }
+    ' "${WORKFLOWS}/ci-aws-terraform.yaml")"
+    [ "$(wc -l <<< "${checks}")" -eq "$(grep -c 'name: Exec Terraform init$' "${WORKFLOWS}/ci-aws-terraform.yaml")" ]
+    [ "$(sort -u <<< "${checks}" | wc -l)" -eq 1 ]
+    [[ ${checks} == *'INIT_CACHE_HIT'* ]]
 }
 
 @test "ci-go govulncheck step fails on a tool error and warns on vulnerabilities" {

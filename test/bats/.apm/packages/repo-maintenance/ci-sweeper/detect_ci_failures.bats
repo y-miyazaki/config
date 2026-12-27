@@ -37,7 +37,9 @@ source "${_bats_support}/support/common.bash"
 DETECT_SCRIPT="$(apm_skill_script_path ci-sweeper detect_ci_failures.sh)"
 
 setup() {
-    LEDGER_FILE="$(mktemp)"
+    # Below BATS_TEST_TMPDIR, no teardown: a test may point LEDGER_FILE at the live ledger, which rm would delete
+    LEDGER_FILE="${BATS_TEST_TMPDIR}/ledger.json"
+    : > "${LEDGER_FILE}"
     export CI_SWEEPER_LEDGER_FILE="${LEDGER_FILE}"
     export CI_SWEEPER_REJECT_RETRY_POLICY="limited"
     export CI_SWEEPER_REJECT_MAX_RETRIES="3"
@@ -45,10 +47,6 @@ setup() {
     unset GITHUB_ACTIONS CI_SWEEPER_DEBUG_LOG
     bats_source_apm_skill ci-sweeper detect_ci_failures.sh
     configure_detect_environment
-}
-
-teardown() {
-    rm -f "${LEDGER_FILE:-}"
 }
 
 @test "append_ignored records ledger skip reason" {

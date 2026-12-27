@@ -274,8 +274,8 @@ function main {
     local agent_report_overview=""
     local agent_report_summary=""
     local agent_report_verification=""
-    local -a files=()
-    local file count=0 extra=0 last_output notify_json
+    local -a files=() diff_range=()
+    local file count=0 extra=0 last_output notify_json changed_files
 
     if [[ -n ${inline} && ${inline} != "{}" ]] && ! jq -e . <<< "${inline}" > /dev/null 2>&1; then
         if [[ -n ${STATUS_DIR:-} ]]; then
@@ -320,6 +320,16 @@ function main {
     diff_stat=""
 
     if [[ ${has_changes} == "true" ]]; then
+        diff_range=("${baseline_ref}" HEAD)
+        if git rev-parse --verify "origin/${BASE_BRANCH}" > /dev/null 2>&1; then
+            diff_range=("origin/${BASE_BRANCH}...HEAD")
+        fi
+        # Same listing as the path guards (a rename lists both paths). The list is display data, so a
+        # failure warns and leaves it empty; verifier_run already rejects such a branch.
+        if ! changed_files="$(edit_paths_list_diff_paths "${diff_range[@]}" -- . ':!.loop/')"; then
+            echo "::warning::loop-execute: changed files could not be listed for the notify context" >&2
+            changed_files=""
+        fi
         while IFS= read -r file; do
             [[ -z ${file} ]] && continue
             if [[ ${count} -lt 20 ]]; then
@@ -328,13 +338,7 @@ function main {
             else
                 extra=$((extra + 1))
             fi
-        done < <(
-            if git rev-parse --verify "origin/${BASE_BRANCH}" > /dev/null 2>&1; then
-                git diff --name-only "origin/${BASE_BRANCH}...HEAD" -- . ':!.loop/' 2> /dev/null || true
-            else
-                git diff --name-only "${baseline_ref}" HEAD -- . ':!.loop/' 2> /dev/null || true
-            fi
-        )
+        done <<< "${changed_files}"
 
         if [[ ${#files[@]} -gt 0 ]]; then
             changed_files_json="$(printf '%s\n' "${files[@]}" | jq -R . | jq -s .)"
@@ -343,11 +347,7 @@ function main {
             fi
         fi
 
-        if git rev-parse --verify "origin/${BASE_BRANCH}" > /dev/null 2>&1; then
-            diff_stat="$(git diff --stat "origin/${BASE_BRANCH}...HEAD" -- . ':!.loop/' 2> /dev/null | tail -1 || true)"
-        else
-            diff_stat="$(git diff --stat "${baseline_ref}" HEAD -- . ':!.loop/' 2> /dev/null | tail -1 || true)"
-        fi
+        diff_stat="$(git diff --stat --no-renames "${diff_range[@]}" -- . ':!.loop/' 2> /dev/null | tail -1 || true)"
         diff_stat="$(text_truncate "$(redact_sensitive_text "${diff_stat}")" 500)"
     fi
 

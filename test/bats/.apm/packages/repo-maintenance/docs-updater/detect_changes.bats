@@ -21,6 +21,8 @@
 # - trim_whitespace and append_unique_doc helpers behave for loop discovery
 # - detect_changes loop globs include affected docs when markdown is deleted
 # - detect_changes rejects range scope without since ref
+# - detect_changes rejects range scope when since is not a commit
+# - detect_changes range scope keeps a changed file with a non-ASCII path
 # - detect_changes includes DOCS_UPDATER_EXTRA_FILES in affected_docs
 # - detect_changes loop range without globs discovers scannable markdown excluding agents
 # - detect_changes validates ok response format on workspace repo with loop globs
@@ -382,6 +384,29 @@ setup() {
     [[ ${result} == *"docs/index.md"* ]]
     [[ ${result} == *'"deleted_files":'* ]] || [[ ${result} == *'"deleted_files":'* ]]
     [[ ${result} == *"docs/legacy.md"* ]]
+}
+
+@test "detect_changes range scope keeps a non-ASCII path in changed_files" {
+    git_test_repo_setup
+    git_test_repo_commit "chore: init"
+    local base
+    base="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" config core.quotePath true
+    mkdir -p "${GIT_TEST_REPO}/scripts"
+    printf 'echo x\n' > "${GIT_TEST_REPO}/scripts/日本.sh"
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "feat: add"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since '${base}'"
+    [ "$status" -eq 0 ]
+    jq -e '.changed_files | index("scripts/日本.sh") != null' <<< "${output}"
+}
+
+@test "detect_changes rejects range scope when since is not a commit" {
+    git_test_repo_setup
+    git_test_repo_commit "chore: init"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since 1111111111111111111111111111111111111111"
+    [ "$status" -eq 1 ]
+    assert_detect_changes_error_json "${output}" "--since is not a commit"
 }
 
 @test "detect_changes rejects range scope without since ref" {

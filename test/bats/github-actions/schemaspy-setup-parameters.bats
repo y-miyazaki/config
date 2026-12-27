@@ -7,6 +7,7 @@
 # - direct credential mode writes DB and artifact outputs
 # - rejects a credential with a newline before writing GITHUB_ENV
 # - rejects a database name with a newline before writing GITHUB_OUTPUT
+# - a credential JSON without a required key fails and names the key; a missing database name is not read as "null"
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -86,4 +87,20 @@ setup() {
     grep -q '^db_host=db.example$' "${GITHUB_OUTPUT}"
     grep -q '^db_port=5432$' "${GITHUB_OUTPUT}"
     grep -q '^db_name=appdb$' "${GITHUB_OUTPUT}"
+}
+
+@test "load_db_credentials_from_json fails on a missing or empty required key and names it" {
+    local json
+    for json in '{"port":1,"username":"u","password":"p"}' '{"host":"","port":1,"username":"u","password":"p"}' '{"host":null,"port":1,"username":"u","password":"p"}'; do
+        run bash -c 'source "$1"; load_db_credentials_from_json "$2"' _ "${SETUP_LIB}" "${json}"
+        [ "$status" -ne 0 ]
+        [[ $output == *"key 'host' is missing or empty"* ]]
+    done
+}
+
+@test "load_db_credentials_from_json reads every required key" {
+    run bash -c 'source "$1"; load_db_credentials_from_json "$2"; echo "${DB_HOST}:${DB_PORT}:${DB_USER}:${DB_PASSWORD}:${DB_NAME}"' _ "${SETUP_LIB}" \
+        '{"host":"h","port":1,"username":"u","password":"p"}'
+    [ "$status" -eq 0 ]
+    [[ $output == *"h:1:u:p:appdb"* ]]
 }

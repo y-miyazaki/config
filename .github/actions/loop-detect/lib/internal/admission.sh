@@ -79,6 +79,7 @@ function admission_actor_trusted {
 #
 # Description:
 #   A budget file that exists but cannot be read as JSON counts as exceeded (fail closed): its caps are unknown.
+#   A logged entry of today whose usage cannot be read counts as exceeded when a token or cost cap is set.
 #
 # Globals:
 #   None
@@ -94,7 +95,7 @@ function admission_actor_trusted {
 #   None
 #
 # Returns:
-#   0 when budget exceeded or the budget file is invalid, 1 otherwise
+#   0 when budget exceeded, the budget file is invalid or today's usage is unknown under a cap, 1 otherwise
 #
 #######################################
 function admission_budget_exceeded {
@@ -105,8 +106,15 @@ function admission_budget_exceeded {
     local default_tokens="$5"
     local limits max_runs max_tokens max_cost today runs_today tokens_today cost_today line
 
-    if [[ -f ${budget_file} ]] && ! jq -e 'type == "object" and ((.loops // {}) | type == "object")' "${budget_file}" > /dev/null 2>&1; then
-        echo "::error::Budget file ${budget_file} is not a JSON object with an object .loops; skipping ${loop_name} because its caps are unknown"
+    if [[ -f ${budget_file} ]] && ! jq -e --arg loop "${loop_name}" '
+        def amount: . == null or (type == "number" and . >= 0);
+        def whole: amount and (. == null or . == floor);
+        type == "object" and ((.loops // {}) | type == "object")
+        and ((.loops // {})[$loop] | . == null
+             or (type == "object" and (.max_runs_per_day | whole)
+                 and (.max_tokens_per_day | whole) and (.max_cost_usd_per_day | amount)))
+    ' "${budget_file}" > /dev/null 2>&1; then
+        echo "::error::Budget file ${budget_file} has no readable caps for ${loop_name} (.loops entry object with non-negative numbers); skipping because its caps are unknown"
         return 0
     fi
 
@@ -152,9 +160,26 @@ function admission_budget_exceeded {
                 else
                     0
                 end
-            ' <<< "${line}" 2> /dev/null || echo "0")
-            tokens_today=$((tokens_today + entry_tokens))
-            entry_cost=$(jq -r '(.cost_usd // .usage.cost_usd // 0)' <<< "${line}" 2> /dev/null || echo "0")
+            ' <<< "${line}" 2> /dev/null || echo "unknown")
+            # Never evaluate a logged string in arithmetic (bash would run a command substitution
+            # in an array subscript). A count that cannot be read is unknown: fail closed.
+            if [[ ! ${entry_tokens} =~ ^[0-9]+$ ]]; then
+                # The logger drops the cost together with unreadable usage, so a cost cap is unknown too.
+                if [[ -n ${max_tokens} || -n ${max_cost} ]]; then
+                    echo "::warning::Run log has an unreadable token count for ${loop_name}; skipping because today's usage is unknown"
+                    return 0
+                fi
+                entry_tokens=0
+            fi
+            tokens_today=$((tokens_today + 10#${entry_tokens}))
+            entry_cost=$(jq -r '(.cost_usd // .usage.cost_usd // 0)' <<< "${line}" 2> /dev/null || echo "unknown")
+            if [[ ! ${entry_cost} =~ ^[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$ ]]; then
+                if [[ -n ${max_cost} ]]; then
+                    echo "::warning::Run log has an unreadable cost for ${loop_name}; skipping because today's usage is unknown"
+                    return 0
+                fi
+                entry_cost=0
+            fi
             cost_today="$(awk -v a="${cost_today}" -v b="${entry_cost}" 'BEGIN { printf "%.6f", a + b }')"
         done < <(grep -E '^\{' "${run_log_file}" 2> /dev/null || true)
     fi
@@ -215,11 +240,12 @@ function admission_circuit_breaker_open {
 }
 
 #######################################
-# admission_circuit_breaker_verdict: Print the refusal when the target's circuit breaker is open
+# admission_circuit_breaker_verdict: Print the refusal when the target's circuit breaker is open or its counter is unreadable
 #
 # Description:
 #   The one place that reads consecutive_failures and last_run from a target state and applies
 #   admission_circuit_breaker_open. admission_evaluate and admission_evaluate_target both use it.
+#   A counter that is not a whole number is a missing fact (fact_missing), never a closed breaker.
 #
 # Globals:
 #   None
@@ -228,10 +254,10 @@ function admission_circuit_breaker_open {
 #   $1 - target state JSON ({} when the target has no state)
 #
 # Outputs:
-#   STDOUT: the refusal result object when the breaker is open; nothing otherwise
+#   STDOUT: the refusal result object when the breaker is open or the counter is unreadable; nothing otherwise
 #
 # Returns:
-#   0 when the breaker is open (refusal printed); 1 otherwise
+#   0 when the target is refused (refusal printed); 1 otherwise
 #
 #######################################
 function admission_circuit_breaker_verdict {
@@ -241,7 +267,11 @@ function admission_circuit_breaker_verdict {
     [[ -n ${target_state} ]] || target_state='{}'
     consecutive="$(jq -r '.consecutive_failures // 0' <<< "${target_state}")"
     last_run="$(jq -r '.last_run // ""' <<< "${target_state}")"
-    if [[ ${consecutive} =~ ^[0-9]+$ ]] && admission_circuit_breaker_open "${consecutive}" "${last_run}"; then
+    if [[ ! ${consecutive} =~ ^[0-9]+$ ]]; then
+        admission_result false "fact_missing" "consecutive_failures is not a count"
+        return 0
+    fi
+    if admission_circuit_breaker_open "${consecutive}" "${last_run}"; then
         admission_result false "circuit_breaker" "consecutive_failures ${consecutive}"
         return 0
     fi
@@ -263,7 +293,7 @@ function admission_circuit_breaker_verdict {
 #     5. Required mention, on a webhook (mention_missing)
 #     6. An open PR already handling the entity (pending_pr)
 #     7. A review by this loop that already covers the entity, dedupe.reviewed (already_reviewed)
-#     8. Circuit breaker on the target state (circuit_breaker)
+#     8. Circuit breaker on the target state (circuit_breaker; fact_missing when the counter is unreadable)
 #     9. Detect-script domain skip (domain:<reason>)
 #   A result without a gate is admitted, so detect scripts adopt the gate one at a time. A fact the script
 #   does not report is not evaluated, except the PR scope of a pr entity (step 2).

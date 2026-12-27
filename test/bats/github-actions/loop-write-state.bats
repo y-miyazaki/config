@@ -1058,3 +1058,16 @@ EOF
         [[ $output == *"Invalid state_write_mode: ${mode}"* ]]
     done
 }
+
+@test "prepare_open_rejections redacts secrets in checker text before it reaches state" {
+    # shellcheck disable=SC1090
+    source "${RUN_SCRIPT}"
+    local token="ghp_abcdefghijklmnopqrstuvwxyz0123"
+    OUTCOME="rejected"
+    REJECT_REASON="leaked ${token}"
+    OPEN_REJECTIONS="[{\"issue\":\"found ${token}\",\"fix\":\"remove ${token}\"}]"
+    prepare_open_rejections
+    [[ ${REJECT_REASON} != *"${token}"* ]]
+    [[ ${OPEN_REJECTIONS} != *"${token}"* ]]
+    [ "$(jq -r 'length' <<< "${OPEN_REJECTIONS}")" = "1" ]
+}

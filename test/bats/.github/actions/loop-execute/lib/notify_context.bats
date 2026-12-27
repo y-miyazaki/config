@@ -20,6 +20,9 @@
 # - redact_sensitive_text redacts github tokens
 # - text_truncate preserves short input
 # - text_truncate truncates long input
+# - main records a changed file with a non-ASCII path unquoted, with and without the origin base ref
+# - main lists both paths of a rename
+# - main warns and records no changed files when git cannot list them
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -371,4 +374,46 @@ EOF
         bash "${NOTIFY_CONTEXT_SCRIPT}"
     [ "$status" -eq 1 ]
     [[ $output == *"detect result JSON is invalid"* ]]
+}
+
+@test "main records a changed file with a non-ASCII path unquoted" {
+    local base json
+    notify_context_git_setup
+    git -C "${GIT_TEST_REPO}" config core.quotePath true
+    printf 'x\n' > "${GIT_TEST_REPO}/日本.md"
+    git -C "${GIT_TEST_REPO}" add -A
+    git -C "${GIT_TEST_REPO}" commit -q -m "docs: add"
+
+    for base in main does-not-exist; do
+        : > "${GITHUB_OUTPUT}"
+        run env HAS_CHANGES=true WORKTREE_PATH="${GIT_TEST_REPO}" BASE_BRANCH="${base}" DETECT_RESULT_JSON='{}' \
+            GITHUB_OUTPUT="${GITHUB_OUTPUT}" STATUS_DIR= bash "${NOTIFY_CONTEXT_SCRIPT}"
+        [ "$status" -eq 0 ]
+        json="$(awk '/^notify_context_json<</{found=1;next} found{if($0 ~ /^NOTIFY_CONTEXT_/) exit; print}' "${GITHUB_OUTPUT}")"
+        jq -e '.changed_files | index("日本.md") != null' <<< "${json}"
+    done
+}
+
+@test "main records both paths of a rename" {
+    notify_context_git_setup
+    git -C "${GIT_TEST_REPO}" mv file.txt renamed.txt
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: rename"
+
+    run env HAS_CHANGES=true WORKTREE_PATH="${GIT_TEST_REPO}" BASE_BRANCH=main DETECT_RESULT_JSON='{}' \
+        GITHUB_OUTPUT="${GITHUB_OUTPUT}" STATUS_DIR= bash "${NOTIFY_CONTEXT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    awk '/^notify_context_json<</{found=1;next} found{if($0 ~ /^NOTIFY_CONTEXT_/) exit; print}' "${GITHUB_OUTPUT}" \
+        | jq -e '.changed_files | sort == ["file.txt", "renamed.txt"]'
+}
+
+@test "main warns when the changed files cannot be listed" {
+    notify_context_git_setup
+    # An unrelated history has no merge base, so "origin/main...HEAD" fails
+    git -C "${GIT_TEST_REPO}" checkout -q --orphan unrelated
+    git -C "${GIT_TEST_REPO}" commit -q -m "chore: unrelated"
+
+    run env HAS_CHANGES=true WORKTREE_PATH="${GIT_TEST_REPO}" BASE_BRANCH=main DETECT_RESULT_JSON='{}' \
+        GITHUB_OUTPUT="${GITHUB_OUTPUT}" STATUS_DIR= bash "${NOTIFY_CONTEXT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    [[ ${output} == *"changed files could not be listed"* ]]
 }

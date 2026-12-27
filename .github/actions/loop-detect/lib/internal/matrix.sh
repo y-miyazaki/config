@@ -190,11 +190,10 @@ function matrix_sort_candidates_by_priority {
 }
 
 #######################################
-# matrix_write_detect_outputs: Write should_run, skip_reason, skip_detail, delivery, pr_auto_merge, target_matrix
+# matrix_write_detect_outputs: Write the detect outputs of the branch path (outputs_write_detect_outputs plus SKIP_DETAIL)
 #
 # Globals:
-#   GITHUB_OUTPUT - GitHub Actions output file
-#   DELIVERY, LEVEL - Read; pr_auto_merge is derived from them (delivery_derive_pr_auto_merge)
+#   GITHUB_OUTPUT, DELIVERY, LEVEL - Read by outputs_write_detect_outputs
 #   SKIP_DETAIL - Read; the first detect or gate detail, published only when should_run is false
 #
 # Arguments:
@@ -213,21 +212,8 @@ function matrix_write_detect_outputs {
     local should_run="$1"
     local skip_reason="$2"
     local target_matrix_json="$3"
+    local skip_detail=""
 
-    {
-        echo "should_run=${should_run}"
-        echo "skip_reason=${skip_reason}"
-        if [[ ${should_run} == "false" ]]; then
-            echo "skip_detail=${SKIP_DETAIL:-}"
-        else
-            echo "skip_detail="
-        fi
-        echo "delivery=${DELIVERY:-}"
-        echo "pr_auto_merge=$(delivery_derive_pr_auto_merge "${LEVEL:-}" "${DELIVERY:-}")"
-        local delim
-        delim="TARGET_MATRIX_$(openssl rand -hex 8)"
-        echo "target_matrix<<${delim}"
-        echo "${target_matrix_json}"
-        echo "${delim}"
-    } >> "${GITHUB_OUTPUT}"
+    [[ ${should_run} == "false" ]] && skip_detail="${SKIP_DETAIL:-}"
+    outputs_write_detect_outputs "${should_run}" "${skip_reason}" "${target_matrix_json}" "${skip_detail}"
 }

@@ -15,7 +15,9 @@
 # - is_loop_maintenance_commit allows regular feat commits
 # - is_loop_maintenance_commit skips promote and clear_pending state commits and only those
 # - detect_changelog_commits range scope returns feat commit
+# - detect_changelog_commits range scope returns error JSON when --since is not a commit
 # - detect_changelog_commits skips loop maintenance commit in range
+# - detect_changelog_commits marks breaking only on a BREAKING CHANGE footer, not on prose
 # - detect_changelog_commits reports changelog_exists false when missing
 # - detect_changelog_commits reports changelog_exists true when present
 # - … and 7 more scenarios covered by @test names
@@ -121,6 +123,29 @@ setup() {
 @test "is_loop_maintenance_commit allows regular feat commits" {
     run is_loop_maintenance_commit "feat" "api" "add endpoint"
     [ "$status" -eq 1 ]
+}
+
+@test "detect_changelog_commits range scope returns error JSON when --since is not a commit" {
+    git_test_repo_setup
+    git_test_repo_commit "feat(api): add endpoint"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since 1111111111111111111111111111111111111111"
+    [ "$status" -eq 1 ]
+    jq -e '.status == "error" and (.message | contains("--since is not a commit"))' <<< "${output}"
+}
+
+@test "detect_changelog_commits marks breaking only on a BREAKING CHANGE footer" {
+    git_test_repo_setup
+    touch "${GIT_TEST_REPO}/file.txt"
+    git_test_repo_commit "chore: init"
+    local base
+    base="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" commit -q --allow-empty -m "feat: prose" -m "This is not a breaking change: old calls work"
+    git -C "${GIT_TEST_REPO}" commit -q --allow-empty -m "feat: footer" -m "BREAKING CHANGE: removed the old call"
+    git -C "${GIT_TEST_REPO}" commit -q --allow-empty -m "feat: hyphen" -m "BREAKING-CHANGE: removed the old call"
+    git_test_repo_run "bash '${DETECT_SCRIPT}' --scope range --since '${base}'"
+    [ "$status" -eq 0 ]
+    jq -e '(.commits | length) == 3
+        and all(.commits[]; (.breaking | tostring) == (if (.subject | contains("prose")) then "false" else "true" end))' <<< "${output}"
 }
 
 @test "detect_changelog_commits range scope returns feat commit" {

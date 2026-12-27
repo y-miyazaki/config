@@ -7,6 +7,7 @@
 # - section_has_visible_content ignores comment-only sections
 # - generate_body_sections creates deterministic overview baseline
 # - apply_complete_pr_body previews the full AI-completed body
+# - update_pr_body writes the Overview once, whether the template or only the current body has it
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -22,7 +23,8 @@ install_github_pr_body_gh_mock() {
 #!/usr/bin/env bash
 if [[ $1 == "pr" && $2 == "view" ]]; then
     if [[ " $* " == *" --json body "* ]]; then
-        jq -n --arg body "${GITHUB_PR_BODY_MOCK_VIEW_BODY:-}" '{body: $body}'
+        # the script asks for the raw body with --jq '.body // ""'
+        printf '%s\n' "${GITHUB_PR_BODY_MOCK_VIEW_BODY:-}"
         exit 0
     fi
     jq -n \
@@ -115,6 +117,23 @@ EOF
 
     run section_has_visible_content "$section"
     [ "$status" -ne 0 ]
+}
+
+@test "update_pr_body writes the Overview section once" {
+    local repo="${BATS_TEST_TMPDIR}/repo" template
+    bats_git_fresh_repo "${repo}"
+    mkdir -p "${repo}/.github"
+    printf '## Overview\n\nnew overview\n\n## Changes\n\n- README.md\n' > "${BODY_FILE}"
+    GITHUB_PR_BODY_MOCK_VIEW_BODY=$'## Overview\r\n\r\nold overview\r\n\r\n## Extra\r\n\r\nkept'
+    update_in_repo() { cd "${repo}" && update_pr_body; }
+
+    for template in $'## Overview\n\n## Changes\n' $'## Changes\n'; do
+        printf '%s' "${template}" > "${repo}/.github/PULL_REQUEST_TEMPLATE.md"
+        run update_in_repo
+        [ "$status" -eq 0 ]
+        [ "$(grep -c '^## Overview' <<< "${output}")" -eq 1 ]
+        [[ $output == *"new overview"* && $output != *"old overview"* && $output == *"kept"* ]]
+    done
 }
 
 @test "generate_body_sections creates deterministic overview baseline" {

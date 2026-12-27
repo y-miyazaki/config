@@ -41,7 +41,7 @@ inputs:
 
 outputs:
   package:
-    description: "Resolved npm package name (empty for cursor)"
+    description: "Resolved npm package name (cursor for the cursor engine)"
     value: ${{ steps.install.outputs.package }}
   version:
     description: "Resolved CLI version"

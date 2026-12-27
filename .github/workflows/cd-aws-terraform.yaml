@@ -13,7 +13,8 @@
 #   - plan=true saves the plan to a file and apply applies that file, so the applied changes are the ones the plan step printed; plan=false applies with --auto-approve
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None

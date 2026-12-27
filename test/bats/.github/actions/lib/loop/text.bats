@@ -53,3 +53,12 @@ setup() {
     [ "$status" -eq 0 ]
     [ "$output" = "abc" ]
 }
+
+@test "text_split_csv reads every line of a multi-line value" {
+    local -a items=()
+
+    text_split_csv $'a/**\nb/**,c/**\n' items
+
+    [ "${#items[@]}" -eq 3 ]
+    [ "${items[2]}" = "c/**" ]
+}

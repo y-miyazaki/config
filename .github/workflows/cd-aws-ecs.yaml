@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Reusable workflow: ECS CI/CD (verify and deploy ECS services)
-#   Scans service directories, validates jsonnet formatting, and runs ecspresso verify/deploy.
+#   Scans service directories, and deploys ECS services and ecschedule scheduled tasks.
 #
 # Usage:
 #   Call from a workflow job:
@@ -14,7 +14,8 @@
 #   - ecschedule -prune deletes by trackingId: with several scheduled task directories, set a unique trackingId in each config; without one, removed rules are kept and a warning is shown
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -79,8 +80,9 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ecs-deploy-${{ inputs.environment }}
+  group: ecs-deploy-${{ inputs.environment }}-${{ inputs.ecs_service_base_dir }}
   cancel-in-progress: false
+  queue: max
 
 env:
   ECSCHEDULE_CONFIG: ${{ inputs.ecschedule_config }}

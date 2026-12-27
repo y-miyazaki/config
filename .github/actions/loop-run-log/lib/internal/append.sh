@@ -77,10 +77,21 @@ function append_build_entry {
     local failure_message="${12:-}"
     local target_key="${13:-}"
     local skip_detail="${14:-}"
-    local run_id resolved_tokens resolved_cost
+    local run_id resolved_tokens resolved_cost normalized_usage
 
     run_id="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-    resolved_tokens="$(append_resolve_tokens_total "${usage_json}")"
+    # usage_json and attempts are agent job outputs: a value of the wrong type is not logged.
+    [[ ${attempts} =~ ^[0-9]+$ ]] || attempts=""
+    normalized_usage="$(append_normalize_usage "${usage_json}")"
+    if [[ -n ${usage_json} && ${usage_json} != "null" && -z ${normalized_usage} ]]; then
+        # Unverifiable: "unknown" makes the budget check fail closed instead of counting zero tokens.
+        echo "::warning::loop-run-log: usage_json is not readable; today's token usage is recorded as unknown" >&2
+        usage_json=""
+        resolved_tokens='"unknown"'
+    else
+        usage_json="${normalized_usage}"
+        resolved_tokens="$(append_resolve_tokens_total "${usage_json}")"
+    fi
     resolved_cost="$(append_resolve_cost_usd "${usage_json}")"
 
     jq -nc \
@@ -307,6 +318,37 @@ function append_entry {
     } > "${run_log_file}"
 
     rm -rf "${tmp_dir}"
+}
+
+#######################################
+# append_normalize_usage: Accept the measured usage JSON only when its figures are safe to sum
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Measured usage JSON (optional)
+#
+# Outputs:
+#   The compact usage object, or nothing when it is not a single object whose token counts are
+#   non-negative integers and whose cost is a non-negative number
+#
+# Returns:
+#   0 always
+#
+#######################################
+function append_normalize_usage {
+    local usage_json="${1:-}"
+
+    [[ -n ${usage_json} ]] || return 0
+    jq -cs '
+        def count: . == null or (type == "number" and . >= 0 and . == floor);
+        if length == 1 and (.[0] | type == "object")
+           and (.[0] | [.total_input_tokens, .input_tokens, .inputTokens,
+                        .total_output_tokens, .output_tokens, .outputTokens] | all(count))
+           and (.[0].cost_usd | . == null or (type == "number" and . >= 0))
+        then .[0] else empty end
+    ' <<< "${usage_json}" 2> /dev/null || true
 }
 
 #######################################

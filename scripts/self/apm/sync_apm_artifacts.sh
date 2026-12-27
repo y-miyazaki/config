@@ -36,7 +36,7 @@
 # the last successful full run (stored in the git dir, so it never needs a .gitignore entry).
 # Explicit components, --check and --force always run.
 #
-# See CLAUDE.md § Edit Targets and .apm/CLAUDE.md § Validation Scripts Mirror.
+# See CLAUDE.md § Edit routing and .apm/CLAUDE.md § Validation Scripts Mirror.
 #######################################
 
 # Error handling: exit on error, unset variable, or failed pipeline
@@ -266,7 +266,7 @@ function compute_inputs_fingerprint {
         git ls-files -z --cached --others --exclude-standard -- "${WATCHED_PATHS[@]}" \
             | while IFS= read -r -d '' file; do
                 # A tracked file deleted in the work tree is simply absent from the digest
-                [[ -f ${file} ]] && sha256sum -- "${file}"
+                if [[ -f ${file} ]]; then sha256sum -- "${file}"; fi
             done \
             | LC_ALL=C sort \
             | sha256sum \

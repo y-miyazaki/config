@@ -12,6 +12,7 @@
 # - an empty STATE_BRANCH fails without consulting gh repo view
 # - opens auto-merge state PR when direct push is blocked
 # - an invalid state file fails the run instead of reading as no pending state matched
+# - a state branch whose files cannot be listed fails the run instead of reading as no pending state matched
 # - a valid state file with no pending state for the PR exits cleanly
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -274,6 +275,28 @@ setup() {
     [[ $output == *"state was not written"* ]]
 }
 
+@test "run.sh fails when the state files on the branch cannot be listed" {
+    local real_git
+    real_git="$(command -v git)"
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    # shellcheck disable=SC2016 # expands when the mock runs
+    printf '#!/bin/bash\n[[ " $* " == *" ls-tree "* ]] && exit 128\nexec "%s" "$@"\n' "${real_git}" > "${BATS_TEST_TMPDIR}/bin/git"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/git"
+
+    state_promote_run env \
+        PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" \
+        GITHUB_TOKEN='test-token' \
+        MERGED='true' \
+        PR_NUMBER='42' \
+        STATE_BRANCH='main' \
+        GITHUB_REPOSITORY='test/repo' \
+        GITHUB_RUN_ID='7' \
+        GITHUB_RUN_ATTEMPT='1'
+    [ "$status" -eq 1 ]
+    [[ $output == *"Cannot list state files"* ]]
+    [[ $output != *"No pending state matched"* ]]
+}
+
 @test "run.sh fails when a state file on the branch is not valid JSON" {
     printf '%s\n' 'not json' > "${STATE_PROMOTE_WORK}/.loop/state-test.json"
     git -C "${STATE_PROMOTE_WORK}" commit -q -am "test: corrupt state"
@@ -303,4 +326,13 @@ setup() {
         GITHUB_RUN_ATTEMPT='1'
     [ "$status" -eq 0 ]
     [[ $output == *"No pending state matched PR #999"* ]]
+}
+
+@test "a failed state commit fails the run instead of reporting a push" {
+    state_promote_git_setup
+    printf '#!/bin/sh\nexit 1\n' > "${STATE_PROMOTE_WORK}/.git/hooks/pre-commit"
+    chmod +x "${STATE_PROMOTE_WORK}/.git/hooks/pre-commit"
+    state_promote_run env MERGED=true PR_NUMBER=42 STATE_BRANCH=main GITHUB_TOKEN=x
+    [ "${status}" -ne 0 ]
+    [[ ${output} != *"pushed to main"* ]]
 }

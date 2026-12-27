@@ -41,6 +41,7 @@ jobs:
     uses: y-miyazaki/config/.github/workflows/ci-sast.yaml@c01560bea16c19d884ceedad1cbda4af8576bc22 # v1.12.31
 
     permissions:
+      actions: read
       contents: read
       security-events: write
     with:

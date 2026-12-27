@@ -132,7 +132,17 @@ jobs:
           git config user.email "${bot_email}"
 
           # The branch is owned by this workflow, but never overwrite a commit a person added to it.
-          if git fetch --quiet origin "refs/heads/${branch}:refs/remotes/origin/${branch}" 2> /dev/null; then
+          # Unverifiable: only ls-remote's "no such ref" (2) means the branch is absent; any other failure stops.
+          rc=0
+          git ls-remote --exit-code --heads origin "refs/heads/${branch}" > /dev/null || rc=$?
+          if [[ "${rc}" -ne 0 && "${rc}" -ne 2 ]]; then
+            echo "::error::Cannot read ${branch} on origin; not pushing"
+            exit 1
+          fi
+          remote_sha=""
+          if [[ "${rc}" -eq 0 ]]; then
+            git fetch --quiet origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+            remote_sha="$(git rev-parse "origin/${branch}")"
             others="$(git log --format='%ae' "origin/${BASE_BRANCH}..origin/${branch}" | grep -vxF "${bot_email}" || true)"
             if [[ -n "${others}" ]]; then
               echo "::warning::${branch} has commits that are not from the bot; leaving it untouched"
@@ -143,7 +153,7 @@ jobs:
           git checkout -B "${branch}"
           git add -u
           git commit -m "chore(deps): update pinned Claude Code plugin marketplaces"
-          git push --force origin "HEAD:refs/heads/${branch}"
+          git push --force-with-lease="${branch}:${remote_sha}" origin "HEAD:refs/heads/${branch}"
 
           if [[ -n "$(gh pr list --head "${branch}" --base "${BASE_BRANCH}" --state open --json number --jq '.[0].number // empty')" ]]; then
             echo "Pull request for ${branch} already open; branch refreshed."

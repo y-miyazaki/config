@@ -251,7 +251,10 @@ function create_pr_body_slim_detect_json {
     # commit_shas keeps only full 40-hex SHAs (a few KB) so render_pr_body_linkify_agent_text can link
     # SHAs the agent cites without carrying commits[] bulk into the render.
     jq -c '{
-        failures: (.failures // []),
+        # Only the fields render_pr_body.sh reads: log excerpts exceed the size limit of one variable.
+        failures: [(.failures // [])[] | {workflow_name, workflow_run_id, workflow_path, run_url,
+            job_name, job_url, job_id, failure_type, reason, head_branch}
+            | with_entries(select(.value != null))],
         commit_shas: ([(.commits // [])[]?.sha, (.releases // [])[]?.tag_sha, (.releases // [])[]?.commit_shas[]?]
             | map(select(type == "string" and test("^[0-9a-f]{40}$"))) | unique)
     }' <<< "${detect_json}"

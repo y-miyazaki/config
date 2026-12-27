@@ -14,7 +14,7 @@
 #     --skip-schemaspy     Skip SchemaSpy download
 #     --skip-jdbc          Skip JDBC driver download
 #     --schemaspy-version  SchemaSpy version to install (default: 7.0.2; the version must be pinned in lib/pinned_download.sh)
-#     --install-dir        Installation directory (default: $SCHEMASPY_CACHE_DIR or ~/.cache/schemaspy)
+#     --install-dir        Installation directory (default: \$SCHEMASPY_CACHE_DIR or ~/.cache/schemaspy)
 #
 # Output:
 # - Installs Java (OpenJDK) if not present
@@ -108,7 +108,7 @@ Optional Options:
   --skip-schemaspy     Skip SchemaSpy download
   --skip-jdbc          Skip JDBC driver download
   --schemaspy-version  SchemaSpy version (default: 7.0.2; the version must be pinned in lib/pinned_download.sh)
-  --install-dir        Installation directory (default: $SCHEMASPY_CACHE_DIR or ${XDG_CACHE_HOME:-~/.cache}/schemaspy)
+  --install-dir        Installation directory (default: \$SCHEMASPY_CACHE_DIR or ${XDG_CACHE_HOME:-~/.cache}/schemaspy)
 
 Examples:
   $(basename "$0")                          # Install everything with defaults

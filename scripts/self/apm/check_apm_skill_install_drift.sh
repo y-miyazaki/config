@@ -36,6 +36,7 @@ declare -a LOOP_SKILLS=(
     docs-updater
     github-issue-autofix
     github-issue-triage
+    github-pr-review
     github-pr-revise
     refactor
     tech-debt
@@ -144,7 +145,22 @@ function record_drift {
 #
 #######################################
 function main {
-    local skill target
+    local skill target arg
+
+    # --check is the only (and default) mode; anything else is a mistake
+    for arg in "$@"; do
+        case ${arg} in
+            --check) ;;
+            -h | --help)
+                echo "Usage: check_apm_skill_install_drift.sh [--check] [-h|--help]"
+                return 0
+                ;;
+            *)
+                echo "Unknown option: ${arg}" >&2
+                return 2
+                ;;
+        esac
+    done
 
     for skill in "${LOOP_SKILLS[@]}"; do
         for target in "${INSTALL_TARGETS[@]}"; do

@@ -29,6 +29,7 @@
 # - truncate_text_at_boundary honors Japanese sentence endings
 # - check_required_inputs fails when LOOP_NAME is empty
 # - check_required_inputs passes when required fields are set
+# - find_existing_comment returns only a comment this token wrote that starts with the marker
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -312,4 +313,27 @@ EOF
 @test "check_required_inputs passes when required fields are set" {
     run check_required_inputs
     [ "$status" -eq 0 ]
+}
+
+@test "find_existing_comment returns only an own comment that starts with the marker" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    # Runs the --jq filter on a fixed comment list, like gh does
+    cat > "${BATS_TEST_TMPDIR}/bin/gh" << 'EOF'
+#!/bin/bash
+while [[ $# -gt 0 && $1 != --jq ]]; do shift; done
+jq -r "$2" << 'JSON'
+{"comments":[
+  {"id":"other","url":"u-other","viewerDidAuthor":false,"body":"<!-- m --> fake"},
+  {"id":"quote","url":"u-quote","viewerDidAuthor":true,"body":"> <!-- m --> quoted"},
+  {"id":"own","url":"u-own","viewerDidAuthor":true,"body":"<!-- m --> report"}
+]}
+JSON
+EOF
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
+
+    run find_existing_comment "<!-- m -->"
+    [ "$output" = "own" ]
+    run find_existing_comment "<!-- m -->" url
+    [ "$output" = "u-own" ]
 }

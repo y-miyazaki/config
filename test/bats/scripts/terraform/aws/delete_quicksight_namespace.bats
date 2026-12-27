@@ -8,6 +8,8 @@
 # - deletion without --yes is refused when stdin is not a terminal
 # - --yes deletes every listed namespace
 # - a failed delete aborts with a non-zero status
+# - --dry-run prints the namespaces without --verbose
+# - a failed listing is an error, and an empty listing deletes nothing
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -46,6 +48,34 @@ teardown() {
     run env VERBOSE=true bash "${QS_SCRIPT}" --dry-run
     [ "$status" -eq 0 ]
     [[ $output == *"ns1"* ]]
+    [ ! -s "${DELETE_LOG}" ]
+}
+
+@test "--dry-run prints the namespaces without --verbose" {
+    run env -u VERBOSE bash "${QS_SCRIPT}" --dry-run
+    [ "$status" -eq 0 ]
+    [[ $output == *"Namespaces to delete: default ns1"* && $output == *"no namespaces were deleted"* ]]
+    [ ! -s "${DELETE_LOG}" ]
+}
+
+@test "a failed listing is an error and an empty listing deletes nothing" {
+    mock_aws_write << 'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    *"sts get-caller-identity"*) echo "123456789012" ;;
+    *"quicksight list-namespaces"*)
+        [[ -n ${FAIL_LIST:-} ]] && exit 1
+        echo '{"Namespaces":[]}'
+        ;;
+    *) echo "$*" >> "$DELETE_LOG" ;;
+esac
+EOF
+    run env FAIL_LIST=1 bash "${QS_SCRIPT}" --yes
+    [ "$status" -ne 0 ]
+    [[ $output == *"Failed to list namespaces"* ]]
+
+    run bash "${QS_SCRIPT}" --yes
+    [ "$status" -eq 0 ]
     [ ! -s "${DELETE_LOG}" ]
 }
 

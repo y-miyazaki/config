@@ -91,6 +91,7 @@ function main {
     local detect_json_path notify_json_path body_path
     local -a body_args gh_args
     local composed url number pr_err pr_err_path pr_failed
+    local label
     local -a pr_label_names=()
 
     : "${AGENT_BRANCH:?AGENT_BRANCH is required}"
@@ -132,9 +133,11 @@ function main {
         gh_args+=(--body-file "${body_path}")
     fi
     if [[ -n ${PR_LABELS} ]]; then
-        gh_args+=(--label "${PR_LABELS}")
-        # gh splits --label on commas; create each missing label first
-        mapfile -t pr_label_names < <(ensure_labels_parse_list "${PR_LABELS}" ",")
+        # One trimmed --label per name; each missing label is created first
+        text_split_csv "${PR_LABELS}" pr_label_names
+        for label in "${pr_label_names[@]}"; do
+            gh_args+=(--label "${label}")
+        done
     fi
     if [[ ${PR_DRAFT} == "true" ]]; then
         gh_args+=(--draft)

@@ -301,8 +301,14 @@ function verifier_run {
         criteria="${PROMPT_VERIFIER_DEFAULT_CRITERIA}"
     fi
     # The checker reads the branch, not the maker's instruction files: build its own tree
-    if ! checker_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/loop-checker-tree.XXXXXX")" \
-        || ! checker_tree_prepare "${WORKTREE_PATH}" "${checker_dir}" "origin/${BASE_BRANCH}"; then
+    local prepare_rc=0
+    checker_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/loop-checker-tree.XXXXXX")" || prepare_rc=1
+    if [[ ${prepare_rc} -eq 0 ]]; then
+        checker_tree_prepare "${WORKTREE_PATH}" "${checker_dir}" "origin/${BASE_BRANCH}" || prepare_rc=$?
+    fi
+    if [[ ${prepare_rc} -ne 0 ]]; then
+        # A boundary violation (2) ends the run like a denylist hit: no retry, nothing delivered
+        [[ ${prepare_rc} -ne 2 ]] || printf 'true\n' > "${attempt_dir}/denylist_blocked"
         checker_tree_remove "${WORKTREE_PATH}" "${checker_dir}"
         printf '%s\n' "REJECT" > "${attempt_dir}/verdict"
         printf '%s\n' "Could not prepare the checker tree with base instruction files" > "${attempt_dir}/reason"
@@ -375,8 +381,16 @@ function verifier_run {
     export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
     # Read-only is enforced per engine only for claude; compare the tree so it
     # holds for every engine.
-    tree_before="$(verifier_tree_state)"
-    checker_before="$(verifier_tree_content "${checker_dir}")"
+    if ! tree_before="$(verifier_tree_state)" || ! checker_before="$(verifier_tree_content "${checker_dir}")"; then
+        # Without a baseline a checker write cannot be seen, so the checker does not start (fail closed)
+        checker_tree_remove "${WORKTREE_PATH}" "${checker_dir}"
+        VERIFIER_SKILL_ROOT="${skill_root_saved}"
+        printf '%s\n' "REJECT" > "${attempt_dir}/verdict"
+        printf '%s\n' "Could not record the working tree before the checker" > "${attempt_dir}/reason"
+        echo "::error::Working tree snapshot failed; refusing to approve without a read-only check"
+        cd "${old_pwd}" || return 1
+        return 0
+    fi
     # The engine CLI starts in its cwd (WORKING_DIRECTORY only reaches MCP setup), so move into the
     # checker tree for the run; the maker worktree stays where the tamper check reads it
     [[ ${output_file} == /* ]] || output_file="${PWD}/${output_file}"
@@ -385,8 +399,9 @@ function verifier_run {
         echo "::warning::Checker agent exited non-zero"
     fi
     cd "${WORKTREE_PATH}" || return 1
-    tree_after="$(verifier_tree_state)"
-    checker_after="$(verifier_tree_content "${checker_dir}")"
+    # A tree that can no longer be read counts as changed: two failed reads must never compare as equal
+    tree_after="$(verifier_tree_state)" || tree_after="unreadable"
+    checker_after="$(verifier_tree_content "${checker_dir}")" || checker_after="unreadable"
     checker_tree_remove "${WORKTREE_PATH}" "${checker_dir}"
     VERIFIER_SKILL_ROOT="${skill_root_saved}"
     if [[ ${tree_before} != "${tree_after}" || ${checker_before} != "${checker_after}" ]]; then
@@ -445,19 +460,24 @@ function verifier_run {
 #   not git status, so a second edit of an already-dirty file changes the output
 #
 # Returns:
-#   0 always
+#   0 on success; 1 when git cannot read the tree (the output is then not a valid snapshot)
 #
 #######################################
 function verifier_tree_content {
     local dir="$1"
-    local index=""
+    local index="" rc=0
 
-    git -C "${dir}" rev-parse HEAD 2> /dev/null || true
-    index="$(mktemp)"
-    GIT_INDEX_FILE="${index}" git -C "${dir}" read-tree HEAD 2> /dev/null || true
-    GIT_INDEX_FILE="${index}" git -C "${dir}" add -A -- . ':!.loop/' 2> /dev/null || true
-    GIT_INDEX_FILE="${index}" git -C "${dir}" write-tree 2> /dev/null || true
+    index="$(mktemp)" || return 1
+    # .loop/ is removed after the add: "git add ':!.loop/'" exits 1 when .loop/ is gitignored
+    {
+        git -C "${dir}" rev-parse --verify HEAD \
+            && GIT_INDEX_FILE="${index}" git -C "${dir}" read-tree HEAD \
+            && GIT_INDEX_FILE="${index}" git -C "${dir}" add -A -- . \
+            && GIT_INDEX_FILE="${index}" git -C "${dir}" rm -r -q --cached --ignore-unmatch -- .loop \
+            && GIT_INDEX_FILE="${index}" git -C "${dir}" write-tree
+    } 2> /dev/null || rc=1
     rm -f "${index}"
+    return "${rc}"
 }
 
 #######################################
@@ -475,13 +495,13 @@ function verifier_tree_content {
 #   (cursor and other engines may write the default checkout), to stdout
 #
 # Returns:
-#   0 always
+#   0 on success; 1 when git cannot read one of the trees
 #
 #######################################
 function verifier_tree_state {
-    verifier_tree_content "."
+    verifier_tree_content "." || return 1
     if [[ -n ${GITHUB_WORKSPACE:-} && -d ${GITHUB_WORKSPACE} && ! ${GITHUB_WORKSPACE} -ef . ]]; then
-        verifier_tree_content "${GITHUB_WORKSPACE}"
+        verifier_tree_content "${GITHUB_WORKSPACE}" || return 1
     fi
 }
 

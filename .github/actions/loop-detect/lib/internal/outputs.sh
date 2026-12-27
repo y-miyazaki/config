@@ -1,6 +1,6 @@
 #!/bin/bash
 #######################################
-# Description: GITHUB_OUTPUT helpers for the entity path of loop-detect (target_scope entity)
+# Description: GITHUB_OUTPUT helpers of loop-detect (branch and entity paths)
 #
 # Usage: source "${SCRIPT_DIR}/internal/_init.sh"
 #
@@ -9,7 +9,7 @@
 #
 # Design Rules:
 # - Multiline values use heredoc delimiters on GITHUB_OUTPUT
-# - Detect outputs mirror loop-detect matrix_write_detect_outputs shape
+# - outputs_write_detect_outputs is the one writer of the detect outputs; matrix_write_detect_outputs (branch path) calls it
 # - A detect-script skip is published as skip_reason domain:<slug> plus a one-line, redacted skip_detail
 #######################################
 

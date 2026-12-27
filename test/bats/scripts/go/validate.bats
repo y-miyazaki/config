@@ -32,6 +32,9 @@
 # - a missing path or a non-Go file is rejected and an unknown option exits non-zero
 # - --quiet drops section banners and keeps the final result
 # - govulncheck is reported as SKIP when not installed, PASS when it runs clean
+# - go mod tidy is reported as PASS, FAIL or SKIP
+# - run_coverage_tests reads the coverage from the total line only
+# - several paths stop the run when one has no go.mod above it
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -367,6 +370,52 @@ teardown() {
     [ "$output" = $'.\t./...' ]
     run bash -c "cd '${repo}' && source '${VALIDATE_SCRIPT}' && determine_path_patterns cmd/a/"
     [ "$output" = $'.\t./cmd/a/...' ]
+}
+
+@test "go mod tidy is reported as PASS, FAIL or SKIP" {
+    local repo="${WORK_DIR}/tidy"
+    mkdir -p "${repo}/sub"
+    printf 'module m\n' > "${repo}/go.mod"
+    printf 'package m\n' > "${repo}/m.go"
+    printf 'package sub\n' > "${repo}/sub/s.go"
+    mock_shell_tool_setup
+    mock_tool_write golangci-lint <<< $'#!/usr/bin/env bash\nexit 0'
+    mock_tool_write go << 'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    "help mod tidy") echo "usage: go mod tidy [-diff]" ;;
+    "mod tidy"*) exit "${TIDY_RC:-0}" ;;
+    "list "*) echo m ;;
+esac
+EOF
+    run bash -c "cd '${repo}' && '${VALIDATE_SCRIPT}' --skip-tests"
+    [[ $output == *"CHECK name=go_mod_tidy status=PASS"* ]]
+    run bash -c "cd '${repo}' && TIDY_RC=1 '${VALIDATE_SCRIPT}' --skip-tests"
+    [ "$status" -ne 0 ]
+    [[ $output == *"CHECK name=go_mod_tidy status=FAIL"* ]]
+    run bash -c "cd '${repo}' && '${VALIDATE_SCRIPT}' --skip-tests ./sub"
+    [[ $output == *"CHECK name=go_mod_tidy status=SKIP"* ]]
+}
+
+@test "run_coverage_tests reads the coverage from the total line only" {
+    mock_shell_tool_setup
+    mock_tool_write go << 'EOF'
+#!/usr/bin/env bash
+[[ $1 == tool ]] || exit 0
+printf 'm/total.go:1:\ttotalCount\t10.0%%\ntotal:\t(statements)\t85.5%%\n'
+EOF
+    run bash -c "source '${VALIDATE_SCRIPT}' && TARGET_PATTERNS=(./...) && run_coverage_tests && echo \"percent=[\${COVERAGE_PERCENT}]\""
+    [ "$status" -eq 0 ]
+    [[ $output == *"percent=[85.5]"* ]]
+}
+
+@test "several paths stop the run when one has no go.mod above it" {
+    mock_shell_tool_setup
+    mock_tool_write go <<< $'#!/usr/bin/env bash\nexit 0'
+    mock_tool_write golangci-lint <<< $'#!/usr/bin/env bash\nexit 0'
+    run bash -c "cd '${WORK_DIR}' && source '${VALIDATE_SCRIPT}' && run_changed_modules() { echo REACHED; } && main 'pkg dir' root.go"
+    [ "$status" -ne 0 ]
+    [[ $output == *"No go.mod found above"* && $output != *"REACHED"* ]]
 }
 
 @test "several paths are validated through one pattern per module" {

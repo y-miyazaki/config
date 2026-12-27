@@ -160,16 +160,18 @@ function mcp_write_codex_config {
     if ! jq -r '
         .mcpServers
         | to_entries[]
+        # Only command (stdio) servers are written; a URL server has no command to run
+        | select(.value.command != null)
         | . as $entry
         | "[mcp_servers.\($entry.key)]",
-          "command = \"\($entry.value.command)\"",
+          "command = \($entry.value.command | @json)",
           (if ($entry.value.args // [] | length) > 0
               then "args = " + (($entry.value.args // []) | @json)
               else empty
            end),
           (if ($entry.value.env // {} | length) > 0
               then "[mcp_servers.\($entry.key).env]",
-                   ($entry.value.env | to_entries[] | "\(.key) = \"\(.value)\"")
+                   ($entry.value.env | to_entries[] | "\(.key) = \(.value | tostring | @json)")
               else empty
            end),
           ""

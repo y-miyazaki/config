@@ -29,8 +29,8 @@
 #######################################
 function branches_list_remote {
     git fetch origin --prune > /dev/null 2>&1 || true
-    git for-each-ref --format='%(refname:short)' refs/remotes/origin 2> /dev/null \
-        | sed 's|^origin/||' \
+    # lstrip, not short: the short name of refs/remotes/origin/HEAD is "origin"
+    git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin 2> /dev/null \
         | grep -vE '^(HEAD)$' || true
 }
 

@@ -11,6 +11,7 @@
 # - remove_build_dirs removes known build directories but leaves others alone
 # - remove_build_dirs in dry-run mode reports directories without deleting them
 # - remove_binary_files in dry-run mode counts a binary without deleting it
+# - --dry-run lists every binary, directory and untracked file without --verbose
 # - remove_build_dirs keeps tracked files in a build directory and removes its untracked content
 # - remove_binary_files refuses to delete when a .git directory cannot be read by git
 # - remove_binary_files refuses to delete in a subdirectory of a repository git cannot read
@@ -31,6 +32,24 @@ CLEAN_SCRIPT="$(bats_workspace_root)/scripts/go/clean_binaries.sh"
 setup() {
     WORK_DIR="${BATS_TEST_TMPDIR}/work"
     mkdir -p "${WORK_DIR}"
+}
+
+@test "--dry-run lists every target without --verbose" {
+    local repo="${WORK_DIR}/repo"
+    bats_git_fresh_repo "${repo}"
+    mkdir -p "${repo}/bin" "${repo}/dist"
+    echo x > "${repo}/bin/tracked"
+    bats_git_commit "${repo}" init
+    echo x > "${repo}/bin/untracked"
+    echo x > "${repo}/dist/artifact"
+    cp /bin/true "${repo}/tool"
+
+    run bash "${CLEAN_SCRIPT}" --dry-run "${repo}"
+    [ "$status" -eq 0 ]
+    [[ $output == *"Would remove binary: ${repo}/tool"* ]]
+    [[ $output == *"Would remove directory: ${repo}/dist"* ]]
+    [[ $output == *"Would remove untracked file: ${repo}/bin/untracked"* ]]
+    [ -e "${repo}/tool" ]
 }
 
 @test "is_binary_executable detects an ELF binary and rejects a plain text file" {

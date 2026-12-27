@@ -309,3 +309,12 @@ _push_concurrent_entry() {
     [ "$(jq -r '.usage.sessions | length' <<< "${result}")" = "2" ]
     [ "$(jq -r '.usage.sessions[1].role' <<< "${result}")" = "checker" ]
 }
+
+@test "append_build_entry records unreadable usage as unknown tokens and drops a bad attempts value" {
+    # shellcheck disable=SC2016 # the literal command substitution must never run
+    local usage='{"total_input_tokens":"x[$(id)]"}'
+    result="$(append_build_entry "two" 45 "true" "docs-updater" "error" "none" "APPROVE" "999" "${usage}" 2> /dev/null)"
+    [ "$(jq -r '.tokens_total' <<< "${result}")" = "unknown" ]
+    [ "$(jq -r 'has("usage")' <<< "${result}")" = "false" ]
+    [ "$(jq -r 'has("attempts")' <<< "${result}")" = "false" ]
+}

@@ -14,6 +14,7 @@
 # - detect_tech_debt emits error JSON when jq is missing
 # - detect_tech_debt emits stale_doc when TECH_DEBT_STALE_DAYS is zero
 # - detect_tech_debt emits churn hotspots for frequently edited files
+# - detect_tech_debt emits churn hotspots for a non-ASCII path
 # - detect_tech_debt warns and continues when TECH_DEBT_SKIP_MLC=true
 # - detect_tech_debt emits agent_report_file and previous_report enrich fields
 # - detect_tech_debt previous_report excludes today's dated report file
@@ -129,6 +130,20 @@ DETECT_SCRIPT="$(apm_skill_script_path tech-debt detect_tech_debt.sh)"
     [ "$status" -eq 0 ]
     [[ $output == *'"metric": "churn"'* ]] || [[ $output == *'"metric":"churn"'* ]]
     [[ $output == *'hot.txt'* ]]
+}
+
+@test "detect_tech_debt emits churn hotspot for a non-ASCII path" {
+    git_test_repo_setup
+    git_test_repo_git config core.quotePath true
+    local i
+    for i in 1 2 3 4 5; do
+        echo "v${i}" > "${GIT_TEST_REPO}/日本.txt"
+        git_test_repo_git add -A
+        git_test_repo_git commit -q -m "c${i}"
+    done
+    git_test_repo_run "env TECH_DEBT_CHURN_MIN=5 TECH_DEBT_CHURN_WINDOW=365.days TECH_DEBT_SKIP_MLC=true bash '${DETECT_SCRIPT}'"
+    [ "$status" -eq 0 ]
+    jq -e '[.hotspots[] | select(.path == "日本.txt")] | length == 1' <<< "${output}"
 }
 
 @test "detect_tech_debt emits eol_hint when TECH_DEBT_EOL_MODULES matches go.mod require" {

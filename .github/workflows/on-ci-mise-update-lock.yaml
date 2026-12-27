@@ -48,4 +48,3 @@ jobs:
       BOT_APP_PRIVATE_KEY: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
     with:
       environment: "default"
-      mise_version: "2026.6.13"

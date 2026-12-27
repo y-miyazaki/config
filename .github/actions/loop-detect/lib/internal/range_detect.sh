@@ -10,7 +10,7 @@
 #   range_detect_run "<since>" "<head>" "<state_file>" "<run_log_file>"
 #
 # Design Rules:
-#   - Requires edit_paths_list_diff_paths (lib/loop/edit_paths.sh) and the target checked out as cwd
+#   - Requires edit_paths_list_diff_paths (lib/loop/edit_paths.sh) and cwd set to the worktree of the target
 #   - Platform-written paths (.loop/, the state file, the run log) are excluded by git
 #     pathspec, not filtered from the output: edit_paths_list_diff_paths prints nothing for an
 #     unsafe path (rc 2), so a later filter could neither exclude nor count them

@@ -12,6 +12,7 @@
 # - Keep path/line empty for issue_comment (compat)
 # - Emit result.comments array (trigger fallback and PR_COMMENTS_JSON gather)
 # - Skip when gathered comments array is empty
+# - Emit the error JSON on stdout when listing PR comments fails
 # - Add parent_body for replies (trigger and API-gathered); omit when absent or unavailable
 # - Gather via mocked gh filters eyes/bot/mention and batches review+issue comments
 
@@ -418,6 +419,18 @@ EOF
     [ "$status" -eq 0 ]
     run jq -e '.skip == false and ([.result.comments[].comment_id] | sort) == [102]' <<< "${output}"
     [ "$status" -eq 0 ]
+}
+
+@test "detect_pr_revise emits the error JSON when listing PR comments fails" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    printf '#!/bin/bash\nexit 1\n' > "${BATS_TEST_TMPDIR}/bin/gh"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" PR_NUMBER=77 PR_MENTION='@loop' PR_COMMENT_BODY='@loop inline' \
+        PR_ACTOR_TYPE=User GITHUB_EVENT_NAME=pull_request_review_comment \
+        GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=token \
+        bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 1 ]
+    jq -e '.status == "error" and (.message | contains("failed to list issue comments"))' <<< "${output}"
 }
 
 @test "detect_pr_revise gathers open comments via mocked gh api" {

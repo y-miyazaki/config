@@ -12,7 +12,8 @@
 #   None
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -63,7 +64,7 @@ on:
         type: number
       autoscaling_min_capacity:
         default: 1
-        description: "Minimum capacity for autoscaling when starting ECS services (set to 0 to skip autoscaling adjustment)"
+        description: "Minimum capacity for autoscaling when starting ECS services (set to 0 to use discovered value)"
         required: false
         type: number
       batch_job_queues:

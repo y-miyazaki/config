@@ -4,17 +4,18 @@
 #
 # Usage:
 #   Copy to .github/workflows/ in your repository and adjust the with: values.
-#   Runs on: push
+#   Runs on: push to main and renovate/**
 #   This workflow requires a GitHub App for auto-committing lockfile updates.
 #   1. Create a GitHub App with "Contents: Read & Write" repository permission.
 #   2. Install the App on the target repository (or organization).
 #   3. Pass BOT_APP_* via secrets: (remap MAINTENANCE_BOT_* as needed).
 #
 # Design Rules:
-#   None
+#   - The push trigger MUST stay limited to main and renovate/**: the job runs with the App secrets on the pushed tree, so a push to any other branch (agent branches included) must not reach it
+#   - renovate/** stays because the workflow commits apm.lock.yaml onto Renovate branches
 #
 # Dependencies:
-#   None
+#   - Secrets MAINTENANCE_BOT_APP_CLIENT_ID and MAINTENANCE_BOT_APP_PRIVATE_KEY
 #
 # References:
 #   None
@@ -25,6 +26,9 @@ run-name: "${{ github.workflow }} (${{ github.event_name }})"
 
 on:
   push:
+    branches:
+      - main
+      - "renovate/**"
     paths:
       - "apm.yml"
 

@@ -24,6 +24,8 @@
 # - detect_refactor.sh reports oversized_unit for staged file in staged scope
 # - detect_refactor.sh reports per-file line numbers for cross-file duplication
 # - detect_refactor.sh returns error JSON for invalid range scope
+# - detect_refactor.sh returns error JSON when --since is not a commit
+# - detect_refactor.sh scans a file with a non-ASCII path in all, range and staged scope
 # - detect_refactor.sh keeps only scan files inside --paths paths and globs
 # - detect_refactor.sh returns error JSON when --paths has no value
 # - detect_refactor.sh skips secret and private key files, including root-level ones
@@ -468,6 +470,29 @@ EOF
 }
 
 # - detect_refactor.sh reports per-file line numbers for cross-file duplication
+@test "detect_refactor.sh scans a non-ASCII path in every scope" {
+    git_test_repo_commit "init"
+    local since_sha scope
+    since_sha="$(git -C "${GIT_TEST_REPO}" rev-parse HEAD)"
+    git -C "${GIT_TEST_REPO}" config core.quotePath true
+    printf 'echo 1\necho 2\necho 3\necho 4\n' > "${GIT_TEST_REPO}/日本.sh"
+    git -C "${GIT_TEST_REPO}" add -A
+    for scope in "staged" "all" "range --since ${since_sha}"; do
+        git_test_repo_run "REFACTOR_OVERSIZED_FILE_LINES='2' bash '${TARGET_SCRIPT}' --scope ${scope}"
+        [ "$status" -eq 0 ]
+        jq -e '[.hints[] | select(.path == "日本.sh")] | length > 0' <<< "${output}"
+        # range reads commits, so commit before it
+        git -C "${GIT_TEST_REPO}" diff --cached --quiet || git -C "${GIT_TEST_REPO}" commit -q -m "add"
+    done
+}
+
+@test "detect_refactor.sh returns error JSON when --since is not a commit" {
+    git_test_repo_commit "init"
+    git_test_repo_run "bash '${TARGET_SCRIPT}' --scope range --since 1111111111111111111111111111111111111111"
+    [ "$status" -eq 1 ]
+    assert_detect_refactor_error_json "${output}" "--since is not a commit"
+}
+
 @test "detect_refactor.sh returns error JSON for invalid range scope" {
     git_test_repo_commit "init"
 

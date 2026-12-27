@@ -477,7 +477,7 @@ function check_agent_report_run {
     if grep -qE '^## Changes[[:space:]]*$' "${output_file}"; then
         violations+=("Top-level ## Changes in agent output; use ### Changes under ## Summary")
     fi
-    if grep -qE '\bO[123]\b' "${output_file}"; then
+    if grep -qE '(^|[^A-Za-z0-9_-])O[123]([^A-Za-z0-9_]|$)' "${output_file}"; then
         violations+=("Internal depth tier label (O1/O2/O3) found in user-facing output")
     fi
 

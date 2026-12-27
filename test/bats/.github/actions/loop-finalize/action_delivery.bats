@@ -7,7 +7,9 @@
 # - Materialize Message and Deliver Message wire the loop message; outcome output follows the delivered outcome
 # - inputs are the delivery contract (delivery, pr_auto_merge, state_branch, renamed
 #   finalize_* / agent_engine / pr_labels) in alphabetical order; removed inputs are gone
-# - push, PR creation, and branch deletion branch on inputs.delivery only
+# - push and PR creation branch on inputs.delivery only; branch deletion needs a pushed branch, and
+#   should_delete_rejected_branch.sh owns its verdict and delivery rule
+# - a failed branch deletion warns without failing the step
 # - Enable Auto-Merge runs only on inputs.pr_auto_merge == 'true' and a gh failure warns without failing the step, so Write State still runs
 # - no step reads a finalize strategy or an old strategy value
 # - Create PR resolves detect JSON from the handoff (no detect_result_json input)
@@ -127,9 +129,28 @@ step_run() {
     [[ ${output} != *"DETECT_RESULT_JSON"* ]]
 }
 
-@test "delete agent branch keys on REJECT or a delivery that never lands the branch" {
+@test "delete agent branch needs only a pushed branch and leaves the rule to its script" {
     run step_if "Delete Agent Branch"
-    [ "${output}" = "always() && steps.agent_push.outputs.pushed == 'true' && (inputs.verdict == 'REJECT' || inputs.delivery == 'none' || inputs.delivery == 'issue_comment' || inputs.delivery == 'issue_create' || inputs.delivery == 'pr_review')" ]
+    [ "${output}" = "always() && steps.agent_push.outputs.pushed == 'true'" ]
+    run step_run "Delete Agent Branch"
+    [[ ${output} == *"should_delete_rejected_branch.sh"* ]]
+}
+
+@test "delete agent branch warns when the deletion fails" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    # shellcheck disable=SC2016 # expands when the mock runs
+    printf '#!/bin/bash\nexit "${GH_RC}"\n' > "${BATS_TEST_TMPDIR}/bin/gh"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    step_run "Delete Agent Branch" > "${BATS_TEST_TMPDIR}/delete.sh"
+    local -a vars=(PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" AGENT_BRANCH=loop/x/1 HAS_CHANGES=false VERDICT=REJECT
+        DELIVERY=pr_create GITHUB_REPOSITORY=o/r
+        GITHUB_ACTION_PATH="$(bats_workspace_root)/.github/actions/loop-finalize")
+    run env "${vars[@]}" GH_RC=1 bash "${BATS_TEST_TMPDIR}/delete.sh"
+    [ "${status}" -eq 0 ]
+    [[ ${output} == *"::warning::loop-finalize: could not delete the agent branch loop/x/1"* ]]
+    run env "${vars[@]}" GH_RC=0 bash "${BATS_TEST_TMPDIR}/delete.sh"
+    [ "${status}" -eq 0 ]
+    [[ ${output} != *"::warning::"* ]]
 }
 
 @test "determine outcome and state mode receive the push failure" {

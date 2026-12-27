@@ -15,6 +15,7 @@
 # - validate_terraform_env accepts an explicit environment when ENV is unset
 # - terraform_format check mode returns 0 in dry-run
 # - terraform_format non-check runs in dry-run mode
+# - terraform_format checks subdirectories and returns 1 when terraform fmt fails
 # - terraform_get_workspace falls back to default when terraform not available
 # - terraform_init succeeds when backend config file exists (dry-run)
 # - terraform_plan succeeds when var file exists (dry-run)
@@ -57,6 +58,23 @@ setup() {
     run terraform_init "$ENV"
     [ "$status" -eq 0 ]
     rm -f "$backend_file"
+}
+
+@test "terraform_format checks subdirectories and returns 1 when terraform fmt fails" {
+    execute_command() {
+        printf 'CMD %s\n' "$*"
+        return "${FMT_RC}"
+    }
+
+    FMT_RC=0
+    run terraform_format check
+    [ "$status" -eq 0 ]
+    [[ $output == *"CMD terraform fmt -check -diff -recursive"* ]]
+
+    FMT_RC=3
+    run terraform_format
+    [ "$status" -eq 1 ]
+    [[ $output != *"Terraform files formatted"* ]]
 }
 
 @test "terraform_format check mode returns 0 in dry-run" {

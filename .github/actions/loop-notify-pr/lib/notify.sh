@@ -344,10 +344,12 @@ function check_required_inputs {
 #######################################
 function find_existing_comment {
     local marker="$1"
+    local field="${2:-id}"
+    # Only a comment this token wrote and that starts with the marker: a quote of the marker is not ours.
     gh pr view "${PR_NUMBER}" \
         --repo "${REPOSITORY}" \
         --json comments \
-        --jq ".comments[] | select(.body | contains(\"${marker}\")) | .id" \
+        --jq ".comments[] | select(.viewerDidAuthor and (.body | startswith(\"${marker}\"))) | .${field}" \
         2> /dev/null | head -1 || true
 }
 
@@ -543,11 +545,7 @@ function upsert_comment {
     fi
 
     comment_id="$(find_existing_comment "${marker}")"
-    comment_url="$(gh pr view "${PR_NUMBER}" \
-        --repo "${REPOSITORY}" \
-        --json comments \
-        --jq ".comments[] | select(.body | contains(\"${marker}\")) | .url" \
-        2> /dev/null | head -1 || true)"
+    comment_url="$(find_existing_comment "${marker}" url)"
     echo "comment_id=${comment_id}" >> "${GITHUB_OUTPUT}"
     echo "comment_url=${comment_url}" >> "${GITHUB_OUTPUT}"
     return 0

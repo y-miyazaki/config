@@ -10,7 +10,8 @@
 #   - Skip when CodeQL default setup is enabled (workflow SARIF would be rejected)
 #   - Detect default setup via Actions workflows list (path dynamic/github-code-scanning/codeql);
 #     the code-scanning/default-setup API requires Administration:read, which GITHUB_TOKEN cannot grant
-#   - Skip private repositories without GitHub Code Security or Advanced Security
+#   - Skip when check_support (lib/code-scanning/check_support.sh, shared with sarif-upload-detect-support) says
+#     code scanning is not supported; an unreadable repository skips with its own message, never as "not enabled"
 #
 # Output:
 #   skip=true|false on GITHUB_OUTPUT
@@ -22,6 +23,10 @@ set -euo pipefail
 # Secure defaults
 umask 027
 export LC_ALL=C.UTF-8
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./internal/_init.sh disable=SC1091
+source "${SCRIPT_DIR}/internal/_init.sh"
 
 #######################################
 # detect_codeql_support: Detect whether workflow CodeQL should run
@@ -42,9 +47,8 @@ export LC_ALL=C.UTF-8
 #######################################
 function detect_codeql_support {
     local api_err=""
-    local code_security=""
     local default_setup=""
-    local private=""
+    local rc=0
 
     # Prefer Actions workflows listing: GITHUB_TOKEN with actions:read can see the
     # managed default-setup workflow. GET code-scanning/default-setup needs
@@ -66,26 +70,21 @@ function detect_codeql_support {
         return 0
     fi
 
-    private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private' 2> /dev/null || echo "true")"
-    if [[ ${private} == "false" ]]; then
-        echo "skip=false" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
-        echo "CodeQL will run in this workflow."
-        return 0
-    fi
-
-    code_security="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '
-      .security_and_analysis.code_security.status //
-      .security_and_analysis.advanced_security.status //
-      empty
-    ' 2> /dev/null || true)"
-    if [[ ${code_security} == "enabled" ]]; then
-        echo "skip=false" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
-        echo "CodeQL will run in this workflow."
-        return 0
-    fi
-
+    check_support > /dev/null || rc=$?
+    case "${rc}" in
+        0)
+            echo "skip=false" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
+            echo "CodeQL will run in this workflow."
+            return 0
+            ;;
+        1)
+            echo "::notice title=CodeQL skipped::GitHub Code Security is not enabled on private repository ${GITHUB_REPOSITORY}. Skipping workflow CodeQL; enable Code Security under Settings > Code security and analysis (requires a license for private repositories)."
+            ;;
+        *)
+            echo "::notice title=CodeQL skipped::Code scanning support of ${GITHUB_REPOSITORY} could not be determined. Skipping workflow CodeQL."
+            ;;
+    esac
     echo "skip=true" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
-    echo "::notice title=CodeQL skipped::GitHub Code Security is not enabled on private repository ${GITHUB_REPOSITORY}. Skipping workflow CodeQL; enable Code Security under Settings > Code security and analysis (requires a license for private repositories)."
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

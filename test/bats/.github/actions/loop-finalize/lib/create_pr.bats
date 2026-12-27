@@ -13,6 +13,7 @@ bats_require_minimum_version 1.5.0
 # - ci-sweeper Failure context comes from the handoff-resolved detect JSON (no inline input)
 # - PR_LABELS adds --label; AGENT_ENGINE reaches the loop meta block
 # - PR_LABELS entries are created before the PR when missing, and a failed label create stops before gh pr create
+# - PR_LABELS with several names passes one trimmed --label per name
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -353,4 +354,18 @@ teardown() {
     [ "$status" -eq 0 ]
     grep -qx -- '## Failure context' "${body_file}"
     grep -q -- 'handoff-boom' "${body_file}"
+}
+
+@test "create_pr passes one trimmed --label per PR_LABELS entry" {
+    export GH_ARGV_FILE="${BATS_TEST_TMPDIR}/gh-argv" GH_LABEL_LOG="${BATS_TEST_TMPDIR}/labels"
+    export AGENT_BRANCH="loop/test-branch" GITHUB_TOKEN="test-token" GITHUB_REPOSITORY="example/repo"
+    export HANDOFF_KEY="integration:main" LOOP_HANDOFF_DIR="${HANDOFF_DIR}" SKIP_REASON="none"
+    export NOTIFY_CONTEXT_JSON='{"changed_files":[],"agent_report_summary":"done"}'
+    export PR_BASE_BRANCH="main" PR_BODY="Automated update" PR_TITLE="chore: test" TARGET_JSON='{"key":"integration:main"}'
+    export PR_LABELS="loop-automation, needs review,"
+
+    run bash "$(bats_workspace_root)/.github/actions/loop-finalize/lib/create_pr.sh"
+    [ "$status" -eq 0 ]
+    [[ "$(cat "${GH_ARGV_FILE}")" == *" --label loop-automation --label needs review" ]]
+    [ "$(grep -c '^label create ' "${GH_LABEL_LOG}")" -eq 2 ]
 }

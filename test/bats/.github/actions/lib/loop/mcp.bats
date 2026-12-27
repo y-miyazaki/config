@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2030,SC2031,SC2034,SC2154
 
+bats_require_minimum_version 1.5.0
+
 # Tests for .github/actions/lib/loop/mcp.sh
 
 # Use cases:
@@ -9,6 +11,7 @@
 # - mcp_resolve_json_path finds git root from relative working directory
 # - mcp_resolve_json_path prefers .mcp.json
 # - mcp_write_codex_config renders stdio servers from mcp.json
+# - mcp_write_codex_config skips URL servers and escapes quotes in command and env values
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -94,4 +97,17 @@ EOF
     grep -Fq 'command = "uvx"' "${config_toml}"
     grep -Fq 'mcp-server-fetch==2025.4.7' "${config_toml}"
     grep -Fq '[mcp_servers.context7]' "${config_toml}"
+}
+
+@test "mcp_write_codex_config skips URL servers and escapes quotes in command and env values" {
+    local config_toml="${BATS_TEST_TMPDIR}/quoted.toml"
+
+    printf '%s\n' '{"mcpServers":{"remote":{"type":"http","url":"https://mcp.example.com"},"local":{"command":"say \"hi\"","env":{"A":"b\"c","N":1}}}}' \
+        > "${BATS_TEST_TMPDIR}/quoted.json"
+    mcp_write_codex_config "${BATS_TEST_TMPDIR}/quoted.json" "${config_toml}"
+
+    run ! grep -q 'remote' "${config_toml}"
+    grep -Fxq 'command = "say \"hi\""' "${config_toml}"
+    grep -Fxq 'A = "b\"c"' "${config_toml}"
+    grep -Fxq 'N = "1"' "${config_toml}"
 }

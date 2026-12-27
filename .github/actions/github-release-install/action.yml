@@ -127,7 +127,7 @@ runs:
         set -euo pipefail
         echo "Downloading ${BINARY} ${DL_VERSION} from ${REPO}..."
         echo "Asset: ${ASSET}"
-        curl -sSLo "${DL_DIR}/${ASSET}" "https://github.com/${REPO}/releases/download/${DL_VERSION}/${ASSET}"
+        curl -fsSL --retry 3 -o "${DL_DIR}/${ASSET}" "https://github.com/${REPO}/releases/download/${DL_VERSION}/${ASSET}"
 
     # Runs on a cache hit too: the cached asset is verified before every use
     - name: Verify and install

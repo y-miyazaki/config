@@ -7,6 +7,7 @@
 # - generate_generic_resources lists DynamoDB tables returned by the paginated list-tables call
 # - generate_generic_resources emits no DynamoDB stack when there are no tables
 # - generate_generic_resources emits no DynamoDB stack when the AWS call fails
+# - parse_arguments rejects an unexpected positional argument
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -29,6 +30,12 @@ setup() {
 
 teardown() {
     mock_aws_teardown
+}
+
+@test "parse_arguments rejects an unexpected positional argument" {
+    run parse_arguments --dry-run extra
+    [ "$status" -ne 0 ]
+    [[ $output == *"Unknown option: extra"* ]]
 }
 
 @test "generate_generic_resources emits no DynamoDB stack when there are no tables" {

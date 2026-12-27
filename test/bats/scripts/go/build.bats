@@ -29,7 +29,7 @@ setup() {
 
 @test "prepare_build_environment rejects a BINDIR that could escape bin/ or outputs/" {
     local bindir
-    for bindir in ".." "../x" "a/b" "/abs" "a..b"; do
+    for bindir in "." ".." "../x" "a/b" "/abs" "a..b"; do
         run bash -c "cd '${WORK_DIR}' && source '${BUILD_SCRIPT}' && BINDIR='${bindir}' && prepare_build_environment"
         [ "$status" -ne 0 ]
         [[ $output == *"Invalid BINDIR"* ]]

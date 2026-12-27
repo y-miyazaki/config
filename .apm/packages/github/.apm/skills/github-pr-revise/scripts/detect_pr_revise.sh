@@ -1033,7 +1033,11 @@ function resolve_comments_json {
 
     if should_gather_open_comments; then
         PR_GATHER_ATTEMPTED="true"
-        PR_COMMENTS_JSON="$(gather_open_loop_comments)"
+        # output_error inside the substitution writes its JSON into the variable; pass it on
+        if ! PR_COMMENTS_JSON="$(gather_open_loop_comments)"; then
+            printf '%s\n' "${PR_COMMENTS_JSON}"
+            exit 1
+        fi
         return 0
     fi
 

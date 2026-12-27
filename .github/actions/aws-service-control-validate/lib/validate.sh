@@ -82,6 +82,12 @@ function check_service_control_inputs {
         return 1
     fi
 
+    # An object, string or number would become a bogus matrix (its "length" is not a target count)
+    if ! printf '%s' "${target_json}" | jq -es 'length == 1 and (.[0] | type == "array")' > /dev/null 2>&1; then
+        echo "❌ Error: ${INPUT_FIELD_NAME} is not a JSON array" >&2
+        return 1
+    fi
+
     target_count=$(printf '%s' "${target_json}" | jq '. | length')
     if [[ ${target_count} -eq 0 ]]; then
         echo "⚠️  Warning: No ${RESOURCE_LABEL} found (skipping control)" >&2

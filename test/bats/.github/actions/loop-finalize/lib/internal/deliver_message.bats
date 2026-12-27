@@ -30,6 +30,7 @@
 # - deliver_issue_create_sanitize_body defuses HTML comments and mentions; the marker cannot be forged
 # - deliver_issue_create_run redacts tokens in the Issue title and body
 # - deliver_issue_create_run stops at the first failed create and reports the issues already created
+# - deliver_issue_create_run keeps gh warnings on stderr out of the Issue number and reports stderr on failure
 
 bats_require_minimum_version 1.5.0
 
@@ -110,6 +111,7 @@ if [[ ${kind} == LIST && ${rc} == 0 && -n ${GH_MOCK_LIST_OUT:-} ]]; then
 fi
 if [[ ${kind} == CREATE && ${rc} == 0 ]]; then
     printf 'https://github.com/o/r/issues/%s\n' "$((100 + count))"
+    [[ -z ${GH_MOCK_CREATE_WARN:-} ]] || printf '%s\n' "${GH_MOCK_CREATE_WARN}" >&2
 fi
 exit "${rc}"
 EOF2
@@ -772,4 +774,22 @@ marker_for() {
     run deliver_message_send
     [ "$status" -eq 0 ]
     [ "$(cat "${BATS_TEST_TMPDIR}/gh.count.CREATE")" -eq 1 ]
+}
+
+@test "deliver_issue_create_run keeps gh warnings on stderr out of the Issue number" {
+    use_issue_create
+    export GH_MOCK_CREATE_WARN="warning: a new gh version is available"
+    write_issues "$(issues_for 1 n)"
+    run deliver_message_send
+    [ "$status" -eq 0 ]
+    grep -qx -- '- created #101: title n1' "${GITHUB_STEP_SUMMARY}"
+}
+
+@test "deliver_issue_create_run reports the gh stderr when an Issue cannot be created" {
+    use_issue_create
+    export GH_MOCK_CREATE_RC=1 GH_MOCK_CREATE_ERR="HTTP 410: Issues are disabled"
+    write_issues "$(issues_for 1 n)"
+    run deliver_message_send
+    [ "$status" -ne 0 ]
+    grep -q 'Issues are disabled' "${LOOP_FAILURE_FILE}"
 }

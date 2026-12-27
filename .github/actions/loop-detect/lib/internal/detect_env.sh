@@ -25,34 +25,6 @@
 LOOP_DETECT_ENV_ARGS=()
 
 #######################################
-# detect_env_get: Print one validated detect_env_json value without exporting it
-#
-# Globals:
-#   LOOP_DETECT_ENV_ARGS - KEY=VALUE entries (read)
-#
-# Arguments:
-#   $1 - Key
-#
-# Outputs:
-#   The value on stdout; nothing when the key is absent
-#
-# Returns:
-#   0 always
-#
-#######################################
-function detect_env_get {
-    local entry
-
-    for entry in "${LOOP_DETECT_ENV_ARGS[@]+"${LOOP_DETECT_ENV_ARGS[@]}"}"; do
-        if [[ ${entry} == "$1="* ]]; then
-            printf '%s' "${entry#*=}"
-            return 0
-        fi
-    done
-    return 0
-}
-
-#######################################
 # detect_env_build_args: Validate detect_env_json and fill LOOP_DETECT_ENV_ARGS
 #
 # Globals:
@@ -111,4 +83,32 @@ function detect_env_build_args {
             LOOP_DETECT_ENV_ARGS+=("${key}=${value}")
         fi
     done < <(jq -j 'to_entries[] | "\(.key)\u0000\(.value | type)\u0000\(.value | if type == "string" then . elif type == "null" or type == "array" or type == "object" then "" else tostring end)\u0000"' <<< "${env_json}")
+}
+
+#######################################
+# detect_env_get: Print one validated detect_env_json value without exporting it
+#
+# Globals:
+#   LOOP_DETECT_ENV_ARGS - KEY=VALUE entries (read)
+#
+# Arguments:
+#   $1 - Key
+#
+# Outputs:
+#   The value on stdout; nothing when the key is absent
+#
+# Returns:
+#   0 always
+#
+#######################################
+function detect_env_get {
+    local entry
+
+    for entry in "${LOOP_DETECT_ENV_ARGS[@]+"${LOOP_DETECT_ENV_ARGS[@]}"}"; do
+        if [[ ${entry} == "$1="* ]]; then
+            printf '%s' "${entry#*=}"
+            return 0
+        fi
+    done
+    return 0
 }

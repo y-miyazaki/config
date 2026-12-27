@@ -230,7 +230,7 @@ Enabled managers include:
 - `terraform-linters/tflint`
 - `zizmorcore/zizmor`
 - `golangci/golangci-lint`
-- `golang/vuln` (uses `extractVersionTemplate` to parse `govulncheck/vX.Y.Z` tags)
+- `golang.org/x/vuln` (`go` datasource)
 - `golang/go`
 - `python` (`python_version` input, `python-version` datasource; only `X.Y.Z` defaults, so `3.x` is left alone)
 - `pytest`

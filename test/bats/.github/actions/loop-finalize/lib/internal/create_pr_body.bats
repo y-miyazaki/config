@@ -10,6 +10,7 @@
 # - create_pr_body_build carries engine, model and tokens in the loop meta block
 # - create_pr_body_build carries outcome into the loop meta table
 # - create_pr_body_build keeps commit and release SHAs so the agent report can link them
+# - create_pr_body_slim_detect_json keeps the rendered failure fields and drops log excerpts
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -143,4 +144,13 @@ setup() {
     [ "$status" -eq 0 ]
     [[ $output == *"| [abcdef0](https://github.com/org/repo/commit/${sha_a}) |"* ]]
     [[ $output == *"| [1234567](https://github.com/org/repo/commit/${sha_b}) |"* ]]
+}
+
+@test "create_pr_body_slim_detect_json keeps the rendered failure fields and drops log excerpts" {
+    run create_pr_body_slim_detect_json '{"failures":[{"job_name":"lint","run_url":"u","log_excerpt":"long log","reason":null}]}'
+    [ "$status" -eq 0 ]
+    [ "$(jq -c '.failures' <<< "${output}")" = '[{"run_url":"u","job_name":"lint"}]' ]
+
+    run create_pr_body_slim_detect_json '{}'
+    [ "$(jq -c '.failures' <<< "${output}")" = '[]' ]
 }

@@ -12,7 +12,8 @@
 #   - An AWS API error fails the run; only a resource that does not exist is skipped
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -211,7 +212,7 @@ jobs:
             echo "🛑 Pausing Redshift cluster: $CLUSTER"
             ERR=$(aws redshift pause-cluster --cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if grep -qiE "is in paused state|already.*paused|InvalidClusterStateFault|cannot be paused" <<< "$ERR"; then
+              if grep -qiE "is in paused state|already.*paused" <<< "$ERR"; then
                 echo "ℹ️ Redshift cluster cannot be paused or is already paused (ignoring): $ERR"
               else
                 echo "$ERR"
@@ -238,7 +239,7 @@ jobs:
             echo "▶️  Resuming Redshift cluster: $CLUSTER"
             ERR=$(aws redshift resume-cluster --cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if grep -qiE "is in available state|already.*available|InvalidClusterStateFault|cannot be resumed" <<< "$ERR"; then
+              if grep -qiE "is in available state|already.*available" <<< "$ERR"; then
                 echo "ℹ️ Redshift cluster cannot be resumed or is already available (ignoring): $ERR"
               else
                 echo "$ERR"

@@ -1,13 +1,14 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016 # mock bodies expand when the mock runs
 
-# Tests for the inline shell of .github/workflows/cd-aws-ecs.yaml, ci-aws-ecs.yaml and cd-github-pages-multi.yaml
+# Tests for the inline shell of .github/workflows/cd-aws-ecs.yaml, ci-aws-ecs.yaml, cd-github-pages-multi.yaml, cd-aws-resources.yaml and cd-aws-batch-schedules.yaml
 #
 # Use cases:
 # - ecschedule runs with -prune when the config has a trackingId or is the only scheduled task directory
 # - ecschedule runs without -prune, with a warning, when several directories share the default trackingId
 # - a single configured Pages artifact is downloaded by name, several without a name
 # - a configured Pages artifact that is missing from the run fails the merge
+# - the AWS report artifact steps move the output, warn on an empty output directory, and fail when the move fails
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -74,6 +75,31 @@ run_ecschedule() {
     run bash "${BATS_TEST_TMPDIR}/validate.sh"
     [ "${status}" -eq 0 ]
     [ ! -s "${GITHUB_OUTPUT}" ]
+}
+
+@test "artifact steps move the output, warn when it is empty and fail when the move fails" {
+    local workflow dir step
+    for workflow in cd-aws-resources cd-aws-batch-schedules; do
+        dir="${BATS_TEST_TMPDIR}/${workflow}"
+        mkdir -p "${dir}/out"
+        step="$(grep -m1 -oE 'Prepare artifact.*' "${WORKFLOW_DIR}/${workflow}.yaml")"
+        workflow_run_block "${WORKFLOW_DIR}/${workflow}.yaml" "${step}" > "${dir}/step.sh"
+        [ -s "${dir}/step.sh" ]
+
+        run env OUTDIR=out ARTIFACT_BASE=base bash -c 'cd "$1" && bash step.sh' _ "${dir}"
+        [ "${status}" -eq 0 ]
+        [[ ${output} == *"::warning::No files in out"* ]]
+
+        echo x > "${dir}/out/a.csv"
+        run env OUTDIR=out ARTIFACT_BASE=base bash -c 'cd "$1" && bash step.sh' _ "${dir}"
+        [ "${status}" -eq 0 ]
+        [ -f "${dir}/artifact-output/base/a.csv" ]
+
+        # A directory cannot replace the file that is already there
+        mkdir "${dir}/out/a.csv"
+        run env OUTDIR=out ARTIFACT_BASE=base bash -c 'cd "$1" && bash step.sh' _ "${dir}"
+        [ "${status}" -ne 0 ]
+    done
 }
 
 @test "ecschedule keeps -prune with a trackingId or a single directory" {

@@ -30,6 +30,7 @@
 # - usage_build_json reports by_model and sessions for a maker/checker run
 # - usage_build_json keeps a single model field when one model ran
 # - usage_render_agent_line reports session figures, not run totals
+# - usage_render_cursor_stream_log_summary prints one line per tool call
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -379,4 +380,14 @@ setup() {
     [[ ${out} == *"input=22"* ]]
     [[ ${out} == *"output=6410"* ]]
     [[ ${out} == *"cost_usd=1.100000"* ]]
+}
+
+@test "usage_render_cursor_stream_log_summary prints one line per tool call" {
+    local stream="${BATS_TEST_TMPDIR}/tools.ndjson"
+    printf '%s\n' '{"type":"tool_call","n":"one"}' '{"type":"tool_call","n":"two"}' > "${stream}"
+    usage_cursor_stream_tool_summary_line() { printf 'tool %s' "$(jq -r '.n' <<< "$1")"; }
+
+    run usage_render_cursor_stream_log_summary "${stream}"
+    [ "$status" -eq 0 ]
+    [[ $'\n'"${output}"$'\n' == *$'\ntool one\ntool two\n'* ]]
 }

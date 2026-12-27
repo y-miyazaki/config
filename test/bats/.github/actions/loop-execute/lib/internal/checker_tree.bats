@@ -136,3 +136,15 @@ teardown() {
     checker_tree_remove "${WORK}" "${CHECKER}"
     [ ! -e "${CHECKER}" ]
 }
+
+@test "checker_tree_prepare refuses a branch that tracks the diff file as a symlink" {
+    local target="${BATS_TEST_TMPDIR}/outside"
+    printf 'keep\n' > "${target}"
+    mkdir -p "${WORK}/.loop"
+    ln -s "${target}" "${WORK}/.loop/trusted-paths.diff"
+    bats_git_cmd -C "${WORK}" add -f .loop/trusted-paths.diff
+    bats_git_commit "${WORK}" "plant symlink"
+    run checker_tree_prepare "${WORK}" "${CHECKER}" "origin/main"
+    [ "${status}" -eq 2 ]
+    [ "$(cat "${target}")" = "keep" ]
+}

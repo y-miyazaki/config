@@ -12,7 +12,8 @@
 #   - An AWS API error fails the run; only a resource that does not exist is skipped
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None
@@ -210,7 +211,7 @@ jobs:
             echo "🛑 Stopping RDS cluster: $CLUSTER"
             ERR=$(aws rds stop-db-cluster --db-cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if grep -qiE "is in stopped state|already.*stopped|InvalidDBClusterStateFault" <<< "$ERR"; then
+              if grep -qiE "is in stopped state|already.*stopped" <<< "$ERR"; then
                 echo "ℹ️ RDS cluster is already stopped (ignoring): $ERR"
               else
                 echo "$ERR"
@@ -236,7 +237,7 @@ jobs:
             echo "▶️  Starting RDS cluster: $CLUSTER"
             ERR=$(aws rds start-db-cluster --db-cluster-identifier "$CLUSTER" 2>&1) || RC=$?
             if [ "${RC:-0}" -ne 0 ]; then
-              if grep -qiE "is in available state|already.*available|InvalidDBClusterStateFault" <<< "$ERR"; then
+              if grep -qiE "is in available state|already.*available" <<< "$ERR"; then
                 echo "ℹ️ RDS cluster is already available (ignoring): $ERR"
               else
                 echo "$ERR"

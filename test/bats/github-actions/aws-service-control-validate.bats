@@ -188,3 +188,10 @@ CANDIDATES='[{"item":"queue-a","match":["queue-a"],"label":"queue-a"},{"item":"q
     [ "$status" -eq 1 ]
     [[ $output == *"is not valid JSON"* ]]
 }
+
+@test "check_service_control_inputs rejects manual targets that are not a JSON array" {
+    run env AUTO_DISCOVER=false MANUAL_TARGETS_JSON='{"a":"i-1"}' GITHUB_OUTPUT="${BATS_TEST_TMPDIR}/out" \
+        bash -c "source '${VALIDATE_LIB}'; INPUT_FIELD_NAME=ids RESOURCE_LABEL=ids ACTION=stop; check_service_control_inputs"
+    [ "$status" -ne 0 ]
+    [[ $output == *"is not a JSON array"* ]]
+}

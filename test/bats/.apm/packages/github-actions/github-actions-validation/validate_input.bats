@@ -8,7 +8,7 @@
 # - unknown options (for example --fix, which has no fixer here) exit non-zero
 # - a missing path or a non-YAML file is rejected
 # - several files and directories scope the ORD-01 target list
-# - --changed-only keeps only YAML files with uncommitted git changes, narrowed by paths
+# - --changed-only keeps only YAML files with uncommitted git changes, narrowed by paths, non-ASCII names included
 # - --quiet combined with --verbose is rejected
 # - the zizmor online-audit fallback logs a WARN without --verbose, and only on connectivity failures
 # - every run ends with the VALIDATION_RESULT block: PASS, fail-fast FAIL then SKIP, fallback WARN, changed-only no-op, missing tool
@@ -39,6 +39,20 @@ setup() {
 
 teardown() {
     rm -rf "${REPO}"
+}
+
+@test "--changed-only keeps a workflow file with a non-ASCII name" {
+    cd "${REPO}"
+    git config core.quotePath true
+    : > .github/workflows/日本.yml
+    : > .github/workflows/変更.yml
+    git add .github/workflows/変更.yml
+    CHANGED_ONLY=true PATH_ARGS=()
+    local -a out=()
+    collect_yaml_map_order_targets out
+    [ "${#out[@]}" -eq 2 ]
+    [[ ${out[*]} == *"/.github/workflows/日本.yml"* ]]
+    [[ ${out[*]} == *"/.github/workflows/変更.yml"* ]]
 }
 
 @test "--changed-only keeps modified and untracked workflow files only" {

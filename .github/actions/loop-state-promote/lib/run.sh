@@ -11,12 +11,12 @@
 #   - Merged PRs promote pending.sha to last_sha
 #   - Closed-without-merge PRs clear pending and add the pr_closed effect to consecutive_failures
 #   - Never push state commits onto fix-PR heads (avoids [skip ci] pollution)
-#   - Prefer direct push to branch_state; open auto-merge state PR when push is blocked
+#   - Prefer direct push to state_branch; open auto-merge state PR when push is blocked
 #   - A push that loses a race is replayed on the latest state (up to PROMOTE_MAX_RETRIES attempts)
 #   - A close without merge counts as a failure through the outcome mapping table (lib/loop/outcome.sh)
 #
 # Output:
-#   Commits updated state files to branch_state when matches exist
+#   Commits updated state files to state_branch when matches exist
 #
 # Dependencies:
 #   - bash, git, jq, gh
@@ -221,18 +221,20 @@ function commit_changed_state_files {
 #   Newline-separated state file paths on stdout
 #
 # Returns:
-#   0 on success
+#   0 on success (no .loop directory lists nothing); 1 when git cannot read the branch
 #
 #######################################
 function list_state_files {
     local branch="$1"
+    local path paths
 
-    local path
+    # Captured first: a process substitution would hide a git failure as "no state files".
+    paths="$(git ls-tree -r --name-only "origin/${branch}" -- .loop)" || return 1
     while IFS= read -r path; do
         if check_names_state_file "${path}"; then
             printf '%s\n' "${path}"
         fi
-    done < <(git ls-tree -r --name-only "origin/${branch}" -- .loop 2> /dev/null || true)
+    done <<< "${paths}"
 }
 
 #######################################
@@ -281,7 +283,8 @@ function open_state_pr_fallback {
 #
 # Returns:
 #   0 when there is nothing to push on this branch or the update landed; PUSH_RACE_RETRY_STATUS when
-#   the push lost a race and attempts remain; 1 when a state file on the branch is not valid state JSON
+#   the push lost a race and attempts remain; 1 when the state files cannot be listed or one is not valid
+#   state JSON
 #
 #######################################
 function process_state_push_branch {
@@ -289,7 +292,7 @@ function process_state_push_branch {
     local -a changed_files=()
     local -a state_files=()
     local -a target_keys=()
-    local now state_file state_tmp target_key target_list
+    local now state_file state_tmp target_key target_list state_list
 
     STATE_BRANCH="${push_branch}"
     check_state_push_branch || exit 1
@@ -297,7 +300,11 @@ function process_state_push_branch {
     git fetch origin "${STATE_BRANCH}" --prune
     git checkout -B "${STATE_BRANCH}" "origin/${STATE_BRANCH}"
 
-    mapfile -t state_files < <(list_state_files "${STATE_BRANCH}")
+    if ! state_list="$(list_state_files "${STATE_BRANCH}")"; then
+        echo "::error::Cannot list state files on ${STATE_BRANCH}; pending state was not updated."
+        return 1
+    fi
+    [[ -z ${state_list} ]] || mapfile -t state_files <<< "${state_list}"
     if [[ ${#state_files[@]} -eq 0 ]]; then
         echo "No loop state files found on ${STATE_BRANCH}."
         return 0
@@ -380,8 +387,15 @@ function main {
 
     local rc
     for ((PROMOTE_ATTEMPT = 1; PROMOTE_ATTEMPT <= PROMOTE_MAX_RETRIES; PROMOTE_ATTEMPT++)); do
-        rc=0
-        process_state_push_branch "${STATE_BRANCH}" || rc=$?
+        # Not "process_state_push_branch || rc=$?": a condition turns errexit off for the whole call, and a
+        # failed update or commit would then push an empty or stale state and report success.
+        set +e
+        (
+            set -e
+            process_state_push_branch "${STATE_BRANCH}"
+        )
+        rc=$?
+        set -e
         if [[ ${rc} -ne ${PUSH_RACE_RETRY_STATUS} ]]; then
             return "${rc}"
         fi

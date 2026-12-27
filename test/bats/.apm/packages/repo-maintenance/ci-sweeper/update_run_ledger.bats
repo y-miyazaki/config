@@ -26,14 +26,15 @@ source "${_bats_support}/support/common.bash"
 LEDGER_SCRIPT="$(apm_skill_script_path ci-sweeper update_run_ledger.sh)"
 
 setup() {
-    mkdir -p .loop
-    LEDGER_FILE=".loop/test-ledger-${BATS_TEST_NUMBER}-$$.json"
+    LEDGER_FILE="${BATS_TEST_TMPDIR}/.loop/ledger.json"
+    mkdir -p "${BATS_TEST_TMPDIR}/.loop"
     printf '%s' '{"runs":{}}' > "${LEDGER_FILE}"
-    export CI_SWEEPER_LEDGER_FILE="${LEDGER_FILE}"
+    export CI_SWEEPER_LEDGER_FILE=".loop/ledger.json"
 }
 
-teardown() {
-    rm -f "${LEDGER_FILE:-}"
+# Run the script in the test's own directory; it accepts only a relative ledger path under .loop/
+run_ledger() {
+    run bash -c 'cd "$1" && shift && bash "$@"' _ "${BATS_TEST_TMPDIR}" "${LEDGER_SCRIPT}" "$@"
 }
 
 @test "update_run_ledger defaults ledger to .loop/state-ci-sweeper-run-ledger.json" {
@@ -50,7 +51,7 @@ teardown() {
 @test "update_run_ledger resolves head_sha from TARGET_JSON head_sha field" {
     export TARGET_JSON='{"workflow_run_id":"789","workflow_name":"ci-markdown","head_sha":"cafebabe","from":{"ref":"deadbeef"}}'
     export OUTCOME="watch"
-    run bash "${LEDGER_SCRIPT}"
+    run_ledger
     [ "$status" -eq 0 ]
     run jq -e '.runs["789"].head_sha == "cafebabe"' "${LEDGER_FILE}"
     [ "$status" -eq 0 ]
@@ -62,7 +63,7 @@ teardown() {
 @test "update_run_ledger resolves fields from TARGET_JSON env" {
     export TARGET_JSON='{"workflow_run_id":"789","workflow_name":"ci-markdown","from":{"ref":"deadbeef"}}'
     export OUTCOME="pr_created"
-    run bash "${LEDGER_SCRIPT}"
+    run_ledger
     [ "$status" -eq 0 ]
     run jq -e '.runs["789"].outcome == "pr_created"' "${LEDGER_FILE}"
     [ "$status" -eq 0 ]
@@ -72,7 +73,7 @@ teardown() {
 }
 
 @test "update_run_ledger writes a new ledger entry" {
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --run-id 123 \
         --workflow ci-markdown \
         --head-sha abc1234 \
@@ -89,7 +90,7 @@ teardown() {
 
 @test "update_run_ledger increments reject_count on rejected outcome" {
     printf '%s' '{"runs":{"456":{"outcome":"rejected","reject_count":1,"updated_at":"2026-07-10T00:00:00Z"}}}' > "${LEDGER_FILE}"
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --run-id 456 \
         --workflow ci-go \
         --head-sha def5678 \
@@ -100,7 +101,7 @@ teardown() {
 }
 
 @test "update_run_ledger exits 0 when run-id is omitted" {
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --workflow ci-markdown \
         --head-sha abc1234 \
         --outcome unchanged
@@ -110,7 +111,7 @@ teardown() {
 
 @test "update_run_ledger exits 0 on corrupt ledger file" {
     printf '%s' 'not json' > "${LEDGER_FILE}"
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --run-id 999 \
         --workflow test \
         --head-sha abc \
@@ -125,7 +126,7 @@ teardown() {
     jq -nc --arg updated_at "${recent}" \
         '{runs:{"111":{outcome:"pr_created",reject_count:0,updated_at:$updated_at,workflow_name:"ci-shell"}}}' \
         > "${LEDGER_FILE}"
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --run-id 222 \
         --workflow ci-markdown \
         --head-sha abc1234 \
@@ -147,7 +148,7 @@ teardown() {
             "mid":{outcome:"rejected",reject_count:1,updated_at:$mid,workflow_name:"ci-mid"},
             "keep":{outcome:"watch",reject_count:0,updated_at:$recent,workflow_name:"ci-keep"}
         }}' > "${LEDGER_FILE}"
-    run bash "${LEDGER_SCRIPT}" \
+    run_ledger \
         --run-id 333 \
         --workflow ci-markdown \
         --head-sha abc1234 \
@@ -169,7 +170,7 @@ teardown() {
         legacy="${pair%%:*}"
         expected="${pair##*:}"
         rm -f "${LEDGER_FILE}"
-        run bash "${LEDGER_SCRIPT}" --run-id 321 --workflow ci-markdown --head-sha abc1234 --outcome "${legacy}"
+        run_ledger --run-id 321 --workflow ci-markdown --head-sha abc1234 --outcome "${legacy}"
         [ "$status" -eq 0 ]
         run jq -e --arg expected "${expected}" '.runs["321"].outcome == $expected' "${LEDGER_FILE}"
         [ "$status" -eq 0 ]
@@ -177,7 +178,7 @@ teardown() {
 }
 
 @test "update_run_ledger records pr_pushed" {
-    run bash "${LEDGER_SCRIPT}" --run-id 654 --workflow ci-markdown --head-sha abc1234 --outcome pr_pushed
+    run_ledger --run-id 654 --workflow ci-markdown --head-sha abc1234 --outcome pr_pushed
     [ "$status" -eq 0 ]
     run jq -e '.runs["654"].outcome == "pr_pushed"' "${LEDGER_FILE}"
     [ "$status" -eq 0 ]

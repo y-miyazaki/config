@@ -18,6 +18,21 @@
 set -euo pipefail
 
 #######################################
+# activate_package_manager: Activate the requested pnpm version (nothing to do for npm)
+#
+# Arguments:
+#   $1 - package manager (npm or pnpm)
+#
+# Returns:
+#   Exit status of corepack
+#######################################
+function activate_package_manager {
+    if [[ $1 == "pnpm" ]]; then
+        corepack prepare "pnpm@$(resolve_pnpm_version)" --activate
+    fi
+}
+
+#######################################
 # install_dependencies: Install project dependencies from the lockfile
 #
 # Arguments:
@@ -28,7 +43,6 @@ set -euo pipefail
 #######################################
 function install_dependencies {
     if [[ $1 == "pnpm" ]]; then
-        corepack prepare "pnpm@$(resolve_pnpm_version)" --activate
         pnpm install --frozen-lockfile
     else
         npm ci
@@ -227,7 +241,11 @@ function run_projects {
         (
             set -e
             cd "${project_dir}"
-            install_dependencies "${pm}"
+            activate_package_manager "${pm}"
+            # precheck only compares the lockfile; installing first would hide its own messages behind npm ci's
+            if [[ ${MODE} != "precheck" ]]; then
+                install_dependencies "${pm}"
+            fi
             "project_${MODE}" "${project_dir}" "${pm}"
         ) < /dev/null # a task that reads stdin would swallow the remaining project paths
         rc=$?

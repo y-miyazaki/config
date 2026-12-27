@@ -1,7 +1,7 @@
 #######################################
 # Description:
 #   Composite action: single AI agent session
-#   Runs one agent session (claude, copilot, codex, cursor). For non-loop one-shot use.
+#   Runs one agent session (claude, copilot, codex, cursor). Used as the L1 loop agent.
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/loop-agent-once@<commit SHA>
@@ -21,7 +21,7 @@
 #   - docs/reference/specification.md
 #######################################
 name: loop-agent-once
-description: "Run a single AI agent session (claude/copilot/codex/cursor). For non-loop one-shot use."
+description: "Run a single AI agent session (claude/copilot/codex/cursor). Used as the L1 loop agent."
 
 inputs:
   agent_cli_version:

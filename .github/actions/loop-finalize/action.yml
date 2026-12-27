@@ -419,7 +419,8 @@ runs:
       run: bash "${GITHUB_ACTION_PATH}/lib/write_state.sh"
 
     - name: Delete Agent Branch
-      if: always() && steps.agent_push.outputs.pushed == 'true' && (inputs.verdict == 'REJECT' || inputs.delivery == 'none' || inputs.delivery == 'issue_comment' || inputs.delivery == 'issue_create' || inputs.delivery == 'pr_review')
+      # should_delete_rejected_branch.sh owns the verdict and delivery rule; this gate only needs a pushed branch
+      if: always() && steps.agent_push.outputs.pushed == 'true'
       shell: bash
       env:
         AGENT_BRANCH: ${{ steps.agent_push.outputs.branch }}
@@ -441,7 +442,10 @@ runs:
           echo "::error::Invalid branch name: ${AGENT_BRANCH}"
           exit 1
         fi
-        gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${AGENT_BRANCH}" 2>/dev/null || true
+        # Non-critical cleanup: warn so a leftover branch is visible, but keep the run outcome
+        if ! gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${AGENT_BRANCH}"; then
+          echo "::warning::loop-finalize: could not delete the agent branch ${AGENT_BRANCH}"
+        fi
 
     # Fails the action after the cleanup steps so github.action_status (and the
     # run outcome) reflect a failed agent branch push.

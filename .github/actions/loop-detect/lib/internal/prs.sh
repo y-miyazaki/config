@@ -62,6 +62,7 @@ function prs_list_open {
             number,title,headRefName,headRefOid,baseRefName,isCrossRepository,isDraft,author,labels,state \
             2> /dev/null || true)"
         if [[ -z ${pr_line} ]]; then
+            echo "::warning::pull_request:${DETECT_PR_NUMBER} could not be read; skipping it"
             return 0
         fi
         pr_state="$(jq -r '.state // empty' <<< "${pr_line}")"

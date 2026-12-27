@@ -214,3 +214,12 @@ run_task() {
     [ "${status}" -eq 3 ]
     [ "$(grep -c '^npm test' "${CALLS}")" -eq 1 ]
 }
+
+@test "precheck activates the requested pnpm version without installing" {
+    make_project a pnpm-lock.yaml
+    run_task MODE=precheck PNPM_VERSION=9.15.0
+    [ "${status}" -eq 0 ]
+    grep -q '^corepack prepare pnpm@9.15.0 --activate \[a\]$' "${CALLS}"
+    run grep -q 'frozen-lockfile' "${CALLS}"
+    [ "${status}" -ne 0 ]
+}

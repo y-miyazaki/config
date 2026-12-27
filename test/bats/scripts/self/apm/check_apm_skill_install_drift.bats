@@ -26,6 +26,7 @@ LOOP_SKILLS_FIXTURE=(
     docs-updater
     github-issue-autofix
     github-issue-triage
+    github-pr-review
     github-pr-revise
     refactor
     tech-debt
@@ -93,7 +94,7 @@ setup() {
 @test "check_apm_skill_install_drift reports OK when mirrors match sources" {
     run bash "${SCRIPT}"
     [ "$status" -eq 0 ]
-    [[ $output == *"apm skill install drift: OK (9 skills"*"2 targets)"* ]]
+    [[ $output == *"apm skill install drift: OK (10 skills"*"2 targets)"* ]]
 }
 
 @test "record_drift appends lines and increments DRIFT_COUNT" {
@@ -106,4 +107,15 @@ setup() {
     run bash -c "source '${SCRIPT}'; declare -F main check_skill_target_drift record_drift | wc -l"
     [ "$status" -eq 0 ]
     [ "$output" = "3" ]
+}
+
+@test "check_apm_skill_install_drift rejects an unknown option" {
+    run bash "${SCRIPT}" --bogus
+    [ "$status" -eq 2 ]
+}
+
+@test "check_apm_skill_install_drift prints usage for --help" {
+    run bash "${SCRIPT}" --help
+    [ "$status" -eq 0 ]
+    [[ $output == *"Usage:"* ]]
 }

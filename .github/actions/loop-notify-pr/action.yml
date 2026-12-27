@@ -12,7 +12,7 @@
 #
 # Dependencies:
 #   - Required inputs loop_name, outcome, pr_number, github_token
-#   - Node.js
+#   - gh, jq
 #
 # References:
 #   - docs/explanation/loop-engineering/loop-engineering-design.md

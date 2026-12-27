@@ -148,7 +148,7 @@ inputs:
     required: false
   prompt_verifier_regression:
     default: ""
-    description: "Checker REGRESSION mode body. Placeholders: {{attempt}}, {{open_rejections}}, {{attempt_delta}}"
+    description: "Checker REGRESSION mode body. Placeholders: {{attempt}}, {{max_attempts}}, {{open_rejections}}, {{attempt_delta}}"
     required: false
   prompt_verifier_task:
     default: ""

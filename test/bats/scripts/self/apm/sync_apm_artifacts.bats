@@ -13,6 +13,7 @@
 # - --force, --check, explicit components and --skip-* flags never skip
 # - only a successful default run records the fingerprint
 # - the fingerprint lives in the git dir and ignores files outside the watched paths
+# - the fingerprint is computed when the last tracked input is deleted in the work tree
 # - apm install gets --force only with --apm-force, and a failed install prints the --apm-force recovery hint
 # - check_agent_config_json refuses an agent config file that is not valid JSON and accepts valid or absent files
 # - apm install is not started when an agent config file is not valid JSON
@@ -124,6 +125,15 @@ function fp_decide {
         [ "$status" -eq 0 ]
         [[ ${lines[-1]} == "RUN" ]]
     done
+}
+
+@test "the fingerprint is computed when the last tracked input is deleted in the work tree" {
+    fingerprint_repo
+    git -C "${FP_REPO}" add -A
+    rm "${FP_REPO}/scripts/tool.sh"
+    run env -u GIT_DIR -u GIT_WORK_TREE bash -c "cd '${FP_REPO}' && source scripts/self/apm/sync_apm_artifacts.sh && compute_inputs_fingerprint '${FP_REPO}'"
+    [ "$status" -eq 0 ]
+    [[ ${output} =~ ^[0-9a-f]{64}$ ]]
 }
 
 @test "only a successful default run records the fingerprint" {

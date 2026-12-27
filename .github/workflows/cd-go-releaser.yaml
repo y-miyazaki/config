@@ -100,8 +100,8 @@ jobs:
             fi
           fi
 
-          git fetch --tags
-          if git rev-parse "$VERSION" >/dev/null 2>&1; then
+          # Checkout has fetch-depth 0, so the tags are already here; a branch of the same name is not a tag
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
             echo "tag_exists=true" >> "$GITHUB_OUTPUT"
             echo "✅ Tag $VERSION already exists"
           else

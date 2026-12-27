@@ -8,6 +8,9 @@
 # - create_s3_bucket stops on any other creation error such as access denied
 # - create_s3_bucket stops when the bucket name is owned by another account
 # - create_s3_bucket succeeds when the bucket is created
+# - apply_bucket_policy substitutes every template placeholder
+
+bats_require_minimum_version 1.5.0
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -62,4 +65,17 @@ EOF
 @test "create_s3_bucket succeeds when the bucket is created" {
     run_create "" 0
     [ "$status" -eq 0 ]
+}
+
+@test "apply_bucket_policy substitutes every template placeholder" {
+    export POLICY_OUT="${BATS_TEST_TMPDIR}/policy.json"
+    mock_aws_write << 'EOS'
+#!/usr/bin/env bash
+cat > "$POLICY_OUT"
+EOS
+    run bash -c "source '${INIT_STATE_SCRIPT}'; BUCKET=test-bucket; AWS_ACCOUNT_ID=123456789012; apply_bucket_policy"
+    [ "$status" -eq 0 ]
+    run ! grep -q '##' "${POLICY_OUT}"
+    grep -q 'arn:aws:s3:::test-bucket/\*' "${POLICY_OUT}"
+    grep -q '123456789012' "${POLICY_OUT}"
 }

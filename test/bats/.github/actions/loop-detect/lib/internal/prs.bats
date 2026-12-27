@@ -21,6 +21,7 @@
 # - prs_list_open warns when gh pr list fails instead of failing silently
 # - prs_out_of_scope wip_title matches wip as a word in any case and not words that start with wip
 # - prs_list_open fails when gh missing and detect_pr_enabled is true
+# - prs_list_open with DETECT_PR_NUMBER warns when that PR cannot be read
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -326,4 +327,17 @@ EOF
     PATH="${mock_bin}:${PATH}"
     prs_list_open "fork" "" "token"
     [ "${#OPEN_PRS_JSON[@]}" -eq 0 ]
+}
+
+@test "prs_list_open with DETECT_PR_NUMBER warns when that PR cannot be read" {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    printf '#!/bin/bash\nexit 1\n' > "${BATS_TEST_TMPDIR}/bin/gh"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
+    DETECT_PR_ENABLED="true"
+    DETECT_PR_NUMBER="42"
+
+    run prs_list_open "" "" "token"
+    [ "$status" -eq 0 ]
+    [[ $output == *"::warning::pull_request:42 could not be read"* ]]
 }

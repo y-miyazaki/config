@@ -173,6 +173,15 @@ function check_loop_write_contract_all {
         echo "::error::agent_edit_allowlist and agent_edit_denylist do not support {a,b} groups; list each pattern" >&2
         return 1
     fi
+    local pattern
+    local -a patterns=()
+    text_split_csv "${agent_edit_denylist}" patterns
+    for pattern in "${patterns[@]}"; do
+        if [[ ${pattern} == /* || (${pattern} == */ && ${pattern} != *'**/') ]]; then
+            echo "::error::agent_edit_denylist pattern matches no file (no leading / or trailing /): ${pattern}" >&2
+            return 1
+        fi
+    done
 
     case "${agent_unchanged_verdict}" in
         APPROVE | REJECT) ;;

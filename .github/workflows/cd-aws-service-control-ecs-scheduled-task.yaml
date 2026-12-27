@@ -13,7 +13,8 @@
 #   - The cluster of a scheduled task is the Arn of the ECS target of its EventBridge rule (EcsParameters has no cluster field)
 #
 # Dependencies:
-#   None
+#   - Secret AWS_IAM_ROLE_ARN
+#   - Secret AWS_REGION
 #
 # References:
 #   None

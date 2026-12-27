@@ -25,12 +25,15 @@
 # - verifier_run rejects and blocks a changed path with unsafe characters
 # - verifier_run rejects and blocks when the checker changed the working tree or HEAD
 # - verifier_run rejects when the checker writes into GITHUB_WORKSPACE, a directory other than the worktree
+# - verifier_run rejects without starting the checker when the tree cannot be recorded before it, and blocks when it cannot be read after it
+# - verifier_run sees a checker edit, and keeps the verdict without one, when .loop/ is gitignored
 # - verifier_run keeps the checker verdict when the checker left the tree untouched
 # - verifier_run records the files the checker names and infers them only when the JSON has none
 # - verifier_run runs the checker in a tree without the maker's instruction files and passes their changes as data
 # - verifier_run stays in INITIAL mode until a checker returned a readable verdict, then uses REGRESSION mode
 # - verifier_run does not give the checker a rubric about the maker report, which it never receives
 # - verifier_run tells the checker the attempt cap and adds the last-attempt notice only on the last attempt
+# - verifier_run ends the run on a checker tree boundary violation and keeps the retry on any other failure
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -500,6 +503,70 @@ _verifier_checker_fixture() {
     [[ "$(cat "${attempt_dir}/checker_tampered")" == "true" ]]
 }
 
+@test "verifier_run rejects without starting the checker when the tree cannot be recorded" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-no-baseline"
+
+    _verifier_checker_fixture
+    # A directory that is not a git work tree makes the snapshot fail
+    GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/not-a-repo"
+    mkdir -p "${GITHUB_WORKSPACE}"
+    function agent_run_capture {
+        : > "${BATS_TEST_TMPDIR}/checker-ran"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}/verdict")" = "REJECT" ]
+    grep -q 'Could not record the working tree' "${attempt_dir}/reason"
+    [ ! -e "${BATS_TEST_TMPDIR}/checker-ran" ]
+}
+
+@test "verifier_run blocks when the tree cannot be read after the checker" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-unreadable"
+
+    _verifier_checker_fixture
+    GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/workspace-unreadable"
+    bats_git_fresh_repo "${GITHUB_WORKSPACE}"
+    printf 'x\n' > "${GITHUB_WORKSPACE}/x.txt"
+    bats_git_commit "${GITHUB_WORKSPACE}" "init"
+    function agent_run_capture {
+        mv "${GITHUB_WORKSPACE}/.git" "${BATS_TEST_TMPDIR}/moved-git"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    run verifier_run "${attempt_dir}" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}/verdict")" = "REJECT" ]
+    [ "$(cat "${attempt_dir}/checker_tampered")" = "true" ]
+    [ "$(cat "${attempt_dir}/denylist_blocked")" = "true" ]
+}
+
+@test "verifier_run compares the tree when .loop/ is gitignored" {
+    local attempt_dir="${BATS_TEST_TMPDIR}/attempt-ignored"
+
+    _verifier_checker_fixture
+    printf '.loop/\n' > "${WORKTREE_PATH}/.gitignore"
+    bats_git_commit "${WORKTREE_PATH}" "ignore .loop"
+    mkdir -p "${WORKTREE_PATH}/.loop"
+    printf 'log\n' > "${WORKTREE_PATH}/.loop/log.txt"
+    function agent_run_capture {
+        printf 'more\n' >> "${WORKTREE_PATH}/.loop/log.txt"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+    run verifier_run "${attempt_dir}-keep" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}-keep/verdict")" = "APPROVE" ]
+
+    function agent_run_capture {
+        printf 'edited\n' > "${WORKTREE_PATH}/b.txt"
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+    run verifier_run "${attempt_dir}-edit" 1 "true"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${attempt_dir}-edit/checker_tampered")" = "true" ]
+}
+
 @test "verifier_run keeps the checker verdict when the checker left the tree untouched" {
     local attempt_dir="${BATS_TEST_TMPDIR}/attempt-clean"
 
@@ -710,4 +777,20 @@ _verifier_checker_fixture() {
     verifier_run "${attempt_dir}" 2 "false"
     [ "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -eq 2 ]
     [ "$(cat "${attempt_dir}/verdict")" = "REJECT" ]
+}
+
+@test "verifier_run blocks the run only when the checker tree reports a boundary violation" {
+    local rc attempt_dir
+    _verifier_checker_fixture
+    checker_tree_remove() { :; }
+
+    for rc in 1 2; do
+        attempt_dir="${BATS_TEST_TMPDIR}/attempt-tree-${rc}"
+        mkdir -p "${attempt_dir}"
+        eval "checker_tree_prepare() { return ${rc}; }"
+        verifier_run "${attempt_dir}" 1 "true" || true
+        [[ "$(cat "${attempt_dir}/verdict")" == "REJECT" ]]
+    done
+    [[ "$(cat "${BATS_TEST_TMPDIR}/attempt-tree-2/denylist_blocked")" == "true" ]]
+    [[ "$(cat "${BATS_TEST_TMPDIR}/attempt-tree-1/denylist_blocked" 2> /dev/null || true)" != "true" ]]
 }

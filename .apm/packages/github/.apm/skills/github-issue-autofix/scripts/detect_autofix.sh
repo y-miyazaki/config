@@ -265,7 +265,7 @@ function open_pr_fixes_issue {
     scan_assert_below_limit "${prs}" "open"
 
     # GitHub closing keywords (tense variants) for same-repo #N
-    pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)\\s+#${issue_number}\\b"
+    pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)(?:\\s*:\\s*|\\s+)#${issue_number}\\b"
     jq -e --arg re "${pattern}" '
         map(select((.title + "\n" + (.body // "")) | test($re))) | length > 0
     ' <<< "${prs}" > /dev/null 2>&1 || rc=$?
@@ -481,7 +481,7 @@ function scan_build_items {
 
     while IFS= read -r number; do
         [[ -n ${number} ]] || continue
-        pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)\\s+#${number}\\b"
+        pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)(?:\\s*:\\s*|\\s+)#${number}\\b"
         rc=0
         jq -e --arg re "${pattern}" '
             any(.[]; ((.title // "") + "\n" + (.body // "")) | test($re))
@@ -612,7 +612,7 @@ function scan_has_newer_human_comment {
 #
 #######################################
 function scan_latest_closed_at {
-    local pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)\\s+#${2}\\b"
+    local pattern="(?i)\\b(fix(?:e[sd])?|close[sd]?|resolve[sd]?)(?:\\s*:\\s*|\\s+)#${2}\\b"
     jq -r --arg re "${pattern}" '
         [.[] | select(.closedAt != null)
              | select(((.title // "") + "\n" + (.body // "")) | test($re))
