@@ -64,7 +64,7 @@ permissions:
 
 jobs:
   apm-audit:
-    uses: y-miyazaki/config/.github/workflows/ci-apm-audit.yaml@0bffe5cb7d44dd16a4152db8e3cd038aea98b1a6 # v1.12.32
+    uses: y-miyazaki/config/.github/workflows/ci-apm-audit.yaml@c55bb66326811703f8176b6ec446ccaf5fa8e149 # v1.12.32
     with:
       # Default false: this repo adds hooks/skills outside strict APM drift parity.
       check_drift: false

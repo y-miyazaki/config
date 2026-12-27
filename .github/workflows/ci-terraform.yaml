@@ -125,7 +125,7 @@ jobs:
 
       - name: Resolve TFLint config path
         id: tflint-config
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@0bffe5cb7d44dd16a4152db8e3cd038aea98b1a6 # v1.12.32
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@c55bb66326811703f8176b6ec446ccaf5fa8e149 # v1.12.32
         with:
           mode: config
           terraform_path: ${{ env.TERRAFORM_PATH }}
@@ -164,7 +164,7 @@ jobs:
           TFLINT_RESOLVED_CONFIG: ${{ steps.tflint-config.outputs.path }}
 
       - name: Lint Terraform modules
-        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@0bffe5cb7d44dd16a4152db8e3cd038aea98b1a6 # v1.12.32
+        uses: y-miyazaki/config/.github/actions/terraform-tflint-run@c55bb66326811703f8176b6ec446ccaf5fa8e149 # v1.12.32
         with:
           github_token: ${{ github.token }}
           mode: modules
@@ -173,7 +173,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@0bffe5cb7d44dd16a4152db8e3cd038aea98b1a6 # v1.12.32
+        uses: y-miyazaki/config/.github/actions/summary@c55bb66326811703f8176b6ec446ccaf5fa8e149 # v1.12.32
         with:
           artifacts: |
             (none)

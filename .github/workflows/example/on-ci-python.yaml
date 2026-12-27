@@ -57,6 +57,6 @@ permissions:
 
 jobs:
   python-ci:
-    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@0bffe5cb7d44dd16a4152db8e3cd038aea98b1a6 # v1.12.32
+    uses: y-miyazaki/config/.github/workflows/ci-python.yaml@c55bb66326811703f8176b6ec446ccaf5fa8e149 # v1.12.32
     permissions:
       contents: read
