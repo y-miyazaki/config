@@ -3373,7 +3373,7 @@ url_api = "https://api.github.com/repos/microsoft/waza/releases/assets/901878012
 provenance = "github-attestations"
 
 [[tools."go:github.com/go-delve/delve/cmd/dlv"]]
-version = "1.27.2"
+version = "1.28.0"
 backend = "go:github.com/go-delve/delve/cmd/dlv"
 
 [[tools."go:github.com/go-gremlins/gremlins/cmd/gremlins"]]
