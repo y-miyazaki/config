@@ -74,7 +74,7 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Install APM CLI
-        uses: y-miyazaki/config/.github/actions/github-release-install@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/github-release-install@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           asset_pattern: "apm-linux-x86_64.tar.gz"
           binary: apm
@@ -98,27 +98,27 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/git-auth@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
 
       - name: Commit changes
-        uses: y-miyazaki/config/.github/actions/git-commit-push@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/git-commit-push@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           branch: ${{ github.head_ref || github.ref_name }}
           message: "chore(ci): update apm lockfile"
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/git-auth@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/summary@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           params: |
             apm_version: ${{ env.APM_VERSION }}

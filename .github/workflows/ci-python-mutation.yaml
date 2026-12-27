@@ -167,7 +167,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@004cfd0351f090caa60d58858db33d7726d361b5 # v1.12.33
+        uses: y-miyazaki/config/.github/actions/summary@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
         with:
           artifacts: |
             mutation-${{ env.COMPONENT }}
