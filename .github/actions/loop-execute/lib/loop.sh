@@ -39,6 +39,7 @@ DENYLIST_BLOCKED="false"
 OPEN_REJECTIONS_JSON='[]'
 REJECT_FEEDBACK=""
 FINALIZE_OUTCOME_OVERRIDE=""
+MAKER_CAPPED="false"
 MAKER_EXIT_NONZERO="false"
 MAKER_TOKENS_SPENT=0
 
@@ -185,6 +186,7 @@ function promote_has_changes_after_attempt {
 #   HAS_CHANGES - Whether this run or HEAD vs base has product changes (read/write)
 #   OPEN_REJECTIONS_JSON - Open rejection array JSON (read/write)
 #   FINALIZE_OUTCOME_OVERRIDE - watch (skill) or error (maker exited non-zero with no tokens and no diff) when set (write)
+#   MAKER_CAPPED - Whether the current attempt's maker hit its turn or spend cap (write; read by verifier_run)
 #   MAKER_EXIT_NONZERO - Whether the current attempt's maker exited non-zero (write)
 #   MAKER_TOKENS_SPENT - Tokens the current attempt's maker spent (write)
 #   REASON - Verdict reason for current attempt (read/write)
@@ -233,11 +235,12 @@ function run_bounded_loop {
 
         PROMPT="${agent_prompt}"
         EFFORT="${AGENT_MAKER_EFFORT:-}"
+        MAX_BUDGET_USD="${AGENT_MAKER_MAX_BUDGET_USD:-}"
         MAX_TURNS="${AGENT_MAKER_MAX_TURNS}"
         MODEL="${AGENT_MAKER_MODEL}"
         USAGE_ROLE="maker"
         WORKING_DIRECTORY="${WORKTREE_PATH}"
-        export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
+        export PROMPT EFFORT MAX_BUDGET_USD MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
 
         echo "Running maker agent (fresh session)..."
         pre_head="$(git -C "${WORKTREE_PATH}" rev-parse HEAD)"
@@ -246,6 +249,8 @@ function run_bounded_loop {
             echo "::warning::Maker agent exited non-zero on attempt ${ATTEMPT}"
             MAKER_EXIT_NONZERO="true"
         fi
+        MAKER_CAPPED="false"
+        ! usage_session_capped || MAKER_CAPPED="true"
         MAKER_TOKENS_SPENT=$(($(usage_tokens_total) - tokens_before))
 
         if ! maker_harvest_workspace_into_worktree; then
@@ -298,7 +303,11 @@ function run_bounded_loop {
         promote_has_changes_after_attempt "${ATTEMPT}" "${pre_head}" "${attempt_committed}"
 
         if [[ ${HAS_CHANGES} != "true" ]]; then
-            if [[ -f ${attempt_dir}/agent-output.txt ]] \
+            if [[ ${MAKER_CAPPED} == "true" ]]; then
+                # An unfinished session proves nothing: neither "no changes needed" nor watch
+                VERDICT="REJECT"
+                REASON="Maker stopped at its cap (${USAGE_SESSION_END_REASON}) with no file changes"
+            elif [[ -f ${attempt_dir}/agent-output.txt ]] \
                 && parse_outcome_override_from_agent_output "$(cat "${attempt_dir}/agent-output.txt")"; then
                 FINALIZE_OUTCOME_OVERRIDE="watch"
                 REASON="Skill classified as watch with no file changes"
@@ -340,8 +349,9 @@ function run_bounded_loop {
             echo "::endgroup::"
             break
         fi
-        if [[ -f ${attempt_dir}/checker_tampered ]]; then
-            # The checker changed the tree; no later attempt may build on it or approve it.
+        if [[ -f ${attempt_dir}/checker_tampered || -f ${attempt_dir}/checker_capped ]]; then
+            # Tampered: the checker changed the tree; no later attempt may build on it or approve it.
+            # Capped: there is no review to act on, so another maker session would only spend more.
             echo "Verdict: ${VERDICT} — ${REASON}"
             echo "::endgroup::"
             break

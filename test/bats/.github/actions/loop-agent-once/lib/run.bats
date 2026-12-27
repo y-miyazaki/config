@@ -118,20 +118,23 @@ EOF
     _stub_claude_cli
     MODEL="legacy-model"
     EFFORT="legacy-effort"
+    MAX_BUDGET_USD="88"
     MAX_TURNS="99"
     AGENT_MAKER_MODEL="claude-sonnet-5"
     AGENT_MAKER_EFFORT="high"
+    AGENT_MAKER_MAX_BUDGET_USD="5"
     AGENT_MAKER_MAX_TURNS="7"
     OUTPUT_FILE=""
     run run_loop_agent_once
     [ "$status" -eq 0 ]
-    [ "$(cat "${CLAUDE_ARGS_FILE}")" = "${CLAUDE_BASE_ARGS} --effort high --max-turns 7 --model claude-sonnet-5" ]
+    [ "$(cat "${CLAUDE_ARGS_FILE}")" = "${CLAUDE_BASE_ARGS} --effort high --max-budget-usd 5 --max-turns 7 --model claude-sonnet-5" ]
 }
 
 @test "run_loop_agent_once maps AGENT_MAKER_* onto the role vars before agent_run_capture" {
     _stub_claude_cli
     MODEL="legacy-model"
     EFFORT="legacy-effort"
+    MAX_BUDGET_USD="88"
     MAX_TURNS="99"
     AGENT_MAKER_MODEL="claude-opus-5"
     AGENT_MAKER_EFFORT="low"
@@ -147,8 +150,9 @@ EOF
     _stub_claude_cli
     MODEL="legacy-model"
     EFFORT="legacy-effort"
+    MAX_BUDGET_USD="88"
     MAX_TURNS="99"
-    unset AGENT_MAKER_MODEL AGENT_MAKER_EFFORT AGENT_MAKER_MAX_TURNS
+    unset AGENT_MAKER_MODEL AGENT_MAKER_EFFORT AGENT_MAKER_MAX_BUDGET_USD AGENT_MAKER_MAX_TURNS
     OUTPUT_FILE=""
     run run_loop_agent_once
     [ "$status" -eq 0 ]

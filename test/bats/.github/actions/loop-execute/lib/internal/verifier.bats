@@ -17,6 +17,8 @@
 # - verifier_run rejects instead of approving when the branch diff cannot be computed
 # - verifier_run honors AGENT_UNCHANGED_VERDICT when the branch diff is empty
 # - verifier_run fails (no REJECT default) when AGENT_UNCHANGED_VERDICT is empty
+# - verifier_run rejects a capped maker's diff without a checker session, after the path guards, and closes that rejection on the next uncapped attempt
+# - verifier_run refuses a capped checker's verdict and records no rejection for the maker
 # - verifier_run closes an open report-format rejection once the report check passes
 # - verifier_run keeps the report-format rejection open while the report check still fails
 # - verifier_run writes denylist_blocked when the diff matches the denylist
@@ -601,6 +603,52 @@ _verifier_checker_fixture() {
     [ "${#output}" -lt 20000 ]
     [[ ${output} == *"Truncated at ${VERIFIER_CONTEXT_INLINE_MAX} of 200000 characters"* ]]
     [ "$(wc -c < "${BATS_TEST_TMPDIR}/verifier-context.md")" -eq 200001 ]
+}
+
+@test "verifier_run rejects a capped maker without a checker session and closes it once the maker finishes" {
+    local dir="${BATS_TEST_TMPDIR}/attempt-maker-cap"
+
+    _verifier_checker_fixture
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+    }
+
+    MAKER_CAPPED="true"
+    verifier_run "${dir}-1" 1 "true"
+    [ "$(cat "${dir}-1/verdict")" = "REJECT" ]
+    [ ! -e "${dir}-1/checker-prompt.txt" ]
+    [ "$(jq -r '.[0].issue' <<< "${OPEN_REJECTIONS_JSON}")" = "${REJECTIONS_ISSUE_MAKER_CAPPED}" ]
+
+    MAKER_CAPPED="false"
+    verifier_run "${dir}-2" 2 "true"
+    [ "$(cat "${dir}-2/verdict")" = "APPROVE" ]
+    [ "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -eq 0 ]
+}
+
+@test "verifier_run still blocks a denylisted path when the maker was capped" {
+    local dir="${BATS_TEST_TMPDIR}/attempt-cap-deny"
+
+    _verifier_checker_fixture
+    AGENT_EDIT_DENYLIST="**"
+    MAKER_CAPPED="true"
+    verifier_run "${dir}" 1 "true"
+    [ "$(cat "${dir}/verdict")" = "REJECT" ]
+    [ "$(cat "${dir}/denylist_blocked")" = "true" ]
+}
+
+@test "verifier_run refuses the verdict of a capped checker and records no rejection" {
+    local dir="${BATS_TEST_TMPDIR}/attempt-checker-cap"
+
+    _verifier_checker_fixture
+    function agent_run_capture {
+        printf '```json\n{"verdict":"APPROVE","reason":"ok"}\n```\n' > "$1"
+        USAGE_SESSION_END_REASON="budget_exhausted"
+        return 1
+    }
+    verifier_run "${dir}" 1 "true"
+    [ "$(cat "${dir}/verdict")" = "REJECT" ]
+    [ -f "${dir}/checker_capped" ]
+    [ "$(jq 'length' <<< "${OPEN_REJECTIONS_JSON}")" -eq 0 ]
 }
 
 @test "verifier_run uses REGRESSION mode only after a checker returned a readable verdict" {

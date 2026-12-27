@@ -37,11 +37,11 @@ ACTION_YML="$(bats_workspace_root)/.github/actions/loop-execute/action.yml"
 @test "action inputs follow the naming rule in alphabetical order" {
     local expected
     expected="$(printf '%s\n' \
-        agent_checker_effort agent_checker_instructions agent_checker_max_turns \
+        agent_checker_effort agent_checker_instructions agent_checker_max_budget_usd agent_checker_max_turns \
         agent_checker_model agent_checker_path_pattern agent_checker_skill_name \
         agent_cli_version agent_commit_message agent_edit_allowlist \
         agent_edit_denylist agent_engine agent_loop_max_attempts \
-        agent_maker_effort agent_maker_max_turns agent_maker_model \
+        agent_maker_effort agent_maker_max_budget_usd agent_maker_max_turns agent_maker_model \
         agent_maker_skill_name agent_report_check agent_token agent_tool_allowlist \
         agent_tool_denylist \
         agent_unchanged_verdict base_branch branch github_token handoff_dir \

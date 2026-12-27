@@ -383,7 +383,7 @@
     ]
   },
   "attribution": {
-    "commit": "Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>",
+    "commit": "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>",
     "pr": "\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)"
   },
   "autoCompactEnabled": true,

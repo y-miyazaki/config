@@ -23,6 +23,8 @@
 #   non-zero without spending tokens, with no diff and no watch outcome (a zero exit, a
 #   diff, spent tokens, or a watch outcome keeps the override empty)
 # - run_bounded_loop rejects without running the checker when the maker commit fails, and retries
+# - run_bounded_loop rejects a capped maker without a diff even when AGENT_UNCHANGED_VERDICT is APPROVE
+# - run_bounded_loop stops after a capped checker, and tells the checker step when the maker was capped
 # - usage_tokens_total sums the four usage counters and treats unset counters as 0
 # - usage_is_measured is true for claude and cursor only; an unmeasured engine keeps rejected
 
@@ -323,6 +325,45 @@ prepare_no_change_loop() {
     [ "${VERDICT}" = "REJECT" ]
     [ -z "${FINALIZE_OUTCOME_OVERRIDE}" ]
     [ "${MAKER_TOKENS_SPENT}" -eq 500 ]
+}
+
+@test "run_bounded_loop rejects a capped maker without a diff even when no changes would approve" {
+    prepare_no_change_loop 1
+    AGENT_UNCHANGED_VERDICT="APPROVE"
+    function agent_run_capture {
+        printf 'no actionable failures\n' > "$1"
+        USAGE_SESSION_END_REASON="budget_exhausted"
+        return 1
+    }
+
+    run_bounded_loop > /dev/null
+    [ "${VERDICT}" = "REJECT" ]
+    [ -z "${FINALIZE_OUTCOME_OVERRIDE}" ]
+    [[ ${REASON} == *"budget_exhausted"* ]]
+}
+
+@test "run_bounded_loop passes MAKER_CAPPED per attempt and stops after a capped checker" {
+    prepare_no_change_loop 3
+    MAKER_CALLS=0
+    CAPPED_LOG=""
+    function agent_run_capture {
+        : > "$1"
+        MAKER_CALLS=$((MAKER_CALLS + 1))
+        USAGE_SESSION_END_REASON="completed"
+        [[ ${MAKER_CALLS} -gt 1 ]] || USAGE_SESSION_END_REASON="max_turns"
+    }
+    function maker_commit_worktree_if_needed { return 0; }
+    function promote_has_changes_after_attempt { :; }
+    function verifier_run {
+        CAPPED_LOG+="${MAKER_CAPPED} "
+        printf 'REJECT\n' > "$1/verdict"
+        printf 'r\n' > "$1/reason"
+        [[ $2 -eq 1 ]] || printf 'true\n' > "$1/checker_capped"
+    }
+
+    run_bounded_loop > /dev/null
+    [ "${CAPPED_LOG}" = "true false " ]
+    [ "${VERDICT}" = "REJECT" ]
 }
 
 @test "run_bounded_loop keeps the override empty for an engine whose usage is not measured" {

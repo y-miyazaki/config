@@ -28,6 +28,8 @@ USAGE_SESSIONS_JSON="[]"
 # Session scope: role/attempt plus the totals snapshot taken at session start
 USAGE_SESSION_ROLE=""
 USAGE_SESSION_ATTEMPT=""
+# Why the claude CLI ended the session, verbatim (completed, max_turns, api_error, ...); empty = not reported
+USAGE_SESSION_END_REASON=""
 USAGE_SESSION_BASE_INPUT=0
 USAGE_SESSION_BASE_OUTPUT=0
 USAGE_SESSION_BASE_CACHE_READ=0
@@ -39,12 +41,13 @@ USAGE_SESSION_BASE_COST=""
 #
 # Description:
 #   Ignores non-JSON lines. Reads the model from the system init event and the
-#   token counts from the result event.
+#   token counts and end reason from the result event.
 #
 # Globals:
 #   USAGE_INPUT_TOTAL - Incremented when result usage is present
 #   USAGE_OUTPUT_TOTAL - Incremented when result usage is present
 #   USAGE_MODEL - Set from system init or result metadata
+#   USAGE_SESSION_END_REASON - Set from the result event
 #
 # Arguments:
 #   $1 - Single NDJSON line from claude stream-json output
@@ -72,6 +75,8 @@ function usage_accumulate_claude_line {
     fi
     [[ ${event_type} == "result" ]] || return 0
 
+    # terminal_reason is the finer value; a CLI that omits it still sends subtype
+    USAGE_SESSION_END_REASON="$(jq -r '.terminal_reason // .subtype // empty' <<< "${line}" 2> /dev/null || true)"
     input="$(jq -r '(.usage.input_tokens // 0)' <<< "${line}" 2> /dev/null || echo "0")"
     output="$(jq -r '(.usage.output_tokens // 0)' <<< "${line}" 2> /dev/null || echo "0")"
     cache_write="$(jq -r '(.usage.cache_creation_input_tokens // 0)' <<< "${line}" 2> /dev/null || echo "0")"
@@ -514,13 +519,15 @@ function usage_render_agent_line {
 #   USAGE_INPUT_TOTAL - Input token total for the summary line
 #   USAGE_OUTPUT_TOTAL - Output token total for the summary line
 #   USAGE_MODEL - Model name for the summary line
+#   USAGE_SESSION_END_REASON - End reason for the summary line and the warning
 #
 # Arguments:
 #   $1 - Path to the captured NDJSON stream file
 #
 # Outputs:
-#   Summary line, usage line, a permission_denials warning annotation when any
-#   tool call was denied, then the agent's final text
+#   Summary line, usage line, a warning annotation when the session ended early,
+#   a permission_denials warning annotation when any tool call was denied, then
+#   the agent's final text
 #
 # Returns:
 #   0 on success
@@ -545,8 +552,17 @@ function usage_render_claude_stream_log_summary {
         "${stream_file}" 2> /dev/null | tail -1)"
 
     echo "Agent summary: role=${USAGE_SESSION_ROLE:-agent} model=${USAGE_MODEL:-unknown}" \
-        "tools=${tool_count:-0} turns=${num_turns:-0} duration_ms=${duration_ms:-0}"
+        "tools=${tool_count:-0} turns=${num_turns:-0} duration_ms=${duration_ms:-0}" \
+        "end_reason=${USAGE_SESSION_END_REASON:-unknown}"
     usage_render_agent_line
+    # The caller only sees a non-zero exit, which looks the same for a turn limit and an API error.
+    case "${USAGE_SESSION_END_REASON}" in
+        "" | completed | success) ;;
+        *)
+            echo "::warning::Agent ended early: role=${USAGE_SESSION_ROLE:-agent}" \
+                "end_reason=${USAGE_SESSION_END_REASON} turns=${num_turns:-0}"
+            ;;
+    esac
     # A denial means the session silently skipped work it was asked to do, and the
     # run still exits zero; surface it as an annotation so it is not buried in logs.
     if [[ -n ${permission_denials} && ${permission_denials} != "[]" ]]; then
@@ -654,6 +670,7 @@ function usage_reset_totals {
     USAGE_SESSIONS_JSON="[]"
     USAGE_SESSION_ROLE=""
     USAGE_SESSION_ATTEMPT=""
+    USAGE_SESSION_END_REASON=""
 }
 
 #######################################
@@ -751,12 +768,41 @@ function usage_run_cursor_agent {
 function usage_session_begin {
     USAGE_SESSION_ROLE="${1:-agent}"
     USAGE_SESSION_ATTEMPT="${2:-}"
+    USAGE_SESSION_END_REASON=""
     USAGE_SESSION_BASE_INPUT="${USAGE_INPUT_TOTAL}"
     USAGE_SESSION_BASE_OUTPUT="${USAGE_OUTPUT_TOTAL}"
     USAGE_SESSION_BASE_CACHE_READ="${USAGE_CACHE_READ_TOTAL}"
     USAGE_SESSION_BASE_CACHE_WRITE="${USAGE_CACHE_WRITE_TOTAL}"
     USAGE_SESSION_BASE_COST="${USAGE_COST_USD}"
     USAGE_MODEL=""
+}
+
+#######################################
+# usage_session_capped: Return 0 when the last session was stopped by its turn or spend cap
+#
+# Description:
+#   Such a session did not finish: a maker leaves partial work and a checker no
+#   verdict to trust. Only the claude CLI reports an end reason.
+#
+# Globals:
+#   USAGE_SESSION_END_REASON - End reason of the last session (read)
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when capped, 1 otherwise
+#
+#######################################
+function usage_session_capped {
+    # The first two are terminal_reason values, the last two the subtype fallback
+    case "${USAGE_SESSION_END_REASON:-}" in
+        max_turns | budget_exhausted | error_max_turns | error_max_budget_usd) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 #######################################
@@ -819,6 +865,7 @@ function usage_session_end {
         --arg attempt "${USAGE_SESSION_ATTEMPT}" \
         --arg model "${USAGE_MODEL}" \
         --arg cost_usd "${cost}" \
+        --arg end_reason "${USAGE_SESSION_END_REASON}" \
         --argjson input "$((USAGE_INPUT_TOTAL - USAGE_SESSION_BASE_INPUT))" \
         --argjson output "$((USAGE_OUTPUT_TOTAL - USAGE_SESSION_BASE_OUTPUT))" \
         --argjson cache_read "$((USAGE_CACHE_READ_TOTAL - USAGE_SESSION_BASE_CACHE_READ))" \
@@ -827,7 +874,8 @@ function usage_session_end {
                cache_read: $cache_read, cache_write: $cache_write}
               + (if ($attempt | length) > 0 then {attempt: ($attempt | tonumber)} else {} end)
               + (if ($model | length) > 0 then {model: $model} else {} end)
-              + (if ($cost_usd | length) > 0 then {cost_usd: ($cost_usd | tonumber)} else {} end)]' \
+              + (if ($cost_usd | length) > 0 then {cost_usd: ($cost_usd | tonumber)} else {} end)
+              + (if ($end_reason | length) > 0 then {end_reason: $end_reason} else {} end)]' \
         <<< "${USAGE_SESSIONS_JSON}")"
     USAGE_SESSION_ROLE=""
     USAGE_SESSION_ATTEMPT=""

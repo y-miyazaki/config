@@ -182,20 +182,22 @@ Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped
 
 #### Agent and engine
 
-| Input                        | Type   | Required | Default         | Maps to                                        |
-| ---------------------------- | ------ | -------- | --------------- | ---------------------------------------------- |
-| `agent_maker_max_turns`      | number | yes      | —               | `loop-detect`                                  |
-| `agent_maker_model`          | string | yes      | —               | `loop-detect`                                  |
-| `agent_maker_effort`         | string | no       | —               | `loop-detect`                                  |
-| `agent_loop_max_attempts`    | number | yes      | —               | `loop-detect`                                  |
-| `agent_checker_instructions` | string | yes      | —               | `loop-detect` (multiline markdown)             |
-| `agent_checker_max_turns`    | number | yes      | —               | `loop-detect`                                  |
-| `agent_checker_model`        | string | yes      | —               | `loop-detect`                                  |
-| `agent_checker_effort`       | string | no       | —               | `loop-detect`                                  |
-| `agent_engine`               | string | yes      | —               | `loop-detect` / `ci-loop-agent`                |
-| `level`                      | string | yes      | —               | `loop-detect`                                  |
-| `agent_maker_skill_name`     | string | yes      | —               | `loop-detect`                                  |
-| `agent_checker_skill_name`   | string | no       | `loop-verifier` | `ci-loop-agent` → `loop-execute` checker skill |
+| Input                          | Type   | Required | Default         | Maps to                                        |
+| ------------------------------ | ------ | -------- | --------------- | ---------------------------------------------- |
+| `agent_maker_max_budget_usd`   | number | no       | `5`             | `ci-loop-agent`                                |
+| `agent_maker_max_turns`        | number | yes      | —               | `loop-detect`                                  |
+| `agent_maker_model`            | string | yes      | —               | `loop-detect`                                  |
+| `agent_maker_effort`           | string | no       | —               | `loop-detect`                                  |
+| `agent_loop_max_attempts`      | number | yes      | —               | `loop-detect`                                  |
+| `agent_checker_instructions`   | string | yes      | —               | `loop-detect` (multiline markdown)             |
+| `agent_checker_max_budget_usd` | number | no       | `3`             | `ci-loop-agent`                                |
+| `agent_checker_max_turns`      | number | yes      | —               | `loop-detect`                                  |
+| `agent_checker_model`          | string | yes      | —               | `loop-detect`                                  |
+| `agent_checker_effort`         | string | no       | —               | `loop-detect`                                  |
+| `agent_engine`                 | string | yes      | —               | `loop-detect` / `ci-loop-agent`                |
+| `level`                        | string | yes      | —               | `loop-detect`                                  |
+| `agent_maker_skill_name`       | string | yes      | —               | `loop-detect`                                  |
+| `agent_checker_skill_name`     | string | no       | `loop-verifier` | `ci-loop-agent` → `loop-execute` checker skill |
 
 #### Platform (branch, budget, finalize)
 

@@ -155,6 +155,7 @@ function agent_append_claude_permission_args {
 #   EFFORT - Optional reasoning effort level (engines with a dedicated flag only)
 #   AGENT_ENGINE - Engine name (claude|copilot|codex|cursor)
 #   LOOP_MESSAGE_DIR - Optional directory the agent writes message files into, granted as an extra directory (claude only)
+#   MAX_BUDGET_USD - Optional spend cap for the session in USD (claude only)
 #   MAX_TURNS - Optional max turns override
 #   MODEL - Optional model override
 #   PROMPT - Prompt text
@@ -178,6 +179,7 @@ function agent_run {
 
     mcp_prepare_agent "${AGENT_ENGINE:-}" "${working_root}"
     agent_warn_unsupported_allowed_tools "${AGENT_ENGINE:-}"
+    agent_warn_unsupported_budget "${AGENT_ENGINE:-}"
     agent_warn_unsupported_effort "${AGENT_ENGINE:-}"
 
     # Opened here rather than in agent_run_capture: loop-agent-once calls
@@ -261,6 +263,7 @@ function agent_run_engine {
             # the trusted checkout, outside the checker worktree; dontAsk denies the Read otherwise.
             if [[ ${allow_writes} != "true" && -n ${VERIFIER_SKILL_ROOT:-} ]]; then ARGS+=(--add-dir "${VERIFIER_SKILL_ROOT}"); fi
             if [[ -n ${EFFORT:-} ]]; then ARGS+=(--effort "${EFFORT}"); fi
+            if [[ -n ${MAX_BUDGET_USD:-} ]]; then ARGS+=(--max-budget-usd "${MAX_BUDGET_USD}"); fi
             if [[ -n ${MAX_TURNS:-} ]]; then ARGS+=(--max-turns "${MAX_TURNS}"); fi
             if [[ -n ${MODEL:-} ]]; then ARGS+=(--model "${MODEL}"); fi
             usage_run_claude_agent "${ARGS[@]}"
@@ -341,6 +344,31 @@ function agent_warn_unsupported_allowed_tools {
                 "(copilot: --allow-tool, cursor: .cursor/cli.json, codex: sandbox/approval policy)"
             ;;
     esac
+    return 0
+}
+
+#######################################
+# agent_warn_unsupported_budget: Report MAX_BUDGET_USD when the engine has no spend cap
+#
+# Globals:
+#   MAX_BUDGET_USD - Optional spend cap in USD (read)
+#
+# Arguments:
+#   $1 - Engine name
+#
+# Outputs:
+#   Workflow warning when MAX_BUDGET_USD is set for an engine that ignores it
+#
+# Returns:
+#   0 always
+#
+#######################################
+function agent_warn_unsupported_budget {
+    local engine_name="${1:?engine name required}"
+
+    if [[ -n ${MAX_BUDGET_USD:-} && ${engine_name} != "claude" ]]; then
+        echo "::warning::engine=${engine_name} has no spend cap; max_budget_usd='${MAX_BUDGET_USD}' is not enforced"
+    fi
     return 0
 }
 

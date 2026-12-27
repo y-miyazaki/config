@@ -7,7 +7,7 @@
 
 | 日付       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-21 | 本文を日本語化 (見出しは英語のまま、事実・判断の変更なし)                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-21 | 本文を日本語化 (見出しは英語のまま、事実・判断の変更なし)                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 2026-12-20 | v0.42.5 の [CLI リファレンス](https://microsoft.github.io/waza/reference/cli/) (2026-12-10 時点) に合わせてコマンド表を更新: ダッシュボード起動を `waza dashboard` から `waza serve` に修正、`waza preflight` / `waza gate` を追加、`waza run --engine` を追記。スキルのパスを `.claude/skills` に修正。テンプレートはリポジトリの `agent-skills-review/eval.yaml` と一致することを確認。未検証: `waza tokens compare main --threshold 10` のフラグ (サブコマンドの存在のみ確認) |
 | 2026-05-16 | 初版作成 (git 履歴上の作成日)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
@@ -23,7 +23,7 @@ config:
   timeout_seconds: 180
   parallel: false
   executor: mock
-  model: claude-sonnet-4-20250514
+  model: claude-sonnet-5-6
 
 metrics:
   - name: task_completion
@@ -60,7 +60,7 @@ graders:
   #     prompt: |
   #       Review the response for correctness, clarity, and completeness.
   #       Call set_waza_grade_pass if acceptable; otherwise set_waza_grade_fail with reasons.
-  #     model: claude-sonnet-4-20250514
+  #     model: claude-sonnet-5-6
 
 tasks:
   - "evals/tasks/*.yaml"

@@ -13,8 +13,9 @@
 #   - Reuses the shared usage capture (lib/loop/usage.sh, Cursor stream-json)
 #   - Avoid pipe subshells so USAGE_* globals persist
 #   - The action passes AGENT_MAKER_MODEL / AGENT_MAKER_EFFORT /
-#     AGENT_MAKER_MAX_TURNS; run_loop_agent_once assigns them to the shared
-#     role variables MODEL / EFFORT / MAX_TURNS before agent_run (same as the
+#     AGENT_MAKER_MAX_BUDGET_USD / AGENT_MAKER_MAX_TURNS; run_loop_agent_once
+#     assigns them to the shared role variables MODEL / EFFORT /
+#     MAX_BUDGET_USD / MAX_TURNS before agent_run (same as the
 #     maker in loop-execute/lib/loop.sh)
 #
 # Dependencies:
@@ -22,7 +23,8 @@
 #   - lib/loop (loop_message.sh, agent.sh, usage.sh) via internal/_init.sh
 #
 # Optional environment:
-#   AGENT_ENGINE, AGENT_MAKER_EFFORT, AGENT_MAKER_MAX_TURNS, AGENT_MAKER_MODEL,
+#   AGENT_ENGINE, AGENT_MAKER_EFFORT, AGENT_MAKER_MAX_BUDGET_USD,
+#   AGENT_MAKER_MAX_TURNS, AGENT_MAKER_MODEL,
 #   AGENT_TOKEN, AGENT_TOOL_ALLOWLIST, GITHUB_TOKEN, OUTPUT_FILE, PROMPT,
 #   WORKING_DIRECTORY, GITHUB_OUTPUT
 #   LOOP_MESSAGE_DIR: directory the agent writes message.md / message_labels.json
@@ -155,15 +157,16 @@ function prepare_loop_message_dir {
 #
 # Description:
 #   Maps the caller's maker settings onto the role variables agent_run reads
-#   (EFFORT, MAX_TURNS, MODEL). Without this assignment an L1 session would
+#   (EFFORT, MAX_BUDGET_USD, MAX_TURNS, MODEL). Without this assignment an L1 session would
 #   silently fall back to the engine CLI defaults.
 #
 # Globals:
 #   AGENT_ENGINE, AGENT_TOKEN, GITHUB_TOKEN, LOOP_MESSAGE_DIR, OUTPUT_FILE,
 #   WORKING_DIRECTORY, GITHUB_OUTPUT (read)
 #   PROMPT (read, write: the message directory is appended)
-#   AGENT_MAKER_EFFORT, AGENT_MAKER_MAX_TURNS, AGENT_MAKER_MODEL (read)
-#   EFFORT, MAX_TURNS, MODEL (write)
+#   AGENT_MAKER_EFFORT, AGENT_MAKER_MAX_BUDGET_USD, AGENT_MAKER_MAX_TURNS,
+#   AGENT_MAKER_MODEL (read)
+#   EFFORT, MAX_BUDGET_USD, MAX_TURNS, MODEL (write)
 #
 # Arguments:
 #   None
@@ -179,9 +182,10 @@ function run_loop_agent_once {
     local rc=0
 
     EFFORT="${AGENT_MAKER_EFFORT:-}"
+    MAX_BUDGET_USD="${AGENT_MAKER_MAX_BUDGET_USD:-}"
     MAX_TURNS="${AGENT_MAKER_MAX_TURNS:-}"
     MODEL="${AGENT_MAKER_MODEL:-}"
-    export EFFORT MAX_TURNS MODEL
+    export EFFORT MAX_BUDGET_USD MAX_TURNS MODEL
 
     prepare_loop_message_dir
     usage_reset_totals

@@ -42,6 +42,11 @@ on:
         description: "Domain-specific APPROVE/REJECT rubric"
         required: true
         type: string
+      agent_checker_max_budget_usd:
+        default: 3
+        description: "Maximum checker agent spend in USD per verification (claude only; must be greater than 0)"
+        required: false
+        type: number
       agent_checker_max_turns:
         description: "Maximum checker agent turns per verification"
         required: true
@@ -103,6 +108,11 @@ on:
         description: "Domain-specific maker instructions"
         required: false
         type: string
+      agent_maker_max_budget_usd:
+        default: 5
+        description: "Maximum maker agent spend in USD per loop attempt (claude only; must be greater than 0)"
+        required: false
+        type: number
       agent_maker_max_turns:
         description: "Maximum maker agent turns per loop attempt"
         required: true
@@ -508,6 +518,7 @@ jobs:
       agent_branch_prefix: ${{ inputs.agent_branch_prefix }}
       agent_checker_effort: ${{ inputs.agent_checker_effort }}
       agent_checker_instructions: ${{ inputs.agent_checker_instructions }}
+      agent_checker_max_budget_usd: ${{ inputs.agent_checker_max_budget_usd }}
       agent_checker_max_turns: ${{ inputs.agent_checker_max_turns }}
       agent_checker_model: ${{ inputs.agent_checker_model }}
       agent_checker_path_pattern: ${{ inputs.agent_checker_path_pattern }}
@@ -519,6 +530,7 @@ jobs:
       agent_engine: ${{ inputs.agent_engine }}
       agent_loop_max_attempts: ${{ inputs.agent_loop_max_attempts }}
       agent_maker_effort: ${{ inputs.agent_maker_effort }}
+      agent_maker_max_budget_usd: ${{ inputs.agent_maker_max_budget_usd }}
       agent_maker_max_turns: ${{ inputs.agent_maker_max_turns }}
       agent_maker_model: ${{ inputs.agent_maker_model }}
       agent_maker_skill_name: ${{ inputs.agent_maker_skill_name }}

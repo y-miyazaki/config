@@ -35,6 +35,10 @@ inputs:
     default: ""
     description: "Maker reasoning effort (claude: low|medium|high|xhigh|max). Empty = engine default"
     required: false
+  agent_maker_max_budget_usd:
+    default: ""
+    description: "Maximum maker agent spend in USD (claude only; must be greater than 0). Empty = no cap"
+    required: false
   agent_maker_max_turns:
     default: "5"
     description: "Maximum maker agent conversation turns"
@@ -110,6 +114,7 @@ runs:
       env:
         AGENT_ENGINE: ${{ inputs.agent_engine }}
         AGENT_MAKER_EFFORT: ${{ inputs.agent_maker_effort }}
+        AGENT_MAKER_MAX_BUDGET_USD: ${{ inputs.agent_maker_max_budget_usd }}
         AGENT_MAKER_MAX_TURNS: ${{ inputs.agent_maker_max_turns }}
         AGENT_MAKER_MODEL: ${{ inputs.agent_maker_model }}
         AGENT_TOKEN: ${{ inputs.agent_token }}

@@ -9,6 +9,7 @@
 #
 # Design Rules:
 # - Deterministic denylist/allowlist checks run before the LLM checker
+# - A capped maker is rejected without a checker session, and a capped checker never approves (fail closed)
 # - The maker report is checked by check_agent_report.sh only; the checker never receives it, so no report rubric is added to its prompt
 # - Checker output prefers fenced JSON; legacy formats are fallback only
 #######################################
@@ -165,10 +166,11 @@ function verifier_parse_output {
 #   BASE_BRANCH, AGENT_EDIT_DENYLIST, AGENT_EDIT_ALLOWLIST, WORKTREE_PATH
 #   CHECKER_HAS_REVIEWED - Whether a checker already returned a readable verdict (read/write); false selects INITIAL mode
 #   CHECKER_TRUSTED_PATHS - Optional comma-separated list replacing the default trusted instruction paths
+#   MAKER_CAPPED - true when this attempt's maker hit its turn or spend cap (read; default false)
 #   RUNNER_TEMP - Parent of the checker worktree (optional, default /tmp)
 #   AGENT_UNCHANGED_VERDICT - Verdict for an empty branch diff (APPROVE|REJECT)
-#   AGENT_CHECKER_EFFORT, AGENT_CHECKER_INSTRUCTIONS, AGENT_CHECKER_MAX_TURNS
-#   AGENT_CHECKER_MODEL
+#   AGENT_CHECKER_EFFORT, AGENT_CHECKER_INSTRUCTIONS
+#   AGENT_CHECKER_MAX_BUDGET_USD, AGENT_CHECKER_MAX_TURNS, AGENT_CHECKER_MODEL
 #   AGENT_LOOP_MAX_ATTEMPTS - Attempt cap shown to the checker; the last attempt adds PROMPT_VERIFIER_FINAL
 #   OPEN_REJECTIONS_JSON, AGENT_MAKER_SKILL_NAME, AGENT_REPORT_CHECK, VERIFIER_CONTEXT
 #   PROMPT_VERIFIER_* prompt env vars
@@ -266,6 +268,17 @@ function verifier_run {
             "Changed files are outside the allowlist" \
             "Limit changes to allowlisted paths or update the allowlist in the caller workflow" \
             "Allowlist violation: ${allowlist_files}"
+        cd "${old_pwd}" || return 1
+        return 0
+    fi
+
+    # The path guards above must still see partial work; a paid review of it is wasted
+    rejections_resolve_open "${REJECTIONS_ISSUE_MAKER_CAPPED}"
+    if [[ ${MAKER_CAPPED:-false} == "true" ]]; then
+        rejections_record_structured "${attempt_dir}" "${attempt_num}" "" \
+            "${REJECTIONS_ISSUE_MAKER_CAPPED}" \
+            "The partial work is in the branch: read the branch diff, finish only what is missing, then give the final report" \
+            "Maker stopped at its turn or spend cap; the work is unfinished"
         cd "${old_pwd}" || return 1
         return 0
     fi
@@ -374,11 +387,12 @@ function verifier_run {
     output_file="${attempt_dir}/checker-output.txt"
     PROMPT="$(cat "${prompt_file}")"
     EFFORT="${AGENT_CHECKER_EFFORT:-}"
+    MAX_BUDGET_USD="${AGENT_CHECKER_MAX_BUDGET_USD:-}"
     MAX_TURNS="${AGENT_CHECKER_MAX_TURNS}"
     MODEL="${AGENT_CHECKER_MODEL}"
     USAGE_ROLE="checker"
     WORKING_DIRECTORY="${checker_dir}"
-    export PROMPT EFFORT MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
+    export PROMPT EFFORT MAX_BUDGET_USD MAX_TURNS MODEL USAGE_ROLE WORKING_DIRECTORY
     # Read-only is enforced per engine only for claude; compare the tree so it
     # holds for every engine.
     if ! tree_before="$(verifier_tree_state)" || ! checker_before="$(verifier_tree_content "${checker_dir}")"; then
@@ -414,6 +428,16 @@ function verifier_run {
         # remote; checker_tampered makes loop.sh stop instead of starting another attempt.
         printf 'true\n' > "${attempt_dir}/denylist_blocked"
         printf 'true\n' > "${attempt_dir}/checker_tampered"
+        cd "${old_pwd}" || return 1
+        return 0
+    fi
+
+    if usage_session_capped; then
+        # No complete review exists and the maker has nothing to fix, so loop.sh stops here
+        printf '%s\n' "REJECT" > "${attempt_dir}/verdict"
+        printf '%s\n' "Checker stopped at its cap (${USAGE_SESSION_END_REASON}); refusing to approve without a full review" \
+            > "${attempt_dir}/reason"
+        printf 'true\n' > "${attempt_dir}/checker_capped"
         cd "${old_pwd}" || return 1
         return 0
     fi

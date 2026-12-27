@@ -32,6 +32,10 @@ inputs:
     default: ""
     description: "Domain-specific APPROVE/REJECT criteria (markdown)"
     required: false
+  agent_checker_max_budget_usd:
+    default: ""
+    description: "Maximum checker agent spend in USD per verification (claude only; must be greater than 0). Empty = no cap"
+    required: false
   agent_checker_max_turns:
     default: "3"
     description: "Maximum checker agent turns"
@@ -74,6 +78,10 @@ inputs:
   agent_maker_effort:
     default: ""
     description: "Maker reasoning effort (claude: low|medium|high|xhigh|max). Empty = engine default"
+    required: false
+  agent_maker_max_budget_usd:
+    default: ""
+    description: "Maximum maker agent spend in USD per loop attempt (claude only; must be greater than 0). Empty = no cap"
     required: false
   agent_maker_max_turns:
     default: "5"
@@ -234,6 +242,7 @@ runs:
       env:
         AGENT_CHECKER_EFFORT: ${{ inputs.agent_checker_effort }}
         AGENT_CHECKER_INSTRUCTIONS: ${{ inputs.agent_checker_instructions }}
+        AGENT_CHECKER_MAX_BUDGET_USD: ${{ inputs.agent_checker_max_budget_usd }}
         AGENT_CHECKER_MAX_TURNS: ${{ inputs.agent_checker_max_turns }}
         AGENT_CHECKER_MODEL: ${{ inputs.agent_checker_model }}
         AGENT_CHECKER_PATH_PATTERN: ${{ inputs.agent_checker_path_pattern }}
@@ -244,6 +253,7 @@ runs:
         AGENT_ENGINE: ${{ inputs.agent_engine }}
         AGENT_LOOP_MAX_ATTEMPTS: ${{ inputs.agent_loop_max_attempts }}
         AGENT_MAKER_EFFORT: ${{ inputs.agent_maker_effort }}
+        AGENT_MAKER_MAX_BUDGET_USD: ${{ inputs.agent_maker_max_budget_usd }}
         AGENT_MAKER_MAX_TURNS: ${{ inputs.agent_maker_max_turns }}
         AGENT_MAKER_MODEL: ${{ inputs.agent_maker_model }}
         AGENT_MAKER_SKILL_NAME: ${{ inputs.agent_maker_skill_name }}

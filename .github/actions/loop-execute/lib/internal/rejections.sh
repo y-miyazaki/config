@@ -14,7 +14,9 @@
 #   (rejections_resolve_open); only a checker APPROVE closes the others
 #######################################
 
-# Issue text of the report-format rejection; verifier.sh records and later resolves it by this text.
+# Issue texts verifier.sh records and later resolves by their text.
+# shellcheck disable=SC2034
+REJECTIONS_ISSUE_MAKER_CAPPED="The previous maker session hit its turn or spend cap before it finished"
 # shellcheck disable=SC2034
 REJECTIONS_ISSUE_REPORT_FORMAT="Agent report output format or Changes/Deferred consistency failed"
 

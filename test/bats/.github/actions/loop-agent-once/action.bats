@@ -28,8 +28,8 @@ ACTION_YML="$(bats_workspace_root)/.github/actions/loop-agent-once/action.yml"
 @test "action inputs follow the naming rule in alphabetical order" {
     local expected
     expected="$(printf '%s\n' \
-        agent_cli_version agent_engine agent_maker_effort agent_maker_max_turns \
-        agent_maker_model agent_token agent_tool_allowlist \
+        agent_cli_version agent_engine agent_maker_effort agent_maker_max_budget_usd \
+        agent_maker_max_turns agent_maker_model agent_token agent_tool_allowlist \
         github_token node_version output_file prompt_text uv_version working_directory)"
     run action_yml_input_names "${ACTION_YML}"
     [ "${status}" -eq 0 ]
@@ -62,6 +62,7 @@ ACTION_YML="$(bats_workspace_root)/.github/actions/loop-agent-once/action.yml"
     expected="$(printf '%s\n' \
         'AGENT_ENGINE: ${{ inputs.agent_engine }}' \
         'AGENT_MAKER_EFFORT: ${{ inputs.agent_maker_effort }}' \
+        'AGENT_MAKER_MAX_BUDGET_USD: ${{ inputs.agent_maker_max_budget_usd }}' \
         'AGENT_MAKER_MAX_TURNS: ${{ inputs.agent_maker_max_turns }}' \
         'AGENT_MAKER_MODEL: ${{ inputs.agent_maker_model }}' \
         'AGENT_TOKEN: ${{ inputs.agent_token }}' \

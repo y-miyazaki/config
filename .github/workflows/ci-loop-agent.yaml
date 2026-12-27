@@ -49,6 +49,11 @@ on:
         description: "Domain-specific APPROVE/REJECT criteria (L2/L3)"
         required: false
         type: string
+      agent_checker_max_budget_usd:
+        default: 3
+        description: "Maximum checker agent spend in USD per verification (claude only; must be greater than 0)"
+        required: false
+        type: number
       agent_checker_max_turns:
         default: 100
         description: "Maximum checker agent turns (L2/L3)"
@@ -103,6 +108,11 @@ on:
         description: "Maker reasoning effort (claude: low|medium|high|xhigh|max). Empty = engine default"
         required: false
         type: string
+      agent_maker_max_budget_usd:
+        default: 5
+        description: "Maximum maker agent spend in USD per loop attempt (claude only; must be greater than 0)"
+        required: false
+        type: number
       agent_maker_max_turns:
         default: 100
         description: "Maximum maker agent turns per loop attempt"
@@ -324,6 +334,7 @@ jobs:
           agent_cli_version: ${{ inputs.agent_cli_version }}
           agent_engine: ${{ inputs.agent_engine }}
           agent_maker_effort: ${{ inputs.agent_maker_effort }}
+          agent_maker_max_budget_usd: ${{ format('{0}', inputs.agent_maker_max_budget_usd) }}
           agent_maker_max_turns: ${{ format('{0}', inputs.agent_maker_max_turns) }}
           agent_maker_model: ${{ inputs.agent_maker_model }}
           agent_token: ${{ secrets.AGENT_TOKEN }}
@@ -491,6 +502,7 @@ jobs:
         with:
           agent_checker_effort: ${{ inputs.agent_checker_effort }}
           agent_checker_instructions: ${{ inputs.agent_checker_instructions }}
+          agent_checker_max_budget_usd: ${{ format('{0}', inputs.agent_checker_max_budget_usd) }}
           agent_checker_max_turns: ${{ format('{0}', inputs.agent_checker_max_turns) }}
           agent_checker_model: ${{ inputs.agent_checker_model }}
           agent_checker_path_pattern: ${{ inputs.agent_checker_path_pattern }}
@@ -502,6 +514,7 @@ jobs:
           agent_engine: ${{ inputs.agent_engine }}
           agent_loop_max_attempts: ${{ format('{0}', inputs.agent_loop_max_attempts) }}
           agent_maker_effort: ${{ inputs.agent_maker_effort }}
+          agent_maker_max_budget_usd: ${{ format('{0}', inputs.agent_maker_max_budget_usd) }}
           agent_maker_max_turns: ${{ format('{0}', inputs.agent_maker_max_turns) }}
           agent_maker_model: ${{ inputs.agent_maker_model }}
           agent_maker_skill_name: ${{ inputs.agent_maker_skill_name }}

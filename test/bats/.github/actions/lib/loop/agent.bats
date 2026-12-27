@@ -7,6 +7,7 @@ bats_require_minimum_version 1.5.0
 # Use cases:
 # - agent_run_capture preserves USAGE_* unlike pipe to tee
 # - agent_run runs claude makers in acceptEdits and checkers in dontAsk, and forwards model/max-turns
+# - agent_run forwards MAX_BUDGET_USD to claude, omits the flag when empty, and warns when the engine has no spend cap
 # - agent_run forwards EFFORT to claude and warns when the engine has no effort flag
 # - agent_run opens one usage session per invocation and tags it with USAGE_ROLE
 # - agent_run loads project settings but never grants workspace trust
@@ -450,6 +451,20 @@ STUB
     grep -q -- "--effort high" "${args_file}"
 }
 
+@test "agent_run forwards the spend cap to claude and omits the flag when empty" {
+    local args_file
+
+    args_file="${BATS_TEST_TMPDIR}/claude-budget-args.txt"
+    _stub_claude_engine "${args_file}"
+    MAX_BUDGET_USD="2.5"
+    agent_run "true" > /dev/null
+    grep -q -- "--max-budget-usd 2.5" "${args_file}"
+
+    MAX_BUDGET_USD=""
+    agent_run "true" > /dev/null
+    run ! grep -q -- "--max-budget-usd" "${args_file}"
+}
+
 @test "agent_run omits effort flag when EFFORT is empty" {
     local args_file
 
@@ -477,6 +492,19 @@ STUB
     run agent_warn_unsupported_effort "cursor"
     [[ ${status} -eq 0 ]]
     [[ ${output} == *"::warning::engine=cursor ignores effort='high'"* ]]
+}
+
+@test "agent_warn_unsupported_budget warns only when an engine without a spend cap gets one" {
+    MAX_BUDGET_USD="5"
+    run agent_warn_unsupported_budget "claude"
+    [[ ${status} -eq 0 && -z ${output} ]]
+    run agent_warn_unsupported_budget "cursor"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} == *"::warning::engine=cursor has no spend cap"* ]]
+
+    MAX_BUDGET_USD=""
+    run agent_warn_unsupported_budget "cursor"
+    [[ ${status} -eq 0 && -z ${output} ]]
 }
 
 @test "agent_run records one usage session tagged with USAGE_ROLE and attempt" {

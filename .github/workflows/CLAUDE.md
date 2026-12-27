@@ -8,7 +8,7 @@ Design background: [GitHub Workflows Design](../../docs/explanation/github-workf
 
 ## Docs sync (MUST)
 
-Before changing code here, find the docs that describe it and update them in the same change (see Document sync in `AGENTS.md`).
+Before changing code here, find the docs that describe it and update them in the same change (see Documentation Sync in `AGENTS.md`).
 
 | Changed code                                               | Docs to find and update                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

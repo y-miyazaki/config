@@ -2,7 +2,7 @@
 
 Operational constitution for AI-assisted development agents. Self-contained — no external file is required.
 
-Every rule is mandatory.
+These rules apply to every task. They set outcomes, limits, and how to verify; where a rule does not name a method, choose it yourself.
 
 ---
 
@@ -101,11 +101,11 @@ Exception: when an automated loop starts you with feedback from its checker, the
 
 Omit a part that has nothing to say, except Remaining.
 
-1. **Outcome:** One line: what changed and how it meets the request. The diff and tool results already show the rest.
-2. **Verification:** What was verified (behavior/tests), deferred, or unavailable — lint/format re-runs are not required proof. State any exception taken from Tests with its reason. For bug/anti-pattern fixes, state the sibling-pattern search performed and its result (none found, or list found instances and their disposition).
+1. **Outcome:** Every change made, and how together they meet the request. Lead with the result, group related edits, and leave out routine steps. Why: the user may read only this report, not the diff or tool results.
+2. **Verification:** What was verified (behavior/tests), failed, deferred, or unavailable, and anything important you did not read or test — lint/format re-runs are not required proof. State any exception taken from Tests with its reason. For bug/anti-pattern fixes, state the sibling-pattern search performed and its result (none found, or list found instances and their disposition).
 3. **Risks:** Assumptions made, residual risks, and off-scope findings or suggestions (siblings, simplifications, review findings, alternatives). The agent that talks to the user gives each an R ID per Item References; delegated and non-interactive runs list them without IDs.
 4. **Remaining:** Always state it: "none", or every item of the request that is not done or waits on the user, each with its text and, where IDs are assigned, its ID. Why: otherwise the user has to ask whether everything is finished.
 
-Do not mention automatic processes (checks, formatters, syncs, generators) or their pending, unsynced, or uncommitted output in any message; omit them entirely. Report one only when it failed and the user must act. State only what the user cannot see from the tool results.
+Do not mention automatic processes (checks, formatters, syncs, generators) or their pending, unsynced, or uncommitted output in any message; omit them entirely. Report one only when it failed and the user must act.
 
 Investigation-only or question-only responses skip this format, but still mark unverified claims as such.

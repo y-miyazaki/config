@@ -4,6 +4,7 @@
 # Tests for .github/actions/lib/loop/usage.sh
 
 # Use cases:
+# - usage_session_capped is true only for a session its turn or spend cap stopped
 # - usage_reset_totals clears module globals
 # - usage_accumulate_cursor_line sums result usage
 # - usage_accumulate_cursor_stream reads model from system init
@@ -24,9 +25,12 @@
 # - usage_accumulate_claude_stream ignores non-json lines
 # - usage_render_claude_stream_log_summary prints final text and hides ndjson
 # - usage_render_claude_stream_log_summary surfaces non-empty permission_denials
+# - usage_render_claude_stream_log_summary warns when the session ended early
+# - usage_render_claude_stream_log_summary stays quiet when the session completed or gave no reason
 # - usage_run_claude_agent captures usage and forwards exit code
 # - usage_session_begin clears the model so the next session does not inherit it
 # - usage_session_end records only the session's own tokens and cost
+# - usage_session_end records each session's own end reason
 # - usage_build_json reports by_model and sessions for a maker/checker run
 # - usage_build_json keeps a single model field when one model ran
 # - usage_render_agent_line reports session figures, not run totals
@@ -273,6 +277,36 @@ setup() {
     [[ ${out} == *"gh issue edit 1"* ]]
 }
 
+@test "usage_render_claude_stream_log_summary warns when the session ended early" {
+    local tmpf="${BATS_TEST_TMPDIR}/stream.ndjson" out
+
+    printf '%s\n' '{"type":"result","subtype":"error_max_turns","terminal_reason":"max_turns","num_turns":100,"usage":{"input_tokens":5,"output_tokens":2}}' > "${tmpf}"
+    usage_accumulate_claude_stream "${tmpf}"
+    out="$(usage_render_claude_stream_log_summary "${tmpf}")"
+    [[ ${out} == *"end_reason=max_turns"* ]]
+    [[ ${out} == *"::warning::Agent ended early: role=agent end_reason=max_turns turns=100"* ]]
+
+    # A CLI that sends no terminal_reason still reports the subtype.
+    usage_reset_totals
+    printf '%s\n' '{"type":"result","subtype":"error_max_turns","num_turns":100,"usage":{"input_tokens":5,"output_tokens":2}}' > "${tmpf}"
+    usage_accumulate_claude_stream "${tmpf}"
+    out="$(usage_render_claude_stream_log_summary "${tmpf}")"
+    [[ ${out} == *"::warning::Agent ended early: role=agent end_reason=error_max_turns turns=100"* ]]
+}
+
+@test "usage_render_claude_stream_log_summary stays quiet when the session completed or gave no reason" {
+    local tmpf="${BATS_TEST_TMPDIR}/stream.ndjson" out fields
+
+    for fields in '"subtype":"success","terminal_reason":"completed",' '"subtype":"success",' ''; do
+        usage_reset_totals
+        printf '{"type":"result",%s"num_turns":3,"usage":{"input_tokens":5,"output_tokens":2}}\n' "${fields}" > "${tmpf}"
+        usage_accumulate_claude_stream "${tmpf}"
+        out="$(usage_render_claude_stream_log_summary "${tmpf}")"
+        [[ ${out} == *"Agent summary:"* ]]
+        [[ ${out} != *"Agent ended early"* ]]
+    done
+}
+
 @test "usage_run_claude_agent captures usage and forwards exit code" {
     local out rc=0
 
@@ -321,6 +355,19 @@ setup() {
     [ "$(jq -r '.[1].output' <<< "${USAGE_SESSIONS_JSON}")" -eq 6410 ]
     [ "$(jq -r '.[1].cost_usd' <<< "${USAGE_SESSIONS_JSON}")" = "0.746415" ]
     [ "$(jq -r '.[0].attempt' <<< "${USAGE_SESSIONS_JSON}")" -eq 1 ]
+}
+
+@test "usage_session_end records each session's own end reason" {
+    usage_session_begin "maker" 1
+    usage_accumulate_claude_line '{"type":"result","terminal_reason":"max_turns","usage":{"input_tokens":5,"output_tokens":2}}'
+    usage_session_end
+
+    # A session that died before its result event must not inherit the maker's reason.
+    usage_session_begin "checker" 1
+    usage_session_end
+
+    [ "$(jq -r '.[0].end_reason' <<< "${USAGE_SESSIONS_JSON}")" = "max_turns" ]
+    [ "$(jq -r '.[1] | has("end_reason")' <<< "${USAGE_SESSIONS_JSON}")" = "false" ]
 }
 
 @test "usage_build_json reports by_model and sessions for a maker/checker run" {
@@ -390,4 +437,17 @@ setup() {
     run usage_render_cursor_stream_log_summary "${stream}"
     [ "$status" -eq 0 ]
     [[ $'\n'"${output}"$'\n' == *$'\ntool one\ntool two\n'* ]]
+}
+
+@test "usage_session_capped is true only for a turn or spend cap" {
+    local value
+    for value in max_turns budget_exhausted error_max_turns error_max_budget_usd; do
+        USAGE_SESSION_END_REASON="${value}"
+        usage_session_capped
+    done
+    for value in "" completed success api_error error_during_execution; do
+        USAGE_SESSION_END_REASON="${value}"
+        run usage_session_capped
+        [ "${status}" -eq 1 ]
+    done
 }
