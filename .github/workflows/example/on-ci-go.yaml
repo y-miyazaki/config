@@ -79,7 +79,7 @@ jobs:
 
   go-ci:
     needs: detect-go-version
-    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@ae772b6752e422bf3f21504d0544bce1403c787d # v1.12.33
+    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@d7d2bb919fab67273311b67adcf3d6ccb343d693 # v1.12.33
     with:
       # true sends the coverage report to codecov.io (the repository must be set up in Codecov)
       codecov_upload: false
