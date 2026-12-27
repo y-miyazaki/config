@@ -6,10 +6,6 @@ Append one entry per run. Prune entries older than 30 days.
 
 <!-- Loop appends below this line -->
 
-{"run_id":"2026-11-26T08:37:48Z","loop_name":"ci-sweeper","duration_s":18,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45784727884","skip_detail":"integration:main: consecutive_failures 3"}
-{"run_id":"2026-11-26T08:42:08Z","loop_name":"ci-sweeper","duration_s":20,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45785328739","skip_detail":"integration:main: consecutive_failures 3"}
-{"run_id":"2026-11-26T09:01:20Z","loop_name":"ci-sweeper","duration_s":23,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45788057579","skip_detail":"integration:main: consecutive_failures 3"}
-{"run_id":"2026-11-26T12:14:53Z","loop_name":"github-issue-autofix","duration_s":24,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"45817785231","skip_detail":"integration:main: github-issue-autofix: no eligible Issues"}
 {"run_id":"2026-11-27T02:09:17Z","loop_name":"ci-sweeper","duration_s":22,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45926599551","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-27T04:49:40Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45942143741","skip_detail":"integration:main: consecutive_failures 3"}
 {"run_id":"2026-11-27T07:09:20Z","loop_name":"ci-sweeper","duration_s":20,"outcome":"skipped","skip_reason":"circuit_breaker","tokens_total":0,"workflow_run":"45956459994","skip_detail":"integration:main: consecutive_failures 3"}
@@ -281,3 +277,4 @@ Append one entry per run. Prune entries older than 30 days.
 {"run_id":"2026-12-26T16:38:34Z","loop_name":"ci-sweeper","duration_s":118,"outcome":"watch","skip_reason":"none","tokens_total":6250,"workflow_run":"51976355708","cost_usd":0.355884,"attempts":1,"has_changes":false,"verdict":"REJECT","usage":{"total_input_tokens":20,"total_output_tokens":6230,"cache_read_tokens":410590,"cache_write_tokens":100994,"cost_usd":0.355884,"model":"claude-sonnet-5-6","by_model":{"claude-sonnet-5-6":{"tokens":6250,"cache_read_tokens":410590,"cache_write_tokens":100994,"cost_usd":0.355884}},"sessions":[{"role":"maker","input":20,"output":6230,"cache_read":410590,"cache_write":100994,"attempt":1,"model":"claude-sonnet-5-6","cost_usd":0.355884}]},"agent_result":"success","target_key":"integration:main"}
 {"run_id":"2026-12-26T16:40:18Z","loop_name":"ci-sweeper","duration_s":26,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"51976747996"}
 {"run_id":"2026-12-26T20:42:15Z","loop_name":"ci-sweeper","duration_s":19,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"52005808740"}
+{"run_id":"2026-12-27T01:11:22Z","loop_name":"ci-sweeper","duration_s":27,"outcome":"skipped","skip_reason":"no_changes","tokens_total":0,"workflow_run":"52036211256"}
