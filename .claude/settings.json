@@ -380,8 +380,7 @@
       "Edit(renovate.json)",
       "Edit(ruff.toml)",
       "Edit(tsconfig.json)"
-    ],
-    "defaultMode": "acceptEdits"
+    ]
   },
   "attribution": {
     "commit": "Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>",
