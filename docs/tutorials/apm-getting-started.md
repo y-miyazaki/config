@@ -11,7 +11,7 @@ Install shared AI agent configuration packages (MCP servers, hooks, instructions
 
 **Note:** [Loop Engineering](../explanation/loop-engineering/loop-engineering-design.md) callers also support `codex` as a runtime engine (`claude` \| `copilot` \| `codex` \| `cursor`). APM `targets` in this repository currently deploy to `claude` and `cursor` only; Codex skills/hooks packages are not distributed yet.
 
-**Minimal setup** — `apm install` plus runtime runners above. MCP servers fetch on demand; per-linter global installs are not required.
+**Minimal setup** — `apm install` plus runtime runners above. `npx` and `uvx` packages fetch on demand, but the `codebase-memory-mcp` (`common`) and `terraform-mcp-server` (`terraform`) binaries must be installed on `PATH` separately; per-linter global installs are not required.
 
 **Recommended dev setup** — install linters on `PATH` (for example via [mise](https://mise.jdx.dev/)) so hooks and skills run checks instead of skipping. Hooks are optional enforcement, not a quality guarantee.
 

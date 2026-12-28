@@ -28,6 +28,9 @@ on:
 jobs:
   markdown:
     uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@main
+    permissions:
+      contents: read
+      pull-requests: write
 ```
 
 > **Note:** `@main` follows every change on `main`. For production use, pin the commit SHA with a version comment (`@<commit SHA> # v1.x.y`).
@@ -40,6 +43,9 @@ For production usage, replace `@main` with a specific commit SHA:
 jobs:
   markdown:
     uses: y-miyazaki/config/.github/workflows/ci-markdown.yaml@<commit-sha>
+    permissions:
+      contents: read
+      pull-requests: write
 ```
 
 This prevents unexpected changes from upstream.

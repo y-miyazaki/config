@@ -115,9 +115,9 @@ Current defaults (domain-only):
 | `go-review`             | Add or update `*_test.go` files when behavior changes; follow companion Go Test rules (stem `go-test`)                                                       |
 | `python-review`         | Add or update pytest tests when behavior changes; follow companion pytest rules (stem `pytest`)                                                              |
 | `instructions-review`   | Precise `applyTo`, stem-based cross-links; no always-run lint recipes or hook-skip explanations                                                              |
-| `terraform-review`      | Order resource/module/data/output/variable argument keys per the Terraform style guide (ORD-01)                                                              |
+| `terraform-review`      | Keep argument keys inside resource/module/data/local blocks in Terraform style guide order (ORD-01)                                                              |
 
-Corresponding review criteria belong in `category-testing.md` as `TEST-00 (MUST)` (or equivalent) so Guidelines and checklist stay aligned.
+Corresponding review criteria belong in `category-testing.md` as `TEST-00 (MUST)` (or equivalent). The generator keeps them in the review checklist and excludes them from the `go`, `python`, and `shell-script` Guidelines.
 
 ## Changing Review Criteria
 
