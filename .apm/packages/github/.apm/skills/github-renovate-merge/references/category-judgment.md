@@ -1,0 +1,26 @@
+# Judgment Beyond CI
+
+CI shows that what it runs still passes. It does not show how behavior changes for tools, settings or generated code that no test exercises. Judge that part here.
+
+## What to Read
+
+- Official release notes and changelog for every version after the current one, up to the new one
+- Migration guide, when the project ships one (breaking changes are not always in the release notes)
+- Published security advisories and compromise reports for the new version
+- For a pinned commit SHA or checksum: the value published for that release
+
+## Hold When
+
+| Finding                                                             | Why CI misses it                         |
+| ------------------------------------------------------------------- | ---------------------------------------- |
+| Breaking change in an API, CLI, config or generated code            | The affected path may have no test       |
+| Changed default or permission                                       | Behavior changes without a failing check |
+| Deprecation or removal of something the repository or consumers use | It breaks in a later update              |
+| New hook, network access or telemetry in an agent or editor plugin  | It runs outside CI                       |
+| Open advisory or compromise report                                  | CI does not check provenance             |
+| SHA or checksum differs from the published one                      | The pin may not be the release           |
+| A source above cannot be read                                       | The result is unknown, not safe          |
+
+A repository shared as a base for others is judged by what its consumers would receive, not only by what its own CI runs.
+
+Record, for each PR, what was read and what was not.
