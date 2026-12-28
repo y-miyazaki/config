@@ -1,12 +1,19 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-26T16:38:31Z",
-      "outcome": "watch",
+      "last_run": "2026-12-28T10:38:43Z",
+      "outcome": "pr_created",
       "consecutive_failures": 0,
       "last_sha": "419efa876cac76ab83c4c80fbbf1ff842342dfd6",
       "open_rejections": [],
-      "last_reject_reason": "Skill classified as watch with no file changes"
+      "last_reject_reason": "Low-risk one-line docs fix: wrapping the __fixtures__ path in a code span resolves both logged MD050 errors on line 42; within allowlist, no suppressed checks or secrets. markdownlint was not run by the checker.",
+      "pending": {
+        "sha": "4a6617ae942e481378ccb0a44874b99793bbedd4",
+        "pr": 1711,
+        "pr_url": "https://github.com/y-miyazaki/config/pull/1711",
+        "loop_name": "ci-sweeper",
+        "created_at": "2026-12-28T10:38:43Z"
+      }
     },
     "pull_request:1705": {
       "last_run": "2026-12-28T09:38:42Z",
