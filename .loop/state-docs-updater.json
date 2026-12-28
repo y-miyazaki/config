@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-28T09:11:49Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-28T10:23:07Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
-      "last_sha": "90ce88824a1c55a61b9941b69dcc18ef0d5e1d27",
+      "last_sha": "fa97642f35a210af28e6ff5ebe8874e82e38a26a",
       "open_rejections": [],
-      "last_reject_reason": "Docs-only change (10 files); hunks match the repository sources and trace to files in the detected range; no secrets or structural changes. Low risk. Notes: the prompt's Task section was empty, so the target was taken from the criteria and change detection; some table padding is uneven (cosmetic).",
-      "pending": {
-        "sha": "fa97642f35a210af28e6ff5ebe8874e82e38a26a",
-        "pr": 1704,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1704",
-        "loop_name": "docs-updater",
-        "created_at": "2026-12-28T09:11:49Z"
-      }
+      "last_reject_reason": "Docs-only change (10 files); hunks match the repository sources and trace to files in the detected range; no secrets or structural changes. Low risk. Notes: the prompt's Task section was empty, so the target was taken from the criteria and change detection; some table padding is uneven (cosmetic)."
     }
   }
 }
