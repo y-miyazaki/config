@@ -12,11 +12,11 @@ Forge and runtime — not “loop vs chat”:
 | ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `common`           | Always (forge-neutral review/docs)           | `agent-skills-review`, `instructions-review`, `markdown-validation`, `docs-creator`                     |
 | `repo-maintenance` | Git + in-repo files; GitLab OK               | `changelog`, `ci-sweeper`, `docs-updater`, `refactor`, `skill-tuner`, `tech-debt`, `test-gap`           |
-| `github`           | GitHub Issue/PR (`gh`); no GHA YAML required | `github-issue-triage`, `github-issue-autofix`, `github-pr-revise`, `github-pr-review`, `github-pr-body` |
+| `github`           | GitHub Issue/PR (`gh`); no GHA YAML required | `github-issue-triage`, `github-issue-autofix`, `github-pr-revise`, `github-pr-review`, `github-pr-body`, `github-renovate-merge` |
 | `github-actions`   | `.github/workflows` review/validation        | `github-actions-review`, `github-actions-validation`                                                    |
 | `loop`             | Loop execute checker (generic)               | `loop-verifier`                                                                                         |
 
-`github-pr-body` is GitHub-forge and Interactive; it is **not** a loop entry skill, and neither is `skill-tuner`. `loop-verifier` is loop-generic and **not** a domain entry skill. `agent_checker_instructions` stays on each `on-loop-*.yaml`.
+`github-pr-body` and `github-renovate-merge` are GitHub-forge and Interactive; they are **not** loop entry skills, and neither is `skill-tuner`. `loop-verifier` is loop-generic and **not** a domain entry skill. `agent_checker_instructions` stays on each `on-loop-*.yaml`.
 
 After `apm install`, callers still use `.agents/skills/<name>/` regardless of package.
 

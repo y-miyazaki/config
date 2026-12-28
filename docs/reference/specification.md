@@ -295,6 +295,7 @@ Skills are defined under each package's `.apm/skills/` directory. Each skill con
 | github           | github-pr-body            |
 | github           | github-pr-review          |
 | github           | github-pr-revise          |
+| github           | github-renovate-merge     |
 | github-actions   | github-actions-review     |
 | github-actions   | github-actions-validation |
 | loop             | loop-verifier             |
