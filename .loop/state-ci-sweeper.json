@@ -7,6 +7,13 @@
       "last_sha": "419efa876cac76ab83c4c80fbbf1ff842342dfd6",
       "open_rejections": [],
       "last_reject_reason": "Skill classified as watch with no file changes"
+    },
+    "pull_request:1705": {
+      "last_run": "2026-12-28T09:33:44Z",
+      "outcome": "watch",
+      "consecutive_failures": 0,
+      "open_rejections": [],
+      "last_reject_reason": "Skill classified as watch with no file changes"
     }
   }
 }
