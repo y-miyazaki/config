@@ -3,13 +3,13 @@
 ```markdown
 ## Merged
 
-| PR | Update | Version | Basis |
-| --- | --- | --- | --- |
+| PR  | Update | Version | Basis |
+| --- | ------ | ------- | ----- |
 
 ## Held
 
-| PR | Update | Current -> New | Reason |
-| --- | --- | --- | --- |
+| PR  | Update | Current -> New | Reason |
+| --- | ------ | -------------- | ------ |
 
 ## Not Confirmed
 
@@ -17,5 +17,6 @@
 ```
 
 - Put every held PR in `Held`, every run, and mark major updates as such.
-- In `survey` mode, title the first table `Safe to Merge`.
+- In `survey` mode, title the first table `Safe to Merge`, and name in `Basis` any MERGE check the PR does not meet yet (for example a required approval).
+- `Basis` names the sources read for the judgment.
 - When no PR is in scope, say so instead of empty tables.
