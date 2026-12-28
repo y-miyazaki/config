@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-28T10:11:00Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-28T10:22:35Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
       "open_rejections": [],
       "last_reject_reason": "Adds only the missing paired Bats suite for scripts/self/ci/lib/git_release.sh, with literal or independent-state assertions on behavior; not in ledger, no existing tests weakened. Low risk (tests only). Verified by reading; the suite was not executed because Bats execution was denied, so CI should confirm it passes.",
-      "last_sha": "e43a007b43d6beed9ba38300ff734d690b9791c1",
-      "pending": {
-        "sha": "427cc66f54e6ce868f322893638148bc0a279090",
-        "pr": 1707,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1707",
-        "loop_name": "test-gap",
-        "created_at": "2026-12-28T10:11:00Z"
-      }
+      "last_sha": "427cc66f54e6ce868f322893638148bc0a279090"
     }
   }
 }
