@@ -4,7 +4,7 @@ CI shows that what it runs still passes. It does not show how behavior changes f
 
 ## What to Read
 
-- Official release notes and changelog for every version after the current one, up to the new one
+- Official release notes and changelog of the updated dependency for every version after the current one, up to the new one. Notes of the dependencies it bumps internally are read only when its own notes point to a breaking change there. When the updated dependency only wraps or mirrors another project and its notes point there, that project's notes are the ones to read
 - Migration guide, when the project ships one (breaking changes are not always in the release notes)
 - Published security advisories and compromise reports for the new version
 - For a pinned commit SHA or checksum: the value published for that release
