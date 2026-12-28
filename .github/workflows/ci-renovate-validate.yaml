@@ -33,7 +33,7 @@ on:
         required: false
         type: string
       renovate_version:
-        default: "45.44.3"
+        default: "45.44.5"
         description: "renovate npm package version"
         required: false
         type: string
