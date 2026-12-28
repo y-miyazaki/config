@@ -7,7 +7,7 @@
 
 ## Mechanical Checks (GATE)
 
-- GATE-01 (MUST): Every check run and commit status has finished; each concluded success, neutral or skipped, and at least one succeeded. A PR without checks is held
+- GATE-01 (MUST): Every check run and commit status has finished; each concluded success, neutral or skipped, and at least one succeeded. On a head pushed a moment ago the checks may not have started: wait until every check that ran on the previous head is present on the new one. A PR without checks is held
 - GATE-02 (MUST): No commit comes from a person
 - GATE-03 (MUST): No major update, judged from the old and new versions in the diff, including any one member of a grouped PR. Report it for the user to decide, and never merge or automerge it
 - GATE-04 (MUST): No update that a consumer hold rule forbids
@@ -17,4 +17,4 @@
 
 - MERGE-01 (MUST): The merged head is the reviewed head: pass the reviewed commit SHA to the merge command (`gh pr merge --match-head-commit <sha>`). An approval names the same SHA (`commit_id` of the create-review API: `gh api repos/{owner}/{repo}/pulls/<number>/reviews -f event=APPROVE -f commit_id=<sha>`), because `gh pr review --approve` approves whatever the head is at that moment
 - MERGE-02 (MUST): The PR is mergeable without bypassing any protection (no `--admin`) and merges now, not later (no `--auto`). A PR that only lacks a required approval, in a run without `approve`, is held with that reason
-- MERGE-03 (MUST): The checks ran on a base that includes every earlier merge of this run. Otherwise, unless Renovate is already rebasing the PR by itself, tick the rebase/retry checkbox in the PR body (change nothing else in the body; never update the branch yourself, a commit that is not Renovate's fails GATE-02), then wait for a Renovate head that contains the new base and for its checks to finish. Waiting costs nothing, so wait up to the limit before holding the PR
+- MERGE-03 (MUST): The checks ran on a base that includes every earlier merge of this run; commits that reached the base branch any other way do not count. Otherwise, unless the PR body says Renovate rebases whenever the PR is behind the base branch, tick the rebase/retry checkbox in the PR body (change nothing else in the body; never update the branch yourself, a commit that is not Renovate's fails GATE-02), then wait for a Renovate head that contains the new base and for its checks to finish. Waiting costs nothing, so wait up to the limit before holding the PR
