@@ -1,13 +1,15 @@
 #######################################
 # Description:
-#   Composite action: notify a pull request
-#   Posts or updates the marker PR comment for a finalized loop run on pull_request targets.
+#   Composite action: notify a pull request or an Issue
+#   Posts or updates the marker comment for a finalized loop run: on a pull request target for every outcome, on the
+#   Issue or PR that started an entity run only when the run delivered nothing.
 #
 # Usage:
 #   uses: y-miyazaki/config/.github/actions/loop-notify-pr@<commit SHA>
 #   Called by: ci-loop-agent.yaml
 #
 # Design Rules:
+#   - One comment format for every loop: a caller or a skill never posts its own "no result" text
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #
 # Dependencies:
@@ -18,9 +20,10 @@
 #   - docs/explanation/loop-engineering/loop-engineering-design.md
 #   - docs/explanation/loop-engineering/loop-pr-body-skill-contract.md
 #   - docs/explanation/loop-engineering/multi-branch-loops-design.md
+#   - docs/reference/loop-notify-pr-specification.md
 #######################################
 name: loop-notify-pr
-description: "Post or update a marker PR comment after loop finalize on pull_request targets."
+description: "Post or update a marker comment on the target pull request or Issue after loop finalize."
 
 inputs:
   agent_engine:
@@ -52,7 +55,7 @@ inputs:
     description: "Triggering webhook event name (issue_comment | pull_request_review_comment)"
     required: false
   github_token:
-    description: "GitHub token with pull-requests: write"
+    description: "GitHub token with pull-requests: write (issues: write for an Issue)"
     required: true
   loop_name:
     description: "Loop name for marker scoping"
@@ -73,11 +76,11 @@ inputs:
     description: "Whether L3 auto-merge was enabled on the bot fix PR"
     required: false
   pr_number:
-    description: "Target pull request number"
+    description: "Target pull request or Issue number"
     required: true
   reject_reason:
     default: ""
-    description: "Checker rejection reason"
+    description: "Checker rejection reason, or the failure message of a failed run"
     required: false
   repository:
     default: ${{ github.repository }}

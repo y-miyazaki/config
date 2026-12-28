@@ -79,6 +79,7 @@ secrets:
 | claude  | `ANTHROPIC_API_KEY`    |
 | copilot | `COPILOT_GITHUB_TOKEN` |
 | codex   | `OPENAI_API_KEY`       |
+| cursor  | `CURSOR_API_KEY`       |
 
 For the `copilot` engine, `AGENT_TOKEN` is a GitHub PAT that stays in the agent job and is not limited by job `permissions:`. Use a fine-grained PAT with only the Copilot Requests permission, so the agent session has no repository write access.
 
@@ -107,32 +108,11 @@ Rules:
 
 ## Input Design
 
-### Defaults via env
-
-Most caller workflows define configuration in `env:` when jobs are inlined in the caller. Not placed in `workflow_dispatch` inputs (cron-triggered runs have no inputs context).
-
-**Loop callers:** `on-loop-*.yaml` pass configuration via `with:` on `ci-loop-caller.yaml` (no caller `env:`), matching `on-ci-*.yaml`. See [Loop Caller Reusable Workflow Design](loop-engineering/loop-caller-reusable-design.md) and [Loop Caller Inputs Reference](loop-engineering/workflows/loop-caller-inputs-reference.md).
-
-```yaml
-env:
-  AGENT_MODEL: ""
-  STATE_BRANCH: main
-  DEFAULT_ENGINE: claude
-  DEFAULT_LEVEL: L2
-  AGENT_CHECKER_MODEL: ""
-```
-
 ### Passing configuration to reusable workflows
 
 Thin callers pass fixed literals in `with:` (same pattern as `on-cd-mkdocs.yaml` and `on-loop-*.yaml` on `ci-loop-caller.yaml`).
 
-Legacy loop pattern (pre-`ci-loop-caller`): map caller `env` → action `with:` inside inlined detect jobs. Detect job outputs passthrough to execute:
-
-```yaml
-outputs:
-  engine: ${{ steps.config.outputs.engine }}
-  level: ${{ steps.config.outputs.level }}
-```
+**Loop callers:** `on-loop-*.yaml` pass configuration via `with:` on `ci-loop-caller.yaml` (no caller `env:`), matching `on-ci-*.yaml`. See [Loop Caller Reusable Workflow Design](loop-engineering/loop-caller-reusable-design.md) and [Loop Caller Inputs Reference](loop-engineering/workflows/loop-caller-inputs-reference.md).
 
 ## Authentication Pattern
 
@@ -161,7 +141,7 @@ When loop composite steps record failure metadata for run logs or action outputs
 
 ### jq Parse Errors
 
-When parsing external input (state files, detection script output) with `jq`, fall back on error:
+State files and budget files fail closed: a file that is not valid JSON is refused, because its counters or caps are unknown. Fall back on a `jq` error only when an empty value is safe, such as an optional display field:
 
 ```bash
 VALUE=$(jq -r '.key // empty' file.json 2>/dev/null || true)
@@ -173,10 +153,10 @@ This is an exception to failing closed. When zizmor cannot reach the GitHub API,
 
 ### Branch Name Validation
 
-Always validate branch names received from external inputs:
+Always validate branch names received from external inputs. The one definition is `check_names_branch` in `.github/actions/lib/loop/check_names.sh`, which also rejects a leading `-` and `..`:
 
 ```bash
-if ! [[ "${BRANCH}" =~ ^[a-zA-Z0-9/_.-]+$ ]]; then
+if ! check_names_branch "${BRANCH}"; then
   echo "::error::Invalid branch name: ${BRANCH}"
   exit 1
 fi
@@ -184,27 +164,15 @@ fi
 
 ### Push Retry
 
-State update pushes include retry for conflict resolution:
-
-```bash
-git push origin HEAD || {
-  git pull --rebase origin HEAD
-  git push origin HEAD
-}
-```
+When a state push loses a race, `loop-finalize` (`lib/write_state.sh`) does not rebase. It fetches the state branch, resets to it, rebuilds the state change on that commit, and pushes again, up to `WRITE_STATE_MAX_RETRIES` times.
 
 ## CLI Engine Management
 
 ### Installation
 
-Local install + `npx` execution (no global install required):
-
-```bash
-npm install "${PACKAGE}@${VERSION}" --no-save
-npx copilot "${ARGS[@]}"
-```
+`loop-install-cli` installs the npm-based CLIs into a local directory (`npm install --prefix <dir> --no-save`) and appends its bin directory to `GITHUB_PATH`, so steps call the CLI by name. No global install is required. The `cursor` engine uses the vendor installer.
 
 ### Version Resolution
 
-- `cli_version: latest` (default) → resolved via `npm view` to actual version
+- `agent_cli_version: latest` (default) → resolved via `npm view` to the actual version, with an "installed unpinned" warning
 - Registry connection failure → step fails immediately (no fallback to stale value, ensures idempotency)

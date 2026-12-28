@@ -619,9 +619,10 @@ function resolve_consecutive_failures {
 #   The prune cooldown resets an aged terminal target to 0. A rejected or pr_closed
 #   run on a target that was already at 3 or more is the probe detect lets through once
 #   its circuit breaker is 30 days old: it must keep counting from the stored value so
-#   the breaker reopens (3 to 4), not restart at 1. Every other case uses the value
-#   computed after the prune, so the cooldown still resets error, watch and approved
-#   runs and targets below the trip point.
+#   the breaker reopens (3 to 4), not restart at 1. A probe that creates a PR keeps the
+#   stored value for the same reason: a merge resets it later and a close reopens the
+#   breaker. Every other case uses the value computed after the prune, so the cooldown
+#   still resets error, watch and approved runs and targets below the trip point.
 #
 # Globals:
 #   OUTCOME - Run outcome (read)
@@ -629,7 +630,7 @@ function resolve_consecutive_failures {
 #   TARGET_KEY - Target key in state file (read)
 #
 # Arguments:
-#   $1 - Count resolved before the prune (rejected and pr_closed give stored + 1)
+#   $1 - Count resolved before the prune (rejected and pr_closed give stored + 1, pr_created gives stored)
 #
 # Outputs:
 #   Consecutive failure count on stdout
@@ -640,12 +641,16 @@ function resolve_consecutive_failures {
 #######################################
 function resolve_consecutive_with_probe {
     local pre_prune="$1"
+    local probe_min=""
 
     if [[ $(outcome_counter_effect "${OUTCOME}") == "increment" ]]; then
-        if [[ ${pre_prune} =~ ^[0-9]+$ && ${pre_prune} -ge 4 ]]; then
-            echo "${pre_prune}"
-            return 0
-        fi
+        probe_min=4
+    elif [[ $(outcome_normalize "${OUTCOME}") == "pr_created" ]]; then
+        probe_min=3
+    fi
+    if [[ -n ${probe_min} && ${pre_prune} =~ ^[0-9]+$ && ${pre_prune} -ge ${probe_min} ]]; then
+        echo "${pre_prune}"
+        return 0
     fi
     resolve_consecutive_failures
 }

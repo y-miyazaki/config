@@ -8,8 +8,10 @@ bats_require_minimum_version 1.5.0
 # - an open code-review Issue created by a Bot, with the fingerprint marker, is selected
 # - Issues with a triage:* label, pull requests, User-authored Issues, Issues without the
 #   fingerprint marker and Issues with a null body are left out
-# - an Issue whose triage comment is not followed by a newer human comment stays out; a newer
-#   human comment brings it back, while Bot comments and older human comments do not
+# - an Issue whose triage comment is not followed by a newer trusted human comment stays out; a newer
+#   OWNER, MEMBER or COLLABORATOR comment brings it back, while Bot comments, comments by other people
+#   and older human comments do not
+# - the triage marker in a comment by a person does not mark an Issue as handled
 # - three error, rejected or unchanged run-log rows inside the window leave an Issue out; two rows,
 #   rows older than the window and skipped rows do not
 # - exclusions are applied before the limit, and Issues are ordered by oldest last attempt first
@@ -86,9 +88,10 @@ set_comments() {
     printf '%s\n' "$@" | jq -sc '.' > "${FIX}/comments/${n}.json"
 }
 
-# comment CREATED_AT USER_TYPE [BODY]: one comment object
+# comment CREATED_AT USER_TYPE [BODY] [AUTHOR_ASSOCIATION]: one comment object
 comment() {
-    jq -nc --arg t "$1" --arg u "$2" --arg b "${3:-hello}" '{created_at: $t, user: {type: $u}, body: $b}'
+    jq -nc --arg t "$1" --arg u "$2" --arg b "${3:-hello}" --arg a "${4:-OWNER}" \
+        '{created_at: $t, user: {type: $u}, body: $b, author_association: $a}'
 }
 
 # log_row RUN_ID OUTCOME NUM: append one run-log row for the triage loop
@@ -209,6 +212,15 @@ ok_count() {
     [ "$(selected)" = "" ]
 }
 
+@test "drops a handled issue when only an untrusted person commented after the marker" {
+    set_issues "$(issue 1)"
+    set_comments 1 "$(comment 2026-11-01T00:00:00Z Bot "${MARKER}")" "$(comment 2026-11-02T00:00:00Z User hello NONE)" \
+        "$(comment 2026-11-03T00:00:00Z User hello CONTRIBUTOR)" "$(comment 2026-11-04T00:00:00Z User | jq -c 'del(.author_association)')"
+    run_list
+    ok_count 0
+    [ "$(selected)" = "" ]
+}
+
 @test "drops a handled issue when only older human comments exist" {
     set_issues "$(issue 1)"
     set_comments 1 "$(comment 2026-10-30T00:00:00Z User)" "$(comment 2026-11-01T00:00:00Z Bot "${MARKER}")"
@@ -312,6 +324,14 @@ ok_count() {
 @test "keeps an issue with a human comment newer than the marker" {
     set_issues "$(issue 1)"
     set_comments 1 "$(comment 2026-11-01T00:00:00Z Bot "${MARKER}")" "$(comment 2026-11-02T00:00:00Z User)"
+    run_list
+    ok_count 1
+    [ "$(selected)" = "1" ]
+}
+
+@test "keeps an issue when a person posts the triage marker" {
+    set_issues "$(issue 1)"
+    set_comments 1 "$(comment 2026-11-01T00:00:00Z User "${MARKER}" NONE)"
     run_list
     ok_count 1
     [ "$(selected)" = "1" ]

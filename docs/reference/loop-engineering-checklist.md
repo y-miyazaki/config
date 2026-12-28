@@ -9,16 +9,7 @@ Use when implementing a new `on-loop-*.yaml` workflow. Add `docs/explanation/loo
 
 ### Design Invariants
 
-All must be true. See [Loop Engineering Design — Design Invariants](../explanation/loop-engineering/loop-engineering-design.md#design-invariants).
-
-- [ ] Agent never writes to integration branches during Execute (isolated worktree only). L3 integration landing (`pr_create` + auto-merge) in Finalize only, with promotion gate
-- [ ] Checker never modifies the repository (read-only phase)
-- [ ] Detect never writes state; **detect script invoked once per run** (no caller re-run)
-- [ ] Finalize never changes **source under repair**; `.loop/*` persistence allowed
-- [ ] State advances only through Finalize (and merge-gated promote for L2 `pr_create` — see Finalize below)
-- [ ] Phases communicate via GitHub Actions outputs/inputs only
-- [ ] Checkout is performed by the caller workflow
-- [ ] Every decision is traceable (`skip_reason`, reject reason, outcome)
+- [ ] Every invariant in [Loop Engineering Design — Design Invariants](../explanation/loop-engineering/loop-engineering-design.md#design-invariants) holds
 
 ### Detect vs Execute (semantic boundary)
 
@@ -36,7 +27,7 @@ See [CONTEXT — Semantic Findings](../explanation/loop-engineering/CONTEXT.md#l
 
 - [ ] Outputs `should_run`, `skip_reason`, `target_matrix` via `loop-detect`
 - [ ] Read-only — does not modify repository or state
-- [ ] `LOOP_DETECT_SCRIPT` under the domain skill package (`<agent-root>/skills/<skill-name>/scripts/detect_*.sh`)
+- [ ] `detect_script` under the domain skill package (`<agent-root>/skills/<skill-name>/scripts/detect_*.sh`)
 - [ ] Budget / circuit breaker guards via `loop-detect`; cross-loop serialization via workflow concurrency
 - [ ] No domain vocabulary in `loop-*` actions
 
@@ -59,14 +50,14 @@ See [CONTEXT — Semantic Findings](../explanation/loop-engineering/CONTEXT.md#l
 - [ ] Behavior matches [finalize strategy matrix](../explanation/loop-engineering/loop-engineering-design.md#finalize-strategy-matrix) for `delivery` + `level`
 - [ ] **L2 `pr_create`:** merge-gated cursor — `loop-finalize` writes `pending`; `last_sha` advances only when fix PR merges via `on-loop-state-promote.yaml` (label `loop-automation`). Fix PR is domain-only — see [State delivery philosophy](../explanation/loop-engineering/multi-branch-loops-design.md#state-delivery-philosophy)
 - [ ] `pr_create`: create PR on APPROVE; `pr_push`: push on APPROVE; delete agent branch on REJECT
-- [ ] L2 with `delivery: none` (`delivery: none`) does not push; the agent branch is deleted after APPROVE; domain persistence reads the report from the agent branch
+- [ ] L2 with `delivery: none`: the agent branch is pushed temporarily and deleted in the same finalize run, whatever the verdict; domain persistence reads the report from the agent branch
 - [ ] L3 `auto_merge` only when `delivery: pr_create` — not for `pr_push`
 - [ ] State, run-log, domain ledger via `finalize_script` in finalize job (no caller `git push` for `.loop/*`)
 - [ ] `outcome: watch` for Skill Watch (no `consecutive_failures` increment)
 - [ ] `loop-finalize` + `if: always()` with appropriate guards
-- [ ] `loop-notify-pr` when `target_json.to.pr_number` is set ([spec](loop-notify-pr-specification.md)); includes bot fix PR link for `pull_request` + `pr_create`
+- [ ] `loop-notify-pr` when `target_json.to.pr_number` or `target_json.entity.number` is set ([spec](loop-notify-pr-specification.md)); includes bot fix PR link for `pull_request` + `pr_create`
 - [ ] `detect_pr_denylist` for PR-head watch; no `pr_require` label opt-in
-- [ ] GitHub-entity loops (issue/stale): caller grants `issues: write` / `pull-requests: write`; skill performs API actions in **Execute**; Finalize advances state cursor (no file PR at L1)
+- [ ] GitHub-entity loops (issue/stale): caller grants `issues: write` / `pull-requests: write`; the agent job is read-only, so the agent or `finalize_script` writes message files and `loop-finalize` posts them; L1 writes no state and opens no file PR
 
 #### Skill
 
@@ -76,6 +67,7 @@ See [CONTEXT — Semantic Findings](../explanation/loop-engineering/CONTEXT.md#l
 
 #### Caller (`on-loop-*.yaml`)
 
+- [ ] [Loop Event Matrix](../explanation/loop-engineering/loop-event-matrix.md) has a row for every event that concerns the loop, with the condition and the way to get the work done, and shows its actors, labels and loop-to-loop links
 - [ ] `agent_maker_instructions` includes repo-specific overlay (stack routing table for `ci-sweeper`-type loops)
 - [ ] `agent_checker_instructions` matches observation trigger (CI log fit, doc factual accuracy, changelog version rules, …)
 - [ ] Fix PRs labeled `loop-automation` for `on-loop-state-promote` matching
@@ -84,10 +76,10 @@ See [CONTEXT — Semantic Findings](../explanation/loop-engineering/CONTEXT.md#l
 
 See [Multi-Branch Loops Design](../explanation/loop-engineering/multi-branch-loops-design.md) and [Loop Caller Workflows](../explanation/loop-engineering/loop-caller-workflows-design.md).
 
-- [ ] `LOOP_INTEGRATION_BRANCHES` and/or `LOOP_PULL_REQUESTS` (`detect_pr_enabled`) in caller `with:`
+- [ ] `detect_branch_match` and/or `detect_pr_enabled` in caller `with:`
 - [ ] `target_matrix` with `mode`, `from`, `to`, stable `key` per cell
-- [ ] Matrix execute/finalize; capped by `LOOP_MAX_TARGETS_PER_SCHEDULE`
-- [ ] `LOOP_PR_EXCLUDE`; bots excluded unless `LOOP_PR_INCLUDE_BOTS`
+- [ ] Matrix execute/finalize; capped by `detect_max_targets`
+- [ ] `detect_pr_denylist`; bots excluded unless `detect_pr_bot_allowlist` lists them
 - [ ] `level: L2` unless L3 gate passed; L3 = auto-merge on bot fix PR when `delivery: pr_create`
 - [ ] Per-target `concurrency.group` when using matrix fan-out
 
@@ -102,7 +94,7 @@ See [Multi-Branch Loops Design](../explanation/loop-engineering/multi-branch-loo
 ### Retry Policy
 
 - [ ] **State cursor (general):** L2 `pr_create` → merge-gated `pending` (`last_sha` on fix PR merge); REJECT / no-op → `metadata` only (`last_sha` unchanged; circuit breaker at 3+); `pr_push` → cursor in same finalize run
-- [ ] `consecutive_failures` + `attempt_fingerprint` on `target.key`
+- [ ] `consecutive_failures` is kept per `target.key`
 - [ ] Pause at 3+ consecutive failures (`circuit_breaker`)
 
 ---

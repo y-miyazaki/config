@@ -228,13 +228,13 @@ Issues created before a Deliver Message failure remain; the next run skips them 
 
 ### Retry limits and circuit breaker
 
-| Value                     | Rule                                                                                                                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `agent_loop_max_attempts` | Agent→Verify cycles inside one run (`3`); the last verdict decides the run outcome                                                                                                                                                         |
-| `consecutive_failures`    | `loop-finalize` adds 1 on `rejected`, keeps it on `error`, and sets it to `0` on `issue_created` and `unchanged`                                                                                                                           |
-| Circuit breaker           | `loop-detect` skips the target with `skip_reason` `circuit_breaker` when `consecutive_failures` is 3 or more and `last_run` is less than 30 days old                                                                                       |
-| Cooldown                  | On a finalize state write, an `integration:*` key whose `outcome` is `rejected` or `pr_closed` and whose `last_run` is older than 30 days gets `consecutive_failures` `0`; no state write happens while the breaker blocks the only target |
-| Concurrency               | Workflow group `loop-state-main` (`cancel-in-progress: false`, `queue: max`), shared with the other scheduled loops and `on-loop-state-promote`                                                                                            |
+Circuit breaker and cooldown rules: [Retry Policy](../loop-engineering-design.md#retry-policy).
+
+| Value                     | Rule                                                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent_loop_max_attempts` | Agent→Verify cycles inside one run (`3`); the last verdict decides the run outcome                                                              |
+| `consecutive_failures`    | `loop-finalize` adds 1 on `rejected`, keeps it on `error`, and sets it to `0` on `issue_created` and `unchanged`                                |
+| Concurrency               | Workflow group `loop-state-main` (`cancel-in-progress: false`, `queue: max`), shared with the other scheduled loops and `on-loop-state-promote` |
 
 ## Operations
 
@@ -250,8 +250,6 @@ The built-in `code-review` skill ships inside the Claude Code CLI, so a CLI upda
 
 ## Implementation Checklist
 
-Shared platform: [Multi-Branch — Shared platform checklist](../multi-branch-loops-design.md#shared-platform-checklist-all-loops).
-
 - [x] `delivery: issue_create` (validation, `determine_outcome`, `resolve_state_write_mode`, Deliver Message)
 - [x] Built-in range detect (`range_detect.sh`) and `target_json.from.since`
 - [x] `agent_tool_denylist` input
@@ -262,6 +260,7 @@ Shared platform: [Multi-Branch — Shared platform checklist](../multi-branch-lo
 
 ## References
 
+- [Loop Event Matrix](../loop-event-matrix.md): every event that concerns this loop
 - [Multi-Branch Loops Design](../multi-branch-loops-design.md)
 - [Loop Caller Workflows Design](../loop-caller-workflows-design.md)
 - [Loop Caller Inputs Reference](loop-caller-inputs-reference.md)

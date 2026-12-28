@@ -27,14 +27,7 @@ Interactive runs resolve `agent_edit_allowed` from the request's intent: default
 
 ## Four-plane contract (caller vs skill)
 
-Loop callers configure four independent planes. Skills branch only on planes 2–3 from `## Constraints`; they **must not** read `level` or `delivery`.
-
-| Plane     | Caller inputs                                                                                                                                   | Visible to skill?         |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Autonomy  | `level` (L1/L2/L3)                                                                                                                              | No — platform job routing |
-| Edit gate | `agent_edit_allowed` (derived from `level`; not a caller input)                                                                                 | Yes                       |
-| Artifact  | `agent_edit_target` (`fix` \| `report`), `agent_report_file` when report                                                                        | Yes                       |
-| Delivery  | `delivery` (`pr_create`, `pr_push`, `none`, `issue_comment`, `issue_create`, `pr_review`; `issue_create` is L2/L3 and integration targets only) | No — `loop-finalize` only |
+Loop callers configure four independent planes: autonomy, edit gate, artifact, and delivery ([Loop PR Body Skill Contract](loop-pr-body-skill-contract.md#four-plane-vs-validation-matrix)). Skills branch only on the edit gate and the artifact from `## Constraints`; they **must not** read `level` or `delivery`.
 
 Spec: [Loop write target & delivery design](../../superpowers/specs/2026-07-23-loop-write-target-delivery-design.md). Caller reference: [loop-caller-inputs-reference.md](workflows/loop-caller-inputs-reference.md).
 
@@ -56,19 +49,6 @@ When `agent_edit_allowed: true`:
 | tech-debt    | `### Candidates` | `### Changes` | `### Deferred`                           |
 | test-gap     | `### Candidates` | `### Changes` | `### Deferred`                           |
 
-## Overview contract
+## Overview and session metrics
 
-Every run emits `## Overview` first. Write a complete plain-language summary — prefer useful detail over brevity.
-
-| Element   | Include                                                                                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trigger   | Scan scope, workflow/job, or commit range                                                                                                                   |
-| Substance | Dominant categories, named files, or failure types; add scope when many                                                                                     |
-| Action    | Recorded, fixed, deferred, or no edits                                                                                                                      |
-| Links     | Link URLs from detect JSON when they aid navigation; file paths in Summary use `blob/{fix_branch}/{path}` — rules in `references/category-pr-body-links.md` |
-
-Per-skill examples live in each skill's `common-output-format.md` and `assets/pr-body-template*.md`.
-
-## Session metrics
-
-Automation runs append `## Session Metrics` per each skill's `category-automation-envelope.md`. Session metrics are checker/log output — not copied into PR body.
+Every run emits `## Overview` first, and automation runs append `## Session Metrics`. Rules: [Loop PR Body Skill Contract](loop-pr-body-skill-contract.md#what-the-skill-owns).

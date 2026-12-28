@@ -4,6 +4,7 @@
 #
 # Use cases:
 # - the job `if` does not admit comments by repository visibility (P9: refused classes never queue)
+# - comment and review events need the mention, a non-Bot author and a trusted association
 # - workflow_dispatch declares no `mention` input (P12: the dispatch path bypasses the mention gate)
 # - detect_env_json fixes PR_MENTION to @loop
 
@@ -27,7 +28,13 @@ setup() {
 @test "job if requires mention, non-Bot author and trusted association on comment events" {
     [ "$(grep -c "contains(github.event.comment.body, '@loop')" "${WF}")" -eq 2 ]
     [ "$(grep -c "github.event.comment.user.type != 'Bot'" "${WF}")" -eq 2 ]
-    [ "$(grep -c 'author_association' "${WF}")" -eq 2 ]
+    [ "$(grep -c 'comment.author_association' "${WF}")" -eq 2 ]
+}
+
+@test "job if requires mention, non-Bot author and trusted association on a submitted review" {
+    [ "$(grep -c "contains(github.event.review.body, '@loop')" "${WF}")" -eq 1 ]
+    [ "$(grep -c "github.event.review.user.type != 'Bot'" "${WF}")" -eq 1 ]
+    [ "$(grep -c 'review.author_association' "${WF}")" -eq 1 ]
 }
 
 @test "workflow_dispatch has no mention input" {

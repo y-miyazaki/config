@@ -10,8 +10,8 @@
 # Design Rules:
 # - Delivery none, issue_comment, issue_create, and pr_review always delete: nothing is merged or
 #   opened as a PR, and the finalize script has already read the branch
-# - Otherwise delete only empty-vs-base REJECT runs (has_changes is not true)
-# - Keep the branch when REJECT still has a product diff vs base (open PR / retries)
+# - pr_create and pr_push delete on REJECT: nothing was delivered, and every run uses a new branch
+# - Any other verdict keeps the branch (an open PR or a landed merge refers to it)
 #######################################
 
 #######################################
@@ -22,8 +22,7 @@
 #
 # Arguments:
 #   $1 - Verdict (APPROVE or REJECT; may be empty)
-#   $2 - has_changes flag (true/false)
-#   $3 - Delivery (pr_create, pr_push, none, issue_comment, issue_create, pr_review)
+#   $2 - Delivery (pr_create, pr_push, none, issue_comment, issue_create, pr_review)
 #
 # Outputs:
 #   None
@@ -34,13 +33,9 @@
 #######################################
 function should_delete_rejected_branch {
     local verdict="$1"
-    local has_changes="$2"
-    local delivery="${3:-}"
+    local delivery="${2:-}"
     case "${delivery}" in
         none | issue_comment | issue_create | pr_review) return 0 ;;
     esac
-    if [[ ${verdict} == "REJECT" && ${has_changes} != "true" ]]; then
-        return 0
-    fi
-    return 1
+    [[ ${verdict} == "REJECT" ]]
 }

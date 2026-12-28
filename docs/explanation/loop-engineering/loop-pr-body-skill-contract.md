@@ -14,13 +14,13 @@ Platform design for human-readable loop PR bodies. Skill-owned narrative; finali
 
 Loop PR bodies follow the same separation as [microsoft/apm `triage-panel`](https://github.com/microsoft/apm/blob/main/.github/workflows/triage-panel.md) and [`apm-triage-panel`](https://github.com/microsoft/apm/tree/main/.agents/skills/apm-triage-panel):
 
-| Triage Panel                                   | Loop engineering                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------- |
-| Workflow (`triage-panel.md`)                   | Caller workflow + `loop-finalize` (`render_pr_body.sh`)                   |
-| Skill (`apm-triage-panel/SKILL.md`)            | `loop-*` skill (`SKILL.md` + references)                                  |
-| Verdict template (`assets/triage-template.md`) | `assets/pr-body-template.md` per loop skill                               |
-| Workflow posts comment                         | `loop-finalize` composes PR body; `loop-notify-pr` posts human PR comment |
-| Mechanical footer (ratification)               | `LOOP_META_FOOTER` via `loop_meta_build_block()`                          |
+| Triage Panel                                   | Loop engineering                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| Workflow (`triage-panel.md`)                   | Caller workflow + `loop-finalize` (`render_pr_body.sh`)                          |
+| Skill (`apm-triage-panel/SKILL.md`)            | `loop-*` skill (`SKILL.md` + references)                                         |
+| Verdict template (`assets/triage-template.md`) | `assets/pr-body-template.md` per loop skill                                      |
+| Workflow posts comment                         | `loop-finalize` composes PR body; `loop-notify-pr` posts the Issue or PR comment |
+| Mechanical footer (ratification)               | `LOOP_META_FOOTER` via `loop_meta_build_block()`                                 |
 
 ### What the skill owns
 
@@ -61,11 +61,11 @@ Per-skill required elements and examples live in each skill's `references/common
 | `<details>Meta`      | Collapsed key/value table: outcome, level, target, skip_reason, engine, model, tokens (with cache counts), rounds (maker, checker, rejected)                                                                                                                                             |
 | Loop footer          | `LOOP_META_FOOTER` — the one fixed `<sub>Written by Loop Engineering (LE)…</sub>` line that closes every loop surface (PR body, PR comment, trigger reply, Issue comment, review), always present, always the same text; Meta is likewise unconditional on every surface and author type |
 
-Finalize **passthrough** agent `## Overview`, `## Summary`, and `## Verification` with redact/truncate only — no table regeneration.
+Finalize **passthrough** agent `## Overview`, `## Summary`, and `## Verification` with redact, truncate, and link only (links: [Source of truth](#source-of-truth)) — no table regeneration.
 
 ## Canonical result shape (interactive + loop PR)
 
-Interactive runs and loop PR bodies share the same reader-facing sections (Run Metadata is loop PR only):
+Interactive runs and loop PR bodies share the same reader-facing sections (Meta and the footer are loop PR only):
 
 ```markdown
 ## Overview
@@ -84,15 +84,18 @@ Interactive runs and loop PR bodies share the same reader-facing sections (Run M
 
 ### <Optional domain>
 
-Architecture Proposal / Skipped / Watch / …
+Architecture Proposal / Skipped / …
 
 ## Verification
 
 <checks agent ran — see list vs table rule>
 
-## Run Metadata
+<details>
+<summary>Meta</summary>
 
-<loop PR only — finalize-owned Level / Target / Skip reason table>
+<loop PR only — finalize-owned key/value table>
+
+</details>
 
 <sub>Written by Loop Engineering (LE), an automation — not by a person. Review before acting.</sub>
 ```
@@ -109,20 +112,22 @@ Architecture Proposal / Skipped / Watch / …
 
 Do **not** put these in **Summary** — they duplicate **Changes** / **Deferred** or belong elsewhere:
 
-- `**Outcome:**` one-liners
+- `**Outcome:**` one-liners (exception: the `Outcome: watch` line of a run that changed no file, defined as the Watch marker in the output format of each skill that uses it)
 - `### Suggested next action` (merge into Overview when a reviewer hint is needed)
 - Top-level `## Changes` file bullets (agent uses `### Changes` table under Summary; finalize adds path list only as fallback)
 - `### Validation` inside Summary (use top-level `## Verification` instead)
 
 ## PR body composition order
 
-1. `## Overview` (agent)
-2. `## Failure context` (detect, when present)
-3. `## Summary` (agent — `### Changes`, `### Deferred`, optional domain)
-4. `## Verification` (agent)
-5. `## Changes` (finalize — only when Summary lacks `### Changes` / `### Fixes Applied`)
-6. `## Run Metadata` (finalize)
-7. Loop footer (finalize — the same `LOOP_META_FOOTER` line on every surface)
+1. Caller `pr_body` prefix (when set)
+2. `## Overview` (agent)
+3. `## Failure context` (detect, when present)
+4. `## Summary` (agent — `### Changes`, `### Deferred`, optional domain)
+5. `## Verification` (agent)
+6. `## Changes` (finalize — only when Summary lacks `### Changes` / `### Fixes Applied`)
+7. `<details>` Meta (finalize)
+8. Loop footer (finalize — the same `LOOP_META_FOOTER` line on every surface)
+9. `Fixes #N` (finalize — only for an Issue target whose body has no closing keyword for that Issue)
 
 ## Skill checklist
 
@@ -164,12 +169,12 @@ Edit link rules in the affected skill's `references/category-pr-body-links.md` d
 | Rule                  | Requirement                                                                                           |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | Mutual exclusion      | A path MUST NOT appear in both **Changes** and **Deferred**                                           |
-| Git alignment         | Every path in `git diff` MUST appear in **Changes** (or **Report** for tech-debt)                     |
+| Git alignment         | Every path in `git diff` MUST appear in **Changes**                                                   |
 | Deferred = no edit    | Do not leave modifications for deferred paths — revert stray edits before the final report            |
 | Multi-attempt cleanup | If an earlier attempt edited a file later classified as deferred, revert those edits before synthesis |
 | Platform **Changes**  | Omitted when Summary has `### Changes`; otherwise finalize adds git-diff path list                    |
 
-**Passes** when Deferred paths are absent from platform `## Changes` and every changed file has a Fixes Applied row with reason and change summary.
+**Passes** when Deferred paths are absent from platform `## Changes` and every changed file has a `### Changes` row with reason and change summary.
 
 **Fails** when Deferred lists paths that still appear in `## Changes` (see [PR #454](https://github.com/y-miyazaki/config/pull/454): deferred docs still in git diff).
 
@@ -177,18 +182,18 @@ Before emitting PR `## Summary`, run `git diff --name-only` (or `git diff --cach
 
 ## Mechanical validation (loop-execute)
 
-Loop automation skills listed in `check_agent_report.sh` (`changelog`, `ci-sweeper`, `docs-updater`, `refactor`, `tech-debt`, `test-gap`) run mechanical format checks before the LLM checker. Failures produce structured REJECT (no APPROVE until fixed).
+Loops whose caller sets `agent_report_check` (`paths`: `ci-sweeper`, `docs-updater`, `refactor`, `tech-debt`, `test-gap`; `commits`: `changelog`) run mechanical format checks (`check_agent_report.sh`) before the LLM checker. Failures produce structured REJECT (no APPROVE until fixed).
 
 ### Four-plane vs validation matrix
 
-| Plane     | Caller input                             | Skill reads? | `check_agent_report.sh`                                                                                 |
-| --------- | ---------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
-| Autonomy  | `level`                                  | No           | No                                                                                                      |
-| Edit gate | `agent_edit_allowed`                     | Yes          | Survey vs apply shape                                                                                   |
-| Artifact  | `agent_edit_target`, `agent_report_file` | Yes          | All listed skills use `### Changes` in apply shape (tech-debt lists the `agent_report_file` path there) |
-| Delivery  | `delivery`                               | No           | No                                                                                                      |
+| Plane     | Caller input                                                                                                                                    | Skill reads? | `check_agent_report.sh`                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
+| Autonomy  | `level`                                                                                                                                         | No           | No                                                                                                      |
+| Edit gate | `agent_edit_allowed`                                                                                                                            | Yes          | Survey vs apply shape                                                                                   |
+| Artifact  | `agent_edit_target`, `agent_report_file`                                                                                                        | Yes          | All listed skills use `### Changes` in apply shape (tech-debt lists the `agent_report_file` path there) |
+| Delivery  | `delivery` (`pr_create`, `pr_push`, `none`, `issue_comment`, `issue_create`, `pr_review`; `issue_create` is L2/L3 and integration targets only) | No           | No                                                                                                      |
 
-Checks include: required `## Overview` / `## Summary` / `## Verification`; `### Changes` when diff is non-empty; forbidden legacy sections (`Fixes Applied`, `Outcome`, top-level `## Changes`); **Deferred vs git diff** consistency (catches [PR #454](https://github.com/y-miyazaki/config/pull/454)-class bugs).
+Checks include: required `## Overview` / `## Summary`, and `## Verification` in the apply shape only (the survey shape must not have it); `### Changes` when diff is non-empty; forbidden legacy sections (`Fixes Applied`, `Outcome`, top-level `## Changes`); **Deferred vs git diff** consistency (catches [PR #454](https://github.com/y-miyazaki/config/pull/454)-class bugs).
 
 The LLM checker gets no rubric about the report, because it never receives the report. Interactive/chat runs skip this gate.
 

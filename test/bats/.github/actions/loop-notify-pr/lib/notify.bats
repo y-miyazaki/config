@@ -29,6 +29,9 @@
 # - truncate_text_at_boundary honors Japanese sentence endings
 # - check_required_inputs fails when LOOP_NAME is empty
 # - check_required_inputs passes when required fields are set
+# - build_comment_body leaves out the Bot fix PR and Failed run rows when they have no value
+# - an entity target (Issue or PR that started the run) gets the same comment, only when nothing was delivered, on Issue or PR alike
+# - a delivered run on an entity target updates an earlier marker comment and never creates one; no trigger reply is posted there
 # - find_existing_comment returns only a comment this token wrote that starts with the marker
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -302,6 +305,81 @@ EOF
     run truncate_text_at_boundary "最初の文です。次の文はとても長くて上限を超えてしまいます。" 10
     [ "$status" -eq 0 ]
     [ "$output" = "最初の文です。 …" ]
+}
+
+# run_main_with_gh runs main with a gh stub that records its calls; $1 = id of an existing marker comment (may be empty).
+run_main_with_gh() {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    export GH_CALLS="${BATS_TEST_TMPDIR}/calls" EXISTING_ID="$1"
+    : > "${GH_CALLS}"
+    cat > "${BATS_TEST_TMPDIR}/bin/gh" << 'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "${GH_CALLS}"
+case "$1 $2" in
+    "issue view" | "pr view") [[ -z ${EXISTING_ID} ]] || printf '%s\n' "${EXISTING_ID}" ;;
+    "api graphql") cat > /dev/null; printf 'https://example.test/c\n' ;;
+    "api user") printf 'loop-bot\n' ;;
+esac
+exit 0
+EOF
+    chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+    PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
+    run main
+    [ "$status" -eq 0 ]
+}
+
+@test "build_comment_body leaves out rows without a value and tells how to retry on an entity target" {
+    TARGET_JSON='{"key":"issue:7","entity":{"kind":"issue","number":7},"to":{"branch":"main"}}'
+    FIX_PR_NUMBER=""
+    FIX_PR_URL=""
+    NOTIFY_CONTEXT_JSON="{}"
+    OUTCOME="error"
+    REJECT_REASON="push failed"
+    run build_comment_body "loop-bot"
+    [ "$status" -eq 0 ]
+    [[ $output == *"| Reason | push failed |"* ]]
+    [[ $output == *"This run delivered nothing."* ]]
+    [[ $output != *"Bot fix PR"* ]]
+    [[ $output != *"Failed run"* ]]
+    [[ $output == *"| outcome | error |"* ]]
+}
+
+@test "main posts on the Issue of an entity target when nothing was delivered, without a trigger reply" {
+    TARGET_JSON='{"entity":{"kind":"issue","number":7},"to":{"branch":"main"}}'
+    PR_NUMBER=7
+    TRIGGER_COMMENT_ID=55
+    local outcome
+    for outcome in rejected error unchanged watch; do
+        OUTCOME="${outcome}"
+        run_main_with_gh ""
+        grep -q '^issue comment 7 ' "${GH_CALLS}"
+        [ "$(grep -c '^pr \|comments/55\|issues/7/comments' "${GH_CALLS}")" -eq 0 ]
+    done
+}
+
+@test "main posts on the PR of an entity target when nothing was delivered" {
+    TARGET_JSON='{"entity":{"kind":"pr","number":9},"to":{"branch":"main"}}'
+    PR_NUMBER=9
+    OUTCOME="unchanged"
+    run_main_with_gh ""
+    grep -q '^pr comment 9 ' "${GH_CALLS}"
+}
+
+@test "main stays silent on an entity target after a delivery and only updates an earlier comment" {
+    TARGET_JSON='{"entity":{"kind":"issue","number":7},"to":{"branch":"main"}}'
+    PR_NUMBER=7
+    OUTCOME="pr_created"
+    run_main_with_gh ""
+    [ "$(grep -c ' comment \|graphql' "${GH_CALLS}")" -eq 0 ]
+    run_main_with_gh "node-1"
+    grep -q '^api graphql ' "${GH_CALLS}"
+    [ "$(grep -c ' comment ' "${GH_CALLS}")" -eq 0 ]
+}
+
+@test "main posts on a PR target for a delivered outcome too" {
+    OUTCOME="pr_pushed"
+    run_main_with_gh ""
+    grep -q '^pr comment 42 ' "${GH_CALLS}"
 }
 
 @test "check_required_inputs fails when LOOP_NAME is empty" {

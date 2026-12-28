@@ -1,14 +1,17 @@
 #!/bin/bash
 #######################################
 # Description:
-#   Post or update a loop-notify-pr marker comment on a pull request.
+#   Post or update a loop-notify-pr marker comment on a pull request or an Issue.
 #   Environment variables mirror loop-notify-pr composite action inputs.
 #
 # Usage:
 #   LOOP_NAME=ci-sweeper OUTCOME=pr_created PR_NUMBER=42 GITHUB_TOKEN=... bash lib/notify.sh
 #
 # Design Rules:
-#   - One marker comment per PR per loop name (idempotent upsert)
+#   - One marker comment per PR or Issue per loop name (idempotent upsert)
+#   - A PR target (to.pr_number) gets a comment for every outcome. An entity target (the Issue or PR that started
+#     the run) gets one only when nothing was delivered (outcome_is_delivered); otherwise the delivered comment,
+#     review or PR is the signal. An earlier marker comment is always brought up to date
 #   - Notification failures must not fail the caller job (warnings only)
 #   - No full diff or raw logs in comment body
 #
@@ -115,7 +118,7 @@ function build_comment_body {
     if [[ -n ${workflow_run_id} ]]; then
         workflow_url="${GITHUB_SERVER_URL}/${REPOSITORY}/actions/runs/${workflow_run_id}"
     else
-        workflow_url="-"
+        workflow_url=""
     fi
 
     loop_run_url="${GITHUB_SERVER_URL}/${REPOSITORY}/actions/runs/${LOOP_RUN_ID}"
@@ -192,14 +195,17 @@ function build_comment_body {
         fi
     fi
 
+    bot_fix_pr=""
     if [[ -n ${FIX_PR_NUMBER} && -n ${FIX_PR_URL} ]]; then
         bot_fix_pr="[#${FIX_PR_NUMBER}](${FIX_PR_URL})"
-    else
-        bot_fix_pr="—"
     fi
 
     next_step=""
-    if [[ $(outcome_normalize "${OUTCOME}") == "pr_created" && -n ${FIX_PR_URL} ]]; then
+    if is_entity_target; then
+        if ! outcome_is_delivered "${OUTCOME}"; then
+            next_step='**Next step:** This run delivered nothing. Open the run in Meta for the details; to retry, repeat the action that started it or start workflow_dispatch.'
+        fi
+    elif [[ $(outcome_normalize "${OUTCOME}") == "pr_created" && -n ${FIX_PR_URL} ]]; then
         if [[ ${PR_AUTO_MERGE} == "true" ]]; then
             next_step="**Next step (L3):** Bot fix PR will auto-merge when checks pass. Wait for CI on this PR after merge."
         else
@@ -225,10 +231,14 @@ EOF
 
 | Field | Value |
 | ----- | ----- |
-| Bot fix PR | ${bot_fix_pr} |
 | Reason | ${reason_display} |
-| Failed run | [${workflow_name} #${workflow_run_id:-—}](${workflow_url}) |
 EOF
+    if [[ -n ${bot_fix_pr} ]]; then
+        printf '| Bot fix PR | %s |\n' "${bot_fix_pr}"
+    fi
+    if [[ -n ${workflow_run_id} ]]; then
+        printf '| Failed run | [%s #%s](%s) |\n' "${workflow_name}" "${workflow_run_id}" "${workflow_url}"
+    fi
 
     if [[ -n ${agent_report_summary} ]]; then
         cat << EOF
@@ -329,14 +339,16 @@ function check_required_inputs {
 # find_existing_comment: Find comment id by loop marker
 #
 # Globals:
-#   PR_NUMBER - Target pull request number
+#   PR_NUMBER - Target pull request or Issue number
 #   REPOSITORY - Repository owner/name
+#   TARGET_JSON - Target descriptor JSON (read by target_noun)
 #
 # Arguments:
 #   $1 - Marker substring
+#   $2 - Comment field to print (default id)
 #
 # Outputs:
-#   Comment GraphQL node id to stdout, or empty
+#   The field of the own marker comment to stdout, or empty
 #
 # Returns:
 #   0 on success
@@ -346,11 +358,31 @@ function find_existing_comment {
     local marker="$1"
     local field="${2:-id}"
     # Only a comment this token wrote and that starts with the marker: a quote of the marker is not ours.
-    gh pr view "${PR_NUMBER}" \
+    gh "$(target_noun)" view "${PR_NUMBER}" \
         --repo "${REPOSITORY}" \
         --json comments \
         --jq ".comments[] | select(.viewerDidAuthor and (.body | startswith(\"${marker}\"))) | .${field}" \
         2> /dev/null | head -1 || true
+}
+
+#######################################
+# is_entity_target: Return whether the target is the Issue or PR that started the run
+#
+# Globals:
+#   TARGET_JSON - Target descriptor JSON
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 for an entity target; 1 for a PR target (to.pr_number) or an unreadable descriptor
+#
+#######################################
+function is_entity_target {
+    jq -e '(.to.pr_number // null) == null and (.entity.kind // "") != ""' <<< "${TARGET_JSON}" > /dev/null 2>&1
 }
 
 #######################################
@@ -441,6 +473,30 @@ function resolve_actor {
 }
 
 #######################################
+# target_noun: Print the gh command noun of the target
+#
+# Globals:
+#   TARGET_JSON - Target descriptor JSON
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   issue or pr on stdout
+#
+# Returns:
+#   0 on success
+#
+#######################################
+function target_noun {
+    if is_entity_target && [[ $(jq -r '.entity.kind' <<< "${TARGET_JSON}") == "issue" ]]; then
+        printf 'issue'
+    else
+        printf 'pr'
+    fi
+}
+
+#######################################
 # truncate_text_at_boundary: Truncate prose without cutting mid-word
 #
 # Globals:
@@ -488,7 +544,7 @@ function truncate_text_at_boundary {
 }
 
 #######################################
-# upsert_comment: Create or update PR comment
+# upsert_comment: Create or update the marker comment
 #
 # Globals:
 #   GITHUB_OUTPUT - GitHub Actions output file path
@@ -538,7 +594,7 @@ function upsert_comment {
         rm -f "${update_err}"
     fi
 
-    if ! gh pr comment "${PR_NUMBER}" \
+    if ! gh "$(target_noun)" comment "${PR_NUMBER}" \
         --repo "${REPOSITORY}" \
         --body-file "${body_file}" > /dev/null; then
         return 1
@@ -595,8 +651,13 @@ function main {
 
     check_required_inputs
 
-    actor="$(resolve_actor)"
     marker="<!-- loop-notify-pr:v1:${LOOP_NAME} -->"
+    if is_entity_target && outcome_is_delivered "${OUTCOME}" && [[ -z $(find_existing_comment "${marker}") ]]; then
+        echo "::notice title=loop-notify-pr::The run delivered its result; no notification is needed"
+        return 0
+    fi
+
+    actor="$(resolve_actor)"
     body_file="$(mktemp)"
     # shellcheck disable=SC2064
     trap "rm -f '${body_file}'" EXIT
@@ -613,13 +674,16 @@ function main {
     fi
 
     if ! upsert_comment "${body_file}" "${marker}"; then
-        echo "::warning::loop-notify-pr failed to post comment on PR #${PR_NUMBER}"
+        echo "::warning::loop-notify-pr failed to post comment on $(target_noun) #${PR_NUMBER}"
         return 0
     fi
 
-    post_trigger_done_reply
+    # The marker comment is the answer on an entity target; a reply would repeat it.
+    if ! is_entity_target; then
+        post_trigger_done_reply
+    fi
 
-    echo "::notice title=loop-notify-pr::Posted notification on PR #${PR_NUMBER}"
+    echo "::notice title=loop-notify-pr::Posted notification on $(target_noun) #${PR_NUMBER}"
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

@@ -77,6 +77,8 @@ jobs:
         Phase A: survey all hints[] entries and emit ### Candidates with apply or watch disposition.
         Phase B: apply every candidate marked apply — same-package scope cap; structural intent only; no architecture-improvement proposal path.
         One technique per candidate; minimal structural diff within local or same-package scope per fix; revert and defer any candidate that fails its gate.
+        When you edit nothing because no hint needs a change from this loop, add the line `Outcome: watch`
+        (see the skill's Watch marker). Leave it out if the survey is not finished, a candidate was reverted, or a tool call was denied.
         Re-run stack validation on all touched packages before finalize.
         Stack validation (A'): shell-script-validation, go-validation, python-validation, github-actions-validation, markdown-validation as applicable via ## Instructions.
         Invoke named validation skills for touched stacks before finalize.

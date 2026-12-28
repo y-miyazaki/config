@@ -24,7 +24,7 @@ Handoff-only (not in that diagram):
 
 - `loop-detect` uploads **loop-handoff**; slim `target_matrix` cells carry `target_json`, `prompt`, `handoff_key`.
 - Execute downloads the artifact and resolves `result` / `verifier_context` by `handoff_key`.
-- `record-skip` runs `loop-run-log` when `should_run=false` and `skip_reason` is `budget` or `circuit_breaker`. Not used for `target_budget` (execute still runs; deferral is informational).
+- `record-skip` runs `loop-run-log` whenever `should_run=false`, whatever the `skip_reason`. Not used for `target_budget` (execute still runs; deferral is informational).
 
 ## Detect Job
 
@@ -36,7 +36,7 @@ Handoff-only (not in that diagram):
 | `skip_reason`           | `loop-detect` (both `target_scope` values): a value from the [Specification](../../reference/specification.md#skip_reason-vocabulary) `skip_reason` vocabulary, plus a one-line redacted `skip_detail` |
 | `handoff_artifact_name` | `loop-detect` — artifact name for execute download (empty when `should_run=false`)                                                                                                                     |
 | `target_matrix`         | Slim JSON array of candidates (see [Specification](../../reference/specification.md#job-handoff-loop-handoff-artifact))                                                                                |
-| Config passthrough      | `level`, models, allowlist, `state_file`, …                                                                                                                                                            |
+| Config passthrough      | `delivery`, `pr_auto_merge`, `run_started_at`, `state_file` (other caller inputs go straight to `ci-loop-agent`)                                                                                       |
 
 Each slim matrix cell carries: `target_json`, `prompt`, `handoff_key`. Full `result` and `verifier_context` live in the **loop-handoff** artifact (`payloads/<sanitized-key>.json`).
 
@@ -53,12 +53,13 @@ Each slim matrix cell carries: `target_json`, `prompt`, `handoff_key`. Full `res
 
 ## Execute Job (matrix)
 
-Reusable workflow matrix cells cannot pair `needs.execute.outputs.*` with a separate finalize matrix job — GitHub Actions collapses reusable-workflow outputs across cells. **Finalize runs inside `ci-loop-agent.yaml`** (`finalize-l1` after `agent-l1`, `finalize-l2` after `agent-l2`). `finalize-l2` runs `loop-finalize` on every L2/L3 run; the `delivery` value alone decides what `loop-finalize` does (`pr_create`, `pr_push`, or `none`).
+Reusable workflow matrix cells cannot pair `needs.execute.outputs.*` with a separate finalize matrix job — GitHub Actions collapses reusable-workflow outputs across cells. **Finalize runs inside `ci-loop-agent.yaml`** (`finalize-l1` after `agent-l1`, `finalize-l2` after `agent-l2`). `finalize-l2` runs `loop-finalize` on every L2/L3 run; the `delivery` value alone decides what `loop-finalize` does (`issue_comment`, `issue_create`, `none`, `pr_create`, `pr_push`, or `pr_review`).
 
 ```yaml
 execute:
-  needs: detect
-  if: needs.detect.outputs.should_run == 'true'
+  needs: [ack-trigger, detect]
+  # Also requires detect to succeed and ack-trigger to succeed or be skipped
+  if: always() && needs.detect.outputs.should_run == 'true' # …
   strategy:
     matrix:
       target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
@@ -72,7 +73,7 @@ execute:
 
 `target_json` is required. `ci-loop-agent.yaml` derives the handoff key, current SHA, and base branch from `target_json`. `verifier_context` and `result` are resolved at runtime from the loop-handoff artifact.
 
-**`DEFAULT_LEVEL` vs finalize:** `pr_auto_merge` is derived once by `loop-detect` (true only when `level == L3` and `delivery == pr_create`); callers pass the detect output through unchanged.
+**`level` vs finalize:** `pr_auto_merge` is derived once by `loop-detect` (true only when `level == L3` and `delivery == pr_create`); callers pass the detect output through unchanged.
 
 ```yaml
 pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}
@@ -80,9 +81,9 @@ pr_auto_merge: ${{ needs.detect.outputs.pr_auto_merge }}
 
 ## Finalize (inside ci-loop-agent)
 
-`finalize-l2` always runs after `agent-l2` (unless skipped/cancelled) so run-log is written even when `delivery` is `none`. The same job runs `loop-finalize` in the **same workflow instance**, preserving execute output pairing per matrix cell. `loop-finalize` branches on `delivery` only: an L2/L3 `delivery: none` loop still runs `loop-finalize` (finalize hook, state, agent branch cleanup; no push or PR). `finalize-l1` always runs after `agent-l1` and currently persists run-log only.
+`finalize-l2` always runs after `agent-l2` (unless skipped/cancelled) so run-log is written even when `delivery` is `none`. The same job runs `loop-finalize` in the **same workflow instance**, preserving execute output pairing per matrix cell. `loop-finalize` branches on `delivery` only: an L2/L3 `delivery: none` loop still runs `loop-finalize` (finalize hook, state, agent branch cleanup; no push or PR). `finalize-l1` always runs after `agent-l1`: it runs `loop-finalize` (delivers `issue_comment`, writes no state), then appends the run log.
 
-When `target_json.to.pr_number` is set, `ci-loop-agent` runs `loop-notify-pr` as a **sibling step** immediately after `loop-finalize` (not nested inside the composite — see [composite action composition](../../reference/specification.md#composite-action-composition)). See [loop-notify-pr Specification](../../reference/loop-notify-pr-specification.md).
+When `target_json.to.pr_number` or `target_json.entity.number` is set, `ci-loop-agent` runs `loop-notify-pr` in both finalize jobs (`finalize-l1` and `finalize-l2`) as a **sibling step** immediately after `loop-finalize` (not nested inside the composite — see [composite action composition](../../reference/specification.md#composite-action-composition)). See [loop-notify-pr Specification](../../reference/loop-notify-pr-specification.md).
 
 ### Persistence layer
 
@@ -104,7 +105,7 @@ Push branch: `state_branch`, **not** `target.to.branch`.
 
 Document applicable triggers in every caller. Prefer one primary poll/event path plus `workflow_dispatch`.
 
-Dogfood `on-loop-ci-sweeper.yaml` uses `workflow_run` (repair-target `workflows:` list) + `workflow_dispatch` — no `schedule`. Changelog, docs-updater, and tech-debt callers keep `schedule` + `workflow_dispatch`.
+The triggers and schedules of every caller are listed once in the [Loop Event Matrix](loop-event-matrix.md#start-methods). Update it in the change that adds or changes a trigger.
 
 ```yaml
 # Example: event-driven CI sweeper (dogfood)
@@ -133,12 +134,6 @@ on:
   workflow_dispatch: {}
 ```
 
-| Trigger             | Typical use                                                               |
-| ------------------- | ------------------------------------------------------------------------- |
-| `schedule`          | Integration branch polling (changelog, docs-updater, tech-debt, test-gap) |
-| `workflow_run`      | Low-latency CI failure (ci-sweeper; ops checklist)                        |
-| `workflow_dispatch` | Manual debug / `gh run list` scan without an event run ID                 |
-
 ## Concurrency
 
 `concurrency.group` **cannot use `env`**. Embed the group name in caller workflow YAML.
@@ -160,43 +155,30 @@ Queued runs wait for the active run to finish (detect → execute → finalize) 
 
 ### Per-entity group (entity-event callers)
 
-`on-loop-github-issue-autofix`, `on-loop-github-issue-triage`, `on-loop-github-pr-revise`, and `on-loop-github-pr-review` key the group by the Issue / PR they act on (`loop-<loop_name>-<number>`) rather than by `state_branch`. See [Multi-Branch Loops — Cross-Loop Coordination](multi-branch-loops-design.md#cross-loop-coordination-workflow-concurrency) for the rationale.
+`on-loop-github-issue-autofix`, `on-loop-github-issue-triage`, `on-loop-github-pr-revise`, and `on-loop-github-pr-review` key the group by the Issue / PR they act on (`loop-<loop_name>-<number>`) rather than by `state_branch`. The `schedule` runs of issue-autofix and issue-triage are the exception: they use `loop-state-main`. See [Multi-Branch Loops — Cross-Loop Coordination](multi-branch-loops-design.md#cross-loop-coordination-workflow-concurrency) for the rationale.
 
 ## Matrix Fan-Out
-
-```yaml
-detect:
-  outputs:
-    target_matrix: ${{ steps.detect.outputs.target_matrix }}
-
-execute:
-  needs: detect
-  strategy:
-    matrix:
-      target: ${{ fromJson(needs.detect.outputs.target_matrix) }}
-  uses: y-miyazaki/config/.github/workflows/ci-loop-agent.yaml@<commit SHA> # vX.Y.Z
-```
 
 Each matrix cell = one `max_runs_per_day` consumption. Cap enumeration in `loop-detect`.
 
 ## Permissions (least privilege pattern)
 
-| Job         | Typical permissions                                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| detect      | `contents: read`, `actions: read`; profile may add `pull-requests: read`                                         |
-| execute     | `actions: read` (download artifact), `contents: write`, `pull-requests: write` (L2/L3 finalize), engine-specific |
-| record-skip | `contents: write`, `pull-requests: write` (run-log PR fallback on protected branches)                            |
-| finalize    | Runs inside `ci-loop-agent`; inherits caller `execute` job permissions                                           |
+| Job         | Typical permissions                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| detect      | `actions: read`, `contents: read`, `issues: read`, `pull-requests: read`                                                                               |
+| execute     | `actions: read` (download artifact), `contents: write`, `issues: write`, `pull-requests: write` (finalize), `copilot-requests: write` (copilot engine) |
+| record-skip | `contents: write`                                                                                                                                      |
+| finalize    | Runs inside `ci-loop-agent`, which declares its own job permissions, capped by the `execute` grant                                                     |
 
 `on-loop-state-promote` needs `contents: write` and a token with `pull-requests: write` when `loop-state-promote` opens a state PR fallback (dogfood: maintenance bot app token).
 
-`ci-loop-agent` `agent-l2` needs `pull-requests: write` when `loop-run-log` or `loop-finalize` state-write PR fallback opens on protected branches.
+`ci-loop-agent` `finalize-l2` needs `pull-requests: write` to create the fix PR and to open the state PR when a protected branch blocks the direct state push. The agent jobs are read-only.
 
 ## Caller input conventions
 
 - Keys **alphabetically ordered** (repository workflow convention).
 - Shared caller keys: [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md).
-- Branch/finalize caps: [Multi-Branch canonical table](multi-branch-loops-design.md#caller-configuration-canonical) (maps `LOOP_*` env names to `ci-loop-caller` inputs).
+- Branch/finalize caps: [Multi-Branch canonical table](multi-branch-loops-design.md#caller-configuration-canonical) (maps `DETECT_*` env names to `ci-loop-caller` inputs).
 
 ## Adding a New Loop Caller
 
@@ -206,21 +188,7 @@ Copy a thin `on-loop-*.yaml` (triggers + `with:` only). See [Loop Caller Reusabl
 2. Add `docs/explanation/loop-engineering/workflows/loop-<name>-workflow-design.md`.
 3. Link from [Multi-Branch workflow index](multi-branch-loops-design.md#workflow-design-documents).
 4. Register in `mkdocs.yml` under **Explanation → Loop Engineering → Loop Workflows**.
-5. Package: `.apm/packages/<domain>/<name>/` with `SKILL.md` + `scripts/detect_*.sh` (+ optional ledger script).
-
-## Phase 0 Debt (resolved)
-
-Historical debt from early caller implementations. **All items below are resolved** in current `on-loop-*.yaml`; retained for audit trail only.
-
-| Debt                                             | Was                                          | Resolution (current)                                                                      |
-| ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Double detect script                             | `on-loop-ci-sweeper` re-ran detect in `run:` | `loop-detect` outputs `verifier_context` per matrix cell                                  |
-| Caller ledger `git push`                         | ci-sweeper pushed ledger from caller         | `finalize_script` in `loop-finalize` via `ci-loop-agent`                                  |
-| `auto_merge: level == L3` without finalize check | all L2+ callers                              | `pr_auto_merge` derived once by `loop-detect` (`level == L3` and `delivery == pr_create`) |
-| Single `DEFAULT_BASE_BRANCH` only                | all                                          | `DETECT_BRANCH_MATCH` (`detect_branch_match`)                                             |
-| `docs-updater` detect path                       | `on-loop-docs-updater`                       | `docs-updater/scripts/detect_changes.sh`                                                  |
-
-Structural baseline: [Loop Caller Reusable Workflow Design](loop-caller-reusable-design.md) (`ci-loop-caller.yaml`).
+5. Package: `.apm/packages/<pkg>/.apm/skills/<name>/` with `SKILL.md` + `scripts/detect_*.sh` (+ optional ledger script).
 
 ## References
 

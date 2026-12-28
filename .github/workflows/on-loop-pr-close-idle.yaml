@@ -1,0 +1,60 @@
+#######################################
+# Description:
+#   Platform workflow: close loop PRs that nobody has touched for 14 days.
+#
+# Usage:
+#   Runs on: schedule (daily), workflow_dispatch
+#
+# Design Rules:
+#   - One rule for every loop PR (label loop-automation, Bot author); PRs of people, Renovate PRs and state PRs are out of scope. The label no-loop keeps a loop PR open.
+#   - Closes with the App token: a close made with GITHUB_TOKEN starts no workflow, and on-loop-state-promote must record pr_closed.
+#   - An idle close counts as a closed PR, so three in a row open the circuit breaker of that target and the loop stops producing PRs nobody reads.
+#
+# Dependencies:
+#   - Requires MAINTENANCE_BOT_APP_CLIENT_ID and MAINTENANCE_BOT_APP_PRIVATE_KEY (environment: default).
+#
+# References:
+#   - docs/explanation/loop-engineering/loop-engineering-design.md
+#   - docs/explanation/loop-engineering/multi-branch-loops-design.md
+#######################################
+name: on-loop-pr-close-idle
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+      timezone: Etc/UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}
+
+jobs:
+  close:
+    environment: default
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate App Bot Token
+        id: app_token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+          permission-contents: read
+          permission-pull-requests: write
+          private-key: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+
+      - name: Close Idle PRs
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+          IDLE_DAYS: "14"
+        run: bash scripts/self/loop/close_idle_prs.sh

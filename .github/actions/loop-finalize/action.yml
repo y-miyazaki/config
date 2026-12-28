@@ -426,14 +426,13 @@ runs:
         AGENT_BRANCH: ${{ steps.agent_push.outputs.branch }}
         DELIVERY: ${{ inputs.delivery }}
         GITHUB_TOKEN: ${{ inputs.github_token }}
-        HAS_CHANGES: ${{ inputs.has_changes }}
         VERDICT: ${{ inputs.verdict }}
       run: |
         set -euo pipefail
         # shellcheck source=lib/should_delete_rejected_branch.sh
         source "${GITHUB_ACTION_PATH}/lib/should_delete_rejected_branch.sh"
-        if ! should_delete_rejected_branch "${VERDICT}" "${HAS_CHANGES}" "${DELIVERY}"; then
-          echo "Skipping branch delete: delivery=${DELIVERY} verdict=${VERDICT} has_changes=${HAS_CHANGES} (keep branch that still differs from base)"
+        if ! should_delete_rejected_branch "${VERDICT}" "${DELIVERY}"; then
+          echo "Skipping branch delete: delivery=${DELIVERY} verdict=${VERDICT}"
           exit 0
         fi
         # shellcheck source=../lib/loop/_all.sh disable=SC1091

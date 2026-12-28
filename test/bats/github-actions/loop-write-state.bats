@@ -5,7 +5,7 @@
 
 # Use cases:
 # - validation: missing target_key / missing or invalid state_branch
-# - advance mode: last_sha + outcome; reset consecutive_failures on pr_created
+# - advance mode: last_sha + outcome; keep consecutive_failures on pr_created, so unmerged PRs in a row reach the circuit breaker
 # - issue_commented and pr_reviewed reset consecutive_failures
 # - rejected, pr_closed, and persisted old pr-closed outcomes increment consecutive_failures
 # - a rejected run on an aged terminal target at 3 or more keeps counting from the stored
@@ -312,7 +312,7 @@ setup() {
         GITHUB_RUN_ID='3' \
         GITHUB_RUN_ATTEMPT='1'
     [ "$status" -eq 0 ]
-    run jq -e '.targets["integration:main"].consecutive_failures == 0' \
+    run jq -e '.targets["integration:main"].consecutive_failures == 3' \
         "${STATE_WRITE_WORK}/.loop/state-test.json"
     [ "$status" -eq 0 ]
 }
@@ -512,7 +512,11 @@ setup() {
     [ "$status" -eq 1 ]
     [[ $output == *"::error::state_branch is required"* ]]
 }
-@test "run.sh writes target state and resets consecutive_failures on pr_created" {
+@test "run.sh writes target state and keeps consecutive_failures on pr_created" {
+    printf '%s\n' '{"targets":{"integration:main":{"consecutive_failures":2,"outcome":"pr_closed","last_run":"2999-01-01T00:00:00Z","open_rejections":[{"id":"r1"}]}}}' \
+        > "${STATE_WRITE_WORK}/.loop/state-test.json"
+    state_write_seed
+
     state_write_run \
         GITHUB_TOKEN='test-token' \
         STATE_FILE='.loop/state-test.json' \
@@ -530,7 +534,7 @@ setup() {
         --arg sha 'abcdefghi' \
         '.targets["integration:main"].last_sha == $sha
          and .targets["integration:main"].outcome == "pr_created"
-         and .targets["integration:main"].consecutive_failures == 0
+         and .targets["integration:main"].consecutive_failures == 2
          and .targets["integration:main"].open_rejections == []' \
         "${STATE_WRITE_WORK}/.loop/state-test.json"
     [ "$status" -eq 0 ]

@@ -59,24 +59,24 @@ Full documentation is hosted at **<https://y-miyazaki.github.io/config/>**.
 
 APM distributes AI agent-related configuration files as packages. Each package bundles MCP servers, hooks, instructions, and skills appropriate for its domain.
 
-| Package               | Description                                                        |
-| --------------------- | ------------------------------------------------------------------ |
-| common                | Forge-neutral review, markdown, docs-creator, shared MCP           |
-| repo-maintenance      | Changelog, docs sync, CI repair, refactor, skill tuning, tech-debt |
-| github                | GitHub Issues/PRs (`gh`) and GitHub MCP                            |
-| github-actions        | GitHub Actions workflow review and validation                      |
-| loop                  | Generic loop checker (`loop-verifier`)                             |
-| aws                   | AWS development                                                    |
-| terraform             | Terraform development (cloud-agnostic)                             |
-| terraform-aws         | Terraform AWS-specific rules (use with terraform)                  |
-| go                    | Go development                                                     |
-| python                | Python development (ruff, pytest)                                  |
-| shell-script          | Shell script development                                           |
-| common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)           |
-| go-hooks-\*           | Go hooks (golangci-lint, go test)                                  |
-| python-hooks-\*       | Python hooks (ruff check, ruff format, pytest)                     |
-| terraform-hooks-\*    | Terraform hooks (terraform fmt, tflint)                            |
-| shell-script-hooks-\* | Shell script hooks (shellcheck, shfmt)                             |
+| Package               | Description                                                                  |
+| --------------------- | ---------------------------------------------------------------------------- |
+| common                | Forge-neutral review, markdown, docs-creator, shared MCP                     |
+| repo-maintenance      | Changelog, docs sync, CI repair, refactor, skill tuning, tech-debt, test-gap |
+| github                | GitHub Issues/PRs (`gh`) and GitHub MCP                                      |
+| github-actions        | GitHub Actions workflow review and validation                                |
+| loop                  | Generic loop checker (`loop-verifier`)                                       |
+| aws                   | AWS development                                                              |
+| terraform             | Terraform development (cloud-agnostic)                                       |
+| terraform-aws         | Terraform AWS-specific rules (use with terraform)                            |
+| go                    | Go development                                                               |
+| python                | Python development (ruff, pytest)                                            |
+| shell-script          | Shell script development                                                     |
+| common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)                     |
+| go-hooks-\*           | Go hooks (golangci-lint, go test)                                            |
+| python-hooks-\*       | Python hooks (ruff check, ruff format, pytest)                               |
+| terraform-hooks-\*    | Terraform hooks (terraform fmt, tflint)                                      |
+| shell-script-hooks-\* | Shell script hooks (shellcheck, shfmt)                                       |
 
 Hooks are split per agent target (`*` is `claude`, `copilot`, or `cursor`); install the suffix that matches your agent.
 
@@ -166,8 +166,6 @@ jobs:
 
 > **Note:** `@main` follows every change on `main`. For production use, pin the commit SHA with a version comment (`@<commit SHA> # v1.x.y`).
 
-For production usage, pin a commit SHA instead of a branch.
-
 Files named `on-*.yaml` are this repository's own triggers (push, schedule, and so on) and are not meant to be called from other repositories.
 
 ### CI workflows (`ci-*`)
@@ -182,7 +180,7 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 | `ci-python-mutation`               | Python mutation testing with cosmic-ray (warn or fail on a test-efficacy threshold)                             |
 | `ci-nodejs`                        | Node.js install, test, and audit for every `package.json` found in each workspace                               |
 | `ci-terraform`                     | `terraform fmt`, `validate`, and tflint without AWS credentials                                                 |
-| `ci-aws-terraform`                 | Terraform fmt, validate, tflint, and plan with AWS credentials                                                  |
+| `ci-aws-terraform`                 | Terraform fmt, validate, tflint, plan, and optional apply (`deploy: true`) with AWS credentials                 |
 | `ci-aws-ecs`                       | ECS jsonnet format check and ecspresso verify per service                                                       |
 | `ci-github-actions-workflow`       | Workflow lint and security checks with actionlint, ghalint, and zizmor                                          |
 | `ci-sast`                          | Static application security testing with CodeQL and Semgrep                                                     |

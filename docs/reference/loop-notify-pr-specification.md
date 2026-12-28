@@ -1,7 +1,7 @@
-# loop-notify-pr Specification (Draft)
+# loop-notify-pr Specification
 
-Platform specification for PR notifications after loop finalize on `pull_request` targets.
-Status: **implemented (P1)** — `loop-notify-pr`, `notify_context_json` in `.github/actions/`; PR-head finalize migration to `pr_create` pending.
+Platform specification for the comment that a loop posts on a pull request (PR) or Issue after finalize. The common policy is in [Loop Engineering Design](../explanation/loop-engineering/loop-engineering-design.md#external-triggers-and-comments).
+Status: **implemented** — `loop-notify-pr`, `notify_context_json` in `.github/actions/`.
 
 | Layer                          | Document                                                                                                   |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
@@ -13,18 +13,22 @@ Status: **implemented (P1)** — `loop-notify-pr`, `notify_context_json` in `.gi
 
 When CI fails on a **human open PR**, the loop opens a separate **bot fix PR** targeting the PR head branch (`pr_create`). The human PR author has no in-thread signal unless the platform posts on the human PR.
 
+When an Issue or a PR starts a run (`target_scope: entity`) and the run delivers nothing (agent error, checker REJECT, no change), the person who started it sees no result either.
+
 ## Goals
 
 1. Post or update a single marker comment on the **human PR** (`target_json.to.pr_number`) when finalize runs for a `pull_request` target.
 2. Include fix summary and **link to the bot fix PR** when finalize creates one (`pr_create`).
 3. Prompt the author to merge or close the bot fix PR (L2) or note that it was auto-merged (L3).
 4. Keep notification content platform-owned (Layers 1–2). Skill output is optional appendix only.
-5. Implement via shared `loop-notify-pr` action as a sibling step after `loop-finalize` in `ci-loop-agent` (not per-caller shell logic).
+5. Post or update the same marker comment on the **Issue or PR that started the run** (`target_json.entity.number`) when the run delivered nothing.
+6. Implement via shared `loop-notify-pr` action as a sibling step after `loop-finalize` in `ci-loop-agent` (not per-caller shell logic).
 
-`loop-notify-pr` uses `notify_context_json` for human PR comments only. PR description composition is owned by `loop-finalize` (`render_pr_body.sh`).
+`loop-notify-pr` uses `notify_context_json` for its comments only. PR description composition is owned by `loop-finalize` (`render_pr_body.sh`).
 
 ## Non-Goals (v1)
 
+- A comment for a run that was not admitted (untrusted actor, Bot, budget, circuit breaker, pending PR); the run log records it.
 - Notifications for `integration` + `pr_create` (fix PR body is sufficient; no human PR in scope).
 - Per-PR opt-in labels (`pr_require` / `ci-sweeper-ok`) — removed; use `detect_pr_denylist` only.
 - Auto-merge of the **human PR** (only the **bot fix PR** is auto-merged at L3).
@@ -33,10 +37,10 @@ When CI fails on a **human open PR**, the loop opens a separate **bot fix PR** t
 
 ## Repository Prerequisites
 
-| Prerequisite                                   | Owner           | Failure mode                         |
-| ---------------------------------------------- | --------------- | ------------------------------------ |
-| `detect_pr_enabled: true` on ci-sweeper caller | Loop maintainer | PR-head targets not enumerated       |
-| `pull-requests: write` on finalize job         | Caller workflow | `loop-notify-pr` cannot post comment |
+| Prerequisite                                                                    | Owner           | Failure mode                         |
+| ------------------------------------------------------------------------------- | --------------- | ------------------------------------ |
+| `detect_pr_enabled: true` on ci-sweeper caller                                  | Loop maintainer | PR-head targets not enumerated       |
+| `pull-requests: write` on finalize job, and `issues: write` for an Issue target | Caller workflow | `loop-notify-pr` cannot post comment |
 
 ## PR watch filters (`detect_pr_denylist`)
 
@@ -59,36 +63,36 @@ Bots excluded unless `detect_pr_bot_allowlist` lists them. No `pr_require` gate.
 
 ## When `loop-notify-pr` Runs
 
-| Condition                                                                  | Notify             |
-| -------------------------------------------------------------------------- | ------------------ |
-| `target_json.mode == pull_request`                                         | Yes                |
-| `target_json.to.pr_number` present (human PR)                              | Yes                |
-| `target_json.mode == integration`                                          | No                 |
-| Finalize attempted (success, `rejected`, `watch`, `error` with PR context) | Yes — all outcomes |
-| Detect `should_run == false`                                               | No                 |
-| Execute skipped (budget, etc.)                                             | No                 |
+| Condition                                                                                              | Notify                                   |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `target_json.to.pr_number` present (PR target)                                                         | Yes — all outcomes                       |
+| `target_json.entity.number` present (entity target) and nothing was delivered (`outcome_is_delivered`) | Yes                                      |
+| Entity target and the run delivered its result                                                         | Only to update an earlier marker comment |
+| Neither number present (integration targets)                                                           | No                                       |
+| Detect `should_run == false`                                                                           | No                                       |
+| Execute skipped (budget, etc.)                                                                         | No                                       |
 
-Invocation: **sibling step** in `ci-loop-agent.yaml` immediately after `loop-finalize`. Run with `if: always()` when `pr_number` is set and the finalize job executed.
+Invocation: **sibling step** in `ci-loop-agent.yaml` immediately after `loop-finalize`. Both finalize jobs (L1 and L2/L3) run it with `if: always()` when the target has one of the two numbers.
 
 ## Notification Content Layers
 
 ### Layer 1 — Platform (required, machine-sourced)
 
-| Field                         | Source                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| Loop name                     | `loop_name` input                                                                     |
-| Actor (Meta `actor` row)      | GitHub App / bot login from token (`GET /user`); fallback `github-actions` on failure |
-| Outcome                       | finalize outcome enum                                                                 |
-| Verdict                       | `APPROVE` / `REJECT` / empty                                                          |
-| Reason                        | execute `reason` (checker reject reason or unchanged reason); `—` when empty          |
-| Bot fix PR                    | URL/number from finalize when `pr_create` succeeded                                   |
-| Branch (Meta `branch` row)    | `target_json.to.branch` (PR head)                                                     |
-| Human PR number               | `target_json.to.pr_number`                                                            |
-| Failed workflow               | `target_json.workflow_run_id` + URL from detect `result` or event env                 |
-| Failing job                   | detect `failures[].job_name` when present                                             |
-| Loop run URL (Meta `run` row) | `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}` |
-| Attempt (Meta `attempt` row)  | `attempts` / `agent_loop_max_attempts`                                                |
-| Level                         | L2 vs L3 (merge guidance vs auto-merge note)                                          |
+| Field                         | Source                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Loop name                     | `loop_name` input                                                                                                        |
+| Actor (Meta `actor` row)      | GitHub App / bot login from token (`GET /user`); fallback `github-actions` on failure                                    |
+| Outcome                       | finalize outcome enum                                                                                                    |
+| Verdict                       | `APPROVE` / `REJECT` / empty                                                                                             |
+| Reason                        | Finalize or agent failure message, else the execute `reason` (checker reject reason or unchanged reason); `—` when empty |
+| Bot fix PR                    | URL/number from finalize when `pr_create` succeeded; row omitted otherwise                                               |
+| Branch (Meta `branch` row)    | `target_json.to.branch` (PR head)                                                                                        |
+| Target number                 | `target_json.to.pr_number`, else `target_json.entity.number` (Issue or PR per `entity.kind`)                             |
+| Failed workflow               | `target_json.workflow_name` and `target_json.workflow_run_id` (URL built from the run ID); row omitted without a run ID  |
+| Failing job                   | detect `failures[0].job_name`, shown only inside `fix_summary`                                                           |
+| Loop run URL (Meta `run` row) | `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`                                    |
+| Attempt (Meta `attempt` row)  | `attempts` / `agent_loop_max_attempts`                                                                                   |
+| Level                         | L2 vs L3 (merge guidance vs auto-merge note)                                                                             |
 
 ### Layer 2 — Mechanical fix context (required when `has_changes == true`)
 
@@ -106,7 +110,7 @@ L2 success messaging must include **merge or close the bot fix PR** guidance.
 
 ### Appendix — Skill (optional)
 
-When `agent_report_overview` / `agent_report_summary` are present in `notify_context_json` (from agent `## Overview` / `## Summary`), render them after the platform table — same narrative density as the bot fix PR body.
+When `agent_report_overview` / `agent_report_summary` are present in `notify_context_json` (from agent `## Overview` / `## Summary`), render the overview before the platform table and the summary after it — same narrative density as the bot fix PR body.
 
 Legacy `<!-- loop-agent-summary:v1 -->` block via `notify_context_json.agent_summary` is used only when `agent_report_summary` is empty.
 
@@ -127,8 +131,8 @@ Marker: `<!-- loop-notify-pr:v1:{loop_name} -->`
 
 | Field      | Value                                  |
 | ---------- | -------------------------------------- |
-| Bot fix PR | [#{fix_pr}]({fix_pr_url}) or —         |
 | Reason     | `{reason}` or —                        |
+| Bot fix PR | [#{fix_pr}]({fix_pr_url})              |
 | Failed run | [{workflow_name} #{run_id}]({run_url}) |
 
 ### Summary
@@ -144,8 +148,13 @@ Marker: `<!-- loop-notify-pr:v1:{loop_name} -->`
 {Layer 2 bullets when agent narrative absent}
 
 **Next step (L2):** Merge or close the bot fix PR above, then re-run CI on this PR.
-**Next step (L3):** Bot fix PR auto-merge enabled when checks pass.
+**Next step (L3):** Bot fix PR will auto-merge when checks pass. Wait for CI on this PR after merge.
+**Next step (entity target):** This run delivered nothing. Open the run in Meta for the details; to retry, repeat the action that started it or start `workflow_dispatch`.
+
+{Meta block: Actor, Branch, Commit, Attempt rows and the shared footer}
 ```
+
+The `Bot fix PR` and `Failed run` rows appear only when they have a value. The `Next step` lines are alternatives.
 
 ## Execute Output Extension
 
@@ -153,43 +162,35 @@ Marker: `<!-- loop-notify-pr:v1:{loop_name} -->`
 | --------------------- | ------------- | -------- | ------------------------------------ |
 | `notify_context_json` | string (JSON) | always   | Machine context for `loop-notify-pr` |
 
-Schema unchanged — see prior revision for field list. Add `fix_pr_url` / `fix_pr_number` from finalize outputs when wired.
+Fields: `changed_files`, `diff_stat`, `fix_summary`, `agent_report_overview`, `agent_report_summary`, `agent_report_verification`, `agent_summary`, `baseline_ref`. The bot fix PR is not in this JSON; it reaches the action through the `fix_pr_number` and `fix_pr_url` inputs.
 
-## `loop-notify-pr` Action Contract (Draft)
+## `loop-notify-pr` Action Contract
 
-Inputs/outputs unchanged from P1 except:
+Inputs and outputs are listed in `.github/actions/loop-notify-pr/action.yml`. Notes:
 
-- `commit_sha` — set when finalize pushed or opened PR from agent branch
+- `commit_sha` — set only after a successful `pr_push`; empty for `pr_create`
 - Comment body includes bot fix PR link for `pr_create` finalize
 
 **Failure policy:** `continue-on-error: true` on notify step.
 
-## Implementation Phases
-
-| Phase  | Deliverable                                                                               |
-| ------ | ----------------------------------------------------------------------------------------- |
-| **P0** | Spec + design docs (this document)                                                        |
-| **P1** | `loop-notify-pr`, `notify_context_json`, `detect_pr_denylist` filters                     |
-| **P2** | Dogfood ci-sweeper: `pr_create` to PR head + notify with fix PR link; remove `pr_require` |
-| **P3** | Optional `agent_summary` appendix in `ci-sweeper` skill reference                         |
-
 ## Resolved decisions
 
-| Topic              | Decision                                             |
-| ------------------ | ---------------------------------------------------- |
-| Opt-in             | `detect_pr_denylist` deny list only; no label opt-in |
-| Human PR automerge | Never — L3 auto-merge applies to **bot fix PR** only |
-| Delivery           | `pr_create` to PR head branch; not direct `pr_push`  |
-| Marker scope       | `<!-- loop-notify-pr:v1:{loop_name} -->`             |
+| Topic              | Decision                                                                       |
+| ------------------ | ------------------------------------------------------------------------------ |
+| Opt-in             | `detect_pr_denylist` deny list only; no label opt-in                           |
+| Human PR automerge | Never — L3 auto-merge applies to **bot fix PR** only                           |
+| Delivery           | ci-sweeper: `pr_create` to the PR head branch; pr-revise: `pr_push` by default |
+| Marker scope       | `<!-- loop-notify-pr:v1:{loop_name} -->`                                       |
 
 ## Trigger thread UX (pr-revise)
 
 When the workflow event carries `github.event.comment.id` (comment webhooks):
 
-1. **Start ACK** — `ci-loop-caller` adds an `eyes` reaction on the triggering comment after detect `should_run=true` (issue_comment and pull_request_review_comment only).
-2. **Done reply** — `loop-notify-pr` posts a short result reply after the marker upsert:
+1. **Start ACK** — `ci-loop-caller` adds an `eyes` reaction on every gathered comment (fallback: the triggering comment) after detect `should_run=true`, when `trigger_comment_ack` is true (issue_comment, pull_request_review and pull_request_review_comment only; a review summary has no reactions, so only its inline comments get one).
+2. **Done reply** — on a PR target, `loop-notify-pr` posts a short result reply after the marker upsert:
    - `pull_request_review_comment` → REST thread reply (`.../comments/{id}/replies`)
    - `issue_comment` → follow-up PR conversation comment (REST has no issue-comment thread)
+   - `pull_request_review` → no reply (a review has no comment ID); the marker comment is the answer
 3. **Marker comment** remains the run-level summary (`<!-- loop-notify-pr:v1:{loop_name} -->`).
 4. Auto-resolve of review threads stays out of scope.
 

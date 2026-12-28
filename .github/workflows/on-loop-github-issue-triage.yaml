@@ -168,6 +168,15 @@ jobs:
         label changes as {"add":[...],"remove":[...]} to message_labels.json, in the loop message
         directory named at the end of this prompt. The comment has no preamble, no status line, and
         no leading "---". Do not open PRs or call repository_dispatch.
+        Fill the label guidance of the skill with these facts of this repository:
+        - An answer counts only from a MEMBER, OWNER or COLLABORATOR, as a comment on the Issue.
+        - Issue with loop:code-review: the daily autofix takes it up by itself, but it waits while
+          triage:needs-info or triage:failed is on the Issue. Do not ask for the autofix label there.
+        - Any other Issue: the repository owner, or the Issue author who is a MEMBER or COLLABORATOR,
+          adds autofix. Everyone else with write access runs on-loop-github-issue-autofix by hand.
+        - triage:failed: after removing the label, run on-loop-github-issue-triage by hand.
+        - needs-triage without triage:needs-info: a comment alone does not restart triage. After answering,
+          run on-loop-github-issue-triage by hand. With loop:code-review, the next daily triage reads the answer.
       agent_maker_max_turns: 100
       agent_maker_model: claude-sonnet-5-6
       agent_maker_skill_name: github-issue-triage

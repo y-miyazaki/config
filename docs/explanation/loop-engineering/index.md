@@ -19,15 +19,16 @@ Layer C  Cross-cutting contracts
 
 Job graph, phases, and which **workflow / action files** own them. Optional jobs such as `ack-trigger` are caller UX on this graph, not a new phase.
 
-| Read                                                                   | Owns                                                             | Target files                                                  |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| [Ubiquitous Language](CONTEXT.md)                                      | Phase names (detect / execute / verify / finalize)               | —                                                             |
-| [Loop Engineering Design](loop-engineering-design.md)                  | Invariants, L1/L2/L3, retry, full-stack diagram (draw once)      | `.github/actions/loop-*`, detect script envelope              |
-| [Loop Caller Workflows Design](loop-caller-workflows-design.md)        | Shared `on-loop-*.yaml` shell: detect → execute → record-skip    | `on-loop-*.yaml`, `ci-loop-caller.yaml`, `ci-loop-agent.yaml` |
-| [Loop Caller Reusable Workflow Design](loop-caller-reusable-design.md) | `ci-loop-caller` jobs, optional `ack-trigger`, `with:` vs `env:` | `ci-loop-caller.yaml`, `ci-loop-agent.yaml`                   |
-| [Multi-Branch Loops Design](multi-branch-loops-design.md)              | Targets, matrix, state, caller input map                         | state files, `loop-detect` handoff                            |
-| [Loop Engineering Risks](loop-engineering-risks.md)                    | Known cross-cutting risks and their dispositions                 | admission gate, ref resolution, run-log growth                |
-| [Loop-Capable Skills](loop-capable-skills.md)                          | Skill family bound to loops                                      | `.apm/packages/**/skills/`                                    |
+| Read                                                                   | Owns                                                                                         | Target files                                                  |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Ubiquitous Language](CONTEXT.md)                                      | Phase names (detect / execute / verify / finalize)                                           | —                                                             |
+| [Loop Engineering Design](loop-engineering-design.md)                  | Invariants, L1/L2/L3, retry, full-stack diagram (draw once)                                  | `.github/actions/loop-*`, detect script envelope              |
+| [Loop Caller Workflows Design](loop-caller-workflows-design.md)        | Shared `on-loop-*.yaml` shell: detect → execute → record-skip                                | `on-loop-*.yaml`, `ci-loop-caller.yaml`, `ci-loop-agent.yaml` |
+| [Loop Caller Reusable Workflow Design](loop-caller-reusable-design.md) | `ci-loop-caller` jobs, optional `ack-trigger`, `with:` vs `env:`                             | `ci-loop-caller.yaml`, `ci-loop-agent.yaml`                   |
+| [Multi-Branch Loops Design](multi-branch-loops-design.md)              | Targets, matrix, state, caller input map                                                     | state files, `loop-detect` handoff                            |
+| [Loop Event Matrix](loop-event-matrix.md)                              | What each event does: which loop starts, on which condition, and what to do when it does not | `on-loop-*.yaml` `on:` blocks                                 |
+| [Loop Engineering Risks](loop-engineering-risks.md)                    | Known cross-cutting risks and their dispositions                                             | admission gate, ref resolution, run-log growth                |
+| [Loop-Capable Skills](loop-capable-skills.md)                          | Skill family bound to loops                                                                  | `.apm/packages/**/skills/`                                    |
 
 ## Layer B — Per-loop workflow
 

@@ -8,7 +8,9 @@ bats_require_minimum_version 1.5.0
 # Use cases:
 # - an Issue that an open PR already closes is skipped, by a closing keyword with a space or a colon ("Fixes: #12")
 # - a closing keyword for another Issue number does not count
+# - the scan leaves out Issues that carry a label of AUTOFIX_EXCLUDE_LABELS; an empty list excludes nothing
 # - the scan picks labelled Issues and excludes PRs, handled Issues and Issues of closed autofix PRs
+# - the actor and the trigger source are gate facts, and the admission gate refuses an untrusted actor or a bot
 # - a gh or jq failure and missing prerequisites are reported as status error
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -196,7 +198,7 @@ EOF
     export AUTOFIX_SCAN=true AUTOFIX_SOURCE_LABEL=src:label AUTOFIX_SOURCE_MARKER='<!-- src:marker:' \
         AUTOFIX_PR_LABEL=pr-label AUTOFIX_BRANCH_PREFIX=bot/autofix/ \
         GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=unit-test-token
-    unset AUTOFIX_MAX_OPEN_PRS ISSUE_NUMBER GITHUB_EVENT_PATH
+    unset AUTOFIX_EXCLUDE_LABELS AUTOFIX_MAX_OPEN_PRS ISSUE_NUMBER GITHUB_EVENT_PATH
 }
 
 # Build one Issue JSON element: mk_issue <number> [overrides-as-jq-object]
@@ -260,6 +262,29 @@ assert_jq() {
     run bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
     assert_jq '[.result.items[].key] == ["issue:2"]'
+}
+
+@test "scan: excludes Issues with a label of AUTOFIX_EXCLUDE_LABELS, ignoring case and spaces" {
+    setup_scan_stub
+    jq -s -c '.' \
+        <(mk_issue 1 '{"labels":[{"name":"src:label"},{"name":"state:Waiting"}]}') \
+        <(mk_issue 2 '{"labels":[{"name":"src:label"},{"name":"state:broken"}]}') \
+        <(mk_issue 3 '{"labels":[{"name":"src:label"},{"name":"state:waiting-room"}]}') \
+        <(mk_issue 4) > "${FIX}/issues.json"
+    AUTOFIX_EXCLUDE_LABELS='state:waiting, state:broken,' run bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    assert_jq '[.result.items[].key] == ["issue:3", "issue:4"]'
+}
+
+@test "scan: empty or unset AUTOFIX_EXCLUDE_LABELS excludes nothing" {
+    setup_scan_stub
+    jq -s -c '.' <(mk_issue 1 '{"labels":[{"name":"src:label"},{"name":"state:waiting"}]}') > "${FIX}/issues.json"
+    run bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    assert_jq '[.result.items[].key] == ["issue:1"]'
+    AUTOFIX_EXCLUDE_LABELS='' run bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    assert_jq '[.result.items[].key] == ["issue:1"]'
 }
 
 @test "scan: source label match is case-insensitive" {
@@ -477,6 +502,47 @@ EOF
 # AUTOFIX_ITEMS (single-Issue items output), PR list limits, jq error handling
 # ---------------------------------------------------------------------------
 
+# gate_reason runs items mode on an event (action, sender login, sender type) and prints the gate verdict.
+gate_reason() {
+    local issue='{"number":7,"user":{"login":"author"},"author_association":"MEMBER"}'
+    export AUTOFIX_ITEMS=true GITHUB_EVENT_NAME="$1" GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/gate_event.json"
+    jq -nc --argjson issue "${issue}" --arg login "$2" --arg type "$3" '{action: "labeled", issue: $issue,
+        repository: {owner: {login: "the-owner"}}, sender: {login: $login, type: $type}}' > "${GITHUB_EVENT_PATH}"
+    [[ -z ${4:-} ]] || printf '%s' "$4" > "${GITHUB_EVENT_PATH}"
+    run bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    # shellcheck disable=SC1091
+    source "$(bats_workspace_root)/.github/actions/loop-detect/lib/internal/_init.sh"
+    admission_evaluate "$(jq -c '.result.items[0].gate' <<< "${output}")" '{}' | jq -r 'if .admit then "admit" else .skip_reason end'
+}
+
+@test "gate: a labeled run needs a trusted actor and a bot is refused on every manual path" {
+    setup_scan_stub
+    unset AUTOFIX_SCAN
+    export ISSUE_NUMBER=7
+
+    [ "$(gate_reason issues the-owner User)" = "admit" ]
+    [ "$(gate_reason issues author User)" = "admit" ]
+    [ "$(gate_reason issues stranger User)" = "actor_untrusted" ]
+    [ "$(gate_reason issues 'some-app[bot]' Bot)" = "actor_untrusted" ]
+    [ "$(gate_reason repository_dispatch 'some-app[bot]' Bot)" = "actor_untrusted" ]
+    [ "$(gate_reason workflow_dispatch the-owner User)" = "admit" ]
+}
+
+@test "gate: a webhook event that cannot be read is refused" {
+    setup_scan_stub
+    unset AUTOFIX_SCAN
+    export ISSUE_NUMBER=7
+    [ "$(gate_reason issues the-owner User 'not json')" = "actor_untrusted" ]
+    [ "$(gate_reason issues the-owner User ' ')" = "actor_untrusted" ]
+}
+
+@test "gate: repository_dispatch without an Issue payload is admitted for a person" {
+    setup_scan_stub
+    unset AUTOFIX_SCAN ISSUE_NUMBER
+    [ "$(gate_reason repository_dispatch x User '{"client_payload":{"issue_number":7},"sender":{"login":"writer","type":"User"}}')" = "admit" ]
+}
+
 @test "items: AUTOFIX_ITEMS with AUTOFIX_SCAN gives the scan output" {
     setup_scan_stub
     jq -s -c '.' <(mk_issue 5) > "${FIX}/issues.json"
@@ -489,10 +555,11 @@ EOF
 @test "items: AUTOFIX_ITEMS=true emits one item for a single Issue" {
     setup_scan_stub
     unset AUTOFIX_SCAN
+    unset GITHUB_EVENT_NAME
     ISSUE_NUMBER=7 AUTOFIX_ITEMS=true run bash "${DETECT_SCRIPT}"
     [ "$status" -eq 0 ]
     assert_jq '.status == "ok" and .skip == false and (.message | length) > 0'
-    assert_jq '.result == {items:[{key:"issue:7",entity:{kind:"issue",number:7},context:{issue_number:7},gate:{entity:{kind:"issue",number:7,state:"open"}}}]}'
+    assert_jq '.result == {items:[{key:"issue:7",entity:{kind:"issue",number:7},context:{issue_number:7},gate:{entity:{kind:"issue",number:7,state:"open"},actor:{login:"",type:"",association:"",repository_owner:false},trigger:{source:"webhook"}}}]}'
 }
 
 @test "items: AUTOFIX_ITEMS=true skips with empty result when ISSUE_NUMBER is empty" {

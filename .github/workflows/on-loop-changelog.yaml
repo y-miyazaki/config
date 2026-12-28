@@ -86,6 +86,8 @@ jobs:
         - Move bullets for that release's `commit_shas` from `## [Unreleased]` into the matching subsections
         - Add or update footer compare links `[version]: repository_url/compare/previous_tag...tag_sha` when `repository_url` is present
         Preserve existing released sections; do not invent versions outside detect `releases[]`.
+        When you edit nothing because every commit and release is already covered, add the line `Outcome: watch`
+        (see the skill's Watch marker). Leave it out if the check is not finished, an edit failed, or a tool call was denied.
         Tools: Read and Edit, plus Bash limited to single `jq` commands (no cd, `;`, `&&`, pipes into other tools, scripts or redirects). Read the detect JSON with `jq` or Read and write CHANGELOG.md with Edit; do not retry a denied command.
       agent_maker_max_turns: 100
       agent_maker_model: claude-sonnet-5-6

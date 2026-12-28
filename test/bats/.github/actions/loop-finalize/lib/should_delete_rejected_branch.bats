@@ -4,12 +4,11 @@
 # Tests for .github/actions/loop-finalize/lib/should_delete_rejected_branch.sh
 #
 # Use cases:
-# - delivery none deletes the branch for any verdict, with or without changes
+# - delivery none deletes the branch for any verdict
 # - APPROVE with pr_create or pr_push keeps the branch
-# - REJECT with changes keeps the branch for pr_create and pr_push
-# - REJECT without changes deletes the branch for pr_create and pr_push
-# - delivery issue_comment and pr_review delete the branch for any verdict and changes
-# - the old strategy name push_head is not treated as none
+# - REJECT deletes the branch for pr_create and pr_push
+# - an empty verdict keeps the branch for pr_create and pr_push
+# - delivery issue_comment, issue_create and pr_review delete the branch for any verdict
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -22,67 +21,46 @@ setup() {
     bats_source_rel ".github/actions/loop-finalize/lib/should_delete_rejected_branch.sh"
 }
 
-@test "deletes REJECT branches without changes for pr_create and pr_push" {
+@test "deletes REJECT branches for pr_create and pr_push" {
     local d checked=0
     for d in pr_create pr_push; do
-        run should_delete_rejected_branch REJECT false "$d"
+        run should_delete_rejected_branch REJECT "$d"
         [ "$status" -eq 0 ]
         checked=$((checked + 1))
     done
     [ "${checked}" -eq 2 ]
 }
 
-@test "deletes for issue_comment and pr_review regardless of verdict and changes" {
-    local d v c checked=0
-    for d in issue_comment pr_review; do
-        for v in APPROVE REJECT; do
-            for c in true false; do
-                run should_delete_rejected_branch "$v" "$c" "$d"
-                [ "$status" -eq 0 ]
-                checked=$((checked + 1))
-            done
-        done
-    done
-    [ "${checked}" -eq 8 ]
-}
-
-@test "deletes for delivery none regardless of verdict and changes" {
-    local v c checked=0
-    for v in APPROVE REJECT ""; do
-        for c in true false; do
-            run should_delete_rejected_branch "$v" "$c" none
+@test "deletes for issue_comment, issue_create and pr_review regardless of verdict" {
+    local d v checked=0
+    for d in issue_comment issue_create pr_review; do
+        for v in APPROVE REJECT ""; do
+            run should_delete_rejected_branch "$v" "$d"
             [ "$status" -eq 0 ]
             checked=$((checked + 1))
         done
     done
-    [ "${checked}" -eq 6 ]
+    [ "${checked}" -eq 9 ]
 }
 
-@test "keeps APPROVE branches for pr_create and pr_push" {
-    local d c checked=0
-    for d in pr_create pr_push; do
-        for c in true false; do
-            run should_delete_rejected_branch APPROVE "$c" "$d"
-            [ "$status" -eq 1 ]
-            checked=$((checked + 1))
-        done
-    done
-    [ "${checked}" -eq 4 ]
-}
-
-@test "keeps REJECT branches with changes for pr_create, pr_push, and push_head" {
-    local d checked=0
-    for d in pr_create pr_push push_head; do
-        run should_delete_rejected_branch REJECT true "$d"
-        [ "$status" -eq 1 ]
+@test "deletes for delivery none regardless of verdict" {
+    local v checked=0
+    for v in APPROVE REJECT ""; do
+        run should_delete_rejected_branch "$v" none
+        [ "$status" -eq 0 ]
         checked=$((checked + 1))
     done
     [ "${checked}" -eq 3 ]
 }
 
-@test "issue_create always deletes the agent branch" {
-    run should_delete_rejected_branch APPROVE true issue_create
-    [ "$status" -eq 0 ]
-    run should_delete_rejected_branch REJECT true issue_create
-    [ "$status" -eq 0 ]
+@test "keeps APPROVE and empty-verdict branches for pr_create and pr_push" {
+    local d v checked=0
+    for d in pr_create pr_push; do
+        for v in APPROVE ""; do
+            run should_delete_rejected_branch "$v" "$d"
+            [ "$status" -eq 1 ]
+            checked=$((checked + 1))
+        done
+    done
+    [ "${checked}" -eq 4 ]
 }

@@ -8,7 +8,7 @@ Extract shared `detect` → `execute` → `record-skip` job graph from `on-loop-
 
 ## Problem
 
-Each `on-loop-<name>.yaml` previously duplicated ~150 lines of identical job wiring (resolved by `ci-loop-caller.yaml`; see [Implementation checklist](#implementation-checklist)).
+Each `on-loop-<name>.yaml` previously duplicated ~150 lines of identical job wiring (resolved by `ci-loop-caller.yaml`).
 
 | Job         | Actions / reusable called                          |
 | ----------- | -------------------------------------------------- |
@@ -41,7 +41,7 @@ Thin-caller delta only:
 | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `on-loop-github-pr-revise.yaml` | `trigger_comment_ack: true` (start `eyes` reaction; see [`ack-trigger`](#ack-trigger-optional-start-ack)) |
 
-The `delivery` value decides what `loop-finalize` does inside `finalize-l2` (`pr_create`, `pr_push`, or `none`); the `finalize-l2` **job** runs on every L2/L3 run. L1 has no `agent-l2` / worktree path. Job internals: `agent-l1` → `loop-agent-once`; `agent-l2` → `loop-worktree-setup` + `loop-execute`.
+The `delivery` value decides what `loop-finalize` does inside `finalize-l2` (`issue_comment`, `issue_create`, `none`, `pr_create`, `pr_push`, or `pr_review`); the `finalize-l2` **job** runs on every L2/L3 run. L1 has no `agent-l2` / worktree path. Job internals: `agent-l1` → `loop-agent-once`; `agent-l2` → `loop-worktree-setup` + `loop-execute`.
 
 ### File Responsibilities
 
@@ -89,6 +89,7 @@ permissions:
   actions: read
   contents: write
   copilot-requests: write # zizmor: ignore[excessive-permissions]
+  issues: write
   pull-requests: write
 
 jobs:
@@ -148,12 +149,12 @@ Enable `workflow_run` on the caller only; reusable workflow stays trigger-agnost
 
 ### Jobs
 
-| Job           | `needs`                 | `if`                                                                 | Calls / behavior              |
-| ------------- | ----------------------- | -------------------------------------------------------------------- | ----------------------------- |
-| `detect`      | —                       | always                                                               | `loop-detect`                 |
-| `ack-trigger` | `detect`                | `trigger_comment_ack` + `should_run` + comment webhook event         | Start ACK (see below)         |
-| `execute`     | `detect`, `ack-trigger` | `should_run` and ack `success` or `skipped`                          | `ci-loop-agent.yaml` (matrix) |
-| `record-skip` | `detect`                | success + `should_run == false` + skip reason budget/circuit_breaker | `loop-run-log`                |
+| Job           | `needs`                 | `if`                                                         | Calls / behavior              |
+| ------------- | ----------------------- | ------------------------------------------------------------ | ----------------------------- |
+| `detect`      | —                       | always                                                       | `loop-detect`                 |
+| `ack-trigger` | `detect`                | `trigger_comment_ack` + `should_run` + comment webhook event | Start ACK (see below)         |
+| `execute`     | `detect`, `ack-trigger` | `should_run` and ack `success` or `skipped`                  | `ci-loop-agent.yaml` (matrix) |
+| `record-skip` | `detect`                | `detect` succeeded and `should_run == false`                 | `loop-run-log`                |
 
 `ack-trigger` depends on `detect` only. `execute` depends on `detect` and `ack-trigger` so start ACK finishes before the agent runs (skipped `ack-trigger` is treated as success for loops that leave `trigger_comment_ack` false).
 
@@ -163,7 +164,7 @@ Human-triggered loops (today: `on-loop-github-pr-revise`) pass `trigger_comment_
 
 | Stage        | Behavior                                                                                                                                                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| When         | `inputs.trigger_comment_ack` is true, detect emitted `should_run=true`, and the caller webhook is `issue_comment` or `pull_request_review_comment`                                             |
+| When         | `inputs.trigger_comment_ack` is true, detect emitted `should_run=true`, and the caller webhook is `issue_comment`, `pull_request_review` or `pull_request_review_comment`                      |
 | Input        | `github.event.comment.id` as fallback; primary set from detect handoff `result.comments[]` (batched open `@mention` feedback)                                                                  |
 | Action       | Download loop-handoff payloads when present; for each gathered `comment_id`, POST `eyes` reaction via `gh api` on the matching REST reactions endpoint (`issues/comments` vs `pulls/comments`) |
 | Fallback     | If gather produced no comment ids, ACK only the webhook trigger `comment.id`                                                                                                                   |
@@ -178,111 +179,20 @@ Caller workflows set workflow-level concurrency (`loop-state-main`); `ci-loop-ca
 
 ### Input Groups
 
-Keys are **alphabetically ordered** in the workflow file. Prefix `loop_` dropped on inputs where the name is already scoped to `ci-loop-caller` (e.g. `loop_name` not `LOOP_NAME`).
+Every input, its type, default and mapping: [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md).
 
-#### Agent and engine
-
-| Input                          | Type   | Required | Default         | Maps to                                        |
-| ------------------------------ | ------ | -------- | --------------- | ---------------------------------------------- |
-| `agent_maker_max_budget_usd`   | number | no       | `5`             | `ci-loop-agent`                                |
-| `agent_maker_max_turns`        | number | yes      | —               | `loop-detect`                                  |
-| `agent_maker_model`            | string | yes      | —               | `loop-detect`                                  |
-| `agent_maker_effort`           | string | no       | —               | `loop-detect`                                  |
-| `agent_loop_max_attempts`      | number | yes      | —               | `loop-detect`                                  |
-| `agent_checker_instructions`   | string | yes      | —               | `loop-detect` (multiline markdown)             |
-| `agent_checker_max_budget_usd` | number | no       | `3`             | `ci-loop-agent`                                |
-| `agent_checker_max_turns`      | number | yes      | —               | `loop-detect`                                  |
-| `agent_checker_model`          | string | yes      | —               | `loop-detect`                                  |
-| `agent_checker_effort`         | string | no       | —               | `loop-detect`                                  |
-| `agent_engine`                 | string | yes      | —               | `loop-detect` / `ci-loop-agent`                |
-| `level`                        | string | yes      | —               | `loop-detect`                                  |
-| `agent_maker_skill_name`       | string | yes      | —               | `loop-detect`                                  |
-| `agent_checker_skill_name`     | string | no       | `loop-verifier` | `ci-loop-agent` → `loop-execute` checker skill |
-
-#### Platform (branch, budget, finalize)
-
-| Input                        | Type    | Required | Default                                                   | Maps to                                               |
-| ---------------------------- | ------- | -------- | --------------------------------------------------------- | ----------------------------------------------------- |
-| `agent_edit_allowlist`       | string  | yes      | —                                                         | `loop-detect` → execute                               |
-| `detect_branch_match`        | string  | no       | `""`                                                      | `loop-detect` (`detect_branch_match`)                 |
-| `detect_branch_match_mode`   | string  | no       | `glob`                                                    | `loop-detect` (`detect_branch_match_mode`)            |
-| `state_branch`               | string  | yes      | —                                                         | `loop-detect` (`state_branch`)                        |
-| `budget_max_runs_per_day`    | number  | no       | omitted                                                   | `loop-detect`                                         |
-| `budget_max_tokens_per_day`  | number  | no       | omitted                                                   | `loop-detect`                                         |
-| `agent_edit_denylist`        | string  | no       | `""` (merged with the platform default in `loop-execute`) | `ci-loop-agent` execute only                          |
-| `detect_script`              | string  | yes      | —                                                         | `loop-detect`                                         |
-| `delivery`                   | string  | yes      | —                                                         | `loop-detect`                                         |
-| `agent_edit_target`          | string  | yes      | —                                                         | `loop-detect` → `## Constraints`                      |
-| `agent_checker_path_pattern` | string  | no       | `""`                                                      | execute (direct input)                                |
-| `loop_name`                  | string  | yes      | —                                                         | detect, execute, record-skip, concurrency group       |
-| `detect_max_targets`         | number  | no       | `3`                                                       | `loop-detect`                                         |
-| `agent_unchanged_verdict`    | string  | no       | `REJECT`                                                  | execute (direct input)                                |
-| `pr_body`                    | string  | no       | `""`                                                      | execute finalize (direct input)                       |
-| `detect_pr_denylist`         | string  | no       | `""` (branch scope applies `draft,label:no-loop`)         | `loop-detect`                                         |
-| `detect_pr_bot_allowlist`    | string  | no       | `""`                                                      | `loop-detect`                                         |
-| `pr_title`                   | string  | no       | `""`                                                      | execute (direct input)                                |
-| `agent_maker_instructions`   | string  | no       | `""`                                                      | `loop-detect`                                         |
-| `detect_pr_enabled`          | boolean | no       | `false`                                                   | `loop-detect` (`detect_pr_enabled`)                   |
-| `state_file`                 | string  | no       | `""`                                                      | `loop-detect`                                         |
-| _(token via secrets)_        | —       | —        | —                                                         | Resolve in-job: App → `GH_TOKEN` → job `GITHUB_TOKEN` |
-
-#### Domain detect environment (`detect_env_json`)
-
-| Input             | Required | Default | Maps to                                                                                                                                                                                                                                                                                    |
-| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `detect_env_json` | no       | `{}`    | `detect_env_json` input of `loop-detect` (both `target_scope` values): a JSON object of scalar `KEY: value` entries, validated by `.github/actions/loop-detect/lib/internal/detect_env.sh`, handed to the detect script child process only (never exported, never written to `GITHUB_ENV`) |
-
-**Decision:** `detect_env_json` only — no per-domain top-level inputs (e.g. `changelog_file`). Per-loop JSON keys: [Domain detect environment index](workflows/loop-caller-inputs-reference.md#domain-detect-environment-detect_env_json) → each workflow design doc.
-
-Detect scripts read domain variables from the step environment. Caller passes:
-
-```yaml
-detect_env_json: >-
-  {"CHANGELOG_FILE":"CHANGELOG.md","CHANGELOG_MERGE_COMMITS":"false"}
-```
-
-Reusable `detect` job runs an export step before `loop-detect` (validates JSON object type, rejects newline values, then appends to `GITHUB_ENV`). See `.github/workflows/ci-loop-caller.yaml` — step `Export Detect Domain Env`.
-
-Empty object `{}` is valid for loops with no domain env.
-
-Export step must reject values containing newlines; prefer `jq` with `--arg` per key when values may contain `=` or special characters (see Risk Register).
-
-#### Optional `loop-detect` passthrough
-
-| Input                      | Required | Default                    | Maps to `loop-detect` input |
-| -------------------------- | -------- | -------------------------- | --------------------------- |
-| `detect_branch_match_mode` | no       | `glob`                     | `detect_branch_match_mode`  |
-| `budget_file`              | no       | `.loop/loop-budget.json`   | `budget_file`               |
-| `detect_priority`          | no       | `integration,pull_request` | `detect_priority`           |
-| `run_log_file`             | no       | `.loop/loop-run-log.md`    | `run_log_file`              |
-| `state_file`               | no       | `""`                       | `state_file`                |
-
-Full mapping table: [Loop Caller Inputs Reference — `loop-detect` mapping](workflows/loop-caller-inputs-reference.md#loop-detect-input-mapping).
-
-#### Caller UX (optional)
-
-| Input                 | Required | Default | Used by                                      |
-| --------------------- | -------- | ------- | -------------------------------------------- |
-| `trigger_comment_ack` | no       | `false` | `ack-trigger` job (`if` + reaction ACK only) |
-| `detect_pr_number`    | no       | `""`    | `loop-detect` (`DETECT_PR_NUMBER`)           |
-
-#### Execute-only (optional)
-
-| Input                   | Required | Default | Used by                                      |
-| ----------------------- | -------- | ------- | -------------------------------------------- |
-| `finalize_commit_paths` | no       | `""`    | `ci-loop-agent` finalize (ci-sweeper ledger) |
-| `finalize_script`       | no       | `""`    | `ci-loop-agent` finalize                     |
+**Decision:** domain detect variables go through `detect_env_json` only — no per-domain top-level inputs (e.g. `changelog_file`).
 
 #### Detect permissions
 
 All branch/PR loops use **`ci-loop-caller.yaml`**. The reusable `detect` job declares:
 
-| Job           | Permissions                                                                         |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `detect`      | `actions: read`, `contents: read`, `issues: read`, `pull-requests: read`            |
-| `ack-trigger` | `issues: write`, `pull-requests: write` when `trigger_comment_ack` (pr-revise only) |
-| `execute`     | execute baseline (`actions: read`, `contents: write`, `pull-requests: write`, …)    |
-| `record-skip` | `contents: write`, `pull-requests: write`                                           |
+| Job           | Permissions                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `detect`      | `actions: read`, `contents: read`, `issues: read`, `pull-requests: read`                                                 |
+| `ack-trigger` | `issues: write`, `pull-requests: write` when `trigger_comment_ack` (pr-revise only)                                      |
+| `execute`     | execute baseline: `actions: read`, `contents: write`, `copilot-requests: write`, `issues: write`, `pull-requests: write` |
+| `record-skip` | `contents: write`                                                                                                        |
 
 Thin caller workflow `permissions` = **execute baseline** plus **`actions: read`**. The `detect` job uploads handoff artifacts with the Actions runtime token, which needs no `actions: write`; `actions: read` lets detect scripts list workflow runs. Reusable workflows cannot escalate beyond the caller grant.
 
@@ -292,20 +202,13 @@ Reference PR-watch callers (both set `detect_pr_enabled: true`): `.github/workfl
 
 ### Credentials (via `secrets:`)
 
-| Secret (callee)       | Required | Role                                                                                          |
-| --------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `AGENT_TOKEN`         | yes      | Engine API key. Mapped internally per `agent_engine` input.                                   |
-| `BOT_APP_CLIENT_ID`   | no       | GitHub App client ID for ruleset-bypass / elevated API (preferred when configured).           |
-| `BOT_APP_PRIVATE_KEY` | no       | GitHub App private key paired with `BOT_APP_CLIENT_ID`.                                       |
-| `GH_TOKEN`            | no       | Optional explicit token override for resolution. Empty → job `GITHUB_TOKEN` (`github.token`). |
-
-Caller maps repository secrets via explicit `secrets:` (e.g. `BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}`). See [Loop Caller Inputs Reference — Credentials](workflows/loop-caller-inputs-reference.md#credentials-via-secrets).
+Callers map repository secrets via an explicit `secrets:` map. Secret names and roles: [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md#credentials-via-secrets).
 
 Do **not** name a `workflow_call` secret `GITHUB_TOKEN` or `github_token` — those collide with system-reserved secret names and prevent the reusable workflow from loading.
 
 ### GitHub token resolution
 
-Each job that writes to GitHub (detect, record-skip, finalize-l1/l2) runs `loop-resolve-push-token` **inside that job** and uses only the same-job step output. The agent jobs (`agent-l1` / `agent-l2`) do **not** resolve a token and receive neither `BOT_APP_*` nor `GH_TOKEN`: they use the read-only job `github.token` (`contents`, `issues`, `pull-requests` read; `actions: read` for `agent-l2`), so the agent session holds no write credential. `agent-l2` hands its branch to `finalize-l2` as a git bundle artifact, and `loop-finalize` (Push Agent Branch) verifies and pushes it with the resolved write token.
+Each job that needs more than the read-only job token (detect, ack-trigger, record-skip, finalize-l1/l2) runs `loop-resolve-push-token` **inside that job** and uses only the same-job step output. The agent jobs (`agent-l1` / `agent-l2`) do **not** resolve a token and receive neither `BOT_APP_*` nor `GH_TOKEN`: they use the read-only job `github.token` (`contents`, `issues`, `pull-requests` read; `actions: read` for `agent-l2`), so the agent session holds no write credential. `agent-l2` hands its branch to `finalize-l2` as a git bundle artifact, and `loop-finalize` (Push Agent Branch) verifies and pushes it with the resolved write token.
 
 **Precedence** (see `.github/actions/loop-resolve-push-token`):
 
@@ -332,7 +235,7 @@ For the automatic job `GITHUB_TOKEN`, effective scopes **are** that job's `permi
 | Job                     | Typical fallback need      | Job `permissions` (minimum for fallback)                                                  |
 | ----------------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
 | `detect`                | PR / issue / Actions reads | read scopes (`contents` / `pull-requests` or `issues` as profile requires)                |
-| `record-skip`           | push run-log / state PR    | `contents: write`, `pull-requests: write`                                                 |
+| `record-skip`           | push run-log               | `contents: write`                                                                         |
 | `finalize-l2`           | push, PR create/comment    | `contents: write`, `issues: write`, `pull-requests: write`                                |
 | `finalize-l1`           | issue side effects         | `contents: write`, `issues: write`                                                        |
 | `agent-l1` / `agent-l2` | none (reads only)          | `contents: read`, `issues: read`, `pull-requests: read` (+ `actions: read` on `agent-l2`) |
@@ -358,14 +261,14 @@ Two levels of reusable workflows — well within GitHub Actions nesting limits.
 
 ## Extensibility: Adding a New Loop
 
-1. Add `.apm/packages/<domain>/<name>/` (skill + `scripts/detect_*.sh`).
+1. Add `.apm/packages/<pkg>/.apm/skills/<name>/` (skill + `scripts/detect_*.sh`).
 2. Add `docs/explanation/loop-engineering/workflows/loop-<name>-workflow-design.md`.
 3. Copy thin caller from `on-loop-changelog.yaml`; set `on:`, `with:`, workflow `name:`.
 4. For CI sweeper callers: list only repair-target workflows under `workflow_run.workflows` (omit `on-loop-*` / `ci-loop-*`).
 5. Add mkdocs nav entry under **Loop Workflows**.
 6. **Do not** copy `detect` / `execute` / `record-skip` jobs — only `with:` values change.
 
-New domain env keys go into `detect_env_json` without editing reusable job steps (when using approach B).
+New domain env keys go into `detect_env_json` without editing reusable job steps.
 
 ## Rejected Alternatives
 
@@ -378,44 +281,6 @@ New domain env keys go into `detect_env_json` without editing reusable job steps
 | Config file only (no `with:`)               | Hides tunables from workflow YAML; harder to review in PRs; optional later as additive pattern |
 | Shared `prepare` job minting one token      | Masked App/secret tokens cannot fan out via job outputs; resolve per job instead               |
 | `workflow_call` secret named `GITHUB_TOKEN` | Reserved name; reusable workflow fails to load                                                 |
-
-## Implementation Checklist
-
-### 1. Create reusable workflow
-
-- [x] Add `.github/workflows/ci-loop-caller.yaml` with `workflow_call` inputs (alphabetical).
-- [x] Implement `detect`, `execute` (matrix → `ci-loop-agent`), `record-skip` jobs.
-- [x] Add `detect_env_json` export step (or explicit domain inputs).
-- [x] Mirror execute `with:` passthrough from current callers (including the `pr_auto_merge` passthrough).
-- [x] Add `example/on-loop-*.yaml` mirrors.
-
-### 2. Thin existing callers
-
-- [x] Refactor `on-loop-changelog.yaml` to single `loop` job + `with:`.
-- [x] Refactor `on-loop-docs-updater.yaml`.
-- [x] Refactor `on-loop-ci-sweeper.yaml` (`ci-loop-caller-full-github.yaml` profile, execute-only inputs).
-- [x] Update `.github/workflows/example/on-loop-*.yaml` mirrors.
-- [x] Remove workflow-level `env:` from all loop callers.
-
-### 3. Documentation
-
-- [x] Add [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md) (specification; implementation pending).
-- [x] Update [Loop Caller Workflows Design](loop-caller-workflows-design.md) (planned refactor note, Phase 0 status).
-- [x] Remove legacy Loop Caller `env` Reference doc; link to inputs reference instead.
-- [x] Update per-loop workflow design docs (`Environment variables` → `Caller inputs`).
-- [x] Update [GitHub Workflows Design](../github-workflows-design.md) loop exception note.
-- [x] Register nav in `mkdocs.yml`.
-
-### 4. Validation
-
-- [x] `actionlint .github/workflows/ci-loop-caller.yaml .github/workflows/on-loop-*.yaml`
-- [x] `ghalint run`
-- [x] `zizmor .github/workflows/`
-
-### 5. Release maintainer (manual)
-
-- [ ] Bump remote pins in `ci-loop-caller.yaml` / `ci-loop-agent.yaml` to release SHA containing merge-gated `pending`, `pending_pr` detect blocking, and `loop-state-promote`
-- [ ] `workflow_dispatch` smoke per loop (optional)
 
 ## Risk Register
 
@@ -434,5 +299,5 @@ Platform-wide risks (admission gate, ref resolution, run-log growth) are in [Loo
 - [Loop Caller Workflows Design](loop-caller-workflows-design.md) — current job graph and invariants
 - [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md) — caller `with:` keys
 - [GitHub Workflows Design](../github-workflows-design.md) — `on-*` / `ci-*` naming and caller conventions
-- [Multi-Branch Loops Design](multi-branch-loops-design.md) — platform `LOOP_*` semantics
+- [Multi-Branch Loops Design](multi-branch-loops-design.md) — platform `DETECT_*` semantics
 - [Loop Engineering Design](loop-engineering-design.md) — L1/L2/L3 and finalize behavior

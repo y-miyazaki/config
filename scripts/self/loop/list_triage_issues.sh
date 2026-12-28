@@ -14,8 +14,9 @@
 #   - Reads at most TRIAGE_SCAN_LIMIT (200) Issues from the API, before any exclusion
 #   - Candidate: open, not a pull request, label loop:code-review, no triage:* label, author
 #     user.type == Bot, body (null counts as empty) contains the "<!-- code-review:fp:" marker
-#   - Handled (excluded): the latest comment holding the triage marker has no newer comment from a
-#     non-Bot author; no marker comment means not handled
+#   - Handled (excluded): the latest Bot comment holding the triage marker has no newer comment from a
+#     trusted person (non-Bot, author_association OWNER, MEMBER or COLLABORATOR, as in the autofix scan);
+#     no marker comment by a Bot means not handled, so nobody else can suppress triage with the marker
 #   - The comments API is called at most once per Issue, and only for Issues that pass the cheap
 #     filters (labels, author, marker, run-log failure count)
 #   - Failure count = run-log rows of this loop and Issue (target_key entity:issue:<N>) inside the
@@ -75,7 +76,7 @@ function fetch_open_issues {
 }
 
 #######################################
-# is_handled: Check whether the latest triage comment has no newer human comment
+# is_handled: Check whether the latest Bot triage comment has no newer trusted human comment
 #
 # Globals:
 #   GITHUB_REPOSITORY, COMMENT_MARKER
@@ -99,8 +100,9 @@ function is_handled {
         exit 1
     fi
     jq -e --arg marker "${COMMENT_MARKER}" '
-        ([.[] | select((.body // "") | contains($marker)) | .created_at] | max) as $m
-        | $m != null and (any(.[]; (.user.type != "Bot") and (.created_at > $m)) | not)
+        ([.[] | select(.user.type == "Bot" and ((.body // "") | contains($marker))) | .created_at] | max) as $m
+        | $m != null and (any(.[]; .user.type != "Bot" and .created_at > $m
+            and ((.author_association // "") | IN("OWNER", "MEMBER", "COLLABORATOR"))) | not)
     ' <<< "${comments}" > /dev/null
 }
 

@@ -10,6 +10,7 @@ Design background: [Loop Engineering Design](loop-engineering-design.md).
 
 Applies when creating or editing `workflows/loop-*-workflow-design.md`.
 
+- Change the levels in order (direction, event matrix, loop design, implementation, test): [Order of a change](documentation-maintenance.md#order-of-a-change).
 - Follow [Loop Workflow Design Template](workflows/loop-workflow-design-template.md) (section order and families).
 - `User actions` (with `Values changed` and `Transition` columns) and `Unhandled cases` are required.
 - Transition IDs come from [Loop Issue Handoff](loop-issue-handoff.md), the template's `S0–S5` (Scheduled loop states), or the document's own `State model`.

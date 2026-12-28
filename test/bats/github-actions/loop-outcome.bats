@@ -5,7 +5,8 @@
 # Use cases:
 # - outcome_normalize maps each old persisted outcome to its new name
 # - outcome_normalize passes new names, unknown values, and empty input through unchanged
-# - outcome_counter_effect maps rejected and pr_closed (old and new names) to increment, watch, error and any unmapped or empty outcome to keep, every listed success outcome to reset
+# - outcome_counter_effect maps rejected and pr_closed (old and new names) to increment, pr_created (old and new names), watch, error and any unmapped or empty outcome to keep, every other listed success outcome to reset
+# - outcome_is_delivered succeeds only for outcomes that leave a visible result; an unmapped or empty outcome is not delivered
 # - outcome_is_prune_terminal succeeds only for rejected and pr_closed (old and new names)
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -111,9 +112,9 @@ setup() {
     done
 }
 
-@test "outcome_counter_effect: watch and error keep the counter" {
+@test "outcome_counter_effect: pr_created, old pr-created, watch and error keep the counter" {
     local value
-    for value in watch error; do
+    for value in pr_created pr-created watch error; do
         run outcome_counter_effect "${value}"
         [ "$status" -eq 0 ]
         [ "$output" = "keep" ]
@@ -122,7 +123,7 @@ setup() {
 
 @test "outcome_counter_effect: listed success outcomes reset, including old names" {
     local value
-    for value in pr_created pr_pushed pr_merged merged unchanged no-changes reported issue_created issue_commented pr_reviewed skipped; do
+    for value in pr_pushed pr_merged merged unchanged no-changes reported issue_created issue_commented pr_reviewed skipped; do
         run outcome_counter_effect "${value}"
         [ "$status" -eq 0 ]
         [ "$output" = "reset" ]
@@ -136,6 +137,18 @@ setup() {
         [ "$status" -eq 0 ]
         [ "$output" = "keep" ]
         [[ ${stderr} == *"unmapped outcome"* ]]
+    done
+}
+
+@test "outcome_is_delivered: succeeds only for outcomes that leave a visible result" {
+    local value
+    for value in issue_commented issue_created pr_created pr-created pr_merged pr_pushed pr_reviewed reported; do
+        run outcome_is_delivered "${value}"
+        [ "$status" -eq 0 ]
+    done
+    for value in error pr_closed rejected skipped unchanged no-changes watch some_new_value ""; do
+        run outcome_is_delivered "${value}"
+        [ "$status" -eq 1 ]
     done
 }
 

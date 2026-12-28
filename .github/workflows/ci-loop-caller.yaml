@@ -407,6 +407,7 @@ jobs:
       inputs.trigger_comment_ack &&
       needs.detect.outputs.should_run == 'true' &&
       (github.event_name == 'issue_comment' ||
+      github.event_name == 'pull_request_review' ||
       github.event_name == 'pull_request_review_comment')
     needs: detect
     environment: ${{ inputs.environment }}
@@ -578,7 +579,6 @@ jobs:
     environment: ${{ inputs.environment }}
     permissions:
       contents: write
-      pull-requests: write
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -597,7 +597,6 @@ jobs:
           bot_app_private_key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           github_token: ${{ secrets.GH_TOKEN }}
           permission_contents: write
-          permission_pull_requests: write
 
       - name: Append Skip Run Log
         uses: y-miyazaki/config/.github/actions/loop-run-log@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33

@@ -4,6 +4,7 @@
 # Tests for .github/actions/loop-finalize/lib/internal/create_pr_body.sh
 #
 # Use cases:
+# - create_pr_body_build adds "Fixes #N" for an Issue target only when the body does not close that Issue
 # - create_pr_body_build renders prefix and footer from inline JSON
 # - create_pr_body_build reads large detect JSON from file and ignores commits[] bulk
 # - create_pr_body_build prefers AGENT_BRANCH over target integration branch for blob links
@@ -23,6 +24,35 @@ setup() {
     bats_source_rel ".github/actions/loop-finalize/lib/internal/create_pr_body.sh"
     PR_BODY_TMP="${BATS_TEST_TMPDIR}/create-pr-body"
     mkdir -p "${PR_BODY_TMP}"
+}
+
+# build_for_target TARGET_JSON SUMMARY: render a body for one target and agent summary
+build_for_target() {
+    PR_BODY=""
+    NOTIFY_CONTEXT_JSON="$(jq -nc --arg s "$2" '{changed_files: [], agent_report_summary: $s}')"
+    DETECT_RESULT_JSON='{}'
+    TARGET_JSON="$1"
+    run create_pr_body_build
+}
+
+@test "create_pr_body_build adds Fixes for an Issue target whose body does not close it" {
+    local target='{"key":"integration:main#issue:12","entity":{"kind":"issue","number":12}}'
+    build_for_target "${target}" "Null guard. Refs #12, fixes #123"
+    [ "$status" -eq 0 ]
+    [ "${lines[-1]}" = "Fixes #12" ]
+}
+
+@test "create_pr_body_build adds no Fixes line when the body closes the Issue or the target is no Issue" {
+    local target='{"key":"integration:main#issue:12","entity":{"kind":"issue","number":12}}'
+    build_for_target "${target}" "Null guard. Closes: #12."
+    [ "$status" -eq 0 ]
+    [[ $output != *"Fixes #12"* ]]
+    build_for_target '{"key":"integration:main"}' "Null guard."
+    [ "$status" -eq 0 ]
+    [[ $output != *"Fixes #"* ]]
+    build_for_target '{"key":"entity:pr:12","entity":{"kind":"pr","number":12}}' "Null guard."
+    [ "$status" -eq 0 ]
+    [[ $output != *"Fixes #"* ]]
 }
 
 @test "create_pr_body_build carries engine model and tokens in the loop meta block" {

@@ -11,12 +11,12 @@ Forge and runtime — not “loop vs chat”:
 | Package            | Install when                                 | Skills                                                                                                  |
 | ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `common`           | Always (forge-neutral review/docs)           | `agent-skills-review`, `instructions-review`, `markdown-validation`, `docs-creator`                     |
-| `repo-maintenance` | Git + in-repo files; GitLab OK               | `changelog`, `ci-sweeper`, `docs-updater`, `refactor`, `tech-debt`, `test-gap`                          |
+| `repo-maintenance` | Git + in-repo files; GitLab OK               | `changelog`, `ci-sweeper`, `docs-updater`, `refactor`, `skill-tuner`, `tech-debt`, `test-gap`           |
 | `github`           | GitHub Issue/PR (`gh`); no GHA YAML required | `github-issue-triage`, `github-issue-autofix`, `github-pr-revise`, `github-pr-review`, `github-pr-body` |
 | `github-actions`   | `.github/workflows` review/validation        | `github-actions-review`, `github-actions-validation`                                                    |
 | `loop`             | Loop execute checker (generic)               | `loop-verifier`                                                                                         |
 
-`github-pr-body` is GitHub-forge and Interactive; it is **not** a loop entry skill. `loop-verifier` is loop-generic and **not** a domain entry skill. `agent_checker_instructions` stays on each `on-loop-*.yaml`.
+`github-pr-body` is GitHub-forge and Interactive; it is **not** a loop entry skill, and neither is `skill-tuner`. `loop-verifier` is loop-generic and **not** a domain entry skill. `agent_checker_instructions` stays on each `on-loop-*.yaml`.
 
 After `apm install`, callers still use `.agents/skills/<name>/` regardless of package.
 
@@ -36,6 +36,8 @@ Update this table in the **same change** as adding or renaming a loop caller `ag
 | `github-issue-autofix` | `github`           | `on-loop-github-issue-autofix.yaml` | implement/fix this Issue            | autofix label / dispatch detect JSON     |
 | `github-pr-revise`     | `github`           | `on-loop-github-pr-revise.yaml`     | apply this PR feedback              | mention-gated comment detect JSON        |
 | `github-pr-review`     | `github`           | `on-loop-github-pr-review.yaml`     | review this PR (URL/number)         | newly opened PR detect JSON              |
+
+`on-loop-code-review.yaml` uses the Claude Code built-in `code-review` skill. It has no package here, so the family rules on this page do not apply to it.
 
 ## Description contract (skill triggering)
 
@@ -69,7 +71,7 @@ When changing **any** row in the family below, apply the same class of edit to *
 | Verification `Result` values                                  | each skill `assets/pr-body-template*.md` and `references/common-output-format*.md`: `pass \| fail \| skip \| blocked`, defined once in that skill's output format                                                                   |
 | Description triggers                                          | each `SKILL.md` frontmatter (this file’s contract)                                                                                                                                                                                  |
 | Checker domain rubric                                         | matching `on-loop-*.yaml` `agent_checker_instructions` — **not** `loop-verifier`                                                                                                                                                    |
-| New loop caller checker wiring                                | each `on-loop-*.yaml`: `agent_maker_skill_name` + `agent_checker_skill_name: loop-verifier` + domain `agent_checker_instructions`                                                                                                   |
+| New loop caller checker wiring                                | each `on-loop-*.yaml`: `agent_maker_skill_name` + domain `agent_checker_instructions` (`agent_checker_skill_name` defaults to `loop-verifier`)                                                                                      |
 | Generic checker prompt                                        | Caller passes `agent_checker_skill_name` into `loop-execute`. Execute slash-loads `/skill <SKILL.md>` (same pattern as detect-assembled `prompt_text`) and lists the path as Input. Do not hardcode `loop-verifier` inside execute. |
 | Install drift list                                            | `scripts/self/apm/check_apm_skill_install_drift.sh` `LOOP_SKILLS`                                                                                                                                                                   |
 | Package move                                                  | this table, [architecture.md](../architecture.md), [specification.md](../../reference/specification.md), consumer `apm.yml` examples                                                                                                |

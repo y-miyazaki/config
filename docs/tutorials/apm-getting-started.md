@@ -57,7 +57,7 @@ dependencies:
     - github.com/y-miyazaki/config/.apm/packages/go-hooks-copilot
 ```
 
-Available packages beyond `common`: `repo-maintenance`, `github`, `github-actions`, `loop`, `go`, `terraform`, `terraform-aws`, `shell-script`, `aws`. Install `github` only if the repo uses GitHub Issues/PRs; install `github-actions` only if it has GHA workflows. See [Loop-Capable Skills](../explanation/loop-engineering/loop-capable-skills.md).
+Available packages beyond `common`: `repo-maintenance`, `github`, `github-actions`, `loop`, `go`, `python`, `terraform`, `terraform-aws`, `shell-script`, `aws`. Install `github` only if the repo uses GitHub Issues/PRs; install `github-actions` only if it has GHA workflows. See [Loop-Capable Skills](../explanation/loop-engineering/loop-capable-skills.md).
 
 ## Step 3: Install Packages
 
@@ -71,8 +71,10 @@ apm install --frozen
 Installing dependencies...
   ✓ github.com/y-miyazaki/config/.apm/packages/common
   ✓ github.com/y-miyazaki/config/.apm/packages/common-hooks-copilot
-Deployed: 5 MCP servers, 6 hooks, 4 instructions, 8 skills
+Deployed: ...
 ```
+
+The last line lists the deployed MCP servers, hooks, instructions, and skills. The counts depend on the selected packages.
 
 This creates `apm_modules/` (gitignored) and deploys configuration to agent-specific directories (e.g., `.copilot/`, `.claude/`, `.cursor/`).
 

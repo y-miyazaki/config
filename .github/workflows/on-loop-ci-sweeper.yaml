@@ -7,7 +7,12 @@
 #   Runs on: workflow_dispatch, workflow_run
 #
 # Design Rules:
-#   None
+#   - Every on-ci-* / on-cd-* workflow is listed under workflow_run.workflows or here with a reason; checked by
+#     test/bats/github-actions/loop-event-matrix.bats
+#   - Not watched: on-ci-claude-plugins-update-pins (scheduled update; the next run retries)
+#   - Not watched: on-ci-go-mutation (weekly report, a low score is no failure to fix)
+#   - Not watched: on-ci-python-mutation (manual report)
+#   - Not watched: on-ci-vscode-extensions-update-pins (scheduled update; the next run retries)
 #
 # Dependencies:
 #   - Requires repository secret: AGENT_TOKEN (engine API key; see engine input).
@@ -35,8 +40,10 @@ on:
       - on-ci-markdown
       - on-ci-mise-update-lock
       - on-ci-python
+      - on-ci-renovate-validate
       - on-ci-shell-script
       - on-ci-security
+      - on-ci-vscode-extensions-audit
 
 permissions:
   actions: read
@@ -63,7 +70,8 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository &&
         (
           github.event.workflow_run.conclusion == 'failure' ||
-          github.event.workflow_run.conclusion == 'startup_failure'
+          github.event.workflow_run.conclusion == 'startup_failure' ||
+          github.event.workflow_run.conclusion == 'timed_out'
         )
       )
     uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
@@ -112,11 +120,13 @@ jobs:
         | on-ci-github-actions-workflow  | (workflow files are outside the allowlist; classify Watch) |
         | on-ci-go                       | go-validation (run by CI, not the maker)        |
         | on-ci-python                   | python-validation (run by CI, not the maker)    |
+        | on-ci-renovate-validate        | (minimal renovate/** edit; CI re-checks) |
         | on-ci-shell-script             | shell-script-validation                         |
         | on-ci-markdown, on-cd-mkdocs    | markdown-validation                             |
         | on-ci-apm-update-lock          | (minimal lockfile edit; CI re-checks) |
         | on-ci-mise-update-lock         | (minimal lockfile edit; CI re-checks) |
         | on-ci-security                      | (security/SAST; classify Watch unless clear fix)|
+        | on-ci-vscode-extensions-audit  | (extension pins and allowlists are outside the allowlist; classify Watch) |
 
         Read each skill's SKILL.md under `.agents/skills/` or `.claude/skills/` before invoking.
         Do not run validation scripts or tests: this loop reads untrusted text, so its allowlist has no repository script. CI validates the PR.

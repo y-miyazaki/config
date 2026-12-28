@@ -91,10 +91,10 @@ Scheduled loops share this table. Each document defines it only through this lin
 
 | ID  | State                       | Trigger                                             | Next state                                                         |
 | --- | --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| S0  | Target detected             | The scheduled detect job finds a target             | S1 / S4                                                            |
-| S1  | PR or Issue open (pending)  | The loop opens the PR or Issue                      | S2 / S3 / S5                                                       |
+| S0  | Target detected             | The scheduled detect job finds a target             | S1 / S5                                                            |
+| S1  | PR or Issue open (pending)  | The loop opens the PR or Issue                      | S2 / S3 / S4                                                       |
 | S2  | Merged or done              | A person merges the PR or resolves the Issue        | S0 (next target)                                                   |
-| S3  | Closed without merge (idle) | A person closes the PR or Issue without merging     | S0 / S4                                                            |
+| S3  | Closed without merge (idle) | A person closes the PR or Issue without merging     | S0 / S5                                                            |
 | S4  | Ignored (left open)         | A person does nothing and the output stays as it is | S2 / S3                                                            |
 | S5  | Stopped (circuit breaker)   | Consecutive failures reach the loop's limit         | S0 (after a reset, or after the first run 30 days past `last_run`) |
 
@@ -102,9 +102,9 @@ Scheduled loops share this table. Each document defines it only through this lin
 
 One row per person action, written from the person's side. For scheduled loops, the actions are the responses to the loop's output: merge, close, ignore, manual dispatch.
 
-| User action                | Loop response                              | Values changed                                            | Result and next action                      | Transition |
-| -------------------------- | ------------------------------------------ | --------------------------------------------------------- | ------------------------------------------- | ---------- |
-| Example: merge the loop PR | Nothing runs; the next schedule re-detects | Ledger key for the target; run-log `outcome` is unchanged | The person sees the target gone from detect | S1 -> S2   |
+| User action                | Loop response                                      | Values changed                                                           | Result and next action                      | Transition |
+| -------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- | ---------- |
+| Example: merge the loop PR | `on-loop-state-promote` promotes the pending state | `last_sha`, `pending`, `outcome` `pr_merged`, `consecutive_failures` `0` | The person sees the target gone from detect | S1 -> S2   |
 
 | Column                 | Rule                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------- |
@@ -198,4 +198,5 @@ Optional. Where state is stored, retry limits, circuit breaker, and concurrency.
 
 ## References
 
+- [Loop Event Matrix](../loop-event-matrix.md): required, here or in `Intake paths`. The matrix links back from its start-method table.
 - Links by document title, for example [Loop Engineering Design](../loop-engineering-design.md) and [Loop Issue Handoff](../loop-issue-handoff.md).

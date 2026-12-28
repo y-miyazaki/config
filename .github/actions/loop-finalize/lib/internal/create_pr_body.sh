@@ -18,6 +18,8 @@
 #   - Invalid JSON falls back to {}
 #   - Detect JSON is slimmed to failures[] and commit_shas[] before render (commits[] may be 100s of KB)
 #   - Delegates composition to render_pr_body.sh
+#   - A target for one Issue (target entity.kind issue) always closes it: "Fixes #N" is appended, with the
+#     number from detect, when the agent text has no closing keyword for that Issue
 #
 # Output:
 #   Full PR body markdown on stdout
@@ -80,7 +82,7 @@ _JSON_FILE_TARGET=""
 #######################################
 function create_pr_body_build {
     local notify_json detect_json target_json
-    local script_dir
+    local body issue_number script_dir
 
     # Quoted "{}" defaults — ${VAR:-{}} appends a literal "}" and corrupts JSON.
     notify_json="$(create_pr_body_normalize_json_object "$(create_pr_body_read_json_payload "${_JSON_FILE_NOTIFY}" "${NOTIFY_CONTEXT_JSON:-"{}"}")")"
@@ -118,7 +120,13 @@ function create_pr_body_build {
     export USAGE_JSON
 
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    bash "${script_dir}/render_pr_body.sh"
+    body="$(bash "${script_dir}/render_pr_body.sh")"
+    printf '%s\n' "${body}"
+    issue_number="$(jq -r '.entity? | select(.kind? == "issue") | .number | select(type == "number")' <<< "${target_json}")"
+    if [[ -n ${issue_number} ]] \
+        && ! grep -qiE "\b(fix(e[sd])?|close[sd]?|resolve[sd]?)([[:space:]]*:[[:space:]]*|[[:space:]]+)#${issue_number}\b" <<< "${body}"; then
+        printf '\nFixes #%s\n' "${issue_number}"
+    fi
 }
 
 #######################################

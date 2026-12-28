@@ -19,7 +19,7 @@ Separate Checker pass that APPROVE/REJECTs the Maker diff against caller criteri
 _Avoid_: Validation (skill-run checks inside execute)
 
 **Finalize Phase**:
-Platform step after APPROVE — open PR, push, ledger/state updates.
+Platform step after the agent job, whatever the verdict: delivers the output (never on REJECT), always records the run log, and updates state and ledger at L2/L3.
 _Avoid_: Execute, detect
 
 **Entry Skill**:
@@ -67,7 +67,7 @@ Rules that defer certain failure kinds (coverage threshold, dependency breakage)
 _Avoid_: Detect gate (for defer policy alone); named skills in entry skill references
 
 **Deliver Message**:
-The `loop-finalize` step that posts the agent's output to GitHub once, with the App token: one Issue comment (`issue_comment`), one PR review (`pr_review`), or new Issues (`issue_create`), plus labels from `finalize_label_allowlist`. The agent job holds no write credential and only writes message files (`message.md`, `review.json`, `issues.json`) through `finalize_script` or the L1 `message_json`. Other API actions (close, stale handling) still run in Execute via the entry skill; the Checker confirms API outcome fit.
+The `loop-finalize` step that posts the agent's output to GitHub once, with the App token: one Issue comment (`issue_comment`), one PR review (`pr_review`), or new Issues (`issue_create`), plus labels from `finalize_label_allowlist`. The agent job holds no write credential and only writes message files (`message.md`, `review.json`, `issues.json`) through `finalize_script` or the L1 `message_json`. The agent has no other way to write to GitHub; a new API action needs a finalize delivery.
 _Avoid_: Execute (for comment, review, or Issue-creation delivery)
 
 **Fingerprint** (`issue_create`):

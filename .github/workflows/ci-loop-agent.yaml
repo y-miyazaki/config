@@ -1,8 +1,8 @@
 #######################################
 # Description:
 #   Reusable workflow: Loop agent execution
-#   L1: agent-l1 (loop-agent-once) → finalize-l1 (loop-finalize and run-log)
-#   L2/L3: agent-l2 (loop-execute) → finalize-l2 (loop-finalize and run-log always)
+#   L1: agent-l1 (loop-agent-once) → finalize-l1 (loop-finalize, run-log, and loop-notify-pr)
+#   L2/L3: agent-l2 (loop-execute) → finalize-l2 (loop-finalize and run-log always, and loop-notify-pr)
 #
 # Usage:
 #   Call from a workflow job:
@@ -16,6 +16,7 @@
 #   - Caller-facing prompts: loop-detect assembles the maker text (prompt_text); the domain checker rubric is agent_checker_instructions.
 #   - Checker prompt scaffolding (INITIAL/REGRESSION, output contract) is owned by loop-execute — not workflow_call inputs here.
 #   - Contract (L2/L3): outputs { branch, has_changes, verdict, reason, attempts }
+#   - Both finalize jobs notify the target through loop-notify-pr only: to.pr_number for every outcome, else entity.number when nothing was delivered.
 #   - Token resolution: agent jobs (agent-l1 / agent-l2) get only the read-only github.token; only the finalize jobs (finalize-l1 / finalize-l2) resolve a write token from BOT_APP_* + optional GH_TOKEN.
 #   - agent-l2 hands its branch to finalize-l2 as a git bundle artifact; finalize-l2 verifies and pushes it.
 #   - Do not accept a pre-resolved token via workflow_call secrets named GITHUB_TOKEN (reserved).
@@ -421,6 +422,24 @@ jobs:
           target_key: ${{ fromJSON(inputs.target_json || '{}').key || '' }}
           usage_json: ${{ needs.agent-l1.outputs.usage_json || '' }}
 
+      - name: Notify Target
+        continue-on-error: true
+        if: >-
+          always() &&
+          fromJSON(inputs.target_json || '{}').entity.number != ''
+        uses: y-miyazaki/config/.github/actions/loop-notify-pr@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
+        with:
+          agent_engine: ${{ inputs.agent_engine }}
+          github_token: ${{ steps.resolve_github_token.outputs.github_token }}
+          loop_name: ${{ inputs.loop_name }}
+          loop_run_id: ${{ github.run_id }}
+          outcome: ${{ steps.finalize.outputs.outcome || 'error' }}
+          pr_number: ${{ fromJSON(inputs.target_json || '{}').entity.number }}
+          reject_reason: ${{ steps.finalize.outputs.failure_message || '' }}
+          repository: ${{ github.repository }}
+          target_json: ${{ inputs.target_json }}
+          usage_json: ${{ needs.agent-l1.outputs.usage_json || '' }}
+
   agent-l2:
     if: inputs.level == 'L2' || inputs.level == 'L3'
     environment: ${{ inputs.environment }}
@@ -584,16 +603,16 @@ jobs:
           set -euo pipefail
           from_ref=""
           key=""
-          pr_number=""
+          notify_number=""
           if [[ -n "${TARGET_JSON}" ]] && jq -e 'type == "object"' >/dev/null 2>&1 <<< "${TARGET_JSON}"; then
             from_ref="$(jq -r '.from.ref // empty' <<< "${TARGET_JSON}")"
             key="$(jq -r '.key // empty' <<< "${TARGET_JSON}")"
-            pr_number="$(jq -r '.to.pr_number // empty' <<< "${TARGET_JSON}")"
+            notify_number="$(jq -r '.to.pr_number // .entity.number // empty' <<< "${TARGET_JSON}")"
           fi
           {
             echo "from_ref=${from_ref}"
             echo "key=${key}"
-            echo "pr_number=${pr_number}"
+            echo "notify_number=${notify_number}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Resolve GitHub Token
@@ -688,11 +707,11 @@ jobs:
           usage_json: ${{ needs.agent-l2.outputs.usage_json || '' }}
           verdict: ${{ needs.agent-l2.outputs.verdict }}
 
-      - name: Notify Pull Request
+      - name: Notify Target
         continue-on-error: true
         if: >-
           always() &&
-          steps.target.outputs.pr_number != ''
+          steps.target.outputs.notify_number != ''
         uses: y-miyazaki/config/.github/actions/loop-notify-pr@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
         with:
           agent_engine: ${{ inputs.agent_engine }}
@@ -707,8 +726,9 @@ jobs:
           notify_context_json: ${{ needs.agent-l2.outputs.notify_context_json || '{}' }}
           outcome: ${{ steps.finalize.outputs.outcome || 'error' }}
           pr_auto_merge: ${{ inputs.pr_auto_merge }}
-          pr_number: ${{ steps.target.outputs.pr_number }}
-          reject_reason: ${{ needs.agent-l2.outputs.reason }}
+          pr_number: ${{ steps.target.outputs.notify_number }}
+          # A recorded failure explains the outcome better than the checker reason, which may be an approval.
+          reject_reason: ${{ steps.finalize.outputs.failure_message || needs.agent-l2.outputs.reason }}
           repository: ${{ github.repository }}
           target_json: ${{ inputs.target_json }}
           usage_json: ${{ needs.agent-l2.outputs.usage_json || '' }}

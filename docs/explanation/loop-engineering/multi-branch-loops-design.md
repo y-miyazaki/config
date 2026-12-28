@@ -44,7 +44,7 @@ Defined here only. Other docs link to this section.
 | `DETECT_BRANCH_MATCH_MODE` | `detect_branch_match_mode` | `list` \| `glob` \| `regex`.                                                                                                                                                                                                  | `glob`                     |
 | `DETECT_PRIORITY`          | `detect_priority`          | Cron mode order. Overridden by [trigger-aware priority](#trigger-aware-priority).                                                                                                                                             | `integration,pull_request` |
 | `LOOP_SCOPED_HEAD_BRANCH`  | (env / future input)       | When set, detect enumerates only this integration branch or PR head. `workflow_run` dogfood derives from event head.                                                                                                          | `""` (scan all)            |
-| `DEFAULT_LEVEL`            | `level`                    | `L1` \| `L2` \| `L3`. L3 + `delivery: pr_create` → GitHub auto-merge on bot fix PR. [Single level switch](#single-level-switch).                                                                                              | `L2`                       |
+| `LEVEL`                    | `level`                    | `L1` \| `L2` \| `L3`. L3 + `delivery: pr_create` → GitHub auto-merge on bot fix PR. [Single level switch](#single-level-switch).                                                                                              | (none, required)           |
 | `DETECT_PR_DENYLIST`       | `detect_pr_denylist`       | PR scan filter tokens (`draft`, `label:<name>`, `wip_title`) — see [CI Sweeper Workflow](workflows/loop-ci-sweeper-workflow-design.md#pr-exclusion-detect_pr_denylist). Fork heads are refused by the gate, not by this list. | `draft,label:no-loop`      |
 | `DETECT_PR_BOT_ALLOWLIST`  | `detect_pr_bot_allowlist`  | Bot logins to include **while scanning**. Empty = all bots excluded. Not applied when `DETECT_PR_NUMBER` names the PR.                                                                                                        | `""`                       |
 | `DETECT_MAX_TARGETS`       | `detect_max_targets`       | Max targets per cron tick (fan-out cap).                                                                                                                                                                                      | `3`                        |
@@ -64,13 +64,13 @@ Defined here only. Other docs link to this section.
 
 ## Single level switch
 
-`DEFAULT_LEVEL` is **not** split per mode (intentional). One autonomy posture per loop name. Workaround for mixed needs: two caller workflows, same skill, different `env`.
+`level` is **not** split per mode (intentional). One autonomy posture per loop name. Workaround for mixed needs: two caller workflows, same skill, different `with:`.
 
 ## Trigger-aware priority
 
 | Trigger        | Order / scope                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
-| `schedule`     | `LOOP_PRIORITY` — integration before pull_request; scan all resolved watch targets                     |
+| `schedule`     | `detect_priority` (default) — integration before pull_request; scan all resolved watch targets         |
 | `workflow_run` | **Enumerate only** the failed `head_branch`: matching open PR if any, else matching integration branch |
 
 `workflow_run` scoping is enforced in `loop-detect` via `LOOP_SCOPED_HEAD_BRANCH` (explicit) or, for ci-sweeper dogfood, `CI_SWEEPER_WORKFLOW_RUN_ID` + `CI_SWEEPER_EVENT_HEAD_BRANCH` (stable event head — not the per-scan rewritten `CI_SWEEPER_HEAD_BRANCH`). Domain detect scripts still apply branch-mismatch guards as defense in depth.
@@ -83,10 +83,10 @@ Defined here only. Other docs link to this section.
 
 ```text
 loop-detect
-  1. Read LOOP_* + state (targets map)
+  1. Read DETECT_* + state (targets map)
   2. Pin DETECT_SCRIPT to an absolute path in the trusted checkout, then snapshot the state file and run log from `origin/<state_branch>` (see [Trusted ref](#trusted-ref))
   3. Resolve integration branch list (glob/regex)
-  4. Optionally enumerate open PRs (LOOP_PULL_REQUESTS); admission_evaluate_pr_scope decides each PR's scope once, before any
+  4. Optionally enumerate open PRs (DETECT_PR_ENABLED); admission_evaluate_pr_scope decides each PR's scope once, before any
      checkout: a fork head (or an unknown origin), a denylisted PR and a bot-authored PR are not targets
   5. Apply trigger scope (LOOP_SCOPED_HEAD_BRANCH / LOOP_SCOPED_PR_NUMBER / workflow_run event head) → drop non-matching targets
   6. For each remaining scan context:
@@ -94,18 +94,18 @@ loop-detect
        b. write the state paths (state file, run log, finalize_commit_paths) into the target tree from origin/<state_branch>
        c. invoke the pinned detect_script with the target tree as its working directory
        d. if not skip: build candidate (target_json, result, prompt, verifier_context)
-  7. Apply LOOP_PRIORITY + LOOP_MAX_TARGETS_PER_SCHEDULE
+  7. Apply DETECT_PRIORITY + DETECT_MAX_TARGETS
   8. Write loop-handoff artifact (full result + verifier_context per key)
   9. Output slim target_matrix (JSON array; handoff_key per cell, no inlined result)
 ```
 
-Execute and finalize jobs use **matrix fan-out** over `target_matrix` — one cell per target, parallel with per-target `concurrency.group`.
+Execute and finalize jobs use **matrix fan-out** over `target_matrix` — one cell per target, in parallel.
 
 Detect scripts scan **only the current context**: their working directory is the target tree, a separate worktree that holds the branch or ref `loop-detect` checked out. The **script** and its libraries always come from the pinned path in the trusted checkout, which never switches to a target, so a PR head cannot run its own copy of them. A detect script therefore resolves what it sources from its own file location (`SCRIPT_DIR`), never from the working directory or `git rev-parse --show-toplevel`: both point into the target tree, which for a PR is the PR head's content. Reading the target's files as data is the point; sourcing or running them is not allowed.
 
 ### Trusted ref
 
-A job that holds a write token (both `detect` jobs, both `record-skip` jobs, `finalize-l1`, `finalize-l2`) must not run code that a PR author controls. On a `pull_request*` event the default checkout is the PR merge ref, so these jobs check out `inputs.state_branch` instead (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`). Other events keep their default ref, which is already the default branch or a ref a maintainer chose. The read-only agent jobs keep the event ref because the maker edits it.
+A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) must not run code that a PR author controls. On a `pull_request*` event the default checkout is the PR merge ref, so these jobs check out `inputs.state_branch` instead (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`). Other events keep their default ref, which is already the default branch or a ref a maintainer chose. The read-only agent jobs keep the event ref because the maker edits it.
 
 Each kind of data has one source and one owner:
 
@@ -157,11 +157,11 @@ Three branch roles on callers — detailed tables in [Loop Caller Inputs Referen
 
 ## Platform Contract: candidates and `target_json`
 
-| Phase        | Role                                                                                                                   |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Detect**   | Output `target_matrix` when `should_run=true`. Each cell: `target_json`, `prompt`, `verifier_context`, `result`        |
-| **Execute**  | Input one matrix cell; worktree from `from`; `verifier_context` always wired (may be empty)                            |
-| **Finalize** | Input same cell + execute outputs; strategy per [finalize matrix](loop-engineering-design.md#finalize-strategy-matrix) |
+| Phase        | Role                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Detect**   | Output `target_matrix` when `should_run=true`. Each cell: `target_json`, `prompt`, `handoff_key`; `result` and `verifier_context` are in the loop-handoff artifact |
+| **Execute**  | Input one matrix cell; worktree from `from`; `verifier_context` always wired (may be empty)                                                                        |
+| **Finalize** | Input same cell + execute outputs; strategy per [finalize matrix](loop-engineering-design.md#finalize-strategy-matrix)                                             |
 
 Recorded in [Specification](../../reference/specification.md).
 
@@ -184,8 +184,7 @@ Recorded in [Specification](../../reference/specification.md).
     "integration:main": {
       "last_sha": "abc123",
       "outcome": "pr_created",
-      "consecutive_failures": 0,
-      "attempt_fingerprint": "sha256:…"
+      "consecutive_failures": 0
     }
   }
 }
@@ -213,12 +212,12 @@ L2 `pr_create` loops use **merge-gated `pending`**: fix PRs carry domain files o
 
 **State is not a reviewer-facing deliverable.** `.loop/state-*.json` holds machine cursors (`last_sha`), outcomes, and circuit-breaker counters — analogous to a CI cache key or migration ledger, not to `CHANGELOG.md` or doc fixes. Asking humans to approve state in a PR is a category error.
 
-| Delivery                                                                                                | Verdict                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Direct push to `state_branch`** (bot token + branch-protection bypass for `.loop/*`)                  | **Target.** State updates are infrastructure writes, not review gates.                                                                                                                                                                                         |
-| **Merge-gated state push** (`pull_request_target` `closed` + `merged` → promote `pending` → `last_sha`) | **Chosen L2 model.** Fix PR is domain-only; state advances on the merge **event**, not because a human approved a state diff.                                                                                                                                  |
-| **State-only PR** (auto-merge fallback when direct push blocked)                                        | **External-repo fallback.** Same pattern as run-log PR; not the L2 happy path. Blocked for `advance` + `pr_pushed` (a `pr_create` run records `pending` instead). Humans should not review state in normal operation — configure ruleset bypass when possible. |
-| **`pr_push`**                                                                                           | **Platform exception.** Dogfood L3 uses `pr_create` + GitHub auto-merge for integration targets; `pr_push` lands on an existing PR head.                                                                                                                       |
+| Delivery                                                                                                | Verdict                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Direct push to `state_branch`** (bot token + branch-protection bypass for `.loop/*`)                  | **Target.** State updates are infrastructure writes, not review gates.                                                                                                                                                             |
+| **Merge-gated state push** (`pull_request_target` `closed` + `merged` → promote `pending` → `last_sha`) | **Chosen L2 model.** Fix PR is domain-only; state advances on the merge **event**, not because a human approved a state diff.                                                                                                      |
+| **State-only PR** (auto-merge fallback when direct push blocked)                                        | **External-repo fallback.** Not the L2 happy path. Blocked for `advance` + `pr_pushed` (a `pr_create` run records `pending` instead). Humans should not review state in normal operation — configure ruleset bypass when possible. |
+| **`pr_push`**                                                                                           | **Platform exception.** `pr_push` (pr-revise) lands on an existing PR head. No dogfood caller runs at L3.                                                                                                                          |
 
 **What matters more than PR vs push is _when_ `last_sha` advances:**
 
@@ -241,14 +240,13 @@ So “state should be pushed, not PR’d” is right for **delivery mechanism**.
 
 On first Phase 1+ read, if legacy flat `last_sha` exists and `targets` is absent:
 
-1. `loop-detect` (`lib/internal/state.sh` `state_migrate_targets`) copies `last_sha` (and related fields) into `targets["integration:<default_branch>"]`
+1. `loop-detect` (`lib/internal/state.sh` `state_migrate_targets`) copies `last_sha` (and related fields) into `targets["integration:<state_branch>"]`
 2. Subsequent writes **omit** flat `last_sha` — `targets` only
 
 ### Circuit breaker (per `target.key`)
 
 | Field                  | Role                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `attempt_fingerprint`  | workflow run / commit range + failure class                                                                               |
 | `consecutive_failures` | ≥3 and `last_run` less than 30 days old → `circuit_breaker` (`skip_reason`); a value that is not a count → `fact_missing` |
 
 `outcome: watch` does **not** increment `consecutive_failures`. CI run-ledger is **secondary** dedupe — see [CI Sweeper Workflow](workflows/loop-ci-sweeper-workflow-design.md#detect-truth-source).
@@ -257,11 +255,12 @@ On first Phase 1+ read, if legacy flat `last_sha` exists and `targets` is absent
 
 Scheduled and `workflow_run` loop callers (`on-loop-*.yaml`) and `on-loop-state-promote.yaml` share a workflow-level concurrency group keyed by state branch (e.g. `loop-state-main` when `state_branch: main`). Runs queue with `cancel-in-progress: false` and `queue: max` so detect always sees fresh repository state before execute.
 
-Entity-event callers (Issue / PR comment driven) instead key the group by the entity they act on. Serializing them on `loop-state-main` would queue a reviewer's `@loop` comment behind a 90-minute scheduled agent run, and an event burst would exceed the 100-run `queue: max` limit (excess runs are canceled). Per-entity groups serialize repeat events on the same Issue / PR while leaving different entities parallel. Concurrent `.loop/*` writes from these loops are absorbed by the protected-branch PR fallback in `loop-run-log` / `loop-finalize`.
+Entity-event callers (Issue / PR comment driven) instead key the group by the entity they act on. Serializing them on `loop-state-main` would queue a reviewer's `@loop` comment behind a 90-minute scheduled agent run, and an event burst would exceed the 100-run `queue: max` limit (excess runs are canceled). Per-entity groups serialize repeat events on the same Issue / PR while leaving different entities parallel. Concurrent `.loop/*` writes from these loops are absorbed by push retries: `loop-run-log` drops its entry with a warning after 3 attempts, and only `loop-finalize` state writes fall back to a PR.
 
 | Workflow                | `concurrency.group` | Notes                                              |
 | ----------------------- | ------------------- | -------------------------------------------------- |
 | `on-loop-changelog`     | `loop-state-main`   | Serializes with other loops on same `state_branch` |
+| `on-loop-code-review`   | `loop-state-main`   | Same                                               |
 | `on-loop-docs-updater`  | `loop-state-main`   | Same                                               |
 | `on-loop-ci-sweeper`    | `loop-state-main`   | Same (replaces per-`workflow_run` group)           |
 | `on-loop-refactor`      | `loop-state-main`   | Same                                               |
@@ -269,7 +268,9 @@ Entity-event callers (Issue / PR comment driven) instead key the group by the en
 | `on-loop-test-gap`      | `loop-state-main`   | Same                                               |
 | `on-loop-state-promote` | `loop-state-main`   | Avoids state PR races during loop runs             |
 
-Entity-event callers use per-entity groups (`cancel-in-progress: false`, `queue: max`):
+`on-loop-pr-close-idle` writes no state, so it uses its own group.
+
+Entity-event callers use per-entity groups (`cancel-in-progress: false`, `queue: max`). The `schedule` runs of issue-autofix and issue-triage use `loop-state-main` instead:
 
 | Workflow                       | `concurrency.group`                 | Keyed by            |
 | ------------------------------ | ----------------------------------- | ------------------- |
@@ -289,23 +290,11 @@ See [Loop Caller Workflows — Concurrency](loop-caller-workflows-design.md#conc
 | **2** | `target_json` on execute/finalize; `finalize_script`; `pr_push`        | ✅ Done                                            |
 | **3** | Matrix fan-out; shared workflow concurrency (`loop-state-<branch>`)    | ✅ Done                                            |
 | **4** | `workflow_run` per loop ops checklist                                  | ✅ Done (ci-sweeper dogfood; other loops TBD)      |
-| **5** | L3 integration `push` (opt-in)                                         | Planned                                            |
 | **6** | Optional `repository` on target                                        | Future                                             |
 | **7** | `ci-loop-caller.yaml` — thin callers + `with:`                         | ✅ Done ([design](loop-caller-reusable-design.md)) |
 | **8** | Merge-gated state push (`on-loop-state-promote`)                       | ✅ Done                                            |
 
 Caller/workflow steps: [Loop Caller Workflows Design](loop-caller-workflows-design.md).
-
-### Shared platform checklist (all loops)
-
-Do not copy this list into per-loop workflow designs.
-
-- [x] `detect_branch_match` + per-branch `targets["integration:<branch>"]`
-- [x] State: `targets` map only (no flat `last_sha`)
-- [x] `target_matrix` through detect → matrix execute/finalize
-- [x] Merge-gated state via `on-loop-state-promote.yaml` (`pending` → `last_sha`)
-- [x] Readable PR body: agent Overview/Summary + finalize Run Metadata (`render_pr_body.sh`, `loop-notify-pr`)
-- [x] Thin `on-loop-*.yaml` via `ci-loop-caller`
 
 ## Workflow Design Documents
 
@@ -313,6 +302,7 @@ Do not copy this list into per-loop workflow designs.
 | ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------- |
 | **changelog**            | [Changelog Workflow Design](workflows/loop-changelog-workflow-design.md)                | `on-loop-changelog.yaml`            |
 | **ci-sweeper**           | [CI Sweeper Workflow Design](workflows/loop-ci-sweeper-workflow-design.md)              | `on-loop-ci-sweeper.yaml`           |
+| **code-review**          | [Loop Code Review Workflow Design](workflows/loop-code-review-workflow-design.md)       | `on-loop-code-review.yaml`          |
 | **docs-updater**         | [Docs Updater Workflow Design](workflows/loop-docs-updater-workflow-design.md)          | `on-loop-docs-updater.yaml`         |
 | **tech-debt**            | [Report Tech Debt Workflow Design](workflows/loop-tech-debt-workflow-design.md)         | `on-loop-tech-debt.yaml`            |
 | **test-gap**             | [Test Gap Workflow Design](workflows/loop-test-gap-workflow-design.md)                  | `on-loop-test-gap.yaml`             |
@@ -322,23 +312,23 @@ Do not copy this list into per-loop workflow designs.
 | **github-pr-revise**     | [PR Revise Workflow Design](workflows/loop-github-pr-revise-workflow-design.md)         | `on-loop-github-pr-revise.yaml`     |
 | **github-pr-review**     | [PR Review Workflow Design](workflows/loop-github-pr-review-workflow-design.md)         | `on-loop-github-pr-review.yaml`     |
 
-Add new loops as `docs/explanation/loop-engineering/workflows/<name>-workflow-design.md` without growing this file.
+Add new loops as `docs/explanation/loop-engineering/workflows/loop-<name>-workflow-design.md` without growing this file.
 
 Shared caller configuration: [Loop Caller Inputs Reference](workflows/loop-caller-inputs-reference.md).
 
 ## Decision Summary
 
-| Question                    | Decision                                                                                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Config                      | Caller `with:` on `ci-loop-caller` ([inputs reference](workflows/loop-caller-inputs-reference.md))              |
-| Target shape                | `mode` + from/to/base                                                                                           |
-| Branch scan                 | `loop-detect` enumerates + checkout; detect script per context                                                  |
-| Fan-out                     | `target_matrix` → execute/finalize matrix                                                                       |
-| State persistence           | Direct push to `state_branch` (no state PR); merge-gated `pending` and [philosophy](#state-delivery-philosophy) |
-| `loop-pr-ci-healer` package | **No**                                                                                                          |
-| Levels                      | Single `DEFAULT_LEVEL`; L2 default                                                                              |
-| Bot PRs                     | Excluded; `LOOP_PR_INCLUDE_BOTS` opt-in                                                                         |
-| Detect filters              | Stable mechanical only; Skill classifies Watch                                                                  |
+| Question                    | Decision                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Config                      | Caller `with:` on `ci-loop-caller` ([inputs reference](workflows/loop-caller-inputs-reference.md))                            |
+| Target shape                | `mode` + from/to/base                                                                                                         |
+| Branch scan                 | `loop-detect` enumerates + checkout; detect script per context                                                                |
+| Fan-out                     | `target_matrix` → execute/finalize matrix                                                                                     |
+| State persistence           | Direct push to `state_branch` (state PR only as fallback); merge-gated `pending` and [philosophy](#state-delivery-philosophy) |
+| `loop-pr-ci-healer` package | **No**                                                                                                                        |
+| Levels                      | Single `level`; required, no default                                                                                          |
+| Bot PRs                     | Excluded; `detect_pr_bot_allowlist` opt-in                                                                                    |
+| Detect filters              | Stable mechanical only; Skill classifies Watch                                                                                |
 
 ## References
 

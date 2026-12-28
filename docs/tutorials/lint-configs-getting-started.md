@@ -6,15 +6,14 @@ Install shared lint configuration files and pre-commit hooks for your project. T
 
 - `curl` installed
 - A project repository with `git init` completed
-- [pre-commit](https://pre-commit.com/) installed
+- [prek](https://prek.j178.dev/) installed ([pre-commit](https://pre-commit.com/) reads the same configuration; replace `prek` with `pre-commit` in the commands)
 
 ## Goal
 
 After completing this tutorial you will have:
 
 1. Shared lint configs (`.golangci.yaml`, `ruff.toml` or `.tflint.hcl`, `trivy.yaml`, etc.) in your repository
-2. A pre-commit configuration with all hooks active
-3. Commit message validation via commitlint
+2. A pre-commit configuration with its enabled hooks active (commitlint is included but commented out)
 
 ## Step 1: Run the Install Script
 
@@ -46,8 +45,9 @@ bash <(curl -sL https://raw.githubusercontent.com/y-miyazaki/config/main/install
 
 ```bash
 prek install
-prek install --hook-type commit-msg
 ```
+
+To validate commit messages, uncomment the commitlint hook in `.pre-commit-config.yaml`, then run `prek install --hook-type commit-msg`.
 
 For Terraform projects, also initialize providers and tflint:
 

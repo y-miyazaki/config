@@ -16,6 +16,7 @@
 # - No loop-finalize step or lib/loop script edits a posted comment or review
 # - Callers pass the detect outputs delivery and pr_auto_merge straight through (no auto_merge or finalize_enabled expression)
 # - ci-loop-agent derives the handoff key, checkout ref and base from target_json and fails closed when it is empty
+# - both finalize jobs notify the target (a PR, or the Issue or PR of an entity target) through loop-notify-pr
 # - finalize-l2 always runs loop-finalize; loop-run-log receives state_branch with no fallback expression; run-log and notify read loop-finalize outputs with empty-value defaults only
 # - Every with: key on a pinned loop action or ci-loop-agent call is a declared input of the local definition, and every required input is passed
 # - No pre-rename input or env name remains in the three reusable workflows
@@ -823,7 +824,7 @@ dogfood_value() {
 }
 
 @test "finalize jobs keep no run-log decision outside loop-finalize" {
-    local job block count expected
+    local job block count
     for job in finalize-l1 finalize-l2; do
         block="$(job_block "${AGENT}" "${job}")"
         if grep -qE 'run_log_meta|Resolve Run Log Metadata' <<< "${block}"; then
@@ -836,10 +837,24 @@ dogfood_value() {
             return 1
         fi
         count="$(grep -cE '^ +outcome: ' <<< "${block}")"
-        expected=1
-        [[ ${job} == finalize-l2 ]] && expected=2
-        [ "${count}" -eq "${expected}" ]
+        # Append Run Log and Notify Target
+        [ "${count}" -eq 2 ]
     done
+}
+
+@test "both finalize jobs notify the target through loop-notify-pr, a failure message first" {
+    local step
+    step="$(job_block "${AGENT}" finalize-l1 | step_block 'Notify Target')"
+    grep -qF 'loop-notify-pr@' <<< "${step}"
+    grep -qF 'continue-on-error: true' <<< "${step}"
+    grep -qF "fromJSON(inputs.target_json || '{}').entity.number != ''" <<< "${step}"
+    grep -qF 'reject_reason: ${{ steps.finalize.outputs.failure_message' <<< "${step}"
+
+    grep -qF ".to.pr_number // .entity.number // empty" <<< "$(job_block "${AGENT}" finalize-l2 | step_block 'Parse Target')"
+    step="$(job_block "${AGENT}" finalize-l2 | step_block 'Notify Target')"
+    grep -qF 'loop-notify-pr@' <<< "${step}"
+    grep -qF 'pr_number: ${{ steps.target.outputs.notify_number }}' <<< "${step}"
+    grep -qF 'reject_reason: ${{ steps.finalize.outputs.failure_message || needs.agent-l2.outputs.reason }}' <<< "${step}"
 }
 
 @test "finalize-l2 passes the agent failure stage and message to loop-finalize" {
@@ -934,7 +949,7 @@ dogfood_value() {
     fi
 }
 
-@test "finalize-l2 parse target reads key, current sha and pr number from target_json" {
+@test "finalize-l2 parse target reads key, current sha and the number to notify from target_json" {
     local script out
     script="$(job_block "${AGENT}" finalize-l2 | step_block 'Parse Target' | run_script)"
     [[ -n ${script} ]]
@@ -944,11 +959,16 @@ dogfood_value() {
         TARGET_JSON='{"key":"pull_request:7","mode":"pull_request","base":{"branch":"main"},"from":{"branch":"feat","ref":"def456"},"to":{"branch":"feat","pr_number":7}}' \
         bash -c "${script}"
     [ "$status" -eq 0 ]
-    [ "$(cat "${out}")" = "$(printf '%s\n' from_ref=def456 key=pull_request:7 pr_number=7)" ]
+    [ "$(cat "${out}")" = "$(printf '%s\n' from_ref=def456 key=pull_request:7 notify_number=7)" ]
+    # An entity target has no to.pr_number: the Issue or PR that started the run is notified.
+    : > "${out}"
+    GITHUB_OUTPUT="${out}" GITHUB_RUN_ATTEMPT=1 TARGET_JSON='{"key":"issue:8","entity":{"kind":"issue","number":8},"from":{"ref":"abc"},"to":{"branch":"main"}}' run bash -c "${script}"
+    [ "$status" -eq 0 ]
+    [ "$(cat "${out}")" = "$(printf '%s\n' from_ref=abc key=issue:8 notify_number=8)" ]
     : > "${out}"
     run env GITHUB_OUTPUT="${out}" GITHUB_RUN_ATTEMPT=1 TARGET_JSON='' bash -c "${script}"
     [ "$status" -eq 0 ]
-    [ "$(cat "${out}")" = "$(printf '%s\n' from_ref= key= pr_number=)" ]
+    [ "$(cat "${out}")" = "$(printf '%s\n' from_ref= key= notify_number=)" ]
 }
 
 @test "finalize-l2 runs loop-finalize with no step if" {

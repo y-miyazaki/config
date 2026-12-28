@@ -20,9 +20,9 @@ Review a pull request once when it is opened or marked ready, and post the resul
 
 Behaviors to know:
 
-- The only stored state is the posted review: a Bot-authored review whose body carries `<!-- github-pr-review:v1 -->`. Detect skips a PR that has one, unless `workflow_dispatch` sets `force`.
+- Detect recognizes an earlier review only by the posted review: a Bot-authored review whose body carries `<!-- github-pr-review:v1 -->`. Detect skips a PR that has one, unless `workflow_dispatch` sets `force`.
 - `pull_request_target` intake is `opened` and `ready_for_review` only. A push (`synchronize`), a reopen, or a review request starts nothing.
-- A run that ends without a review (agent error, `REJECT`, render failure, a push during the run, or a budget skip) leaves nothing on the PR; only the run log records it. Entity scope posts no `loop-notify-pr` comment.
+- A run that ends without a review (agent error, `REJECT`, render failure, a push during the run) posts one `loop-notify-pr` comment on the PR. A budget skip leaves only a run-log row (see [Loop Engineering Design](../loop-engineering-design.md#external-triggers-and-comments)).
 - A human `@loop` reply on a review finding starts [PR Revise Workflow Design](loop-github-pr-revise-workflow-design.md), not this loop.
 
 ## Use cases
@@ -43,46 +43,27 @@ Behaviors to know:
 
 ## Intake paths
 
-Two paths start this workflow. [Intake Gating](../loop-engineering-design.md#intake-gating-self-retrigger-prevention) holds the shared gating rules.
+Two paths start this workflow. [Loop Event Matrix](../loop-event-matrix.md#events-on-a-pull-request-of-a-person) lists the condition of each event, and [Intake Gating](../loop-engineering-design.md#intake-gating-self-retrigger-prevention) holds the direction behind them.
 
 - **Webhook path** (`pull_request_target` `opened`, `ready_for_review`): the job `if` admits a PR that is not a draft, whose head repository is this repository, whose author is not a Bot, and that carries neither `no-loop` nor `loop-automation`. The checks read the event payload, so labels added after the event are not seen.
-- **Manual path** (`workflow_dispatch` with `pr_number`, optional `force`): the job `if` admits every dispatch; detect applies the same conditions from `gh pr view`. Run it from the default branch only (see [Rollout](#rollout)).
+- **Manual path** (`workflow_dispatch` with `pr_number`, optional `force`): the job `if` admits every dispatch; the admission gate applies the same conditions to the facts detect reads from `gh pr view`. Run it from the default branch only: the base checkout, the rules read at base, and `render_review.sh` come from the ref the run starts on.
 
 Both paths share the concurrency group `loop-github-pr-review-<pr_number>` (`cancel-in-progress: false`, `queue: max`).
 
-### Rollout
+### Release pins
 
-The caller ships with the `pull_request_target` trigger enabled; the `ci-loop-*` pins already include the fixes below.
-
-Do not dispatch or enable the workflow until a release that contains all of the following platform fixes is pinned in the `ci-loop-*` `uses:` lines of the caller chain (`ci-loop-caller.yaml` with `target_scope: entity` → `ci-loop-agent.yaml` → `loop-*` actions):
-
-| Fix        | Change                                                                                                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1, P2, P4 | `loop-finalize` never pushes for `delivery: none`, deletes the agent branch, and passes `GH_TOKEN` / `GITHUB_REPOSITORY` to `finalize_script` |
-| B2         | `loop-finalize` (and `render_review.sh`) always runs at L2/L3; the `finalize_enabled` flag no longer exists                                   |
-| Deliver    | `loop-finalize` accepts `delivery: pr_review` and `finalize_script`, and Deliver Message posts the review                                     |
-| B3         | `loop-detect` (`target_scope: entity`) emits `target_json.from.branch`, which `ci-loop-agent` uses as the worktree base branch                |
-| Meta guard | The `finalize-l2` PR review Meta step acts only on `entity:pr:<n>` handoff keys, before it sources any library, and cannot fail the job       |
-
-With older pins, an APPROVE verdict can merge the agent branch, including `.loop-review/pr-<n>.json`, into the base branch, or the review is never posted (see [Finalize with `delivery: pr_review`](#finalize-with-delivery-pr_review)).
-
-| Stage               | Action                                                                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Before the pin bump | Do not run the workflow with older pins; the fixes in [Rollout](#rollout) must be in the pinned release                                                     |
-| After the pin bump  | The trigger is enabled and `zizmor` covers it; do not downgrade the pins                                                                                    |
-| Manual dispatch     | Run `workflow_dispatch` from the default branch only; the base checkout, the rules read at base, and `render_review.sh` come from the ref the run starts on |
-| Intake gate         | `jobs.loop.if` covers both events                                                                                                                           |
+The `ci-loop-*` pins must stay at a release whose `loop-finalize` supports `delivery: pr_review` and `finalize_script`. Do not downgrade them: with an older pin, an `APPROVE` verdict can merge the agent branch into the base branch, or the review is never posted (see [Finalize with `delivery: pr_review`](#finalize-with-delivery-pr_review)).
 
 ## State model
 
-States for one PR. No state file holds them: the Bot-authored marker review is the only stored state, and the run log records each outcome.
+States for one PR. The Bot-authored marker review decides whether a PR counts as reviewed. `.loop/state-github-pr-review.json` keeps `outcome` and `consecutive_failures` under `entity:pr:<n>`, and the run log records each outcome.
 
 | ID  | State                        | Trigger                                                                                                                  | Next state   |
 | --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ |
 | W0  | Opened, not reviewed         | A person opens a PR                                                                                                      | W1 / W4 / W5 |
 | W1  | Review run queued or running | `opened`, `ready_for_review` or `workflow_dispatch` passes the job `if` and waits in `loop-github-pr-review-<pr_number>` | W2 / W3      |
 | W2  | Reviewed                     | Deliver Message posts the marker review (run-log `pr_reviewed`)                                                          | W1 / W4 / W6 |
-| W3  | Run ended without a review   | Agent error, `REJECT`, `unchanged` (render wrote no file), delivery failure, or a budget skip                            | W1 / W4 / W6 |
+| W3  | Run ended without a review   | Agent error, `REJECT`, `unchanged` (render wrote no file), delivery failure, or a `budget` or `circuit_breaker` skip     | W1 / W4 / W6 |
 | W4  | Draft                        | The PR is opened as a draft or converted to draft                                                                        | W1           |
 | W5  | Excluded                     | The PR comes from a fork, has a Bot author, or carries `no-loop` or `loop-automation`                                    | W1           |
 | W6  | Closed or merged             | A person closes or merges the PR                                                                                         | W2 / W3      |
@@ -100,11 +81,11 @@ Each row is one action a person can take, the loop response, and what the person
 | Mark a draft PR ready for review                                                | The Webhook path runs. Detect reports a marker review as `dedupe.reviewed`, and the admission gate refuses with `already_reviewed`                                                                           | First time: as for an opened PR. Already reviewed: run-log `skipped`, `skip_reason` `already_reviewed` (the gate detail is in `skip_detail`)               | First time: read the findings. Already reviewed: start `workflow_dispatch` with `force: true` to review the current head | W4 -> W1 -> W2 |
 | Convert a PR to draft                                                           | Nothing runs; `converted_to_draft` is not an intake event                                                                                                                                                    | None                                                                                                                                                       | The existing review stays                                                                                                | W2 -> W4       |
 | Push to the PR branch while a review run is queued or running                   | `render_review.sh` compares the report `head_sha` with the PR head, warns, and writes no file, so nothing is posted                                                                                          | Run-log `unchanged`; no review                                                                                                                             | The PR shows no review. Start `workflow_dispatch` with the PR number (see [Unhandled cases](#unhandled-cases))           | W1 -> W3       |
-| Start `workflow_dispatch` with `pr_number` (no `force`)                         | Detect reads the PR facts through `gh pr view` and reports them; the admission gate refuses when a marker review exists or the PR is a draft, a fork, Bot-authored, or labeled `no-loop` / `loop-automation` | As for an opened PR, or run-log `skipped` (`domain:detect`, message in `skip_detail`)                                                                      | Read the findings                                                                                                        | W3 -> W1 -> W2 |
+| Start `workflow_dispatch` with `pr_number` (no `force`)                         | Detect reads the PR facts through `gh pr view` and reports them; the admission gate refuses when a marker review exists or the PR is a draft, a fork, Bot-authored, or labeled `no-loop` / `loop-automation` | As for an opened PR, or run-log `skipped` with the gate's `skip_reason` (for example `already_reviewed`, `pr_draft`, `pr_label`)                           | Read the findings                                                                                                        | W3 -> W1 -> W2 |
 | Start `workflow_dispatch` with `pr_number` and `force: true`                    | Detect gathers no reviews, so the gate sees no marker review and the loop reviews the current head                                                                                                           | A second marker review; run-log `pr_reviewed`                                                                                                              | Read the new review; the earlier review stays                                                                            | W2 -> W1 -> W2 |
 | Reply to a review finding with `@loop` (MEMBER, OWNER or COLLABORATOR)          | Nothing runs in this loop. [PR Revise Workflow Design](loop-github-pr-revise-workflow-design.md) runs and reads the finding as `parent_body`                                                                 | None in this loop                                                                                                                                          | Review the commit that pr-revise pushes                                                                                  | -              |
 | Reply to a review finding without `@loop`                                       | Nothing runs in either loop                                                                                                                                                                                  | None                                                                                                                                                       | Add `@loop` in a new reply to ask for a fix                                                                              | -              |
-| Close or merge the PR                                                           | Nothing runs. A run that is already queued or running still posts its review, because detect does not check the PR state                                                                                     | None (or the review from the in-flight run)                                                                                                                | -                                                                                                                        | W2 -> W6       |
+| Close or merge the PR                                                           | Nothing runs. A run already past detect, or a queued Webhook run whose payload says open, still posts its review; a dispatch is refused with `entity_closed`                                                 | None (or the review from the in-flight run)                                                                                                                | -                                                                                                                        | W2 -> W6       |
 | Add `no-loop` or `loop-automation` to the PR                                    | Later dispatches skip. A run already queued uses the labels from its event payload                                                                                                                           | Label only                                                                                                                                                 | Remove the label and start `workflow_dispatch` to review                                                                 | W0 -> W5       |
 | Re-run a failed run from the Actions page                                       | The run repeats with the original event. Detect checks the marker review again, and `render_review.sh` drops the review when the PR head has moved                                                           | A new run-log row                                                                                                                                          | When the head moved, start `workflow_dispatch` instead                                                                   | W3 -> W1 -> W2 |
 | Change `.loop/loop-budget.json` or the caller inputs by PR after a failure      | Nothing runs on merge. The next event or dispatch uses the new values                                                                                                                                        | `.loop/loop-budget.json` caps (they override caller `budget_*`); caller inputs                                                                             | Start `workflow_dispatch` for the PR that was not reviewed                                                               | -              |
@@ -115,19 +96,19 @@ Not applicable: 3, 4, 5 — the loop uses no mention token (an `@loop` reply bel
 
 ## Unhandled cases
 
-| Case                                                                                                                      | Why nothing follows                                                                                                                                                                                                             | Disposition |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| A run ends without a review (agent error, `REJECT`, render failure, a push during the run, delivery failure, budget skip) | No comment or status on the PR tells the person, and `opened` fires once, so the PR is never reviewed unless someone checks the Actions run and dispatches. A push soon after opening a PR is common and drops the whole review | Follow-up   |
-| A person pushes new commits (`synchronize`) and wants a new review                                                        | Re-review on every push is out of scope. The person starts `workflow_dispatch` with `force: true`                                                                                                                               | Accepted    |
-| A person reopens a PR                                                                                                     | `reopened` is not an intake event; a PR that was never reviewed stays unreviewed. The person starts `workflow_dispatch`                                                                                                         | Accepted    |
-| A person requests a review again (`review_requested`)                                                                     | Not an intake event; the loop is not a requestable reviewer. The person starts `workflow_dispatch` with `force: true`                                                                                                           | Accepted    |
-| A person resolves a review thread from the loop                                                                           | The review is a `COMMENT` with no state to update; nothing reads thread resolution                                                                                                                                              | Accepted    |
-| A person edits the PR title or body                                                                                       | Not an intake event; the review reads the PR body only when it runs                                                                                                                                                             | Accepted    |
-| A run posts its review after the PR was closed or merged, or a dispatch names a closed PR                                 | Detect does not check the PR state. The extra review is harmless, and a dispatch is an explicit choice                                                                                                                          | Accepted    |
-| A person pastes the marker into their own review                                                                          | Only a Bot-authored review counts, so a human cannot suppress the review                                                                                                                                                        | Accepted    |
-| A PR from a fork or by a Bot author                                                                                       | The head is never trusted under `pull_request_target`; Bot PRs (loop and dependency PRs) are out of scope                                                                                                                       | Accepted    |
-| A person dispatches from a branch other than the default branch                                                           | The base checkout, the rules, and `render_review.sh` come from that ref; nothing enforces the default branch. Only a person who can already push workflow changes can dispatch                                                  | Accepted    |
-| GitHub accepts or rejects a stale `commit_id` for inline comments                                                         | Unverified. A rejection (HTTP 422) posts `fallback_body`                                                                                                                                                                        | Limitation  |
+| Case                                                                                                                      | Why nothing follows                                                                                                                                                            | Disposition |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| A run ends without a review (agent error, `REJECT`, render failure, a push during the run, delivery failure, budget skip) | `opened` fires once, so nothing retries. The PR gets one comment with the reason (a budget skip leaves only a run-log row), and the person starts `workflow_dispatch`          | Accepted    |
+| A person pushes new commits (`synchronize`) and wants a new review                                                        | Re-review on every push is out of scope. The person starts `workflow_dispatch` with `force: true`                                                                              | Accepted    |
+| A person reopens a PR                                                                                                     | `reopened` is not an intake event; a PR that was never reviewed stays unreviewed. The person starts `workflow_dispatch`                                                        | Accepted    |
+| A person requests a review again (`review_requested`)                                                                     | Not an intake event; the loop is not a requestable reviewer. The person starts `workflow_dispatch` with `force: true`                                                          | Accepted    |
+| A person resolves a review thread from the loop                                                                           | The review is a `COMMENT` with no state to update; nothing reads thread resolution                                                                                             | Accepted    |
+| A person edits the PR title or body                                                                                       | Not an intake event; the review reads the PR body only when it runs                                                                                                            | Accepted    |
+| A Webhook run posts its review after the PR was closed or merged                                                          | The payload state is from the time of the event. The extra review is harmless                                                                                                  | Accepted    |
+| A person pastes the marker into their own review                                                                          | Only a Bot-authored review counts, so a human cannot suppress the review                                                                                                       | Accepted    |
+| A PR from a fork or by a Bot author                                                                                       | The head is never trusted under `pull_request_target`; Bot PRs (loop and dependency PRs) are out of scope                                                                      | Accepted    |
+| A person dispatches from a branch other than the default branch                                                           | The base checkout, the rules, and `render_review.sh` come from that ref; nothing enforces the default branch. Only a person who can already push workflow changes can dispatch | Accepted    |
+| GitHub accepts or rejects a stale `commit_id` for inline comments                                                         | Unverified. A rejection (HTTP 422) posts `fallback_body`                                                                                                                       | Limitation  |
 
 ## Failure and recovery
 
@@ -180,7 +161,7 @@ Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-calle
 `workflow_dispatch` passes `PR_NUMBER` and `PR_FORCE`; the other path passes `{}`. Which PRs are out of scope is not a detect setting: the admission gate applies `detect_pr_denylist` (`draft,label:no-loop,label:loop-automation`) and the bot-author rule to the PR facts detect reports.
 
 ```yaml
-detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":"{0}","PR_NUMBER":"{1}"}}', inputs.force, inputs.pr_number) || '{}' }}
+detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":{0},"PR_NUMBER":{1}}}', toJSON(format('{0}', inputs.force)), toJSON(format('{0}', inputs.pr_number))) || '{}' }}
 detect_pr_denylist: draft,label:no-loop,label:loop-automation
 ```
 
@@ -195,10 +176,10 @@ on-loop-github-pr-review.yaml
            execute → ci-loop-agent (maker writes .loop-review/pr-<n>.json; checker verifies)
            finalize → delivery pr_review: no push to the base, agent branch deleted;
                       render_review.sh writes review.json, Deliver Message posts one COMMENT review
-           record-skip → budget | domain:<reason> (+ skip_detail)
+           record-skip → budget | gate reason (+ skip_detail)
 ```
 
-The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. Entity scope keeps no per-target state, so there is no circuit breaker and no `loop-notify-pr` comment.
+The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. After three `rejected` runs on one PR the circuit breaker refuses it (`circuit_breaker`), also with `force`, until its key is removed by PR or 30 days pass. Entity scope posts no `loop-notify-pr` comment.
 
 ## Detect contract
 
@@ -263,8 +244,8 @@ At L2, `loop-finalize` always runs. For `pr_review` it never pushes the agent br
 
 ## Implementation Checklist
 
-- [ ] Keep the job `if` refusing every class detect refuses on `pull_request_target` (draft, fork, Bot author, `no-loop`, `loop-automation`).
-- [ ] Keep the `ci-loop-*` pins at a release that contains the fixes in [Rollout](#rollout).
+- [ ] Keep the job `if` refusing every class the admission gate refuses on `pull_request_target` (draft, fork, Bot author, `no-loop`, `loop-automation`).
+- [ ] Keep the `ci-loop-*` pins at a release that meets [Release pins](#release-pins).
 
 ## References
 

@@ -51,21 +51,7 @@ The repository structure is function-oriented.
 
 ### APM-Related Components
 
-- `.apm/packages/`: grouped package bundles for target environments
-  - `common/`: shared workflows, documentation, and tools (MCP servers + instructions + skills, including loop domain skills: `docs-updater`, `ci-sweeper`, `changelog`, `tech-debt`, `refactor`)
-  - `common-hooks-claude/`, `common-hooks-copilot/`, `common-hooks-cursor/`: target-specific common hooks
-  - `aws/`: AWS development (MCP servers only)
-  - `terraform/`: Terraform development (MCP server + hook + instruction + skills)
-  - `terraform-aws/`: Terraform + AWS integration (AWS-specific instructions; use with `terraform`)
-  - `terraform-hooks-claude/`, `terraform-hooks-copilot/`, `terraform-hooks-cursor/`: target-specific Terraform hooks
-  - `go/`: Go development (hook + instruction + skills)
-  - `go-hooks-claude/`, `go-hooks-copilot/`, `go-hooks-cursor/`: target-specific Go hooks
-  - `python/`: Python development (instructions + skills)
-  - `python-hooks-claude/`, `python-hooks-copilot/`, `python-hooks-cursor/`: target-specific Python hooks
-  - `shell-script/`: Shell script development (hook + instruction + skills)
-  - `shell-script-hooks-claude/`, `shell-script-hooks-copilot/`, `shell-script-hooks-cursor/`: target-specific shell script hooks
-- `apm.yml`: APM package metadata and dependency entry point
-- `apm.lock.yaml`: lock file for deterministic APM resolution
+- `.apm/packages/`: package bundles; contents are in [Package Architecture](#package-architecture)
 - `apm_modules/`: locally materialized module content
 
 ### Validation and Utility Components
@@ -95,7 +81,7 @@ The repository uses a multi-package structure under `.apm/packages/`. Each packa
 ├── common-hooks-cursor/   # Common hooks for Cursor (9 hooks)
 ├── repo-maintenance/  # In-repo maintenance skills
 │   └── .apm/
-│       └── skills/        # 6 skills
+│       └── skills/        # 7 skills
 ├── github/          # GitHub Issue/PR skills and GitHub MCP
 │   ├── apm.yml      # 1 MCP server
 │   └── .apm/
@@ -108,14 +94,14 @@ The repository uses a multi-package structure under `.apm/packages/`. Each packa
 │   └── .apm/
 │       └── skills/        # 1 skill
 ├── aws/             # AWS development
-│   └── apm.yml      # 4 MCP servers
+│   └── apm.yml      # 3 MCP servers
 ├── terraform/       # Terraform development (cloud-agnostic)
 │   ├── apm.yml      # 1 MCP server
 │   └── .apm/
 │       ├── instructions/  # 1 instruction file
 │       └── skills/        # 2 skills
 ├── terraform-aws/   # Terraform + AWS integration
-│   ├── apm.yml      # 1 MCP server
+│   ├── apm.yml      # 0 MCP servers
 │   └── .apm/
 │       └── instructions/  # 1 instruction file
 ├── terraform-hooks-claude/  # Terraform hooks for Claude Code (2 hooks)
@@ -134,9 +120,9 @@ The repository uses a multi-package structure under `.apm/packages/`. Each packa
 │   └── .apm/
 │       ├── instructions/  # 2 instruction files
 │       └── skills/        # 2 skills
-├── python-hooks-claude/   # Python hooks for Claude Code (2 hooks)
-├── python-hooks-copilot/  # Python hooks for GitHub Copilot CLI (2 hooks)
-├── python-hooks-cursor/   # Python hooks for Cursor (2 hooks)
+├── python-hooks-claude/   # Python hooks for Claude Code (3 hooks)
+├── python-hooks-copilot/  # Python hooks for GitHub Copilot CLI (3 hooks)
+├── python-hooks-cursor/   # Python hooks for Cursor (3 hooks)
 ├── shell-script/    # Shell script development
 │   ├── apm.yml      # 0 MCP servers
 │   └── .apm/
@@ -187,7 +173,7 @@ Prefer ephemeral runners with pinned versions:
 ```yaml
 - name: context7
   command: npx
-  args: ["-y", "@upstash/context7-mcp@3.2.3"]
+  args: ["-y", "@upstash/context7-mcp@<version>"]
 ```
 
 Optional binary MCP servers (no npm/PyPI package) use a bare command and require separate consumer install — for example `codebase-memory-mcp`. Consumers may omit these servers.
@@ -200,7 +186,7 @@ Hooks invoke native binaries when present on `PATH`. Most hook tools are not ava
 command -v actionlint > /dev/null 2>&1 || exit 0
 ```
 
-Stop hooks block the agent at most `HOOK_BLOCK_LIMIT` times (default 2) per unchanged working-tree state: a hook compares the hash of the tracked diff plus untracked file content with the hash it last reported (stored with a report count per session and hook under `${TMPDIR:-/tmp}/hook-state-<uid>/`) and exits 0 without running the tool once the count reaches the limit. The same decision is controlled per hook by `HOOK_SESSION_LIMIT` (reports per session across changing states; default 0 = unlimited); `review_gate.sh` sets it from `REVIEW_GATE_MAX_PROMPTS` (default 3). `stop_hook_active` is not consulted: a changed state is reported again. While a subagent or workflow runs (`background_tasks` of the Claude Code Stop event), the hooks pass without running or recording anything, and the stop after they finish runs the check; background shells and teammates do not count. The session ID is read from the hook input (`session_id`, `conversation_id`, `sessionId`, or `conversationId`); when none is present, a shared `nosession` key is used. The `go_test.sh` hook runs `go test -short` (timeout from `GO_TEST_TIMEOUT`, default `90s`) from each Go module root, only for packages that contain changed or removed Go files; a changed `go.mod`/`go.sum` or a removed package directory tests the whole module, and packages whose files are all excluded by build constraints are skipped. `golangci_lint.sh` selects packages the same way.
+Stop hooks block the agent at most `HOOK_BLOCK_LIMIT` times (default 2; `review_gate.sh` defaults to 1) per unchanged working-tree state: a hook compares the hash of the tracked diff plus untracked file content with the hash it last reported (stored with a report count per session and hook under `${TMPDIR:-/tmp}/hook-state-<uid>/`) and exits 0 without running the tool once the count reaches the limit. The same decision is controlled per hook by `HOOK_SESSION_LIMIT` (reports per session across changing states; default 0 = unlimited); `review_gate.sh` sets it from `REVIEW_GATE_MAX_PROMPTS` (default 3). `stop_hook_active` is not consulted: a changed state is reported again. While a subagent or workflow runs (`background_tasks` of the Claude Code Stop event), the hooks pass without running or recording anything, and the stop after they finish runs the check; background shells and teammates do not count. The session ID is read from the hook input (`session_id`, `conversation_id`, `sessionId`, or `conversationId`); when none is present, a shared `nosession` key is used. The `go_test.sh` hook runs `go test -short` (timeout from `GO_TEST_TIMEOUT`, default `90s`) from each Go module root, only for packages that contain changed or removed Go files; a changed `go.mod`/`go.sum` or a removed package directory tests the whole module, and packages whose files are all excluded by build constraints are skipped. `golangci_lint.sh` selects packages the same way.
 
 Hooks exit 0 when optional native tools are missing so agent sessions continue. This is intentional — hooks are not a substitute for CI or pre-commit.
 
@@ -235,7 +221,7 @@ Hooks are defined as JSON files under each hooks package's `.apm/hooks/` directo
 
 | Hooks Package         | Hook                      | Trigger                                                                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------- | ------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| common-hooks-\*       | prettier                  | PostToolUse                                                                 | Auto-format changed files with prettier                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| common-hooks-\*       | prettier                  | PostToolUse / postToolUse / afterFileEdit                                   | Auto-format changed files with prettier                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | common-hooks-\*       | markdownlint-cli2         | Stop                                                                        | Auto-fix Markdown files with markdownlint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | common-hooks-\*       | markdown-link-check       | Stop                                                                        | Check Markdown links                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | common-hooks-\*       | github-actions-actionlint | Stop                                                                        | Lint GitHub Actions workflows with actionlint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -249,7 +235,7 @@ Hooks are defined as JSON files under each hooks package's `.apm/hooks/` directo
 | python-hooks-\*       | ruff-check                | Stop                                                                        | Run ruff check on changed Python files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | python-hooks-\*       | ruff-format               | PostToolUse / postToolUse / afterFileEdit                                   | Auto-format changed Python files with ruff format                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | python-hooks-\*       | pytest                    | Stop                                                                        | Run pytest (pytest.ini) when Python files changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| terraform-hooks-\*    | terraform-fmt             | PostToolUse                                                                 | Run terraform fmt on changed files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| terraform-hooks-\*    | terraform-fmt             | PostToolUse / postToolUse / afterFileEdit                                   | Run terraform fmt on changed files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | terraform-hooks-\*    | tflint                    | Stop                                                                        | Run tflint on the modules of changed files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | shell-script-hooks-\* | shellcheck                | Stop                                                                        | Run shellcheck on changed shell scripts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | shell-script-hooks-\* | shfmt                     | PostToolUse / postToolUse / afterFileEdit                                   | Auto-format shell scripts with shfmt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -260,15 +246,15 @@ Hooks are distributed as separate target-specific packages because each AI agent
 
 | Hooks Package              | Target  | Hooks | Description                               |
 | -------------------------- | ------- | ----- | ----------------------------------------- |
-| common-hooks-claude        | Claude  | 8     | Common hooks for Claude Code              |
-| common-hooks-copilot       | Copilot | 8     | Common hooks for GitHub Copilot CLI       |
-| common-hooks-cursor        | Cursor  | 8     | Common hooks for Cursor                   |
+| common-hooks-claude        | Claude  | 9     | Common hooks for Claude Code              |
+| common-hooks-copilot       | Copilot | 9     | Common hooks for GitHub Copilot CLI       |
+| common-hooks-cursor        | Cursor  | 9     | Common hooks for Cursor                   |
 | go-hooks-claude            | Claude  | 2     | Go hooks for Claude Code                  |
 | go-hooks-copilot           | Copilot | 2     | Go hooks for GitHub Copilot CLI           |
 | go-hooks-cursor            | Cursor  | 2     | Go hooks for Cursor                       |
-| python-hooks-claude        | Claude  | 2     | Python hooks for Claude Code              |
-| python-hooks-copilot       | Copilot | 2     | Python hooks for GitHub Copilot CLI       |
-| python-hooks-cursor        | Cursor  | 2     | Python hooks for Cursor                   |
+| python-hooks-claude        | Claude  | 3     | Python hooks for Claude Code              |
+| python-hooks-copilot       | Copilot | 3     | Python hooks for GitHub Copilot CLI       |
+| python-hooks-cursor        | Cursor  | 3     | Python hooks for Cursor                   |
 | shell-script-hooks-claude  | Claude  | 2     | Shell script hooks for Claude Code        |
 | shell-script-hooks-copilot | Copilot | 2     | Shell script hooks for GitHub Copilot CLI |
 | shell-script-hooks-cursor  | Cursor  | 2     | Shell script hooks for Cursor             |
@@ -366,13 +352,14 @@ This repository provides shared lint configuration files for consumer projects. 
 | File                                | Description                                                                        |
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `.pre-commit-config.yaml`           | Base config used by this repository (Go, Python and Terraform hooks commented out) |
-| `.pre-commit-config-go.yaml`        | Go projects: golangci-lint active, commitlint active                               |
+| `.pre-commit-config-go.yaml`        | Go projects: golangci-lint active                                                  |
 | `.pre-commit-config-python.yaml`    | Python projects: ruff, ruff-format, pytest active                                  |
 | `.pre-commit-config-terraform.yaml` | Terraform projects: terraform_fmt, terraform_tflint, terraform_trivy active        |
 
+The commitlint hook is commented out in every variant; `.commitlintrc.yaml` takes effect once you enable that hook.
+
 ### Behavior
 
-- Install scripts download files from this repository's `main` branch
 - Existing files are not overwritten unless `--force` is passed; `ruff.toml` is never placed when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`
 - Scripts require `curl` and an internet connection
 - After installation, projects run `prek install` (or `pre-commit install`) to activate hooks
@@ -428,7 +415,7 @@ Language CI workflows (`ci-go`, `ci-nodejs`, `ci-aws-terraform`, `ci-terraform`)
 
 Loop **composite actions** must not nest other repository composite actions via `uses: <owner>/<repo>/.github/actions/...`. Parent composites invoke shared bash under `.github/actions/lib/<domain>/` for cross-action libraries (for example `${GITHUB_ACTION_PATH}/../lib/loop/_all.sh`, which loads every shared loop library, or the `export_failure_diag.sh` entry point) or sibling action `lib/` for action-specific orchestration (for example `${GITHUB_ACTION_PATH}/../loop-install-cli/lib/install.sh`). This keeps a single action SHA self-contained at release time without transitive pin drift. Failure diagnostics must redact before persistence — see [.github/workflows/CLAUDE.md](https://github.com/y-miyazaki/config/blob/main/.github/workflows/CLAUDE.md#failure-diagnostics) (Failure diagnostics).
 
-**Workflows** (including `on-loop-state-promote.yaml`) must call leaf actions via `uses:` — never `${GITHUB_WORKSPACE}/.github/actions/.../lib/run.sh`. Consumer repositories pin `y-miyazaki/config/.github/actions/<name>@<ref>`; this repository dogfoods with `./.github/actions/<name>`.
+**Workflows** (including `on-loop-state-promote.yaml`) must call leaf actions via `uses:` — never `${GITHUB_WORKSPACE}/.github/actions/.../lib/run.sh`. Consumer repositories pin `y-miyazaki/config/.github/actions/<name>@<ref>`; this repository's own workflows use the same remote SHA pins.
 
 ### Loop Engineering Workflows
 
@@ -448,6 +435,7 @@ Loop **composite actions** must not nest other repository composite actions via 
 | `on-loop-tech-debt.yaml`            | Caller   | Weekly technical debt report (detect → execute → finalize)                                                                                             |
 | `on-loop-test-gap.yaml`             | Caller   | Weekly missing-test addition (detect → execute → finalize)                                                                                             |
 | `on-loop-state-promote.yaml`        | Platform | Merge-gated `pending` → `last_sha` promotion when a `loop-automation` fix PR closes                                                                    |
+| `on-loop-pr-close-idle.yaml`        | Platform | Close open `loop-automation` PRs with no update for 14 days (daily)                                                                                    |
 
 ### Loop Skill Package Pattern
 
@@ -464,10 +452,10 @@ Loop **entry** skills are domain skills (no `loop-` name prefix) split by forge:
 | Action                    | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `loop-agent-once`         | Single read-only agent session (L1); accepts `node_version` / `uv_version` and enables workspace MCP via `lib/loop/mcp.sh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `loop-detect`             | Read `LOOP_*`, enumerate branches/PRs, checkout per context, read per-target state (`lib/internal/state.sh`), invoke `detect_script` per context (an empty `detect_script` runs the built-in range detect, `lib/internal/range_detect.sh`: changed files between `last_sha` and `HEAD` excluding `.loop/`, the state file, and the run-log file; none skips, otherwise `verifier_context` holds `<since>..<head>` and up to 100 changed files; validates `agent_tool_denylist`, which needs L2/L3 and `agent_engine` claude), assemble candidates and maker prompts (`.github/actions/loop-detect/lib/internal/build_constraints.sh`), write **loop-handoff** artifact, output slim `target_matrix`; guards (`budget`, circuit breaker). **No caller re-run of detect script**                                                                                                                                                                          |
+| `loop-detect`             | Read the action inputs, enumerate branches/PRs, checkout per context, read per-target state (`lib/internal/state.sh`), invoke `detect_script` per context (an empty `detect_script` runs the built-in range detect, `lib/internal/range_detect.sh`: changed files between `last_sha` and `HEAD` excluding `.loop/`, the state file, and the run-log file; none skips, otherwise `verifier_context` holds `<since>..<head>` and up to 100 changed files; validates `agent_tool_denylist`, which needs L2/L3 and `agent_engine` claude), assemble candidates and maker prompts (`.github/actions/loop-detect/lib/internal/build_constraints.sh`), write **loop-handoff** artifact, output slim `target_matrix`; guards (`budget`, circuit breaker). **No caller re-run of detect script**                                                                                                                                                                 |
 | `loop-execute`            | Bounded Agent→Verify loop (L2/L3); inputs include `target_json`, `verifier_context`, `node_version`, `uv_version`; enables workspace MCP via `lib/loop/mcp.sh`; worktree from `from.ref` @ `from.branch`; never pushes: **Bundle Branch** writes a git bundle of the agent branch (commits not on `origin/<base_branch>`) and `has_changes` means a bundle was written; outputs include `failure_stage` / `failure_message` on bundle/notify failures                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `loop-finalize`           | Finalize per `delivery` (`pr_create` \| `pr_push` \| `issue_comment` \| `issue_create` \| `pr_review` \| `none`), branch cleanup, per-target state write (`lib/write_state.sh`, `lib/internal/prune_targets.sh`), optional `finalize_script`; **Push Agent Branch** validates the agent branch name, bundle, and edit paths from the agent job's bundle artifact and is the only step that pushes the agent branch; **Deliver Message** posts the one Issue comment or PR review from the message files (`lib/deliver.sh` → `lib/internal/deliver_message.sh`), or for `issue_create` opens one Issue per new finding in `issues.json` (fingerprint dedup against open and closed Issues, then `finalize_issue_limit`), and applies allowlisted labels; `.loop/*` to `STATE_BRANCH`; outputs the final run-log outcome and the failure stage / message (finalize record, else the agent stage, `agent_execute`, or `finalize`) from Resolve Run Outcome |
-| `loop-notify-pr`          | Post or update marker PR comment after finalize on `pull_request` targets (sibling step in `ci-loop-agent`, not nested in `loop-finalize`). Platform-owned Layers 1–2; optional skill appendix. See [loop-notify-pr Specification](loop-notify-pr-specification.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `loop-notify-pr`          | Post or update the marker comment after finalize: on a PR target for every outcome, on the Issue or PR that started an entity run when nothing was delivered (sibling step in `ci-loop-agent`, not nested in `loop-finalize`). Platform-owned Layers 1–2; optional skill appendix. See [loop-notify-pr Specification](loop-notify-pr-specification.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `loop-install-cli`        | Install and cache the selected engine CLI; accepts `node_version` / `uv_version` so MCP servers can resolve via `npx` / `uvx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `loop-resolve-push-token` | Resolve the GitHub API token in order: App bot, `github_token` input, `GITHUB_TOKEN`; fail closed when the App is configured but minting the token fails                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `loop-run-log`            | Append one JSONL entry to `.loop/loop-run-log.md` (optional `failure_stage` / `failure_message`; optional `target_key`, then optional `skip_detail` (one-line detect message of a detect-script skip, or the detail of an admission refusal), each appended when non-empty), prune entries older than 30 days (sibling step in `ci-loop-agent` after `loop-finalize`, or `record-skip` in callers)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -529,15 +517,16 @@ Library: `.github/actions/lib/loop/handoff.sh` (`LOOP_HANDOFF_VERSION=1`).
 
 Execute/finalize input. Schema: [Multi-Branch Loops Design](../explanation/loop-engineering/multi-branch-loops-design.md#target-model-from--to).
 
-| Field                     | Required     | Description                     |
-| ------------------------- | ------------ | ------------------------------- |
-| `mode`                    | yes          | `integration` \| `pull_request` |
-| `key`                     | yes          | State key                       |
-| `from.branch`, `from.ref` | yes          | Worktree checkout               |
-| `to.branch`               | yes          | Finalize destination            |
-| `to.pr_number`            | pull_request | PR to notify after `pr_push`    |
-| `base.branch`             | pull_request | Checker diff baseline           |
-| `workflow_run_id`         | optional     | CI loops                        |
+| Field                     | Required     | Description                                              |
+| ------------------------- | ------------ | -------------------------------------------------------- |
+| `mode`                    | branch scope | `integration` \| `pull_request`; absent in entity scope  |
+| `entity`                  | entity scope | The Issue or PR of the event (`kind` is `issue` \| `pr`) |
+| `key`                     | yes          | State key                                                |
+| `from.branch`, `from.ref` | yes          | Worktree checkout                                        |
+| `to.branch`               | yes          | Finalize destination                                     |
+| `to.pr_number`            | pull_request | PR to notify after `pr_push`                             |
+| `base.branch`             | pull_request | Checker diff baseline                                    |
+| `workflow_run_id`         | optional     | CI loops                                                 |
 
 ### `loop-detect` outputs (caller detect job)
 
@@ -550,7 +539,7 @@ Execute/finalize input. Schema: [Multi-Branch Loops Design](../explanation/loop-
 
 **`skip_reason` priority** (when `should_run=false`): `circuit_breaker` > `pending_pr` > `no_changes`. Other values apply at earlier gates (`config_error`, `budget`).
 
-**`target_budget` semantics:** Set when fan-out cap (`LOOP_MAX_TARGETS_PER_SCHEDULE`) trims candidates but **`should_run` remains `true`**. Informational deferral only — not a skip. `record-skip` records `budget` and `circuit_breaker` only (not `target_budget`).
+**`target_budget` semantics:** Set when fan-out cap (`detect_max_targets`) trims candidates but **`should_run` remains `true`**. Informational deferral only — not a skip. `record-skip` records every run with `should_run=false`, whatever the `skip_reason`; `target_budget` is not recorded because the run proceeds.
 
 ### `skip_reason` vocabulary
 
@@ -558,11 +547,11 @@ The one list of `skip_reason` values that `loop-detect` publishes (both `target_
 
 | Value                                                   | Set by                                           | Meaning                                                                                                               |
 | ------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `none`                                                  | `loop-detect`                                    | Not skipped (`should_run=true`)                                                                                       |
+| `none`                                                  | `loop-detect`                                    | Not skipped (`should_run=true`); entity scope publishes an empty value instead                                        |
 | `target_budget`                                         | `loop-detect`                                    | The target cap trimmed candidates; `should_run` stays `true` (see `target_budget` semantics)                          |
 | `no_changes`                                            | `loop-detect`                                    | No target to run                                                                                                      |
 | `checkout_failed`                                       | `loop-detect`                                    | Every target failed to check out                                                                                      |
-| `config_error`                                          | `loop-detect`                                    | An invalid input or state path, or a corrupt state file                                                               |
+| `config_error`                                          | `loop-detect`                                    | An invalid input or state path, or a corrupt state file (branch scope only; entity scope fails the job)               |
 | `budget`                                                | Gate (`admission_budget_exceeded`), both actions | The daily run, token or cost budget is spent, or the budget file is not valid JSON (fail closed)                      |
 | `pr_number_missing`                                     | Gate (`admission_evaluate_delivery`)             | `pr_push` without a PR number                                                                                         |
 | `circuit_breaker`                                       | Gate                                             | `consecutive_failures` ≥ 3 inside the 30-day window                                                                   |
@@ -606,7 +595,7 @@ Failure stages include `bundle` (execute: the agent branch bundle could not be w
 
 `finalize_script` writes only under the repository root and `LOOP_MESSAGE_DIR` (`message.md`, `review.json`, `issues.json`, `message_labels.json`); `GH_TOKEN` is for reads. `OUTCOME` is the planned value and Deliver Message can later lower it to `unchanged`, and a failed step ends as `error`.
 
-`loop-notify-pr` is invoked by `ci-loop-agent` as a sibling step after `loop-finalize` when `target_json.to.pr_number` is set. `loop-run-log` is invoked as a sibling step after `loop-finalize` in the same finalize job (`loop_name` is required on `ci-loop-agent`). Both read outputs from prior steps (not via nested composite `uses:`).
+`loop-notify-pr` is invoked by `ci-loop-agent` as a sibling step after `loop-finalize` when `target_json.to.pr_number` or `target_json.entity.number` is set. `loop-run-log` is invoked as a sibling step after `loop-finalize` in the same finalize job (`loop_name` is required on `ci-loop-agent`). Both read outputs from prior steps (not via nested composite `uses:`).
 
 ### State `targets` map
 
@@ -614,18 +603,21 @@ Flat top-level `last_sha` is **removed**. Migration: on first read, copy legacy 
 
 ### Outcome enum
 
-| Outcome           | Meaning                                                                                                                                                 | `consecutive_failures` |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `pr_created`      | Fix PR created (`delivery: pr_create`)                                                                                                                  | Reset to 0             |
-| `pr_pushed`       | Pushed to the PR head (`delivery: pr_push`)                                                                                                             | Reset to 0             |
-| `reported`        | APPROVE with `delivery: none` (no PR)                                                                                                                   | Reset to 0             |
-| `issue_commented` | One Issue comment posted (`delivery: issue_comment`)                                                                                                    | Reset to 0             |
-| `pr_reviewed`     | One PR review posted (`delivery: pr_review`)                                                                                                            | Reset to 0             |
-| `issue_created`   | APPROVE with `delivery: issue_create` and at least one Issue opened by Deliver Message (none opened lowers it to `unchanged`; the state still advances) | Reset to 0             |
-| `rejected`        | Actionable; checker REJECT or no-change REJECT                                                                                                          | Increment              |
-| `unchanged`       | No changes produced (no actionable result)                                                                                                              | Reset to 0             |
-| `watch`           | Present; Skill Watch (no code edit)                                                                                                                     | No increment           |
-| `error`           | Agent or finalize failed, including a cancelled finalize                                                                                                | Unchanged              |
+| Outcome           | Meaning                                                                                                                                                 | `consecutive_failures`        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `pr_created`      | Fix PR created (`delivery: pr_create`)                                                                                                                  | Unchanged until the PR closes |
+| `pr_pushed`       | Pushed to the PR head (`delivery: pr_push`)                                                                                                             | Reset to 0                    |
+| `reported`        | APPROVE with `delivery: none` (no PR)                                                                                                                   | Reset to 0                    |
+| `issue_commented` | One Issue comment posted (`delivery: issue_comment`)                                                                                                    | Reset to 0                    |
+| `pr_reviewed`     | One PR review posted (`delivery: pr_review`)                                                                                                            | Reset to 0                    |
+| `issue_created`   | APPROVE with `delivery: issue_create` and at least one Issue opened by Deliver Message (none opened lowers it to `unchanged`; the state still advances) | Reset to 0                    |
+| `pr_merged`       | The fix PR was merged (`loop-state-promote`)                                                                                                            | Reset to 0                    |
+| `pr_closed`       | The fix PR was closed without a merge, by a person or as an idle PR (`loop-state-promote`)                                                              | Increment                     |
+| `skipped`         | Detect declined to run (run-log entry from `record-skip`)                                                                                               | Reset to 0                    |
+| `rejected`        | Actionable; checker REJECT or no-change REJECT                                                                                                          | Increment                     |
+| `unchanged`       | No changes produced (no actionable result)                                                                                                              | Reset to 0                    |
+| `watch`           | Present; Skill Watch (no code edit)                                                                                                                     | No increment                  |
+| `error`           | Agent or finalize failed, including a cancelled finalize                                                                                                | Unchanged                     |
 
 Persisted legacy outcomes are read as their new names: `pr-created` as `pr_created`, `merged` as `pr_merged`, `pr-closed` as `pr_closed`, and `no-changes` / `no-action` as `unchanged` (`.github/actions/lib/loop/outcome.sh`).
 
@@ -653,12 +645,12 @@ The repository must provide centrally managed Renovate defaults.
 
 ## Configuration Defaults
 
-| Parameter                    | Default   | Notes                                              |
-| ---------------------------- | --------- | -------------------------------------------------- |
-| `target` in root `apm.yml`   | `copilot` | Default deployment target for APM install          |
-| `target` in sub-packages     | `all`     | Sub-packages target all supported environments     |
-| `includes` in `apm.yml`      | `auto`    | Automatic include behavior for package composition |
-| Renovate minimum release age | `7 days`  | Global baseline in shared Renovate policy          |
+| Parameter                    | Default            | Notes                                                                                    |
+| ---------------------------- | ------------------ | ---------------------------------------------------------------------------------------- |
+| `targets` in root `apm.yml`  | `claude`, `cursor` | Deployment targets of this repository                                                    |
+| `targets` in sub-packages    | unset              | Hook packages set their one agent (`claude`, `copilot` or `cursor`); the others set none |
+| `includes` in `apm.yml`      | `auto`             | Automatic include behavior for package composition                                       |
+| Renovate minimum release age | `7 days`           | Global baseline in shared Renovate policy                                                |
 
 ## Testing and Validation
 

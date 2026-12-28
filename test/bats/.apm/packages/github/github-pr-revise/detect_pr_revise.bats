@@ -14,6 +14,7 @@
 # - Skip when gathered comments array is empty
 # - Emit the error JSON on stdout when listing PR comments fails
 # - Add parent_body for replies (trigger and API-gathered); omit when absent or unavailable
+# - A submitted review with the mention yields its summary body plus every inline comment of that review
 # - Gather via mocked gh filters eyes/bot/mention and batches review+issue comments
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -642,4 +643,54 @@ EOF
     [ "$status" -eq 0 ]
     run jq -e '.skip == false and (.result.comments[0] | has("parent_body") | not)' <<< "${output}"
     [ "$status" -eq 0 ]
+}
+
+# review_event: Write a pull_request_review event with the given body, association and user type
+review_event() {
+    jq -n --arg body "$1" --arg assoc "$2" --arg type "$3" '{action: "submitted", pull_request: {number: 77},
+        review: {id: 900, body: $body, state: "commented", user: {login: "maintainer", type: $type}, author_association: $assoc},
+        sender: {login: "maintainer", type: $type}}' > "${BATS_TEST_TMPDIR}/event.json"
+}
+
+@test "detect_pr_revise takes a review summary and all inline comments of that review" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/bin/bash
+if [[ "$1" == "api" && "$*" == *"issues/77/comments"* ]]; then
+    printf '%s\n' '[]'
+    exit 0
+fi
+if [[ "$1" == "api" && "$*" == *"pulls/77/comments"* ]]; then
+    printf '%s\n' '[{"id":201,"pull_request_review_id":900,"body":"rename this","path":"a.go","line":1,"user":{"login":"maintainer","type":"User"},"author_association":"OWNER"},{"id":202,"pull_request_review_id":901,"body":"other review","path":"a.go","line":2,"user":{"login":"maintainer","type":"User"},"author_association":"OWNER"},{"id":203,"pull_request_review_id":900,"body":"bot text","path":"a.go","line":3,"user":{"login":"b","type":"Bot"},"author_association":"OWNER"},{"id":204,"pull_request_review_id":900,"body":"stranger","path":"a.go","line":4,"user":{"login":"s","type":"User"},"author_association":"NONE"}]'
+    exit 0
+fi
+exit 1
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    review_event "@loop apply these" OWNER User
+    run env PATH="${MOCK_BIN}:${PATH}" GITHUB_EVENT_NAME=pull_request_review GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/event.json" \
+        GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=token bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    DETECT_OUT="${output}"
+    run jq -c '[.result.pr_number, .result.comment_id, (.result.comments | map([.source, .comment_id, .body]))]' <<< "${DETECT_OUT}"
+    [ "${output}" = '["77","",[["pull_request_review","","@loop apply these"],["pull_request_review_comment",201,"rename this"]]]' ]
+    [ "$(gate_verdict)" = "admit" ]
+}
+
+@test "detect_pr_revise takes a review summary without API access from the event alone" {
+    review_event "@loop apply" MEMBER User
+    run env GITHUB_REPOSITORY= GITHUB_EVENT_NAME=pull_request_review GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/event.json" bash "${DETECT_SCRIPT}"
+    [ "$status" -eq 0 ]
+    [ "$(jq -c '.result.comments | map(.source)' <<< "${output}")" = '["pull_request_review"]' ]
+}
+
+@test "detect_pr_revise reports an untrusted, Bot or mention-less review for the gate" {
+    local spec body assoc type
+    for spec in "@loop fix|NONE|User" "@loop fix|OWNER|Bot" "looks good|OWNER|User"; do
+        IFS='|' read -r body assoc type <<< "${spec}"
+        review_event "${body}" "${assoc}" "${type}"
+        DETECT_OUT="$(GITHUB_REPOSITORY='' GITHUB_EVENT_NAME=pull_request_review GITHUB_EVENT_PATH="${BATS_TEST_TMPDIR}/event.json" bash "${DETECT_SCRIPT}")"
+        [ "$(gate_verdict)" != "admit" ]
+    done
 }

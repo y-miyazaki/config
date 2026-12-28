@@ -56,5 +56,5 @@ The `CI Markdown` workflow appears in the pull request checks and passes.
 
 ## Next Steps
 
-- [Specification](../reference/specification.md) — For the full list of available reusable workflows.
-- [Architecture](../explanation/architecture.md) — To understand workflow naming conventions and trigger patterns.
+- [Configurations for AI Agent Tooling, GitHub Actions, and Renovate](https://github.com/y-miyazaki/config/blob/main/README.md#github-actions) — For the full list of available reusable workflows.
+- [GitHub Workflows Design](../explanation/github-workflows-design.md) — To understand how the workflows are designed, distributed, and versioned.

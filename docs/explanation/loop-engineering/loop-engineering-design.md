@@ -18,7 +18,6 @@ For concrete specifications (Actions/Workflows list, interfaces), see [Specifica
 | `code-review`          | built-in `code-review` | L2; weekly schedule; `issue_create`             | L2 (Assisted) |
 | `github-pr-review`     | `github-pr-review`     | L2; `pull_request_target` + `workflow_dispatch` | L2 (Assisted) |
 | `test-gap`             | `test-gap`             | Dogfood L2; weekly schedule                     | L2 (Assisted) |
-| `loop-stale-pr`        | —                      | Not started                                     | -             |
 
 Platform actions (`loop-detect` `target_matrix`, handoff artifact, `finalize_script`, merge-gated `pending`) are implemented — see [Multi-Branch Loops Design](multi-branch-loops-design.md).
 
@@ -100,14 +99,13 @@ For failure kinds outside minimal CI repair (coverage threshold, dependency brea
 | Entry skill                         | Generic `DO NOT USE FOR`, checklist — classify Watch, no edit (no named consumer skills) |
 | Caller `agent_checker_instructions` | Appendix — REJECT diffs that address deferred kinds; may name expected domain skills     |
 
-CI failure kinds outside minimal repair (coverage threshold, dependency breakage) stay in **`ci-sweeper`** — defer via [Failure kind defer (B)](#failure-kind-defer-b), optional domain skills in caller `agent_maker_instructions` / checker appendix. No separate `loop-test-coverage` package.
+CI failure kinds outside minimal repair (coverage threshold, dependency breakage) stay in **`ci-sweeper`** — defer via [Failure kind defer (B)](#failure-kind-defer-b), optional domain skills in caller `agent_maker_instructions` / checker appendix.
 
 ### Tier 2 (Medium Priority — new observation triggers)
 
 | Loop                    | Observation trigger          | Agent Behavior                                 | Expected Level |
 | ----------------------- | ---------------------------- | ---------------------------------------------- | -------------- |
 | **github-issue-triage** | GitHub API: unlabeled issues | Codebase analysis → label assignment + comment | L1 → L2        |
-| **stale-pr**            | GitHub API: stale PRs        | Review comment or close suggestion             | L1             |
 
 ### Tier 3 (Low Priority — Complex Safety Measures)
 
@@ -143,7 +141,7 @@ Loop **entry** skills are domain skills (no `loop-` name prefix) split by forge.
 .apm/packages/repo-maintenance/.apm/skills/
   docs-updater/   changelog/   ci-sweeper/   refactor/   tech-debt/   test-gap/
 .apm/packages/github/.apm/skills/
-  github-issue-triage/   github-issue-autofix/   github-pr-revise/
+  github-issue-triage/   github-issue-autofix/   github-pr-review/   github-pr-revise/
 .apm/packages/loop/.apm/skills/
   loop-verifier/          # generic checker; domain rubric stays on the caller
 ```
@@ -158,62 +156,7 @@ Callers reference installed paths (e.g. `.agents/skills/<skill-name>/scripts/...
 | `loop_name`     | kebab-case (state key)     | `docs-updater`, `ci-sweeper`, `changelog`, `tech-debt` |
 | Skill directory | kebab-case (no `loop-`)    | `docs-updater`, `ci-sweeper`, `refactor`, `tech-debt`  |
 
-## docs-updater (Docs Update Loop)
-
-| Component                                                                           | Description                                                        |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `.apm/packages/repo-maintenance/.apm/skills/docs-updater/SKILL.md`                  | Hook/manual + automation triage; automation path uses `findings[]` |
-| `.apm/packages/repo-maintenance/.apm/skills/docs-updater/scripts/detect_changes.sh` | Per-branch doc drift facts (`changed_files`, `affected_docs`)      |
-| `eval.yaml` + `evals/tasks/`                                                        | waza evaluation suite (interactive + automation paths)             |
-
-## ci-sweeper (CI Sweeper)
-
-| Component                                                                             | Description                                               |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/ci-sweeper/SKILL.md`                      | Fix / Watch / Escalate classification + minimal CI repair |
-| `.apm/packages/repo-maintenance/.apm/skills/ci-sweeper/scripts/detect_ci_failures.sh` | Failed run detection (stable filters only)                |
-| `.apm/packages/repo-maintenance/.apm/skills/ci-sweeper/scripts/update_run_ledger.sh`  | `finalize_script` target for finalize                     |
-
-For caller inputs and behavior, see [CI Sweeper Workflow Design](workflows/loop-ci-sweeper-workflow-design.md).
-
-## changelog (Changelog Maintenance)
-
-| Component                                                                                  | Description                                             |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/changelog/SKILL.md`                            | Keep a Changelog editing from conventional commit facts |
-| `.apm/packages/repo-maintenance/.apm/skills/changelog/scripts/detect_changelog_commits.sh` | Per-branch conventional commit facts (`commits[]`)      |
-| `eval.yaml` + `evals/tasks/`                                                               | waza evaluation suite                                   |
-
-For caller inputs and behavior, see [Changelog Workflow Design](workflows/loop-changelog-workflow-design.md).
-
-## refactor (Structural Refactor)
-
-| Component                                                                        | Description                                              |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/refactor/SKILL.md`                   | Interactive + loop structural O1/O2 apply                |
-| `.apm/packages/repo-maintenance/.apm/skills/refactor/scripts/detect_refactor.sh` | Mechanical hints (`duplication_block`, `oversized_unit`) |
-
-For caller inputs and behavior, see [Refactor Workflow Design](workflows/loop-refactor-workflow-design.md).
-
-## tech-debt (Technical Debt Report)
-
-| Component                                                                          | Description                                                          |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/tech-debt/SKILL.md`                    | Classify mechanical debt signals; write dated report under allowlist |
-| `.apm/packages/repo-maintenance/.apm/skills/tech-debt/scripts/detect_tech_debt.sh` | Full-repo sensors (`signals[]`, `hotspots[]`)                        |
-| `eval.yaml` + `evals/tasks/`                                                       | waza evaluation suite                                                |
-
-For caller inputs and behavior, see [Report Tech Debt Workflow Design](workflows/loop-tech-debt-workflow-design.md).
-
-## test-gap (Missing Test Addition)
-
-| Component                                                                               | Description                                                          |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `.apm/packages/repo-maintenance/.apm/skills/test-gap/SKILL.md`                          | Select under-tested targets; add tests within the allowlist          |
-| `.apm/packages/repo-maintenance/.apm/skills/test-gap/scripts/detect_test_gap.sh`        | Language-agnostic facts (`hotspots[]`, `ledger`, `verifier_context`) |
-| `.apm/packages/repo-maintenance/.apm/skills/test-gap/scripts/update_test_gap_ledger.sh` | `finalize_script` target for finalize                                |
-
-For caller inputs and behavior, see [Test Gap Workflow Design](workflows/loop-test-gap-workflow-design.md).
+Scripts, caller inputs and behavior of each loop: its workflow design document, listed in [Multi-Branch Loops Design](multi-branch-loops-design.md#workflow-design-documents).
 
 ## Execution Flow
 
@@ -252,7 +195,8 @@ flowchart TD
         F_L1 --> F_LOG[loop-run-log step]
         F_L2 --> F_LOG
         F_L2 --> F_FIN[loop-finalize step]
-        F_L2 --> F_NOTIFY[loop-notify-pr step optional]
+        F_L1 --> F_NOTIFY[loop-notify-pr step optional]
+        F_L2 --> F_NOTIFY
     end
 
     subgraph finalize_inside["loop-finalize step detail"]
@@ -300,7 +244,6 @@ graph LR
     CW3 --> RC1
     RC1 --> CA0
     RC1 --> RW1
-    RC2 --> RW1
     RW1 --> CA2
     RW1 --> CA3
     RW1 --> CA10
@@ -322,6 +265,7 @@ State and observability files under `.loop/` (multi-loop coordination principle)
   state-test-gap-ledger.json        ← test-gap processed-target ledger (sidecar)
   state-github-issue-triage.json    ← owned by github-issue-triage
   state-github-issue-autofix.json   ← owned by github-issue-autofix
+  state-github-pr-review.json       ← owned by github-pr-review
   state-github-pr-revise.json       ← owned by github-pr-revise
   state-code-review.json            ← owned by code-review
   loop-budget.json                  ← per-loop daily run/token caps (read by loop-detect)
@@ -338,25 +282,25 @@ State and observability files under `.loop/` (multi-loop coordination principle)
 
 ## L2 Promotion Requirements
 
-| Requirement              | Approach                                                                                                                              | Status         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Daily budget enforcement | `.loop/loop-budget.json` + `loop-detect` guards; usage from `loop-execute` → `loop-run-log`                                           | ✅ Implemented |
-| loop-verifier skill      | Caller `agent_checker_skill_name` (default `loop-verifier`); execute slash-loads skill; domain rubric in `agent_checker_instructions` | ✅ Implemented |
-| Maker-Checker separation | Implemented in `loop-execute` (bounded Agent→Verify in `ci-loop-agent` L2/L3)                                                         | ✅ Implemented |
-| Worktree isolation       | `loop-worktree-setup` + push/cleanup inside `loop-execute` via `ci-loop-agent` L2/L3                                                  | ✅ Implemented |
-| Denylist / Allowlist     | Defined in SKILL.md, checked by checker                                                                                               | ✅ Implemented |
+| Requirement              | Approach                                                                                                                                                                                | Status         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Daily budget enforcement | `.loop/loop-budget.json` + `loop-detect` guards; usage from `loop-execute` → `loop-run-log`                                                                                             | ✅ Implemented |
+| loop-verifier skill      | Caller `agent_checker_skill_name` (default `loop-verifier`); execute slash-loads skill; domain rubric in `agent_checker_instructions`                                                   | ✅ Implemented |
+| Maker-Checker separation | Implemented in `loop-execute` (bounded Agent→Verify in `ci-loop-agent` L2/L3)                                                                                                           | ✅ Implemented |
+| Worktree isolation       | `loop-worktree-setup` + bundle/cleanup inside `loop-execute` via `ci-loop-agent` L2/L3; `loop-finalize` pushes the branch                                                               | ✅ Implemented |
+| Denylist / Allowlist     | Caller `agent_edit_allowlist` / `agent_edit_denylist` plus the platform default; enforced by `loop-execute` before the checker starts and re-checked by `loop-finalize` before the push | ✅ Implemented |
 
 ## Design Principles
 
 ### Component Design Principles
 
-| Type              | Location                                     | Principle                                                                                                                                   |
-| ----------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reusable Workflow | `.github/workflows/ci-loop-*.yaml`           | Generic logic only. Domain-specific criteria are passed from the caller via inputs                                                          |
-| Composite Action  | `.github/actions/loop-*`                     | Aggregation of generic steps. Must not depend on specific scripts, repository-specific paths, or domain vocabulary                          |
-| Caller Workflow   | `.github/workflows/on-loop-*.yaml`           | Domain-specific logic: detection script path, checker criteria, allowlist, `agent_maker_instructions`, PR metadata                          |
-| APM Package       | `.apm/packages/<domain>/<name>/`             | Distributes Agent Skills only. Does not distribute Workflows or Actions                                                                     |
-| Skill             | `.apm/packages/<domain>/<name>/.apm/skills/` | Generic orchestration + boundaries. Named consumer domain skills live in caller `agent_maker_instructions`, not distributable `references/` |
+| Type              | Location                                   | Principle                                                                                                                                   |
+| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reusable Workflow | `.github/workflows/ci-loop-*.yaml`         | Generic logic only. Domain-specific criteria are passed from the caller via inputs                                                          |
+| Composite Action  | `.github/actions/loop-*`                   | Aggregation of generic steps. Must not depend on specific scripts, repository-specific paths, or domain vocabulary                          |
+| Caller Workflow   | `.github/workflows/on-loop-*.yaml`         | Domain-specific logic: detection script path, checker criteria, allowlist, `agent_maker_instructions`, PR metadata                          |
+| APM Package       | `.apm/packages/<pkg>/`                     | Distributes Agent Skills only. Does not distribute Workflows or Actions                                                                     |
+| Skill             | `.apm/packages/<pkg>/.apm/skills/<skill>/` | Generic orchestration + boundaries. Named consumer domain skills live in caller `agent_maker_instructions`, not distributable `references/` |
 
 **Decision criterion**: If the answer to "Can another repository use this via remote reference?" is YES, it belongs in an action/workflow. If NO (depends on specific paths or scripts), write it inline in the caller.
 
@@ -369,34 +313,12 @@ State and observability files under `.loop/` (multi-loop coordination principle)
 | Detection criteria | `detect_script` path, script output (`result` facts); omit it for the built-in range detect | `loop-detect` enumeration, checkout, guards, `target_matrix`                                                                                                    |
 | Maker prompt       | `agent_maker_instructions`, `agent_checker_instructions`, PR title/body                     | `loop-detect` prompt assembly via `.github/actions/loop-detect/lib/internal/build_constraints.sh` (agent_edit_allowed, agent_edit_allowlist, agent_edit_target) |
 | Checker context    | Detect fact summary or CI log excerpt per target                                            | Always wire `verifier_context` to `loop-execute` (may be empty)                                                                                                 |
-| Path scope         | `LOOP_ALLOWLIST`, Skill allowed paths                                                       | denylist defaults in `loop-execute`, allowlist enforcement                                                                                                      |
-| Checker checker    | `agent_checker_skill_name` (e.g. `loop-verifier` from `loop` package)                       | Slash-load `/skill <SKILL.md>`; path guards; INITIAL/REGRESSION orchestration in `loop-execute`                                                                 |
-| Checker domain bar | `agent_checker_instructions` in caller `env`                                                | Appended to checker prompt `## Task`; embedded fallbacks only when skill files are missing                                                                      |
+| Path scope         | `agent_edit_allowlist`, Skill allowed paths                                                 | denylist defaults in `loop-execute`, allowlist enforcement                                                                                                      |
+| Checker skill      | `agent_checker_skill_name` (e.g. `loop-verifier` from `loop` package)                       | Slash-load `/skill <SKILL.md>`; path guards; INITIAL/REGRESSION orchestration in `loop-execute`                                                                 |
+| Checker domain bar | `agent_checker_instructions` in caller `with:`                                              | Appended to checker prompt `## Task`; embedded fallbacks only when skill files are missing                                                                      |
 | Domain persistence | `finalize_script` path (optional)                                                           | `loop-finalize` invokes script with standard env; no domain logic in action                                                                                     |
 
-**Caller input pattern** for a new `on-loop-*.yaml` (after [Loop Caller Reusable Workflow Design](loop-caller-reusable-design.md)):
-
-```yaml
-jobs:
-  loop:
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@<commit SHA> # vX.Y.Z
-    with:
-      agent_checker_instructions: |
-        ## Criteria for APPROVE
-        ...
-      allowlist: "src/**,tests/**"
-      detect_script: .agents/skills/ci-sweeper/scripts/detect_ci_failures.sh
-      level: L2
-      loop_name: ci-sweeper
-      agent_maker_instructions: |
-        Fix the failing CI checks identified in the detection result.
-        Do not change unrelated files.
-      agent_maker_skill_name: ci-sweeper
-      agent_checker_skill_name: loop-verifier
-    explicit secrets: map
-```
-
-Copy `on-loop-changelog.yaml` as a thin caller template (`with:` on `ci-loop-caller.yaml`).
+**Caller input pattern** for a new `on-loop-*.yaml`: [Loop Caller Reusable Workflow Design](loop-caller-reusable-design.md#thin-caller-pattern).
 
 **Anti-patterns** (do not embed in `loop-*` actions):
 
@@ -408,14 +330,14 @@ Copy `on-loop-changelog.yaml` as a thin caller template (`with:` on `ci-loop-cal
 
 ### Maker-Checker Separation (Most Important Principle)
 
-The implementation agent (Maker/Maker) and the verification agent (Checker/Checker) must always be separate agent sessions. If the same agent verifies its own output, confirmation bias occurs and errors are overlooked.
+The implementation agent (Maker) and the verification agent (Checker) must always be separate agent sessions. If the same agent verifies its own output, confirmation bias occurs and errors are overlooked.
 
 Checker design principles:
 
 - Generic checker behavior comes from the caller-supplied checker skill (`agent_checker_skill_name`; default `loop-verifier`). Domain APPROVE/REJECT rules stay in caller `agent_checker_instructions` — not in the checker skill.
 - Default stance is "reject" (look for reasons to reject, not to approve)
 - The checker never reads the maker's instruction files as instructions. `loop-execute` runs it in a separate worktree where every path the maker changed under the trusted list (`CHECKER_TRUSTED_PATHS_DEFAULT` in `lib/internal/checker_tree.sh`: `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.cursor/`, `.kiro/`, `.codex/`, `.apm/`, `apm_modules/`, and similar) is restored to its `origin/<base>` version, or removed when the base has none. The maker's changes to those paths stay in the branch and reach the checker as data in `.loop/trusted-paths.diff`. A trusted directory the maker replaced with a symlink is restored too (the list names the bare directories, and symlinks on a restored path are removed first), and a checker skill resolved inside the maker worktree is read from the checker tree instead. A new instruction location is one more entry in that list. The tree cannot be built: the attempt is a REJECT, never an unreviewed approval
-- Prompt must include CI test output and lint results as mandatory inputs
+- CI or lint evidence reaches the checker through `verifier_context` when detect has it; `verifier_context` may be empty
 - Use a model that is more powerful than, or from a different family than, the implementation agent
 - `/goal` stop condition evaluation is also performed with a fresh model (not the same model as the maker)
 
@@ -435,11 +357,11 @@ Design how a loop stops before creating the loop itself. Never launch L3 without
 
 New patterns always start at L1. Even if an existing loop is at L3, new features start at L1.
 
-| Tier            | Description                                                                                                                                                                                                                             | Approximate Duration            |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| L1 (Report)     | Read-only agent session; structured outcome in `.loop/state-*.json` and/or GitHub comment — no file edits in the worktree                                                                                                               | 1-2 weeks                       |
-| L2 (Assisted)   | Worktree modifications + bot review PR when `delivery: pr_create`; human merges fix PR. Auto-merge limited to path allowlist. `delivery: issue_create` (L2 and above only) opens Issues for findings, bounded by `finalize_issue_limit` | Consider L3 after stabilization |
-| L3 (Unattended) | Only when denylist + budget cap + metrics + human gate are all established                                                                                                                                                              | Only after conditions are met   |
+| Tier            | Description                                                                                                                                                                                       | Approximate Duration            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| L1 (Report)     | Read-only agent session; outcome in the run log and, with `delivery: issue_comment`, one Issue comment — no file edits and no state write                                                         | 1-2 weeks                       |
+| L2 (Assisted)   | Worktree modifications + bot review PR when `delivery: pr_create`; human merges fix PR. `delivery: issue_create` (L2 and above only) opens Issues for findings, bounded by `finalize_issue_limit` | Consider L3 after stabilization |
+| L3 (Unattended) | Only when denylist + budget cap + metrics + human gate are all established                                                                                                                        | Only after conditions are met   |
 
 L1 → L2 migration checklist:
 
@@ -466,25 +388,16 @@ Token costs tend to increase quadratically as conversation accumulates.
 | Usage breakdown   | `usage_json.sessions` / `usage_json.by_model`                                                             | One record per agent session (`role`, `attempt`, `model`, tokens, cost, `end_reason`) so a maker/checker run mixing models reports cost per model; flat totals stay the budget guard's input. `end_reason` is why the claude CLI ended the session (for example `completed`, `max_turns`, `api_error`); it is absent when none was reported, and an early end is also a `::warning::` in the job log |
 | Retention         | `loop-run-log`                                                                                            | Prunes JSONL entries older than 30 days                                                                                                                                                                                                                                                                                                                                                              |
 
-Example policy entry (matches dogfood `.loop/loop-budget.json`). `loop-detect` consumes only `max_runs_per_day`, `max_tokens_per_day` and `max_cost_usd_per_day`; under a token or cost cap, a run of today whose usage cannot be read stops the next run (fail closed). `max_attempts_per_run` in the file is unused — set attempt limits via `agent_loop_max_attempts` on the caller:
+Example policy entry (live values: `.loop/loop-budget.json`). `loop-detect` consumes only `max_runs_per_day`, `max_tokens_per_day` and `max_cost_usd_per_day`; under a token or cost cap, a run of today whose usage cannot be read stops the next run (fail closed). `max_attempts_per_run` in the file is unused — set attempt limits via `agent_loop_max_attempts` on the caller:
 
 ```json
 {
   "loops": {
     "changelog": {
       "max_attempts_per_run": 3,
+      "max_cost_usd_per_day": 25,
       "max_runs_per_day": 5,
-      "max_tokens_per_day": 1000000
-    },
-    "ci-sweeper": {
-      "max_attempts_per_run": 3,
-      "max_runs_per_day": 50,
-      "max_tokens_per_day": 1000000
-    },
-    "docs-updater": {
-      "max_attempts_per_run": 3,
-      "max_runs_per_day": 5,
-      "max_tokens_per_day": 1000000
+      "max_tokens_per_day": 20000000
     }
   }
 }
@@ -527,7 +440,7 @@ For L2 and above where auto-fixes are performed, branch isolation is mandatory. 
 
 **Procedure for adding a new engine:**
 
-1. Add the engine to the `engine` input enum and install/run paths in `loop-install-cli` / `loop-agent-once` / `loop-execute`
+1. Add the engine to the accepted `agent_engine` values and install/run paths in `loop-install-cli` / `loop-agent-once` / `loop-execute`
 2. Keep L2/L3 on the shared `agent-l2` job (`loop-worktree-setup` + `loop-execute`); do not add a separate Action-managed branch path
 
 ### Denylist / Least Privilege
@@ -542,13 +455,13 @@ The platform default denylist is defined once, as `DEFAULT_EXECUTE_DENYLIST` in 
 
 Judgement calls: `credentials*` and `secrets*` match any file name that starts so (`docs/secrets-policy.md`), an accepted fail-closed over-block. Instruction content (`CLAUDE.md`, `AGENTS.md`, `.claude/skills/**`, rules) is not on the list. Hook directories (`.claude/hooks/`, `.cursor/hooks/`, `.github/hooks/`) are on the list because the denied settings files execute the scripts in them; a hook script kept elsewhere stays the caller's job. The portable `detect_refactor.sh` skill script cannot source the platform library and keeps a hand-aligned scan-exclusion list of the same intent.
 
-**Checker and agent configuration.** The checker runs in the maker's worktree with the project's agent configuration loaded (`claude --setting-sources project` with `enableAllProjectMcpServers`, `copilot --allow-all-tools`, `cursor --approve-mcps`, codex MCP servers rendered from `.mcp.json`), while it holds the agent token. A maker steered by untrusted input could otherwise commit a hook or MCP server that the checker then executes. The design is: the maker can never change those files (denylist above, which also names the `.claude` and `.cursor` directories themselves so a symlink in their place is refused), and `verifier_run` evaluates the denylist against the maker's branch diff before the checker process starts, so a denylisted change never reaches the checker. Configuration already on the base branch is trusted content and is loaded as before. The same list is re-checked by `loop-finalize` before any push. The checker's read-only rule holds for every engine: `verifier_run` records HEAD and a content hash of the working tree (tracked and untracked files, excluding `.loop/`, so a second edit of an already-dirty file is seen too) before and after the session, and the snapshot also covers `GITHUB_WORKSPACE` when it is another directory (cursor and other engines may write the default checkout). A snapshot that cannot be recorded fails closed: when the one before the session fails, `verifier_run` writes REJECT and does not start the checker; a tree that cannot be read after the session counts as changed. A difference is a failed run, not a retry: `verifier_run` writes REJECT, `denylist_blocked` and `checker_tampered`, and `loop.sh` stops without another attempt (a later attempt would commit the checker's edits as maker work and could approve them), so nothing is delivered. This matches a denylist hit, which also blocks delivery; the tree is not silently restored. Every claude session sets `REVIEW_GATE_DISABLED=1`, because the project's Stop hooks load with the settings and a review gate would end the session on a review hand-back instead of the report; the checker also gets `--add-dir` for the verifier skill directory, where its output contract lives outside the checker worktree.
+**Checker and agent configuration.** The checker runs in its own worktree of the maker's branch, with the base version of the trusted paths (see [Maker-Checker Separation](#maker-checker-separation-most-important-principle)) and the project's agent configuration loaded (`claude --setting-sources project` with `enableAllProjectMcpServers`, `copilot --allow-all-tools`, `cursor --approve-mcps`, codex MCP servers rendered from `.mcp.json`), while it holds the agent token. A maker steered by untrusted input could otherwise commit a hook or MCP server that the checker then executes. The design is: the maker can never change those files (denylist above, which also names the `.claude` and `.cursor` directories themselves so a symlink in their place is refused), and `verifier_run` evaluates the denylist against the maker's branch diff before the checker process starts, so a denylisted change never reaches the checker. Configuration already on the base branch is trusted content and is loaded as before. The same list is re-checked by `loop-finalize` before any push. The checker's read-only rule holds for every engine: `verifier_run` records HEAD and a content hash of the maker worktree and of the checker tree (tracked and untracked files, excluding `.loop/`, so a second edit of an already-dirty file is seen too) before and after the session, and the snapshot also covers `GITHUB_WORKSPACE` when it is another directory (cursor and other engines may write the default checkout). A snapshot that cannot be recorded fails closed: when the one before the session fails, `verifier_run` writes REJECT and does not start the checker; a tree that cannot be read after the session counts as changed. A difference is a failed run, not a retry: `verifier_run` writes REJECT, `denylist_blocked` and `checker_tampered`, and `loop.sh` stops without another attempt (a later attempt would commit the checker's edits as maker work and could approve them), so nothing is delivered. This matches a denylist hit, which also blocks delivery; the tree is not silently restored. Every claude session sets `REVIEW_GATE_DISABLED=1`, because the project's Stop hooks load with the settings and a review gate would end the session on a review hand-back instead of the report; the checker also gets `--add-dir` for the verifier skill directory, where its output contract lives outside the checker worktree.
 
 Per-tier permissions:
 
 | Tier | Allowed Scope                                                                                                                            |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| L1   | Read-only. Write only to PR comments                                                                                                     |
+| L1   | Read-only agent. Finalize may post one Issue comment with allowlisted labels                                                             |
 | L2   | Limited write to approved paths. Branch creation permitted. Issue creation (`issue_create`) permitted, bounded by `finalize_issue_limit` |
 | L3   | Write to paths within allowlist. Auto-merge requires allowlist                                                                           |
 
@@ -563,8 +476,6 @@ Per-tier permissions:
 5. **Aggregated budget management**: Token consumption across loops is aggregated in `.loop/loop-run-log.md` against `.loop/loop-budget.json`
 
 **Evolution:** Loops act on integration branches and PR heads via `target_matrix` and caller `with:` inputs (`detect_branch_match`, `detect_pr_enabled`, `level`). See [Multi-Branch Loops Design](multi-branch-loops-design.md) and [Loop Caller Workflows Design](loop-caller-workflows-design.md).
-
-Cross-loop serialization uses shared workflow concurrency (`loop-state-<state_branch>`) on scheduled and `workflow_run` `on-loop-*.yaml` callers so detect runs on fresh state before execute. See [Multi-Branch Loops Design](multi-branch-loops-design.md#cross-loop-coordination-workflow-concurrency).
 
 ### Intake Gating (Self-Retrigger Prevention)
 
@@ -581,16 +492,9 @@ Four recurring shapes, all observed in this repository:
 
 Layer drift is the one that hurts. Detect refusals are correct but late: workflow-level `concurrency` holds a run `pending` **before** job conditions are evaluated, so an event destined for refusal still queues ahead of real work. Refuse at the `if` layer (invariant 9) and the run is skipped without entering the queue.
 
-| Caller                         | Intake                                                                          | `if` gate                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `on-loop-github-issue-triage`  | `issues` opened/reopened/labeled, `issue_comment`, `schedule` (daily), dispatch | Webhook `issues`: non-bot sender; no `triage:failed`; no `loop:code-review`; labels limited to `needs-triage` / `triage:needs-info`. `issue_comment`: Issue (not a PR) with `triage:needs-info` and without `triage:failed`; non-bot sender and comment author; comment author is MEMBER / OWNER / COLLABORATOR on every repository. `schedule`: runs only when the `list` job returns at least one Issue |
-| `on-loop-github-issue-autofix` | `issues` labeled, dispatch, `schedule` (daily)                                  | `loop` job: not `schedule`; `issues` only when `label.name == 'autofix'`. `loop-scheduled` job: `schedule` only                                                                                                                                                                                                                                                                                           |
-| `on-loop-github-pr-revise`     | comment webhooks, dispatch                                                      | Non-bot comment author; `@loop` mention; PR-attached comments only                                                                                                                                                                                                                                                                                                                                        |
-| `on-loop-ci-sweeper`           | `workflow_run` completed                                                        | Same-repository head; `failure` / `startup_failure` only                                                                                                                                                                                                                                                                                                                                                  |
-| `on-loop-state-promote`        | `pull_request_target` closed                                                    | `loop-automation` label                                                                                                                                                                                                                                                                                                                                                                                   |
-| `on-loop-code-review`          | `schedule`, dispatch (no Webhook intake)                                        | None needed; the created Issues carry only `loop:code-review`, which no loop listens to (invariant 10)                                                                                                                                                                                                                                                                                                    |
+The events of each caller, with the condition that its `if` gate holds, are listed once in the [Loop Event Matrix](loop-event-matrix.md). This section holds only the direction that every row there follows.
 
-**Schedule path and Webhook path.** A caller that adds a `schedule` intake keeps the two paths on disjoint Issues: the `if` gate in the table above rejects `loop:code-review` Issues on the Webhook `issues` branch, so only the schedule path handles them. The `issue_comment` branch intentionally does not reject them, so a human answer on a `triage:needs-info` Issue still re-triages it. Schedule runs use the `loop-state-main` concurrency group because the run-log is pushed to `main`.
+**Schedule path and Webhook path.** A caller that adds a `schedule` intake keeps the two paths on disjoint Issues: the `if` gate of triage rejects `loop:code-review` Issues on the Webhook `issues` branch, so only the schedule path handles them. The `issue_comment` branch intentionally does not reject them, so a human answer on a `triage:needs-info` Issue still re-triages it. Schedule runs use the `loop-state-main` concurrency group because the run-log is pushed to `main`.
 
 For autofix, the `autofix` label separates the paths: the scan mode of the autofix detect script excludes Issues that carry `autofix`, so the Webhook path handles them, and the `loop-scheduled` job (L2) handles the rest. The scan lists a set of Issues and decides nothing about a fix; each item is still checked by detect and by the platform (state, circuit breaker). See [Issue Autofix Workflow Design](workflows/loop-github-issue-autofix-workflow-design.md#intake-paths).
 
@@ -599,6 +503,21 @@ For autofix, the `autofix` label separates the paths: the scan mode of the autof
 Classification labels a triage agent applies itself (`bug`, `feature`, `question`, `documentation`) must stay out of its own intake allowlist, and so must `triage:ready`: detect skips an Issue that carries it, so admitting the event only queues runs that end in a skip.
 
 Fan-out has no `if`-layer remedy: `workflow_run` raises one event per upstream workflow, and `on-loop-ci-sweeper` shares the `loop-state-main` group with six other callers, so its group cannot be re-keyed per commit without giving up cross-loop state serialization. Duplicate runs are absorbed downstream instead, by the run ledger and the daily budget. Run count is not agent-execution count for this caller.
+
+### External Triggers and Comments
+
+Every loop that starts from an Issue or a pull request (PR), or that writes to one, follows the same rules. They hold for each caller, so a caller or a skill never adds its own variant.
+
+| Topic                            | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Owner                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Who may start a run              | A Webhook event starts a run only for a trusted actor (MEMBER, OWNER or COLLABORATOR association, or the repository owner). A Bot is refused on Webhook events, and on dispatch events of triage, autofix and PR revise; the other dispatches carry no actor and need write access to Actions. An event without the sender's association (`issues` `labeled` by someone other than the Issue author) is trusted only for the repository owner; others use `workflow_dispatch` | The admission gate; detect scripts report facts only              |
+| What a run leaves behind         | An admitted run leaves one visible result: its delivery (PR, comment, review) or, when it delivered nothing, one marker comment on the Issue or PR that started it. The next run updates that comment. A run on a PR head (`to.pr_number`) always updates its marker comment                                                                                                                                                                                                  | `loop-notify-pr`; `outcome_is_delivered` in `lib/loop/outcome.sh` |
+| What a refused run leaves behind | Nothing on the Issue or PR, only the run-log `skipped` row with its `skip_reason`. A reply to an untrusted actor would let anyone make the loop post, and a budget or circuit-breaker skip repeats on every event                                                                                                                                                                                                                                                             | `loop-run-log`                                                    |
+| Idle loop PRs                    | `on-loop-pr-close-idle` comments on and closes every open loop PR (label `loop-automation`, Bot author, head in this repository) with no update for 14 days. The branch stays. The label `no-loop` keeps a PR open                                                                                                                                                                                                                                                            | `scripts/self/loop/close_idle_prs.sh`                             |
+
+An idle close is a normal close without merge: `on-loop-state-promote` records `pr_closed`, which releases the pending slot and adds 1 to `consecutive_failures`. Three in a row open the circuit breaker, so a loop whose PRs nobody reads stops producing them. State fallback PRs do not carry `loop-automation` and are never closed. A reopened loop PR is not tracked again: the close released its pending slot, so merging it does not move the cursor and the next run scans the same range again (`Accepted`).
+
+The [Loop Event Matrix](loop-event-matrix.md) applies these rules to every event, actor, label and outcome.
 
 ### Failure Mode Countermeasures
 
@@ -619,8 +538,8 @@ Absolute rules that must never be violated regardless of loop type, level, or en
 2. **Checker never modifies the repository** — Verify phase is strictly read-only
 3. **Detect never writes state** — State changes only in Finalize
 4. **Finalize never changes source under repair** — It persists outcomes (PR, push, state, `.loop/*` metadata). Application/documentation files being fixed are not edited in Finalize
-5. **State advances only through Finalize** — No other phase may commit to the state file
-6. **Each phase communicates only via outputs/inputs** — No implicit filesystem coupling between jobs; **no second detect script invocation in the caller**. A lister script builds the set of targets only; detect (each cell's `detect_issue.sh`) judges whether to run, and the lister output is not a detect result. See [Intake Gating](#intake-gating-self-retrigger-prevention) (Lister script)
+5. **State advances only through Finalize or `on-loop-state-promote`** — Nothing else may commit to the state file; the promote workflow only resolves the `pending` cursor when the fix PR closes
+6. **Each phase communicates only via outputs/inputs and declared artifacts** (loop-handoff, agent bundle) — No implicit filesystem coupling between jobs; **no second detect script invocation in the caller**. A lister script builds the set of targets only; detect (each cell's `detect_issue.sh`) judges whether to run, and the lister output is not a detect result. See [Intake Gating](#intake-gating-self-retrigger-prevention) (Lister script)
 7. **Checkout is the caller's responsibility** — Composite Actions must not perform the job checkout internally or switch it; a target branch or PR head goes into a separate worktree (Invariant 11)
 8. **Every decision is traceable** — Each phase must produce structured output sufficient to reconstruct why a decision was made (skip reason, reject reason, outcome)
 9. **Admission is judged in one place** — Whether a run may proceed (entity state, head origin (fork), actor trust, mention, pending, circuit breaker, budget) is decided by one gate, not by each layer. A detect script reports facts about its entity and does not re-implement a shared judgement. An event-driven caller's job `if` holds only static, cheap filters that stop self-retrigger or abuse (bot sender, event type, label name, and an author association or mention check that is a strict subset of what the gate refuses); it never bypasses a gate check, and never turns one off by repository visibility. A new skip condition is added to the gate with a test, never to a second layer. The gate lives in `.github/actions/loop-detect/lib/internal/admission.sh` (see the gate design spec); detect scripts hand it their facts as `result.gate`. See [Intake Gating](#intake-gating-self-retrigger-prevention)
@@ -663,7 +582,7 @@ Key indicators for evaluating loop health. Measurement infrastructure is not req
 
 Defines how a loop behaves when an execution fails or is rejected. This section covers **detect cursor** (`targets[key].last_sha`) and **outcome metadata** — not the merge-gated `pending` block written at L2 fix-PR creation (see [State cursor (general rule)](#state-cursor-general-rule) under Finalize).
 
-**Retry scope**: Retry occurs across cron executions, not within a single Workflow run. A single run either succeeds or fails — it does not self-retry. The only exception is the state push race retry described under [STATE Files](#state-files).
+**Retry scope**: Within one run, `loop-execute` repeats Agent→Verify up to `agent_loop_max_attempts`, and pushes that lose a race are retried (see [STATE Files](#state-files)). After the run ends, retry occurs on a later trigger; this section covers that part.
 
 **State Transition Diagram:**
 
@@ -690,7 +609,7 @@ stateDiagram-v2
     Approved --> PRCreated : finalize creates fix PR\n(pending; last_sha unchanged)
     Rejected --> BranchDeleted : finalize deletes branch\n(metadata; last_sha unchanged)
 
-    NoChanges --> Idle : state: unchanged or rejected\n(metadata)
+    NoChanges --> Idle : state: unchanged, rejected or watch\n(metadata)
     PRCreated --> Idle : on-loop-state-promote\npending → last_sha on merge
     BranchDeleted --> Idle : same commits re-eligible\nuntil circuit_breaker
 ```
@@ -708,7 +627,7 @@ stateDiagram-v2
 | Maker agent exits non-zero with no diff (engine or credential failure) with no tokens spent (measured for `claude` and `cursor`; `copilot` and `codex` stay `rejected`) | Finalize records `error`; not counted toward `consecutive_failures` (a bug is not wasted work). A non-zero exit after spending tokens (turn limit, timeout) stays `rejected`; a watch outcome or a diff takes precedence | No change (`metadata`)             | `outcome: error`                                                |
 | Maker session hits its turn or spend cap (`claude` only)                                                                                                                | With a diff: rejected without a checker, retried from the partial work until `agent_loop_max_attempts`. Without a diff: `rejected` at once, whatever `agent_unchanged_verdict` says                                      | No change (`metadata`)             | `outcome: rejected` when the last attempt is capped             |
 | Checker session hits its turn or spend cap (`claude` only)                                                                                                              | Its verdict is ignored and the run stops without another attempt; the branch is not delivered                                                                                                                            | No change (`metadata`)             | `outcome: rejected`                                             |
-| Skill Watch (no code edit)                                                                                                                                              | Finalize records `watch`; ci-sweeper ledger may advance; no `consecutive_failures` increment                                                                                                                             | Loop-specific (ledger vs metadata) | `outcome: watch`                                                |
+| Maker reports `Outcome: watch` with no edit: it surveys and finds nothing to do, or it defers the item (Skill Watch)                                                    | Finalize records `watch`; ci-sweeper ledger may advance; `consecutive_failures` stays unchanged                                                                                                                          | Loop-specific (ledger vs metadata) | `outcome: watch`                                                |
 | Agent produces no changes (non-actionable)                                                                                                                              | Finalize records `unchanged`                                                                                                                                                                                             | No change (`metadata`)             | `outcome: unchanged`                                            |
 | Checker REJECT                                                                                                                                                          | Finalize deletes branch, records rejection. Same commits re-eligible until circuit breaker                                                                                                                               | No change (`metadata`)             | `outcome: rejected`                                             |
 | Checker APPROVE → L2 `pr_create`                                                                                                                                        | Fix PR created; `pending` written; `last_sha` advances on merge via `on-loop-state-promote`                                                                                                                              | Unchanged until merge              | `outcome: pr_created`                                           |
@@ -729,7 +648,7 @@ stateDiagram-v2
 | 2                    | State records `consecutive_failures: 2`                                                                                                                            |
 | 3+                   | Loop pauses (skip=true) until `last_run` is 30 days old, then one run is allowed through. No notification: the trip shows as run-log `skipped` (`circuit_breaker`) |
 
-**Implementation**: The outcome mapping table (`lib/loop/outcome.sh`) decides how `consecutive_failures` changes per `target.key`: `rejected` and `pr_closed` (written by `on-loop-state-promote` when a loop PR closes without merge) add 1, `error` and `watch` leave it unchanged, anything else resets it. The breaker guards wasted cost (a rejected range is re-run until it trips), so a run that failed to run (`error`) does not count. `loop-detect` reads the per-target counter and sets `skip_reason=circuit_breaker` when it is 3 or more and `last_run` is inside the 30-day cooldown window. After that window one run is allowed through (half-open): `rejected` reopens the breaker for another 30 days, any other outcome closes it (the prune cooldown resets the counter). `loop-finalize` reads the stored count before that cooldown for a `rejected` run that was already at 3 or more, so the probe counts from 3 (to 4) rather than from 0. A missing or invalid `last_run` keeps the breaker open.
+**Implementation**: The outcome mapping table (`lib/loop/outcome.sh`) decides how `consecutive_failures` changes per `target.key`: `rejected` and `pr_closed` (written by `on-loop-state-promote` when a loop PR closes without merge, by a person or as an idle PR) add 1, `pr_created`, `error` and `watch` leave it unchanged, anything else resets it. A new PR is not judged yet, so `pr_created` does not reset the counter: the merge does, and a close adds 1. Failures before a PR count in the same row, so two `rejected` runs and one closed PR also open the breaker. The breaker guards wasted cost (a rejected range is re-run until it trips), so a run that failed to run (`error`) does not count. `loop-detect` reads the per-target counter and sets `skip_reason=circuit_breaker` when it is 3 or more and `last_run` is inside the 30-day cooldown window. After that window one run is allowed through (half-open): `rejected` reopens the breaker for another 30 days, `pr_created` keeps the count until the PR closes (a merge closes the breaker, a close without merge reopens it), and any other outcome closes it (the prune cooldown resets the counter). `loop-finalize` reads the stored count before that cooldown for a `rejected` or `pr_created` run that was already at 3 or more, so the probe counts from 3 rather than from 0. A missing or invalid `last_run` keeps the breaker open.
 
 **State / ledger retention (30 days):** On each `loop-finalize` state write (`lib/write_state.sh`), prune `pull_request:*` keys older than 30 days (any outcome, no `pending`) and per-item `#` keys (`integration:<branch>#<key>`) with no `pending` and `last_run` older than 30 days, whatever the outcome. Watch keys (`integration:*`, …) are never deleted; aged reject metadata is cleared and `consecutive_failures` reset (cooldown), except for the key being written by a `rejected` or `pr_closed` run that was already at 3 or more (the run detect lets through after the breaker cooldown), which keeps counting. An `error` or `watch` run at that point gets the reset, so it closes the breaker. Keep `last_sha` / `pending`. CI sweeper run ledger (`update_run_ledger.sh`) drops `runs` entries with `updated_at` older than 30 days. Same window as `loop-run-log`. See [Loop State Targets Retention Design](../../superpowers/specs/2026-07-17-loop-state-targets-retention-design.md).
 
@@ -768,7 +687,7 @@ Defines the responsibilities, inputs, outputs, and boundaries for each phase of 
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Responsibility**  | Determine whether actionable work exists. Output a structured description of what needs to be done                                                                                                                                                                                                                                                                 |
 | **Input**           | Previous state (last_sha), repository contents                                                                                                                                                                                                                                                                                                                     |
-| **Output**          | `should_run`, `skip_reason`, `target_matrix` (candidates with `target_json`, `prompt`, `verifier_context`, `result`), config passthrough                                                                                                                                                                                                                           |
+| **Output**          | `should_run`, `skip_reason`, `target_matrix` (cells with `target_json`, `prompt`, `handoff_key`), loop-handoff artifact (`result`, `verifier_context` per key), `delivery`, `pr_auto_merge`, `state_file`                                                                                                                                                          |
 | **May modify**      | Nothing. Read-only phase                                                                                                                                                                                                                                                                                                                                           |
 | **Caller-specific** | Detection script path (omit `detect_script` for the built-in range detect: changed files between `last_sha` and `HEAD`, excluding `.loop/`, the state file, and the run-log file; no change skips the run, otherwise `verifier_context` holds `<since>..<head>` and up to 100 changed files), `agent_maker_instructions`, checker criteria, allowlist, PR metadata |
 | **Generic**         | `loop-detect` (state read, guards including budget, detect invocation, prompt assembly via `.github/actions/loop-detect/lib/internal/build_constraints.sh`)                                                                                                                                                                                                        |
@@ -803,20 +722,20 @@ Defines the responsibilities, inputs, outputs, and boundaries for each phase of 
 | **Responsibility** | Persist the outcome per `delivery`: push the verified agent branch from the agent job bundle (Push Agent Branch), open fix PR (`pr_create`), push to the PR head (`pr_push`), post the one Issue comment or PR review with allowlisted labels (`issue_comment`, `pr_review`; Deliver Message), open one Issue per new finding with the allowlisted labels (`issue_create`; Deliver Message), delete the agent branch on rejection and after `none` / `issue_comment` / `issue_create` / `pr_review`, update state, append run log, domain ledger (when applicable). **L2 `pr_create`:** write `pending` on fix PR creation; cursor advances only after merge via platform state promote — not at finalize success alone |
 | **Input**          | `target_json`, execute outputs (`branch`, `has_changes`, `verdict`, …), `current_sha`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Output**         | PR URL and/or push result, updated state, run-log entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **May modify**     | `.loop/*` persistence on `LOOP_STATE_PUSH_BRANCH`; PR/branch operations per strategy — not source files under repair                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **May modify**     | `.loop/*` persistence on `state_branch`; PR/branch operations per strategy — not source files under repair                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Must not**       | Perform ad-hoc notifications outside `loop-notify-pr`; trigger downstream workflows; apply maker edits to application/doc source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
-When `target_json.to.pr_number` is set, `ci-loop-agent` runs `loop-notify-pr` as a **sibling step** immediately after `loop-finalize` (not nested inside the finalize action).
+When the target names a PR (`target_json.to.pr_number`) or an entity (`target_json.entity.number`), `ci-loop-agent` runs `loop-notify-pr` in both finalize jobs (L1 and L2/L3) as a **sibling step** immediately after `loop-finalize` (not nested inside the finalize action).
 
 ##### Finalize strategy matrix
 
-`DEFAULT_LEVEL` is one switch. **Finalize behavior** is `delivery` + level:
+`level` is one switch. **Finalize behavior** is `delivery` + level:
 
 | `delivery`      | L2                                                                                                                                                                        | L3                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `pr_create`     | Create fix PR to `to.branch`                                                                                                                                              | Create PR + `pr_auto_merge` (allowlist + branch protection) |
 | `pr_push`       | Merge the latest head, then push to the PR head `to.branch`; no new PR                                                                                                    | Same                                                        |
-| `none`          | No push, no PR; agent branch deleted after APPROVE; nothing is delivered (a `finalize_script` may still run)                                                              | Same                                                        |
+| `none`          | No push to `to.branch`, no PR; agent branch deleted whatever the verdict; nothing is delivered (a `finalize_script` may still run)                                        | Same                                                        |
 | `issue_comment` | Deliver Message posts one Issue comment (and allowlisted labels) from `message.md`; agent branch deleted                                                                  | Same                                                        |
 | `pr_review`     | Deliver Message posts one `COMMENT` review from `review.json`; agent branch deleted                                                                                       | Same                                                        |
 | `issue_create`  | Deliver Message opens one Issue per new finding in `issues.json` (dedup by fingerprint, capped by `finalize_issue_limit`); agent branch deleted; integration targets only | Same                                                        |
@@ -827,18 +746,18 @@ At L1 only `none` and `issue_comment` are valid, and `finalize-l1` runs `loop-fi
 
 **Merge-gated cursor (all L2 `pr_create` loops):** Fix PRs carry domain files only. `loop-finalize` writes `targets[key].pending` to `state_branch` without advancing `last_sha`. `on-loop-state-promote.yaml` (`pull_request_target` `closed`, label `loop-automation`) promotes `pending.sha` → `last_sha` on merge or clears `pending` when closed without merge. Writes land only on `state_branch` (never on fix-PR heads). **Required for every loop that opens review PRs** — dogfood target: unified across `changelog`, `docs-updater`, and `ci-sweeper`. See [State delivery philosophy](multi-branch-loops-design.md#state-delivery-philosophy).
 
-**GitHub API deliverables (github-issue-triage, stale-pr, code-review):** For `issue_create`, `finalize_script` writes `issues.json` (an array of `{title, body, fingerprint}`) and Deliver Message opens one Issue per finding that has no existing Issue carrying the same fingerprint marker, up to `finalize_issue_limit`; see [Loop Code Review Workflow Design](workflows/loop-code-review-workflow-design.md). For `issue_comment` and `pr_review`, the agent or `finalize_script` writes message files (`message.md` or `review.json`, optional `message_labels.json`) to `LOOP_MESSAGE_DIR`, and Finalize posts them once through Deliver Message with Meta and the footer, adding or removing only labels in the caller's `finalize_label_allowlist`. The agent does not write to GitHub for these deliveries. Other API actions (close, stale handling) still run in Execute via the entry skill. Platform work for Tier 2 loops is **caller permissions** (`issues: write` on the finalize job, `pull-requests: write` as needed) plus checker rubric for API outcome fit.
+**GitHub API deliverables (github-issue-triage, github-pr-review, code-review):** For `issue_create`, `finalize_script` writes `issues.json` (an array of `{title, body, fingerprint}`) and Deliver Message opens one Issue per finding that has no existing Issue carrying the same fingerprint marker, up to `finalize_issue_limit`; see [Loop Code Review Workflow Design](workflows/loop-code-review-workflow-design.md). For `issue_comment` and `pr_review`, the agent or `finalize_script` writes message files (`message.md` or `review.json`, optional `message_labels.json`) to `LOOP_MESSAGE_DIR`, and Finalize posts them once through Deliver Message with Meta and the footer, adding or removing only labels in the caller's `finalize_label_allowlist`. The agent does not write to GitHub for these deliveries. The agent has no other way to write to GitHub; a new API action needs a finalize delivery. Platform work for Tier 2 loops is **caller permissions** (`issues: write` on the finalize job, `pull-requests: write` as needed) plus checker rubric for API outcome fit.
 
 #### State cursor (general rule)
 
-| Loop shape                            | When `last_sha` / entity cursor advances                                                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L2 `pr_create` (worktree + review PR) | On fix PR **merge** via `on-loop-state-promote` (`pending` → `last_sha`)                                                                                                                          |
-| `pr_push`                             | Same finalize run as successful push                                                                                                                                                              |
-| Checker REJECT / unchanged            | **Does not advance** `last_sha` (`metadata` mode); same range re-eligible until circuit breaker or new commits                                                                                    |
-| API-only / `has_changes=false`        | Same finalize run on checker **APPROVE** (entity cursor e.g. `last_issue_number` in `targets[key]`)                                                                                               |
-| `issue_create`                        | Same finalize run on checker **APPROVE** with a pushed agent branch, even with zero findings; REJECT writes `metadata`/`rejected`; a `finalize_script` or Deliver Message failure writes no state |
-| L1 report-only                        | Run-log always; cursor advance optional per workflow design — default **APPROVE → finalize updates cursor**                                                                                       |
+| Loop shape                                                     | When `last_sha` / entity cursor advances                                                                                                                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L2 `pr_create` (worktree + review PR)                          | On fix PR **merge** via `on-loop-state-promote` (`pending` → `last_sha`)                                                                                                                          |
+| `pr_push`                                                      | Same finalize run as successful push                                                                                                                                                              |
+| Checker REJECT / unchanged                                     | **Does not advance** `last_sha` (`metadata` mode); same range re-eligible until circuit breaker or new commits                                                                                    |
+| `none` / `issue_comment` / `pr_review`, or `has_changes=false` | **Never advances** (`metadata` mode)                                                                                                                                                              |
+| `issue_create`                                                 | Same finalize run on checker **APPROVE** with a pushed agent branch, even with zero findings; REJECT writes `metadata`/`rejected`; a `finalize_script` or Deliver Message failure writes no state |
+| L1 report-only                                                 | Run log only; no state write                                                                                                                                                                      |
 
 No separate finalize strategy enum for comments/labels.
 
@@ -850,13 +769,13 @@ See [Loop Caller Workflows — Finalize (inside ci-loop-agent)](loop-caller-work
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Responsibility**     | Define behavioral constraints for the Agent: what it can do, what it must not do, and how it should approach the task                                                                                                                                                                                                           |
 | **Composition**        | Prompt template + allowed paths + behavioral rules + tool constraints                                                                                                                                                                                                                                                           |
-| **Guarantees**         | Agent operating under a Skill will not modify files outside the allowed paths (enforced by Checker + denylist). Agent will follow the approach defined in the Skill                                                                                                                                                             |
+| **Guarantees**         | Agent operating under a Skill will not modify files outside the allowed paths (enforced by the allowlist and denylist path guards). Agent will follow the approach defined in the Skill                                                                                                                                         |
 | **Does not guarantee** | Correctness of output (that is the Checker's job). CI passing (that is CI's job)                                                                                                                                                                                                                                                |
 | **Repository-neutral** | Distributable entry skills describe generic orchestration only. **Do not** hardcode consumer domain skill names or paths in skill `references/`. Stack routing (A') and named defer skills belong in caller `agent_maker_instructions` / `agent_checker_instructions` — see [CONTEXT — Stack Routing (A')](CONTEXT.md#language) |
 
 #### Phase Boundary Rules
 
-1. Each phase communicates only via GitHub Actions outputs/inputs — no shared filesystem state between jobs
+1. Each phase communicates only via GitHub Actions outputs/inputs and declared artifacts (loop-handoff, agent bundle) — no shared filesystem state between jobs
 2. A phase must not assume the internal implementation of a prior phase (no implicit side effects)
 3. Checkout is the caller's responsibility. Actions operate on an already checked-out workspace
 4. Error in any phase halts the pipeline (except Finalize, which runs on `always()` to record state)

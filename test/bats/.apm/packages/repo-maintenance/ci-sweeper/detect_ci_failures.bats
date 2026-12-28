@@ -16,6 +16,7 @@
 # - should_skip_processed_run limited policy allows retry for unchanged outcome
 # - should_skip_processed_run limited policy skips rejected at max retries
 # - collect_failures_for_run includes startup_failure as workflow-level failure
+# - timed_out counts as a failure for runs, jobs and the resolved-by-later-run check; cancelled does not
 # - collect_failures_for_run includes infra failures in failures array
 # - collect_failures_for_run emits workflow_path job_url and job_id metadata
 # - classify_failure_type treats http status in test output as regression
@@ -741,6 +742,14 @@ EOF
     run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
     [ "$status" -ne 0 ]
 
+    export MOCK_RUNS='[{"databaseId":13,"conclusion":"timed_out"},{"databaseId":12,"conclusion":"success"}]'
+    run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
+    [ "$status" -ne 0 ]
+
+    export MOCK_RUNS='[{"databaseId":13,"conclusion":"cancelled"},{"databaseId":12,"conclusion":"success"}]'
+    run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
+    [ "$status" -eq 0 ]
+
     export MOCK_RUNS='[{"databaseId":10,"conclusion":"failure"}]'
     run resolved_by_later_run ".github/workflows/ci.yaml" "main" "10"
     [ "$status" -ne 0 ]
@@ -812,4 +821,39 @@ ${filler}
     [ "$status" -eq 0 ]
     [[ $output == *"xxxx"* ]]
     [[ $output != *"qqqq"* ]]
+}
+
+@test "collect_recent_failures takes failure, startup_failure and timed_out runs once each" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/usr/bin/env bash
+all='[{"databaseId":1,"conclusion":"failure"},{"databaseId":2,"conclusion":"timed_out"},{"databaseId":3,"conclusion":"startup_failure"},{"databaseId":4,"conclusion":"cancelled"},{"databaseId":5,"conclusion":"success"}]'
+if [[ "$*" == *"--status failure"* ]]; then
+    jq -c '[.[] | select(.conclusion == "failure")]' <<< "${all}"
+else
+    printf '%s\n' "${all}"
+fi
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+    scan_branch_name() { echo main; }
+    collect_failures_for_run() { printf '%s:%s\n' "$2" "$6"; }
+    run collect_recent_failures
+    [ "$status" -eq 0 ]
+    [ "${output}" = $'1:failure\n2:timed_out\n3:startup_failure' ]
+}
+
+@test "fetch_failed_jobs returns failed and timed_out jobs only" {
+    MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
+    mkdir -p "${MOCK_BIN}"
+    cat > "${MOCK_BIN}/gh" << 'EOF'
+#!/usr/bin/env bash
+jq -c "${*: -1}" <<< '{"jobs":[{"name":"a","conclusion":"failure"},{"name":"b","conclusion":"timed_out"},{"name":"c","conclusion":"cancelled"},{"name":"d","conclusion":"success"}]}'
+EOF
+    chmod +x "${MOCK_BIN}/gh"
+    PATH="${MOCK_BIN}:${PATH}"
+    run fetch_failed_jobs 1
+    [ "$status" -eq 0 ]
+    [ "$(jq -rs 'map(.name) | join(",")' <<< "${output}")" = "a,b" ]
 }

@@ -23,7 +23,7 @@ _Task-oriented guides for specific goals._
 _Information-oriented technical descriptions._
 
 - [Config Repository Functional Specification](reference/specification.md)
-- [loop-notify-pr Specification](reference/loop-notify-pr-specification.md) (draft)
+- [loop-notify-pr Specification](reference/loop-notify-pr-specification.md)
 - [Loop Engineering Checklist](reference/loop-engineering-checklist.md)
 
 ## Explanation
@@ -79,6 +79,7 @@ _Research and comparison reports._
 - [Tool Comparison Matrix (Docs Site Generator)](report/tool-comparison/tool-comparison-matrix-docs.md)
 - [Tool Comparison Matrix (Go)](report/tool-comparison/tool-comparison-matrix-go.md)
 - [Tool Comparison Matrix (Node.js)](report/tool-comparison/tool-comparison-matrix-nodejs.md)
+- [Tool Comparison Matrix (Python)](report/tool-comparison/tool-comparison-matrix-python.md)
 - [Tool Comparison Matrix (Shell Script)](report/tool-comparison/tool-comparison-matrix-shell-script.md)
 - [Tool Comparison Matrix (Terraform)](report/tool-comparison/tool-comparison-matrix-terraform.md)
 - [Tool Comparison Matrix](report/tool-comparison/tool-comparison-matrix.md)

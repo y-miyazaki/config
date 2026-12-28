@@ -62,6 +62,8 @@ source "${SCRIPT_DIR}/lib/all.sh"
 SCOPE="all"
 SINCE_REF=""
 # Log lines that name a problem, and the generic line that only says a step failed
+# jq condition for a run or job that failed; the one definition for every query below
+FAILED_CONCLUSION_JQ='(.conclusion | IN("failure", "startup_failure", "timed_out"))'
 LOG_DIAGNOSTIC_PATTERN='##\[error\]|##\[warning\]|\bMD[0-9]{3}\b|\berror:|\bfailed:|\bSC[0-9]{4}\b|Z (not ok |# \(in test file|#   `)|\[x\] |\[✖\]'
 LOG_EXIT_PATTERN='##\[error\]Process completed with exit code'
 
@@ -387,11 +389,11 @@ function resolved_by_later_run {
     [[ -n ${event} ]] || return 1
     runs_json="$(gh run list --workflow "${workflow_path##*/}" --branch "${head_branch}" --event "${event}" \
         --limit 20 --json databaseId,conclusion 2> /dev/null || true)"
-    jq -e --argjson failed "${run_id}" '
-        [.[] | select(.databaseId > $failed)
-            | select(.conclusion == "success" or .conclusion == "failure" or .conclusion == "startup_failure")]
-        | (max_by(.databaseId) | .conclusion) == "success"
-    ' > /dev/null 2>&1 <<< "${runs_json}"
+    jq -e --argjson failed "${run_id}" "
+        [.[] | select(.databaseId > \$failed)
+            | select(.conclusion == \"success\" or ${FAILED_CONCLUSION_JQ})]
+        | (max_by(.databaseId) | .conclusion) == \"success\"
+    " > /dev/null 2>&1 <<< "${runs_json}"
 }
 
 #######################################
@@ -475,14 +477,15 @@ function collect_from_workflow_run_event {
 #######################################
 function collect_recent_failures {
     local runs_json run_line run_id workflow_name head_sha head_branch run_url run_conclusion scan_branch
-    local failure_runs startup_runs
+    local failure_runs other_failed_runs
     scan_branch="$(scan_branch_name)"
     failure_runs="$(gh run list --branch "${scan_branch}" --status failure --limit "${SCAN_BRANCH_RUN_LIMIT}" --json \
         databaseId,headSha,headBranch,url,workflowName,conclusion 2> /dev/null || echo '[]')"
-    startup_runs="$(gh run list --branch "${scan_branch}" --limit "${SCAN_BRANCH_RUN_LIMIT}" --json \
+    # --status takes one value, so the other failed conclusions are picked from the recent runs
+    other_failed_runs="$(gh run list --branch "${scan_branch}" --limit "${SCAN_BRANCH_RUN_LIMIT}" --json \
         databaseId,headSha,headBranch,url,workflowName,conclusion 2> /dev/null \
-        | jq '[.[] | select(.conclusion == "startup_failure")]' 2> /dev/null || echo '[]')"
-    runs_json="$(jq -s 'add | unique_by(.databaseId)' <<< "$(printf '%s\n%s' "${failure_runs}" "${startup_runs}")")"
+        | jq "[.[] | select(${FAILED_CONCLUSION_JQ})]" 2> /dev/null || echo '[]')"
+    runs_json="$(jq -s 'add | unique_by(.databaseId)' <<< "$(printf '%s\n%s' "${failure_runs}" "${other_failed_runs}")")"
 
     while IFS= read -r run_line; do
         [[ -z ${run_line} ]] && continue
@@ -705,7 +708,7 @@ function fetch_definition_error_excerpt {
 function fetch_failed_jobs {
     local run_id="$1"
     gh run view "${run_id}" --json jobs --jq \
-        '.jobs[] | select(.conclusion == "failure") | {name: .name, conclusion: .conclusion, url: (.url // ""), job_id: (.databaseId // null)}' \
+        ".jobs[] | select(${FAILED_CONCLUSION_JQ}) | {name: .name, conclusion: .conclusion, url: (.url // \"\"), job_id: (.databaseId // null)}" \
         2> /dev/null || true
 }
 

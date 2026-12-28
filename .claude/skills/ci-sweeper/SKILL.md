@@ -12,7 +12,7 @@ argument-hint: "[failure URL, job name, or log] [survey|apply]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
-  version: "1.6.5"
+  version: "1.6.6"
 ---
 
 **UTILITY SKILL** — CI failure triage and minimal fix, not merge or release.
