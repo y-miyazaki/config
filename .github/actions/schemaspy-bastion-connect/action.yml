@@ -31,7 +31,7 @@ inputs:
     description: "EC2 Name tag filter for auto-detection"
     required: false
   session_manager_plugin_version:
-    default: "1.2.896.0"
+    default: "1.2.936.0"
     description: "Session Manager plugin version (versioned download, GPG-verified against the pinned AWS signer key)"
     required: false
 
