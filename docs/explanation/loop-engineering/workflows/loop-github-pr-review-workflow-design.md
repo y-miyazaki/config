@@ -180,7 +180,7 @@ on-loop-github-pr-review.yaml
            record-skip → budget | gate reason (+ skip_detail)
 ```
 
-The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. After three `rejected` runs on one PR the circuit breaker refuses it (`circuit_breaker`), also with `force`, until its key is removed by PR or 30 days pass. Entity scope posts no `loop-notify-pr` comment.
+The head is never checked out or executed. The loop runs from the base checkout, and PR facts come from the event payload and read-only `gh` calls. Concurrency group `loop-github-pr-review-<pr>` with `cancel-in-progress: false` and `queue: max`. After three `rejected` runs on one PR the circuit breaker refuses it (`circuit_breaker`), also with `force`, until its key is removed by PR or 30 days pass. An entity run that delivers nothing posts one `loop-notify-pr` marker comment on the PR.
 
 ## Detect contract
 

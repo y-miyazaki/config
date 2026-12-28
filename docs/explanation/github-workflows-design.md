@@ -120,7 +120,7 @@ Use `http.extraheader` for git push authentication (same pattern as `actions/che
 
 ```bash
 git config http.https://github.com/.extraheader \
-  "AUTHORIZATION: basic [REDACTED:Authorization header] 'x-access-token:[REDACTED:API key param]' "${TOKEN}" | base64 -w0)"
+  "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
 ```
 
 **Prohibited**: `url.insteadOf` pattern (token persists in plaintext in `.git/config`)

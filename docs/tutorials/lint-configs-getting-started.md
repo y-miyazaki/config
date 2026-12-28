@@ -77,6 +77,8 @@ All checks should pass (or show only pre-existing issues in your code).
 | `.markdownlint-cli2.yaml` | Markdown linting rules               |
 | `.betterleaks.toml`       | Secret detection rules               |
 | `.commitlintrc.yaml`      | Commit message format rules          |
+| `.editorconfig`           | Editor formatting settings           |
+| `.markdown-link-check.json` | Markdown link check configuration  |
 
 ## Next Steps
 

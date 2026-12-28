@@ -68,7 +68,7 @@ This repository dogfoods the recommended tier for CI and local validation. Consu
 
 ### MCP — Runtime Resolution
 
-- MCP servers use `npx` (Node.js) or `uvx` (Python via uv) with pinned package versions in `apm.yml` `args`.
+- Most MCP servers run through `npx` (Node.js) or `uvx` (Python via uv), with pinned package versions in `apm.yml` `args`. `aws-mcp` is a remote HTTP server, and the `codebase-memory-mcp` and `terraform-mcp-server` binaries must be on `PATH`.
 - Pin versions in `apm.lock.yaml` for deterministic APM package resolution.
 - **Optional binary MCP servers** (no npm/PyPI distribution, for example `codebase-memory-mcp`) require a separate consumer install or can be omitted.
 

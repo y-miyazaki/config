@@ -72,7 +72,7 @@ Bots excluded unless `detect_pr_bot_allowlist` lists them. No `pr_require` gate.
 | Detect `should_run == false`                                                                           | No                                       |
 | Execute skipped (budget, etc.)                                                                         | No                                       |
 
-Invocation: **sibling step** in `ci-loop-agent.yaml` immediately after `loop-finalize`. Both finalize jobs (L1 and L2/L3) run it with `if: always()` when the target has one of the two numbers.
+Invocation: **sibling step** in `ci-loop-agent.yaml` immediately after `loop-finalize`. Both finalize jobs run it with `if: always()`: `finalize-l1` (L1) when `target_json.entity.number` is set, and `finalize-l2` (L2/L3) when `target_json.to.pr_number` or `target_json.entity.number` is set.
 
 ## Notification Content Layers
 
@@ -149,7 +149,7 @@ Marker: `<!-- loop-notify-pr:v1:{loop_name} -->`
 
 **Next step (L2):** Merge or close the bot fix PR above, then re-run CI on this PR.
 **Next step (L3):** Bot fix PR will auto-merge when checks pass. Wait for CI on this PR after merge.
-**Next step (entity target):** This run delivered nothing. Open the run in Meta for the details; to retry, repeat the action that started it or start `workflow_dispatch`.
+**Next step:** This run delivered nothing. Open the run in Meta for the details; to retry, repeat the action that started it or start `workflow_dispatch`.
 
 {Meta block: Actor, Branch, Commit, Attempt rows and the shared footer}
 ```
