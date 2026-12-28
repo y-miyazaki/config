@@ -54,7 +54,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 
 ## Workflow
 
-1. List open PRs and keep the ones in scope (SCOPE).
+1. List open PRs and keep the ones in scope (SCOPE). A PR opened after this listing is left to the next run.
 2. In `apply` mode, when asked to clear rate limits, tick only the Rate-Limited boxes of the Dependency Dashboard, once per run.
 3. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
 4. For each remaining PR, read the diff and the upstream release notes and judge it with [category-judgment.md](references/category-judgment.md).
