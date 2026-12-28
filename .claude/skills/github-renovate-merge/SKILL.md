@@ -14,11 +14,11 @@ metadata:
 
 ## Input
 
-| Argument           | Required | Values                                                  | Default                            |
-| ------------------ | -------- | ------------------------------------------------------- | ---------------------------------- |
-| `PR number or URL` | no       | one or more PR numbers or URLs; a URL also supplies `owner/repo` | every open Renovate PR |
-| `owner/repo`       | no       | `owner/repo` for a bare PR number                       | the repository of the working directory |
-| Edit mode          | no       | `survey` or `apply`                                     | `survey`                           |
+| Argument           | Required | Values                                                           | Default                                          |
+| ------------------ | -------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| `PR number or URL` | no       | one or more PR numbers or URLs; a URL also supplies `owner/repo` | every open Renovate PR                           |
+| `owner/repo`       | no       | `owner/repo` for a bare PR number                                | the repository of the working directory          |
+| `survey\|apply`    | no       | `survey` or `apply`                                              | `survey`; `apply` when the request asks to merge |
 
 - Authenticated `gh` environment (required)
 - Consumer context may add hold rules (for example a version that must not move)
@@ -57,17 +57,17 @@ Return the report in [references/common-output-format.md](references/common-outp
 2. In `apply` mode, when asked to clear rate limits, tick only the Rate-Limited boxes of the Dependency Dashboard, once per run.
 3. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
 4. For each remaining PR, read the diff and the upstream release notes and judge it with [category-judgment.md](references/category-judgment.md).
-5. In `apply` mode, merge each passing PR that meets the MERGE checks (when approval was requested, approve that commit first), using the repository's usual merge method. After each merge, re-read the remaining PRs.
+5. In `apply` mode, merge each passing PR that meets the MERGE checks (when approval was requested, approve that commit first). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, re-read the remaining PRs.
 6. Report every merged, held and unconfirmed PR.
 
 ### Error Handling
 
-| Condition                             | Severity    | Action                                  |
-| ------------------------------------- | ----------- | --------------------------------------- |
-| `gh` not authenticated or 403         | Fatal       | Stop and report the command and error   |
-| Release notes cannot be read          | Recoverable | Hold the PR and name what was not read  |
-| Head changed between review and merge | Recoverable | Repeat steps 3 and 4 on the new head    |
-| Merge refused by branch protection    | Recoverable | Hold the PR                             |
+| Condition                             | Severity    | Action                                 |
+| ------------------------------------- | ----------- | -------------------------------------- |
+| `gh` not authenticated or 403         | Fatal       | Stop and report the command and error  |
+| Release notes cannot be read          | Recoverable | Hold the PR and name what was not read |
+| Head changed between review and merge | Recoverable | Repeat steps 3 and 4 on the new head   |
+| Merge refused by branch protection    | Recoverable | Hold the PR                            |
 
 ### Examples
 
