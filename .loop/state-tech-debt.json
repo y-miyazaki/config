@@ -1,37 +1,19 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-22T08:39:16Z",
-      "outcome": "rejected",
-      "consecutive_failures": 2,
+      "last_run": "2026-12-28T08:31:16Z",
+      "outcome": "pr_created",
+      "consecutive_failures": 0,
       "last_sha": "b1ea71f18b3c65ed2042cd3267db583a2b5fdda1",
-      "open_rejections": [
-        {
-          "attempt": 1,
-          "files": [
-            "docs/report/tech-debt/2026-12-22.md"
-          ],
-          "issue": "1. Scope line 'Commit range' has a corrupted SHA (39 chars: b1ea71f18b3c65ed2042d3267db583a2b5fdda1; the prior value was b1ea71f18b3c65ed2042cd3267db583a2b5fdda1). 2. Scope line 'Signals: 59' contradicts detect input signal_count: 61. 3. The paths and counts in the Dismissed table, TD-006 (17 workflow files), and TD-003 (the .loop ledger file being absent from main) could not be verified in this check.",
-          "fix": "1. Restore the full 40-char SHA b1ea71f18b3c65ed2042cd3267db583a2b5fdda1. 2. Set Signals to 61 and keep the note that marker signals were truncated. 3. Verify each cited path and line, the workflow-file count, and the TD-003 claim against the repository, and drop or correct any that fail."
-        },
-        {
-          "attempt": 2,
-          "files": [
-            "docs/report/tech-debt/2026-12-22.md"
-          ],
-          "issue": "Agent report output format or Changes/Deferred consistency failed",
-          "fix": "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis"
-        },
-        {
-          "attempt": 3,
-          "files": [
-            "docs/report/tech-debt/2026-12-22.md"
-          ],
-          "issue": "Agent report output format or Changes/Deferred consistency failed",
-          "fix": "Emit ## Overview, ## Summary (### Changes + ### Deferred), and ## Verification per loop PR body skill contract; reconcile with git diff before synthesis"
-        }
-      ],
-      "last_reject_reason": "Missing ## Overview in agent output\nMissing ## Summary in agent output\nMissing ## Verification in agent output\nMissing ### Changes under ## Summary while branch has file changes\nBranch diff includes docs/report/tech-debt/2026-12-22.md but ### Changes table omits it"
+      "open_rejections": [],
+      "last_reject_reason": "Prior rejection fixed: recounting all 18 workflow files by commit subject gives a maximum of 38 (ci-loop-agent.yaml), matching the corrected text; the delta is that one figure, scope is one allowlisted report, low risk (docs only). Upstream 404s were not re-checked.",
+      "pending": {
+        "sha": "1dcf63db475246cb54a74e19d0529ba75b29cabc",
+        "pr": 1702,
+        "pr_url": "https://github.com/y-miyazaki/config/pull/1702",
+        "loop_name": "tech-debt",
+        "created_at": "2026-12-28T08:31:16Z"
+      }
     }
   }
 }
