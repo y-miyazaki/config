@@ -4,10 +4,12 @@
 ## Merged
 
 | PR | Update | Version | Basis |
+| --- | --- | --- | --- |
 
 ## Held
 
 | PR | Update | Current -> New | Reason |
+| --- | --- | --- | --- |
 
 ## Not Confirmed
 
