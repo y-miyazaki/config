@@ -17,10 +17,12 @@ CI shows that what it runs still passes. It does not show how behavior changes f
 | Changed default or permission                                       | Behavior changes without a failing check |
 | Deprecation or removal of something the repository or consumers use | It breaks in a later update              |
 | New hook, network access or telemetry in an agent or editor plugin  | It runs outside CI                       |
-| Open advisory or compromise report                                  | CI does not check provenance             |
+| Advisory or compromise report that covers the new version and not the current one | CI does not check provenance |
 | SHA or checksum differs from the published one                      | The pin may not be the release           |
 | A source above cannot be read                                       | The result is unknown, not safe          |
 
 A repository shared as a base for others is judged by what its consumers would receive, not only by what its own CI runs.
+
+An advisory that already covers the current version is not a reason to hold: the update does not add the exposure. Name it in the report.
 
 Record, for each PR, what was read and what was not.
