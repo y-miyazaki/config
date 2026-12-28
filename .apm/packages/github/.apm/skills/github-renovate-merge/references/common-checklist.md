@@ -16,5 +16,5 @@
 ## Merge (MERGE)
 
 - MERGE-01 (MUST): The merged head is the reviewed head: pass the reviewed commit SHA to the merge command (`gh pr merge --match-head-commit <sha>`). An approval names the same SHA (`commit_id` of the create-review API: `gh api repos/{owner}/{repo}/pulls/<number>/reviews -f event=APPROVE -f commit_id=<sha>`), because `gh pr review --approve` approves whatever the head is at that moment
-- MERGE-02 (MUST): The PR is mergeable without bypassing any protection (no `--admin`) and merges now, not later (no `--auto`). A PR that only lacks a required approval nobody asked this run to give is held with that reason
-- MERGE-03 (MUST): The checks ran on a base that includes every earlier merge of this run; otherwise hold the PR until they rerun
+- MERGE-02 (MUST): The PR is mergeable without bypassing any protection (no `--admin`) and merges now, not later (no `--auto`). A PR that only lacks a required approval, in a run without `approve`, is held with that reason
+- MERGE-03 (MUST): The checks ran on a base that includes every earlier merge of this run. Otherwise tick the rebase/retry checkbox in the PR body (change nothing else in the body; never update the branch yourself, a commit that is not Renovate's fails GATE-02), then wait for Renovate's new head and for its checks to finish. Waiting costs nothing, so wait up to the limit before holding the PR
