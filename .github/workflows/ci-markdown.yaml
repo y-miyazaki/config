@@ -33,7 +33,7 @@ on:
         required: false
         type: string
       node_version:
-        default: "24.18.1"
+        default: "24.24.0"
         description: "Node.js version for markdown-link-check install"
         required: false
         type: string

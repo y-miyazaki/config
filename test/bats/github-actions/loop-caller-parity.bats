@@ -34,6 +34,7 @@
 # - callers that read untrusted text allow no repository script
 # - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
 # - every on-loop fix caller with a ** allowlist denies .github actions and workflows
+# - every on-loop fix job whose allowlist reaches a hook package denies it (boundary violation)
 
 bats_require_minimum_version 1.5.0
 
@@ -1497,11 +1498,26 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     [ "$status" -eq 0 ]
 }
 
-@test "renovate tracks the code-review claude CLI pin without automerge" {
+@test "every claude loop caller pins the exact CLI version of mise.toml" {
+    local file callers pins versions mise_version
+    for file in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        callers=$(grep -cE '^      agent_engine: claude$' "${file}" || true)
+        pins=$(grep -cE '^      agent_cli_version: [0-9]+\.[0-9]+\.[0-9]+$' "${file}" || true)
+        echo "${file}: ${callers} claude jobs, ${pins} pins"
+        [ "${callers}" -eq "${pins}" ]
+    done
+    versions=$(grep -hE '^      agent_cli_version: ' "${ROOT}"/.github/workflows/on-loop-*.yaml | awk '{print $2}' | sort -u)
+    mise_version=$(sed -nE 's/^claude = \{ version = "([0-9.]+)".*/\1/p' "${ROOT}/mise.toml")
+    [ -n "${mise_version}" ]
+    [ "${versions}" = "${mise_version}" ]
+}
+
+@test "renovate tracks the claude CLI pin of every loop caller in one group with mise, without automerge" {
     run jq -e '
         (.customManagers // [] | map(select(.depNameTemplate == "@anthropic-ai/claude-code" and .datasourceTemplate == "npm"
-            and (.managerFilePatterns | join(" ") | contains("on-loop-code-review")))) | length) == 1
-        and ((.packageRules | map(select((.matchDepNames // []) | index("@anthropic-ai/claude-code"))) | last | .automerge) == false)' "${ROOT}/.github/renovate.json"
+            and .managerFilePatterns == ["/^\\.github/workflows/on-loop-[^/]+\\.yaml$/"])) | length) == 1
+        and ((.packageRules | map(select((.matchPackageNames // []) | index("@anthropic-ai/claude-code"))) | last
+            | .automerge == false and .groupName == "claude-code" and (.matchPackageNames | index("anthropics/claude-code") != null)))' "${ROOT}/.github/renovate.json"
     [ "$status" -eq 0 ]
 }
 
@@ -1584,7 +1600,35 @@ PY
         # report-target callers never push edits
         [[ $(grep -c 'agent_edit_target: fix' "${file}") -gt 0 ]] || continue
         jobs=$(grep -cF 'agent_edit_allowlist: "**"' "${file}" || true)
-        denied=$(grep -cF 'agent_edit_denylist: ".github/actions/**,.github/workflows/**"' "${file}" || true)
+        denied=$(grep -cF 'agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"' "${file}" || true)
         [ "${jobs}" -eq "${denied}" ]
     done
+}
+
+@test "every on-loop fix job whose allowlist reaches a hook package denies it (boundary violation)" {
+    # The hooks run on every agent session, so an agent edit there would run code in the next one.
+    # shellcheck source=/dev/null
+    source "${ROOT}/.github/actions/lib/loop/_all.sh"
+    local file line allow="" deny="" hooks total checked=0
+    hooks=$(cd "${ROOT}" && git ls-files '.apm/packages/*-hooks-*')
+    [ -n "${hooks}" ]
+    total=$(wc -l <<< "${hooks}")
+    run edit_paths_path_matches_glob ".apm/packages/github/apm.yml" ".apm/packages/*-hooks-*/**"
+    [ "${status}" -ne 0 ]
+    for file in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        while IFS= read -r line; do
+            case "${line}" in
+                *agent_edit_allowlist:*) allow="${line#*: }" deny="" ;;
+                *agent_edit_denylist:*) deny="${line#*: }" ;;
+                *"agent_edit_target: fix"*)
+                    allow="${allow//\"/}" deny="${deny//\"/}"
+                    [ "$(AGENT_EDIT_ALLOWLIST="${allow}" edit_paths_collect_allowlist_violations "${hooks}" | wc -l)" -lt "${total}" ] || continue
+                    echo "${file}: hook packages are editable (deny: ${deny})"
+                    [ "$(AGENT_EDIT_DENYLIST="${deny}" edit_paths_collect_denylist_violations "${hooks}" | wc -l)" -eq "${total}" ]
+                    checked=$((checked + 1))
+                    ;;
+            esac
+        done < "${file}"
+    done
+    [ "${checked}" -gt 0 ]
 }

@@ -13,16 +13,89 @@
   ],
   "customManagers": [
     {
-      "description": "CustomManager: Track the pinned Claude Code CLI version of the on-loop-code-review caller (repo-local: the built-in code-review skill ships inside the CLI, so every update needs a human review)",
+      "description": "CustomManager: Track the pinned Claude Code CLI version of every on-loop caller (repo-local: the CLI runs with the loop credentials and ships the built-in code-review skill, so every update needs a human review)",
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/on-loop-code-review\\.yaml$/"
-      ],
+      "managerFilePatterns": ["/^\\.github/workflows/on-loop-[^/]+\\.yaml$/"],
       "matchStrings": [
         "agent_cli_version:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?"
       ],
       "depNameTemplate": "@anthropic-ai/claude-code",
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "CustomManager: Track the AWS SDK core version of cd-aws-schemaspy and scripts/db (repo-local paths)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/cd-aws-schemaspy\\.yaml$/",
+        "/^scripts/db/lib/pinned_download\\.sh$/"
+      ],
+      "matchStrings": [
+        "AWS_SDK_CORE_VERSION(?:: |=)\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "com.amazonaws:aws-java-sdk-core",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "description": "CustomManager: Track the MySQL JDBC version of cd-aws-schemaspy and scripts/db (repo-local paths)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/cd-aws-schemaspy\\.yaml$/",
+        "/^scripts/db/lib/pinned_download\\.sh$/"
+      ],
+      "matchStrings": [
+        "JDBC_VERSION_MYSQL(?:: |=)\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "com.mysql:mysql-connector-j",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "description": "CustomManager: Track the PostgreSQL JDBC version of cd-aws-schemaspy and scripts/db (repo-local paths)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/cd-aws-schemaspy\\.yaml$/",
+        "/^scripts/db/lib/pinned_download\\.sh$/"
+      ],
+      "matchStrings": [
+        "JDBC_VERSION_POSTGRESQL(?:: |=)\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "org.postgresql:postgresql",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "description": "CustomManager: Track the Redshift JDBC version of cd-aws-schemaspy and scripts/db (repo-local paths)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/cd-aws-schemaspy\\.yaml$/",
+        "/^scripts/db/lib/pinned_download\\.sh$/"
+      ],
+      "matchStrings": [
+        "JDBC_VERSION_REDSHIFT(?:: |=)\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "com.amazon.redshift:redshift-jdbc42",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "description": "CustomManager: Update the SchemaSpy tag, pinned URL and SHA-256 of scripts/db together",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/db/lib/pinned_download\\.sh$/"],
+      "matchStrings": [
+        "SCHEMASPY_DEFAULT_TAG=\"(?<currentValue>v[\\d.]+)\"[\\s\\S]*?/schemaspy-app\\.jar\"\\)\\s*\\n\\s*echo \"(?<currentDigest>[a-f0-9]{64})\""
+      ],
+      "depNameTemplate": "schemaspy/schemaspy",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "description": "CustomManager: Track the Session Manager plugin version (GPG-verified on install, so it needs no checksum)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/actions/schemaspy-bastion-connect/action\\.yml$/"
+      ],
+      "matchStrings": [
+        "session_manager_plugin_version:\\s*\\n\\s*default:\\s*\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "aws/session-manager-plugin",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "loose"
     }
   ],
   "packageRules": [
@@ -55,7 +128,6 @@
         "jdx/mise",
         "kayac/ecspresso",
         "kayac/ecspresso-action",
-        "microsoft/apm",
         "pipx:semgrep",
         "semgrep",
         "tcort/markdown-link-check",
@@ -85,11 +157,33 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Rules: Never automerge the Claude Code CLI pin of the on-loop-code-review caller (a version change can silently change the built-in code-review skill)",
+      "description": "Rules: Keep the mise Python below 3.15: headroom-ai (pipx) depends on onnxruntime, which has no cp315 wheels yet. Remove when it ships them",
+      "allowedVersions": "<3.15",
+      "matchDepNames": ["python"],
+      "matchFileNames": ["mise.toml"],
+      "matchManagers": ["mise"]
+    },
+    {
+      "description": "Rules: Group the Claude Code CLI of mise and the on-loop callers, so local sessions and loops run the same version. Never automerged: a version change can silently change loop behavior and the built-in code-review skill",
+      "groupName": "claude-code",
       "automerge": false,
-      "matchDepNames": ["@anthropic-ai/claude-code"],
-      "matchFileNames": [".github/workflows/on-loop-code-review.yaml"],
-      "matchManagers": ["custom.regex"]
+      "minimumReleaseAge": "7 days",
+      "matchPackageNames": [
+        "@anthropic-ai/claude-code",
+        "anthropics/claude-code"
+      ]
+    },
+    {
+      "description": "Rules: Group the JARs SchemaSpy loads. Never automerged: Renovate cannot compute their SHA-256, so Bats fails until scripts/self/ci/update_jar_checksums.sh is run on the branch",
+      "groupName": "schemaspy-jars",
+      "automerge": false,
+      "minimumReleaseAge": "7 days",
+      "matchPackageNames": [
+        "com.amazon.redshift:redshift-jdbc42",
+        "com.amazonaws:aws-java-sdk-core",
+        "com.mysql:mysql-connector-j",
+        "org.postgresql:postgresql"
+      ]
     }
   ]
 }

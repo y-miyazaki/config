@@ -119,25 +119,25 @@ Keys passed in `on-loop-code-review.yaml` via `with:` on `ci-loop-caller.yaml`. 
 
 Schedule: **`0 9 * * 3`** (Wednesday 09:00 UTC, weekly) and `workflow_dispatch`. Concurrency group `loop-state-main`, shared with the other loops that write state on `main`.
 
-| Input                                                   | Dogfood value                                                                  |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `level` / `delivery`                                    | `L2` / `issue_create`                                                          |
-| `loop_name`                                             | `code-review` (state file `.loop/state-code-review.json`)                      |
-| `detect_script`                                         | omitted (built-in range detect)                                                |
-| `detect_branch_match` / `state_branch`                  | `main` / `main`                                                                |
-| `detect_max_targets`                                    | `1`                                                                            |
-| `agent_engine` / `agent_cli_version`                    | `claude` / `2.1.357` (pinned; see [CLI version pinning](#cli-version-pinning)) |
-| `agent_maker_skill_name`                                | `code-review` (Claude Code built-in skill)                                     |
-| `agent_maker_model` / `agent_checker_model`             | `claude-sonnet-5-6` / `claude-opus-5-6`                                        |
-| `agent_edit_target` / `agent_edit_allowlist`            | `report` / `.loop-code-review/findings.json` only                              |
-| `agent_unchanged_verdict`                               | `REJECT` (mandatory for `issue_create`)                                        |
-| `agent_tool_allowlist`                                  | `Bash(git cat-file:*)`, `Bash(git ls-files:*)`, `Bash(git rev-parse:*)`        |
-| `agent_tool_denylist`                                   | `Agent` (no cap on sub-agent count exists, so the maker may not spawn any)     |
-| `finalize_script`                                       | `scripts/self/loop/render_code_review_issues.sh`                               |
-| `finalize_label_allowlist`                              | `loop:code-review`                                                             |
-| `finalize_issue_limit`                                  | `3`                                                                            |
-| `agent_loop_max_attempts`                               | `3`                                                                            |
-| `budget_max_runs_per_day` / `budget_max_tokens_per_day` | `2` / `8000000`                                                                |
+| Input                                                   | Dogfood value                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `level` / `delivery`                                    | `L2` / `issue_create`                                                       |
+| `loop_name`                                             | `code-review` (state file `.loop/state-code-review.json`)                   |
+| `detect_script`                                         | omitted (built-in range detect)                                             |
+| `detect_branch_match` / `state_branch`                  | `main` / `main`                                                             |
+| `detect_max_targets`                                    | `1`                                                                         |
+| `agent_engine` / `agent_cli_version`                    | `claude` / pinned `X.Y.Z` (see [CLI version pinning](#cli-version-pinning)) |
+| `agent_maker_skill_name`                                | `code-review` (Claude Code built-in skill)                                  |
+| `agent_maker_model` / `agent_checker_model`             | `claude-sonnet-5-6` / `claude-opus-5-6`                                     |
+| `agent_edit_target` / `agent_edit_allowlist`            | `report` / `.loop-code-review/findings.json` only                           |
+| `agent_unchanged_verdict`                               | `REJECT` (mandatory for `issue_create`)                                     |
+| `agent_tool_allowlist`                                  | `Bash(git cat-file:*)`, `Bash(git ls-files:*)`, `Bash(git rev-parse:*)`     |
+| `agent_tool_denylist`                                   | `Agent` (no cap on sub-agent count exists, so the maker may not spawn any)  |
+| `finalize_script`                                       | `scripts/self/loop/render_code_review_issues.sh`                            |
+| `finalize_label_allowlist`                              | `loop:code-review`                                                          |
+| `finalize_issue_limit`                                  | `3`                                                                         |
+| `agent_loop_max_attempts`                               | `3`                                                                         |
+| `budget_max_runs_per_day` / `budget_max_tokens_per_day` | `2` / `8000000`                                                             |
 
 `agent_maker_instructions` and `agent_checker_instructions` are defined inline in the caller workflow. The checker rubric requires, for every finding, `title`, `body`, `fingerprint`, and `evidence` (`path`, `start_line`, `end_line`) with the cited lines present in the `<since>..<head>` diff.
 
@@ -246,7 +246,7 @@ Circuit breaker and cooldown rules: [Retry Policy](../loop-engineering-design.md
 
 ### CLI version pinning
 
-The built-in `code-review` skill ships inside the Claude Code CLI, so a CLI update can change the loop behavior silently. The caller pins `agent_cli_version: 2.1.357`. A repo-local Renovate regex manager in `.github/renovate.json` tracks that line; a package rule disables automerge for it, so a human reviews each version change.
+The built-in `code-review` skill ships inside the Claude Code CLI, so a CLI update can change the loop behavior silently. The CLI also runs with the loop credentials, so an unreviewed release must not reach a run. Every `on-loop-*` caller therefore sets the same exact `agent_cli_version`; the reusable default stays `latest` because the four engines share the input. A repo-local Renovate regex manager in `.github/renovate.json` tracks those lines. A package rule groups them with the `claude` entry of `mise.toml`, so local sessions and loops move to the same version in one pull request (Bats fails when they differ), and disables automerge, so a human reviews each version change. Releases younger than seven days are not proposed.
 
 ## Implementation Checklist
 

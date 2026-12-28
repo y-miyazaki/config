@@ -2,44 +2,22 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "customManagers": [
     {
-      "description": "CustomManager: Update absc version in workflow inputs (disabled: requires checksum update)",
+      "description": "CustomManager: Update version, SHA-256 checksum and comment URL of every <tool>_checksum workflow input together (the version default must equal the release tag in the comment URL)",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
       "matchStrings": [
-        "absc_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
+        "[a-z0-9_]+_checksum:\\s*\\n\\s*default:\\s*\"(?<currentDigest>[a-f0-9]{64})\"[^\\n]*\\n\\s*# To get checksum: [^\\n]*https://github\\.com/(?<depName>[^/\\s\"]+/[^/\\s\"]+)/releases/download/(?<currentValue>v?\\d[\\d.]*)/[\\s\\S]*?\\n\\s*[a-z0-9_]+_version:\\s*\\n\\s*default:\\s*\"v?\\d[\\d.]*\""
       ],
-      "depNameTemplate": "y-miyazaki/absc",
-      "datasourceTemplate": "github-releases"
+      "datasourceTemplate": "github-release-attachments"
     },
     {
-      "description": "CustomManager: Update actionlint version in workflow inputs (disabled: requires checksum update)",
+      "description": "CustomManager: Update aqua version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
       "matchStrings": [
-        "actionlint_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+        "aqua_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
       ],
-      "depNameTemplate": "rhysd/actionlint",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "description": "CustomManager: Update APM CLI version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "apm_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "microsoft/apm",
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "description": "CustomManager: Update arc version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "arc_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "y-miyazaki/arc",
+      "depNameTemplate": "aquaproj/aqua",
       "datasourceTemplate": "github-releases"
     },
     {
@@ -75,17 +53,6 @@
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "CustomManager: Update ghalint version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "ghalint_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "suzuki-shunsuke/ghalint",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
       "description": "CustomManager: Update Go version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
@@ -95,16 +62,6 @@
       "depNameTemplate": "golang/go",
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^go(?<version>.*)$"
-    },
-    {
-      "description": "CustomManager: Update go-jsonnet version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "jsonnet_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>v[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "google/go-jsonnet",
-      "datasourceTemplate": "github-releases"
     },
     {
       "description": "CustomManager: Update golangci-lint version in workflow inputs",
@@ -147,17 +104,6 @@
       "datasourceTemplate": "pypi"
     },
 
-    {
-      "description": "CustomManager: Update gremlins version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "gremlins_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "go-gremlins/gremlins",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
     {
       "description": "CustomManager: Update markdown-link-check version in workflow inputs",
       "customType": "regex",
@@ -229,17 +175,6 @@
       "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {
-      "description": "CustomManager: Update schemaspy version in workflow inputs",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "schemaspy_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "schemaspy/schemaspy",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
       "description": "CustomManager: Update shellcheck version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
@@ -260,17 +195,6 @@
       "depNameTemplate": "hashicorp/terraform",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v?(?<version>.*)$"
-    },
-    {
-      "description": "CustomManager: Update tfcmt version in workflow inputs (disabled: requires checksum update)",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "tfcmt_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "suzuki-shunsuke/tfcmt",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {
       "description": "CustomManager: Update tflint version in workflow inputs",
@@ -303,9 +227,9 @@
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "CustomManager: Update node version in loop composite action inputs",
+      "description": "CustomManager: Update node version in workflow and composite action inputs",
       "customType": "regex",
-      "managerFilePatterns": ["/\\.github/actions/.*action\\.ya?ml$/"],
+      "managerFilePatterns": ["/\\.github/(actions|workflows)/.*\\.ya?ml$/"],
       "matchStrings": [
         "node_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
       ],
@@ -340,22 +264,6 @@
   ],
   "packageRules": [
     {
-      "description": "Rules: Disable updates for tools whose workflow input pins require a checksum update (enabled is not valid inside customManagers)",
-      "enabled": false,
-      "matchDepNames": [
-        "go-gremlins/gremlins",
-        "google/go-jsonnet",
-        "microsoft/apm",
-        "rhysd/actionlint",
-        "suzuki-shunsuke/ghalint",
-        "suzuki-shunsuke/tfcmt",
-        "y-miyazaki/absc",
-        "y-miyazaki/arc"
-      ],
-      "matchFileNames": [".github/workflows/**", ".github/actions/**"],
-      "matchManagers": ["custom.regex"]
-    },
-    {
       "description": "Rules: Update tool versions in GitHub Actions workflow inputs",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".github/workflows/**", ".github/actions/**"],
@@ -377,6 +285,11 @@
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
       "automerge": true
+    },
+    {
+      "description": "Rules: Never automerge checksum-coupled tools (the checksum is computed from the new asset, so it does not prove the release is trustworthy; a human reviews each update)",
+      "automerge": false,
+      "matchDatasources": ["github-release-attachments"]
     }
   ]
 }

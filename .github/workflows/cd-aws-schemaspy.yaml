@@ -11,7 +11,8 @@
 # Design Rules:
 #   - NOTE: accepted: the DB schema artifact (retention 30 days) is readable by anyone who can read the repository's workflow runs. Why: running this from a public repository is out of scope. Revisit: when public-repository use is supported
 #   - Every downloaded JAR is verified with a fixed SHA-256 before it is cached or run
-#   - Change schemaspy_version together with schemaspy_checksum; change a JDBC or SDK version together with its *_CHECKSUM env
+#   - Change schemaspy_version together with schemaspy_checksum; change a JDBC or SDK version together with
+#     scripts/db/lib/pinned_download.sh, then run scripts/self/ci/update_jar_checksums.sh for the *_CHECKSUM env
 #
 # Dependencies:
 #   - Secret AWS_IAM_ROLE_ARN
@@ -122,7 +123,7 @@ on:
         required: false
         type: string
       schemaspy_version:
-        default: "7.0.2"
+        default: "v7.0.2"
         description: "SchemaSpy version to use"
         required: false
         type: string
@@ -319,7 +320,7 @@ jobs:
 
           echo "Cache miss: downloading SchemaSpy and all JDBC drivers"
 
-          curl -fSL -o schemaspy.jar "https://github.com/schemaspy/schemaspy/releases/download/v${SCHEMASPY_VERSION}/schemaspy-app.jar"
+          curl -fSL -o schemaspy.jar "https://github.com/schemaspy/schemaspy/releases/download/v${SCHEMASPY_VERSION#v}/schemaspy-app.jar"
           curl -fSL -o jdbc-mysql.jar "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/${JDBC_VERSION_MYSQL}/mysql-connector-j-${JDBC_VERSION_MYSQL}.jar"
           curl -fSL -o jdbc-postgresql.jar "https://jdbc.postgresql.org/download/postgresql-${JDBC_VERSION_POSTGRESQL}.jar"
           curl -fSL -o jdbc-redshift.jar "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/${JDBC_VERSION_REDSHIFT}/redshift-jdbc42-${JDBC_VERSION_REDSHIFT}.jar"

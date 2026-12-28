@@ -7,6 +7,7 @@
 #   Runs on: workflow_dispatch, workflow_run
 #
 # Design Rules:
+#   - Edits stay outside the hook packages (agent_edit_denylist): a hook runs in every agent session
 #   - Every on-ci-* / on-cd-* workflow is listed under workflow_run.workflows or here with a reason; checked by
 #     test/bats/github-actions/loop-event-matrix.bats
 #   - Not watched: on-ci-claude-plugins-update-pins (scheduled update; the next run retries)
@@ -100,7 +101,9 @@ jobs:
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
       agent_checker_path_pattern: '[[:alnum:]_.-]+/[^[:space:],)]+\.(md|ya?ml|sh|go|toml|json)'
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: ".apm/packages/**,docs/**/*.md,renovate/**,scripts/**,test/**,apm.yml,mise.toml,mkdocs.yml,README.md"
+      agent_edit_denylist: ".apm/packages/*-hooks-*/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3
@@ -110,6 +113,7 @@ jobs:
         Classify flakes and infra/env failures as Watch — do not edit code for those.
         When you edit nothing and every failure needs no change from this loop, add the line `Outcome: watch`
         (see the skill's Watch marker). Leave it out if you could not identify or fix a failure that may be fixable.
+        Classify a failure that needs a change under `.apm/packages/*-hooks-*/**` as Watch: it is on the edit denylist (hooks run in every agent session).
         Apply the smallest change that resolves the logged failure.
 
         ## Stack routing (validation / repair skills)

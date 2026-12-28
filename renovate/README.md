@@ -48,7 +48,7 @@ This section defines the intended update policy first, independent from implemen
 - Python: `python`
 - Terraform: `terraform`
 - tflint plugins: `tflint`
-- Cross-file grouped tools: `apm`, `ecspresso`, `ecschedule`, `betterleaks`, `golangci-lint`, `goreleaser`, `markdownlint-cli2`, `mise`, `pytest`, `ruff`, `semgrep`, `terraform`, `tflint`, `trivy`, `zizmor`
+- Cross-file grouped tools: `actionlint`, `apm`, `aqua`, `ecspresso`, `ecschedule`, `betterleaks`, `cosmic-ray`, `golangci-lint`, `goreleaser`, `ghalint`, `go-jsonnet`, `govulncheck`, `gremlins`, `markdownlint-cli2`, `mise`, `node`, `pytest`, `ruff`, `semgrep`, `shfmt`, `terraform`, `terraform-docs`, `tflint`, `trivy`, `zizmor`
 - Automerged updates: `automerge`
 - Baseline for dependency PRs: `dependencies`
 
@@ -152,10 +152,13 @@ Reference: Verifying if minimumReleaseAge applies to images via ECR pull-through
 
 Status: **suspended** (since 2026-12-09).
 
-- Why: HashiCorp repositories were compromised on 2026-12-05 (advisory HCSEC-2026-64). Until HashiCorp finishes rotating its signing keys, a new `hashicorp/*` release cannot be trusted, so automatic update PRs could bring in a tampered provider, action, or CLI binary.
+- Why: HashiCorp repositories were compromised on 2026-12-05 (advisory HCSEC-2026-64). HashiCorp verified its published releases and found no evidence that the signing keys were exfiltrated (bulletin of 2026-12-15), but it has not withdrawn its advice to avoid automated upgrades or announced that normal releases have resumed (checked 2026-12-28). Until then, automatic update PRs could bring in a tampered provider, action, or CLI binary.
 - What is stopped: all `hashicorp/**`, `aqua:hashicorp/**`, `github.com/hashicorp/**` and `go:github.com/hashicorp/**` packages, such as the `hashicorp/aws` and `hashicorp/awscc` providers, `hashicorp/setup-terraform`, and the Terraform CLI (`hashicorp/terraform`, `aqua:hashicorp/terraform`). Lock file maintenance for `.terraform.lock.hcl` is also stopped, because it can refresh provider versions within the constraints.
 - Where: the last two rules in `packageRules` of `default.json`. Every repository that extends `renovate/default` is affected. Repositories that use Dependabot have an `ignore` entry for `hashicorp/*` in `.github/dependabot.yml` (`terraform` and `github-actions` ecosystems).
-- How to resume: when HashiCorp announces that the rotation is complete and the new releases are verified, delete the two rules from `default.json` and the `hashicorp/*` `ignore` entries from every `dependabot.yml`, then remove this section.
+- When to resume: both conditions are met.
+  1. HashiCorp withdraws the advice to avoid automated upgrades, or announces that normal releases have resumed. Check the [HCSEC-2026-64 bulletin](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-17-2026/78844).
+  2. A release published after that announcement has been out for at least 7 days with no reported problem.
+- How to resume: delete the two rules from `default.json` and the `hashicorp/*` `ignore` entries from every `dependabot.yml`, then remove this section.
 
 ### tflint Plugins (`terraform-linters/tflint-ruleset-aws`)
 
@@ -221,7 +224,6 @@ Each group rule sets:
 
 Enabled managers include:
 
-- `microsoft/apm` (mise `github:microsoft/apm`; the `apm_version` workflow input is checksum-coupled and disabled)
 - `jdx/mise` (workflow input + Dockerfile ARG)
 - `kayac/ecspresso`
 - `mkdocs-material` and `mdx-truly-sane-lists` (PyPI pins in workflow `pip_packages` inputs and the `mise.toml` mkdocs postinstall)
@@ -232,25 +234,30 @@ Enabled managers include:
 - `golangci/golangci-lint`
 - `golang.org/x/vuln` (`go` datasource)
 - `golang/go`
+- `node` (`node_version` input of workflows and composite actions, `node-version` datasource)
 - `python` (`python_version` input, `python-version` datasource; only `X.Y.Z` defaults, so `3.x` is left alone)
 - `pytest`
 - `ruff` (`ruff_version` input, pypi)
 - `cosmic-ray` (`cosmic_ray_version` input, pypi)
 - `goreleaser/goreleaser`
 - `koalaman/shellcheck`
-- `schemaspy/schemaspy`
 - `semgrep`
 
-Disabled managers (checksum-coupled updates) include:
+### Checksum-Coupled Tools
 
-- `y-miyazaki/absc`
-- `y-miyazaki/arc`
-- `go-gremlins/gremlins`
-- `google/go-jsonnet`
-- `microsoft/apm` (the mise `github:microsoft/apm` entry still updates; bump `apm_version` and `apm_checksum` in `ci-apm-audit` and `ci-apm-update-lock` by hand)
-- `suzuki-shunsuke/tfcmt`
-- `rhysd/actionlint`
-- `suzuki-shunsuke/ghalint`
+One manager covers every `<tool>_checksum` workflow input. It uses the `github-release-attachments` datasource, which finds the asset by its current checksum, downloads the same asset of the new release, and updates `<tool>_version`, `<tool>_checksum` and the comment URL in one pull request. These updates are never automerged: the checksum is computed from the new asset, so it does not prove that the release is trustworthy.
+
+A new tool needs no Renovate change when its input follows this form (checked by `test/bats/github-actions/workflow-tool-checksum.bats`):
+
+- `<tool>_checksum` has a `# To get checksum: curl ... "https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>"` comment
+- `<tool>_version` comes after it, and its default equals `<tag>` (with the `v` when the tag has one)
+- An asset name that contains the version is written with `{version}` in the comment, and the install step sets `strip_v_prefix: "true"` when the asset name has no `v`
+
+To update the same pins by hand, run `bash scripts/self/ci/update_tool_checksums.sh`.
+
+### SchemaSpy JARs
+
+The versions of the JDBC drivers and the AWS SDK are in `cd-aws-schemaspy.yaml` and `scripts/db/lib/pinned_download.sh`. The repo-local managers in `.github/renovate.json` update both in one pull request (group `schemaspy-jars`), but Renovate cannot compute the SHA-256 of a Maven artifact. The pull request therefore fails `test/bats/github-actions/tool-version-alignment.bats` until you run `bash scripts/self/ci/update_jar_checksums.sh` on its branch and push the result.
 
 ## APM MCP Version Rules (`apm-mcp-version.json`)
 

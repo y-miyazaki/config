@@ -14,7 +14,9 @@
 #   - Default target is .github/workflows/*.yaml under the repository root; FILE paths resolve against the current directory
 #   - A release is eligible only when published_at is at least --min-age-days (default 7) old; drafts and prereleases never are
 #   - Version, checksum, and URL comment of one tool change together or not at all
-#   - The asset URL is the comment URL with the current version replaced by the new one
+#   - The asset URL is the comment URL with the current version replaced by the new one; {version} in the asset name
+#     stands for the version without v (Renovate rewrites only the tag, so a literal there would go stale)
+#   - Renovate updates the same pins (renovate/github-actions-tool-version.json); this script is the manual path
 #   - A tool whose comment URL is not a GitHub release asset is reported and skipped
 #   - Any failed lookup or download exits non-zero after the remaining tools are processed
 #   - UPDATE_TOOL_CHECKSUMS_NOW (epoch seconds) overrides the current time for tests
@@ -310,7 +312,7 @@ function require_tools {
 #######################################
 function update_tool {
     local file="$1" name="$2" ck_line="$3" cm_line="$4" ver_line="$5"
-    local comment url repo cur_raw prefix cur new new_url digest old_hash
+    local comment url repo cur_raw prefix cur new new_url asset_url digest old_hash
 
     comment=$(sed -n "${cm_line}p" "${file}")
     url=$(sed -n 's/.*curl[^"]*"\([^"]*\)".*/\1/p' <<< "${comment}")
@@ -357,11 +359,12 @@ function update_tool {
         return 0
     fi
     digest=""
-    if asset_sha256 "${new_url}"; then
-        digest="${HASH_CACHE[${new_url}]}"
+    asset_url="${new_url//\{version\}/${new}}"
+    if asset_sha256 "${asset_url}"; then
+        digest="${HASH_CACHE[${asset_url}]}"
     fi
     if [[ ! ${digest} =~ ^[0-9a-f]{64}$ ]]; then
-        echo "failed ${file}: ${name} (cannot download ${new_url})" >&2
+        echo "failed ${file}: ${name} (cannot download ${asset_url})" >&2
         FAILED=1
         return 0
     fi

@@ -104,7 +104,7 @@ run_lib() {
         "https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-core/1.12.529/aws-java-sdk-core-1.12.529.jar" \
         "https://github.com/schemaspy/schemaspy/releases/download/v7.0.2/schemaspy-app.jar" \
         "${PINNED_URL}" \
-        "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.0.33/mysql-connector-j-8.0.33.jar" \
+        "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/9.1.0/mysql-connector-j-9.1.0.jar" \
         "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.32/redshift-jdbc42-2.1.0.32.jar"; do
         run_lib "pinned_sha256 '${url}'"
         [ "${status}" -eq 0 ]

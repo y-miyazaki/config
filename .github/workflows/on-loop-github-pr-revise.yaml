@@ -10,7 +10,7 @@
 # Design Rules:
 #   - Runs on one PR serialize in concurrency group loop-github-pr-revise-<pr_number> (cancel-in-progress false, queue max)
 #   - pr_push lands by merging the agent branch into the latest PR head; conflicts fail closed, no force push
-#   - Edits stay outside .github/actions/** and .github/workflows/** (agent_edit_denylist); fix those in a local session
+#   - Edits stay outside the hook packages, .github/actions/** and .github/workflows/** (agent_edit_denylist); fix those in a local session
 #
 # Dependencies:
 #   - Requires repository secrets: AGENT_TOKEN (engine API key), MAINTENANCE_BOT_APP_CLIENT_ID, MAINTENANCE_BOT_APP_PRIVATE_KEY
@@ -114,8 +114,9 @@ jobs:
         - A hunk that no listed comment asks for, including unrelated refactors
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: "**"
-      agent_edit_denylist: ".github/actions/**,.github/workflows/**"
+      agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3

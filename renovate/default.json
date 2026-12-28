@@ -249,6 +249,55 @@
       "addLabels": ["goreleaser"]
     },
     {
+      "description": "Rules: Group actionlint updates across GitHub Actions workflow inputs and mise",
+      "groupName": "actionlint",
+      "matchPackageNames": ["rhysd/actionlint", "aqua:rhysd/actionlint"],
+      "commitMessagePrefix": "renovate(actionlint):",
+      "addLabels": ["actionlint"]
+    },
+    {
+      "description": "Rules: Group aqua updates across GitHub Actions workflow inputs and mise",
+      "groupName": "aqua",
+      "matchPackageNames": ["aquaproj/aqua"],
+      "commitMessagePrefix": "renovate(aqua):",
+      "addLabels": ["aqua"]
+    },
+    {
+      "description": "Rules: Group cosmic-ray updates across GitHub Actions workflow inputs and mise",
+      "groupName": "cosmic-ray",
+      "matchPackageNames": ["cosmic-ray", "pipx:cosmic-ray"],
+      "commitMessagePrefix": "renovate(cosmic-ray):",
+      "addLabels": ["cosmic-ray"]
+    },
+    {
+      "description": "Rules: Group ghalint updates across GitHub Actions workflow inputs and mise",
+      "groupName": "ghalint",
+      "matchPackageNames": [
+        "suzuki-shunsuke/ghalint",
+        "aqua:suzuki-shunsuke/ghalint"
+      ],
+      "commitMessagePrefix": "renovate(ghalint):",
+      "addLabels": ["ghalint"]
+    },
+    {
+      "description": "Rules: Group go-jsonnet updates across GitHub Actions workflow inputs and mise",
+      "groupName": "go-jsonnet",
+      "matchPackageNames": ["google/go-jsonnet", "aqua:google/go-jsonnet"],
+      "commitMessagePrefix": "renovate(go-jsonnet):",
+      "addLabels": ["go-jsonnet"]
+    },
+    {
+      "description": "Rules: Group govulncheck updates across GitHub Actions workflow inputs and mise",
+      "groupName": "govulncheck",
+      "matchPackageNames": [
+        "golang.org/x/vuln",
+        "golang.org/x/vuln/cmd/govulncheck",
+        "go:golang.org/x/vuln/cmd/govulncheck"
+      ],
+      "commitMessagePrefix": "renovate(govulncheck):",
+      "addLabels": ["govulncheck"]
+    },
+    {
       "description": "Rules: Group betterleaks updates across mise and pre-commit",
       "groupName": "betterleaks",
       "matchPackageNames": [
@@ -282,11 +331,31 @@
       "addLabels": ["markdown-link-check"]
     },
     {
+      "description": "Rules: Group gremlins updates across GitHub Actions workflow inputs and mise",
+      "groupName": "gremlins",
+      "matchPackageNames": [
+        "go-gremlins/gremlins",
+        "github.com/go-gremlins/gremlins",
+        "github.com/go-gremlins/gremlins/cmd/gremlins",
+        "go:github.com/go-gremlins/gremlins/cmd/gremlins"
+      ],
+      "commitMessagePrefix": "renovate(gremlins):",
+      "addLabels": ["gremlins"]
+    },
+    {
       "description": "Rules: Group mise updates across GitHub Actions workflow inputs, Dockerfile, and mise.toml",
       "groupName": "mise",
       "matchPackageNames": ["jdx/mise"],
       "commitMessagePrefix": "renovate(mise):",
       "addLabels": ["mise"]
+    },
+    {
+      "description": "Rules: Group Node.js updates across GitHub Actions inputs and mise",
+      "groupName": "node",
+      "matchDatasources": ["node-version"],
+      "matchPackageNames": ["node"],
+      "commitMessagePrefix": "renovate(node):",
+      "addLabels": ["node"]
     },
     {
       "description": "Rules: Group ruff updates across GitHub Actions workflow inputs and mise",
@@ -310,12 +379,29 @@
       "addLabels": ["semgrep"]
     },
     {
+      "description": "Rules: Group shfmt updates across GitHub Actions workflow inputs and mise",
+      "groupName": "shfmt",
+      "matchPackageNames": ["mvdan/sh", "aqua:mvdan/sh"],
+      "commitMessagePrefix": "renovate(shfmt):",
+      "addLabels": ["shfmt"]
+    },
+    {
       "description": "Rules: Group terraform CLI updates across GitHub Actions workflow inputs and mise (exclude Terraform provider)",
       "addLabels": ["terraform"],
       "commitMessagePrefix": "renovate(terraform):",
       "matchDatasources": ["!terraform-provider"],
       "groupName": "terraform",
       "matchPackageNames": ["hashicorp/terraform", "aqua:hashicorp/terraform"]
+    },
+    {
+      "description": "Rules: Group terraform-docs updates across mise and pre-commit",
+      "groupName": "terraform-docs",
+      "matchPackageNames": [
+        "terraform-docs/terraform-docs",
+        "aqua:terraform-docs/terraform-docs"
+      ],
+      "commitMessagePrefix": "renovate(terraform-docs):",
+      "addLabels": ["terraform-docs"]
     },
     {
       "description": "Rules: Group tflint updates across GitHub Actions workflow inputs and mise",
@@ -373,7 +459,7 @@
       "platformAutomerge": false
     },
     {
-      "description": "Rules: NOTE: accepted: hashicorp/* updates are stopped. Why: HashiCorp repository compromise 2026-12-05 (HCSEC-2026-64); new releases cannot be trusted until the signing keys are rotated. Revisit: when HashiCorp announces the rotation is complete and new releases are verified (then remove this rule). See renovate/README.md",
+      "description": "Rules: NOTE: accepted: hashicorp/* updates are stopped. Why: HashiCorp repository compromise 2026-12-05 (HCSEC-2026-64); HashiCorp still advises against automated upgrades. Revisit: when the resume conditions in renovate/README.md are met (then remove this rule)",
       "enabled": false,
       "matchPackageNames": [
         "hashicorp/**",

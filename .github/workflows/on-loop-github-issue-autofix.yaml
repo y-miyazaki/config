@@ -14,7 +14,7 @@
 #   - The webhook path uses one concurrency group per Issue; the schedule path uses loop-state-main
 #   - The job if checks only the label; the admission gate refuses a Bot and an untrusted actor (facts from detect_autofix.sh)
 #   - The scan leaves out Issues with triage:needs-info or triage:failed (AUTOFIX_EXCLUDE_LABELS); a human who names an Issue is not limited
-#   - The maker never calls repository_dispatch; edits stay outside .github/actions/** and .github/workflows/** (agent_edit_denylist)
+#   - The maker never calls repository_dispatch; edits stay outside the hook packages, .github/actions/** and .github/workflows/** (agent_edit_denylist)
 #   - The loop and loop-scheduled jobs keep identical maker, checker and tool settings (enforced by Bats)
 #
 # Dependencies:
@@ -82,8 +82,9 @@ jobs:
         - A hunk that the fix does not need, including unrelated refactors
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: "**"
-      agent_edit_denylist: ".github/actions/**,.github/workflows/**"
+      agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3
@@ -146,8 +147,9 @@ jobs:
         - A hunk that the fix does not need, including unrelated refactors
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: "**"
-      agent_edit_denylist: ".github/actions/**,.github/workflows/**"
+      agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3

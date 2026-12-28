@@ -66,7 +66,7 @@ on:
         required: false
         type: string
       tfcmt_version:
-        default: "4.14.21"
+        default: "v4.14.21"
         description: "tfcmt (tfcmt) version to use for PR plan comments"
         required: false
         type: string

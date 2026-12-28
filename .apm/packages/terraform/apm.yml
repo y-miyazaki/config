@@ -13,6 +13,7 @@ dependencies:
       transport: stdio
       # Binary on PATH, pinned to v1.4.1 (built 2026-10 from the release tag, before the 2026-12-05 HashiCorp
       # compromise HCSEC-2026-64). Install it with mise (`go:github.com/hashicorp/terraform-mcp-server/...`) or
-      # `go install ...@v1.4.1`. Bump only after HashiCorp confirms the signing keys were rotated.
+      # `go install ...@v1.4.1`. Bump only after HashiCorp withdraws its advice to avoid automated upgrades or
+      # announces that normal releases have resumed, and the new release has been out for at least 7 days.
       command: terraform-mcp-server
       args: ["stdio"]

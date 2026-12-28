@@ -95,6 +95,15 @@ expected_hash() {
     printf 'asset-bytes' | sha256sum | cut -d' ' -f1
 }
 
+@test "{version} in the asset name is filled for the download and kept in the comment" {
+    release_json "v3.0.0" "2025-12-01T00:00:00Z"
+    sed -i 's|tool_1.0.0_linux_amd64|tool_{version}_linux_amd64|' "${WORKFLOW}"
+    run bash "${UPDATE_SCRIPT}" "${WORKFLOW}"
+    [ "$status" -eq 0 ]
+    grep -q 'releases/download/v3.0.0/tool_3.0.0_linux_amd64.tar.gz' "${CURL_LOG}"
+    grep -q 'releases/download/v3.0.0/tool_{version}_linux_amd64.tar.gz' "${WORKFLOW}"
+}
+
 @test "--dry-run reports the update without downloading or editing" {
     release_json "v1.1.0" "2025-12-01T00:00:00Z"
     before=$(cat "${WORKFLOW}")

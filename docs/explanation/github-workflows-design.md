@@ -175,4 +175,5 @@ When a state push loses a race, `loop-finalize` (`lib/write_state.sh`) does not 
 ### Version Resolution
 
 - `agent_cli_version: latest` (default) → resolved via `npm view` to the actual version, with an "installed unpinned" warning
+- An exact version (recommended; every `on-loop-*` caller of this repository) → installed as given. See [CLI version pinning](loop-engineering/workflows/loop-code-review-workflow-design.md#cli-version-pinning)
 - Registry connection failure → step fails immediately (no fallback to stale value, ensures idempotency)

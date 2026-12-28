@@ -84,7 +84,7 @@ MCP Server の選定・比較の判断材料。
 
 - HashiCorp 版は Registry から最新スキーマを直接取得するため、リソース定義の正確性が高い。
 - AWS Labs 版は AWS に特化した Terraform パターンを提供していたが、上記の通り非推奨。既存利用は HashiCorp 版へ移行する。
-- 導入方法: PATH 上の `terraform-mcp-server` バイナリを `stdio` で起動する。mise の aqua バックエンドは当該パッケージ (aqua レジストリでは `go_install`) を扱えないため、mise では `go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server` でバージョンを固定してリリースタグからビルドする (Go のモジュールプロキシと sumdb で整合性を検証。mise.lock にチェックサムは載らない)。v1.4.1 は 2026-10-23 公開で HashiCorp 侵害 (2026-12-05、HCSEC-2026-64) より前。利用者ごとに Docker 環境の差が大きい場合は Docker を使わない。侵害の鍵ローテーション完了までは自動更新を止め、リリースのコミットと照合して手動で更新する。
+- 導入方法: PATH 上の `terraform-mcp-server` バイナリを `stdio` で起動する。mise の aqua バックエンドは当該パッケージ (aqua レジストリでは `go_install`) を扱えないため、mise では `go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server` でバージョンを固定してリリースタグからビルドする (Go のモジュールプロキシと sumdb で整合性を検証。mise.lock にチェックサムは載らない)。v1.4.1 は 2026-10-23 公開で HashiCorp 侵害 (2026-12-05、HCSEC-2026-64) より前。利用者ごとに Docker 環境の差が大きい場合は Docker を使わない。自動更新は `renovate/README.md` の再開条件を満たすまで止め、リリースのコミットと照合して手動で更新する。
 
 - 選定方針: Registry から最新スキーマを取得できる HashiCorp 版を優先する。
 - 採用条件: Terraform のリソース定義を正確に参照したいとき (HashiCorp 版。ローカルは Docker かバイナリ)。HCP Terraform を使う場合はリモート MCP (beta) も選べる。

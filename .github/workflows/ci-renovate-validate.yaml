@@ -28,7 +28,7 @@ on:
         required: false
         type: string
       node_version:
-        default: "24.18.1"
+        default: "24.24.0"
         description: "Node.js version for the renovate install"
         required: false
         type: string

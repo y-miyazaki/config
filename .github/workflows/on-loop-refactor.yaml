@@ -7,6 +7,7 @@
 #   Runs on: schedule, workflow_dispatch
 #
 # Design Rules:
+#   - Edits stay outside the hook packages (agent_edit_denylist): a hook runs in every agent session
 #   None
 #
 # Dependencies:
@@ -67,7 +68,9 @@ jobs:
       agent_checker_max_turns: 100
       agent_checker_model: claude-opus-5-6
       agent_checker_path_pattern: '[[:alnum:]_.-]+/[^[:space:],)]+\.(md|ya?ml|sh|go|toml|json)'
+      agent_cli_version: 2.1.357
       agent_edit_allowlist: ".apm/packages/**,scripts/**"
+      agent_edit_denylist: ".apm/packages/*-hooks-*/**"
       agent_edit_target: fix
       agent_engine: claude
       agent_loop_max_attempts: 3
@@ -76,6 +79,7 @@ jobs:
         Run the refactor skill in apply mode for every mechanical hint (duplication_block or oversized_unit) in the detection result.
         Phase A: survey all hints[] entries and emit ### Candidates with apply or watch disposition.
         Phase B: apply every candidate marked apply — same-package scope cap; structural intent only; no architecture-improvement proposal path.
+        Leave `.apm/packages/*-hooks-*/**` alone: it is on the edit denylist (hooks run in every agent session) and its copies are byte-identical by design. Mark such a hint watch.
         One technique per candidate; minimal structural diff within local or same-package scope per fix; revert and defer any candidate that fails its gate.
         When you edit nothing because no hint needs a change from this loop, add the line `Outcome: watch`
         (see the skill's Watch marker). Leave it out if the survey is not finished, a candidate was reverted, or a tool call was denied.

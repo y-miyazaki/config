@@ -40,13 +40,13 @@ on:
         required: false
         type: string
       gremlins_checksum:
-        default: "9308a3f2523a19ce6938ddd12912b61f8cc45c4ef39e9d9f7560032968518de0" # pragma: allowlist secret
-        # To get checksum: curl -sL "https://github.com/go-gremlins/gremlins/releases/download/v0.8.0/gremlins_0.8.0_linux_amd64.tar.gz" | sha256sum | awk '{print $1}'
+        default: "51a3e4e62d8b4ab62026464202a96a9c2e1ccc08737b3e79e2e9c78313e09686" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/go-gremlins/gremlins/releases/download/v0.9.2/gremlins_{version}_linux_amd64.tar.gz" | sha256sum | awk '{print $1}'
         description: "SHA256 checksum for gremlins release tarball"
         required: false
         type: string
       gremlins_version:
-        default: "0.8.0"
+        default: "v0.9.2"
         description: "gremlins version to use"
         required: false
         type: string
@@ -103,6 +103,7 @@ jobs:
           binary: gremlins
           checksum: ${{ env.GREMLINS_CHECKSUM }}
           repo: go-gremlins/gremlins
+          strip_v_prefix: "true"
           version: ${{ env.GREMLINS_VERSION }}
 
       - name: Exec gremlins

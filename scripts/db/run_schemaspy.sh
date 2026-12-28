@@ -16,7 +16,7 @@
 #     --secret-id          AWS Secrets Manager secret ID (default: {environment}/db/credentials)
 #     --bastion-id         EC2 Bastion instance ID (auto-detected if not specified)
 #     --bastion-tag        EC2 tag filter for Bastion auto-detection (default: *bastion*)
-#     --schemaspy-version  SchemaSpy version to use (default: 7.0.2; the version must be pinned in lib/pinned_download.sh)
+#     --schemaspy-version  SchemaSpy version to use (default: the version pinned in lib/pinned_download.sh; any other must be pinned there)
 #     --ssl-mode           SSL mode (require, verify-ca, disable) (default: require)
 #     --db-threads         Number of database threads for parallel processing (default: 3)
 #     --skip-cleanup       Skip SSM session cleanup (for debugging)
@@ -70,7 +70,7 @@ LOCAL_PORT=""
 SECRET_ID=""
 BASTION_ID=""
 BASTION_TAG="*bastion*"
-SCHEMASPY_VERSION="7.0.2"
+SCHEMASPY_VERSION="${SCHEMASPY_DEFAULT_TAG#v}"
 SSL_MODE="require"
 SKIP_CLEANUP=false
 DB_THREADS="3" # Database threads for parallel processing (default: 3 for stability)
@@ -128,7 +128,7 @@ Optional Options:
   --secret-id          AWS Secrets Manager secret ID (default: {environment}/db/credentials)
   --bastion-id         EC2 Bastion instance ID (auto-detected if not specified)
   --bastion-tag        EC2 tag filter for Bastion (default: *bastion*)
-  --schemaspy-version  SchemaSpy version (default: 7.0.2; the version must be pinned in lib/pinned_download.sh)
+  --schemaspy-version  SchemaSpy version (default: the version pinned in lib/pinned_download.sh; any other must be pinned there)
   --db-threads         Number of database threads for parallel processing (default: 3 for stability)
   --skip-cleanup       Skip SSM session cleanup (for debugging)
 
@@ -424,13 +424,13 @@ function download_dependencies {
     local jdbc_url
     case "${DB_TYPE}" in
         pgsql | pgsql11)
-            jdbc_url="https://jdbc.postgresql.org/download/postgresql-42.7.5.jar"
+            jdbc_url="$(artifact_url pgsql)"
             ;;
         redshift)
-            jdbc_url="https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.32/redshift-jdbc42-2.1.0.32.jar"
+            jdbc_url="$(artifact_url redshift)"
             ;;
         mysql)
-            jdbc_url="https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.0.33/mysql-connector-j-8.0.33.jar"
+            jdbc_url="$(artifact_url mysql)"
             ;;
         *)
             error_exit "Unsupported database type: ${DB_TYPE}"
@@ -610,7 +610,7 @@ function run_schemaspy {
             # Redshift JDBC driver requires AWS SDK dependencies
             local aws_sdk_jar aws_sdk_url
             aws_sdk_jar="$(schemaspy_cache_dir)/aws-java-sdk-core.jar"
-            aws_sdk_url="https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-core/1.12.529/aws-java-sdk-core-1.12.529.jar"
+            aws_sdk_url="$(artifact_url aws-sdk-core)"
             if [ "${DRY_RUN}" != true ] && ! is_pinned_file "${aws_sdk_url}" "${aws_sdk_jar}"; then
                 log "WARN" "AWS SDK JAR missing or not matching the pinned SHA-256, downloading..."
                 download_file "${aws_sdk_url}" "${aws_sdk_jar}"
