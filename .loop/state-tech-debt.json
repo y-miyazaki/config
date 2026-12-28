@@ -1,19 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-28T08:31:16Z",
-      "outcome": "pr_created",
+      "last_run": "2026-12-28T10:36:15Z",
+      "outcome": "pr_merged",
       "consecutive_failures": 0,
-      "last_sha": "b1ea71f18b3c65ed2042cd3267db583a2b5fdda1",
+      "last_sha": "1dcf63db475246cb54a74e19d0529ba75b29cabc",
       "open_rejections": [],
-      "last_reject_reason": "Prior rejection fixed: recounting all 18 workflow files by commit subject gives a maximum of 38 (ci-loop-agent.yaml), matching the corrected text; the delta is that one figure, scope is one allowlisted report, low risk (docs only). Upstream 404s were not re-checked.",
-      "pending": {
-        "sha": "1dcf63db475246cb54a74e19d0529ba75b29cabc",
-        "pr": 1702,
-        "pr_url": "https://github.com/y-miyazaki/config/pull/1702",
-        "loop_name": "tech-debt",
-        "created_at": "2026-12-28T08:31:16Z"
-      }
+      "last_reject_reason": "Prior rejection fixed: recounting all 18 workflow files by commit subject gives a maximum of 38 (ci-loop-agent.yaml), matching the corrected text; the delta is that one figure, scope is one allowlisted report, low risk (docs only). Upstream 404s were not re-checked."
     }
   }
 }
