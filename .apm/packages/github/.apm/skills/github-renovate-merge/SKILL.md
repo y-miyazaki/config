@@ -1,10 +1,10 @@
 ---
 name: github-renovate-merge
 description: >-
-  Review open Renovate and dependency-bot pull requests and decide, on top of CI,
+  Review open Renovate pull requests and decide, on top of CI,
   whether each one is safe to merge by reading the diff and upstream release notes.
   Use when asked to check, triage or merge Renovate or dependency update PRs.
-  Not for reviewing feature PRs (github-pr-review) or fixing them (github-pr-revise).
+  Not for chore or other bot PRs, reviewing feature PRs (github-pr-review) or fixing them (github-pr-revise).
 argument-hint: "[PR numbers] [owner/repo] [survey|apply]"
 license: Apache-2.0
 metadata:
@@ -16,12 +16,12 @@ metadata:
 
 | Argument     | Required | Values                 | Default                               |
 | ------------ | -------- | ---------------------- | ------------------------------------- |
-| `PR numbers` | no       | one or more PR numbers | every open dependency-bot PR in scope |
+| `PR numbers` | no       | one or more PR numbers | every open Renovate PR |
 | `owner/repo` | no       | `owner/repo`           | the repository of the git remote      |
 | Edit mode    | no       | `survey` or `apply`    | `survey`                              |
 
 - Authenticated `gh` environment (required)
-- Consumer context may add hold rules (for example a version that must not move) and other bot authors
+- Consumer context may add hold rules (for example a version that must not move)
 
 ## Output Specification
 
@@ -42,6 +42,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 ### DO NOT USE FOR:
 
 - review feature pull requests
+- merge chore or other non-Renovate bot pull requests
 - fix a failing dependency update
 
 ## Reference Files Guide

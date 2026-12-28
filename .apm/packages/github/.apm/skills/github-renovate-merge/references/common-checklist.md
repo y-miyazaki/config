@@ -2,7 +2,7 @@
 
 ## Scope (SCOPE)
 
-- SCOPE-01 (MUST): The author is Renovate, or a bot the user or consumer context names
+- SCOPE-01 (MUST): The author is Renovate; every other PR is out of scope, including chore PRs of other bots
 - SCOPE-02 (MUST): The branch is in the target repository and the PR is not a draft
 
 ## Mechanical Checks (GATE)
