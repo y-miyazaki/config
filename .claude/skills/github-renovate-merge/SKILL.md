@@ -58,7 +58,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 2. In `apply` mode, when asked to clear rate limits, tick only the Rate-Limited boxes of the Dependency Dashboard, once per run.
 3. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
 4. For each remaining PR, read the diff and the upstream release notes and judge it with [category-judgment.md](references/category-judgment.md).
-5. In `apply` mode, merge each passing PR that meets the MERGE checks (with `approve`, approve that commit first). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 3 and 4 on the new head.
+5. In `apply` mode, merge each passing PR that meets the MERGE checks, in ascending PR number order (with `approve`, approve that commit first when it still lacks a required approval). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 3 and 4 on the new head.
 6. Report every merged, held and unconfirmed PR.
 
 ### Error Handling
