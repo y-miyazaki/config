@@ -574,6 +574,17 @@ dependencies:
   - .agents/skills/github-renovate-merge/references/category-judgment.md
   - .agents/skills/github-renovate-merge/references/common-checklist.md
   - .agents/skills/github-renovate-merge/references/common-output-format.md
+  - .agents/skills/github-renovate-merge/scripts/lib/all.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/aws.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/common.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/csv.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/github_event.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/json.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/repo_paths.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/terraform.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/validation.sh
+  - .agents/skills/github-renovate-merge/scripts/lib/yaml_map_order.py
+  - .agents/skills/github-renovate-merge/scripts/merge.sh
   - .claude/skills/github-issue-autofix
   - .claude/skills/github-issue-autofix/SKILL.md
   - .claude/skills/github-issue-autofix/assets/pr-body-template-survey.md
@@ -725,6 +736,17 @@ dependencies:
   - .claude/skills/github-renovate-merge/references/category-judgment.md
   - .claude/skills/github-renovate-merge/references/common-checklist.md
   - .claude/skills/github-renovate-merge/references/common-output-format.md
+  - .claude/skills/github-renovate-merge/scripts/lib/all.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/aws.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/common.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/csv.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/github_event.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/json.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/repo_paths.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/terraform.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/validation.sh
+  - .claude/skills/github-renovate-merge/scripts/lib/yaml_map_order.py
+  - .claude/skills/github-renovate-merge/scripts/merge.sh
   deployed_file_hashes:
     .agents/skills/github-issue-autofix/SKILL.md: sha256:5d660d53995cc4eb9ef8d2358c72f16f491e41657efee4ef030d500611f4c45c
     .agents/skills/github-issue-autofix/assets/pr-body-template-survey.md: sha256:d2da730cf9b807960ebe170c04d1e415eaaef6887f8fb32d698989767d194b68
@@ -864,13 +886,24 @@ dependencies:
     .agents/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
     .agents/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .agents/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
-    .agents/skills/github-renovate-merge/SKILL.md: sha256:321ab96946f2e4b01febcde8fee5ff441c79a3de7222f9a4942a1e40f65fe81a
+    .agents/skills/github-renovate-merge/SKILL.md: sha256:fcac8e76bf506f2d66563aa37a1cc1975c623cff2e57cc26ebcaeff728c4e111
     .agents/skills/github-renovate-merge/eval.yaml: sha256:8bf8004a012474018885322aa39809919bcd21d96da350760ad7d0f97cb66037
     .agents/skills/github-renovate-merge/evals/tasks/github-renovate-merge-basic.yaml: sha256:16f4dc426d463683272bb289cad9b91be8b4d76bc9619a90f50a2c061b28b19c
     .agents/skills/github-renovate-merge/evals/tasks/github-renovate-merge-trigger-negative.yaml: sha256:8293ad816413c6fa6f5c6f9b8016f985feb7481e79f77fb9553e623ec0b2269b
     .agents/skills/github-renovate-merge/references/category-judgment.md: sha256:503c77672c0f33250798b4f2a1764f9f6063456c353bf7cd4727a83c2814cd74
-    .agents/skills/github-renovate-merge/references/common-checklist.md: sha256:b3d89c9080f2c4583c5389f253072df0f70c949fe650bbe8ee924a0e349dc82b
+    .agents/skills/github-renovate-merge/references/common-checklist.md: sha256:c653d130cbdccbc61236bb948485bca8df8d0cb6c8e5764210222caf0dd150f6
     .agents/skills/github-renovate-merge/references/common-output-format.md: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
+    .agents/skills/github-renovate-merge/scripts/lib/all.sh: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
+    .agents/skills/github-renovate-merge/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
+    .agents/skills/github-renovate-merge/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
+    .agents/skills/github-renovate-merge/scripts/lib/csv.sh: sha256:a4baeaf2d5842190c2b32c9fe131c782263766a399fda598fc83e35941e84209
+    .agents/skills/github-renovate-merge/scripts/lib/github_event.sh: sha256:46b7da222ed38acb51fd80670dbbeda008277dab92fee3797a680b822c3f1831
+    .agents/skills/github-renovate-merge/scripts/lib/json.sh: sha256:8ac56da43160343efd2edc054be0674982555a46462ae9bfefadd9eaa5f097d5
+    .agents/skills/github-renovate-merge/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
+    .agents/skills/github-renovate-merge/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
+    .agents/skills/github-renovate-merge/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
+    .agents/skills/github-renovate-merge/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
+    .agents/skills/github-renovate-merge/scripts/merge.sh: sha256:08bf624f17c852cf7f044f692e7f6b6ea39aadb14dab6c332216229cc5e4bed2
     .claude/skills/github-issue-autofix/SKILL.md: sha256:5d660d53995cc4eb9ef8d2358c72f16f491e41657efee4ef030d500611f4c45c
     .claude/skills/github-issue-autofix/assets/pr-body-template-survey.md: sha256:d2da730cf9b807960ebe170c04d1e415eaaef6887f8fb32d698989767d194b68
     .claude/skills/github-issue-autofix/assets/pr-body-template.md: sha256:b8d72f672c1a1d342ba1e0cb26bf5f9f9a8dc65debd8460720c0549c88042897
@@ -1009,16 +1042,27 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
     .claude/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
-    .claude/skills/github-renovate-merge/SKILL.md: sha256:321ab96946f2e4b01febcde8fee5ff441c79a3de7222f9a4942a1e40f65fe81a
+    .claude/skills/github-renovate-merge/SKILL.md: sha256:fcac8e76bf506f2d66563aa37a1cc1975c623cff2e57cc26ebcaeff728c4e111
     .claude/skills/github-renovate-merge/eval.yaml: sha256:8bf8004a012474018885322aa39809919bcd21d96da350760ad7d0f97cb66037
     .claude/skills/github-renovate-merge/evals/tasks/github-renovate-merge-basic.yaml: sha256:16f4dc426d463683272bb289cad9b91be8b4d76bc9619a90f50a2c061b28b19c
     .claude/skills/github-renovate-merge/evals/tasks/github-renovate-merge-trigger-negative.yaml: sha256:8293ad816413c6fa6f5c6f9b8016f985feb7481e79f77fb9553e623ec0b2269b
     .claude/skills/github-renovate-merge/references/category-judgment.md: sha256:503c77672c0f33250798b4f2a1764f9f6063456c353bf7cd4727a83c2814cd74
-    .claude/skills/github-renovate-merge/references/common-checklist.md: sha256:b3d89c9080f2c4583c5389f253072df0f70c949fe650bbe8ee924a0e349dc82b
+    .claude/skills/github-renovate-merge/references/common-checklist.md: sha256:c653d130cbdccbc61236bb948485bca8df8d0cb6c8e5764210222caf0dd150f6
     .claude/skills/github-renovate-merge/references/common-output-format.md: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
+    .claude/skills/github-renovate-merge/scripts/lib/all.sh: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
+    .claude/skills/github-renovate-merge/scripts/lib/aws.sh: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
+    .claude/skills/github-renovate-merge/scripts/lib/common.sh: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
+    .claude/skills/github-renovate-merge/scripts/lib/csv.sh: sha256:a4baeaf2d5842190c2b32c9fe131c782263766a399fda598fc83e35941e84209
+    .claude/skills/github-renovate-merge/scripts/lib/github_event.sh: sha256:46b7da222ed38acb51fd80670dbbeda008277dab92fee3797a680b822c3f1831
+    .claude/skills/github-renovate-merge/scripts/lib/json.sh: sha256:8ac56da43160343efd2edc054be0674982555a46462ae9bfefadd9eaa5f097d5
+    .claude/skills/github-renovate-merge/scripts/lib/repo_paths.sh: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
+    .claude/skills/github-renovate-merge/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
+    .claude/skills/github-renovate-merge/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
+    .claude/skills/github-renovate-merge/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
+    .claude/skills/github-renovate-merge/scripts/merge.sh: sha256:08bf624f17c852cf7f044f692e7f6b6ea39aadb14dab6c332216229cc5e4bed2
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:280075b06f57cb4d543aacc0d1b1b1438467b5aa5f428d9046e2434905aa367a
+  content_hash: sha256:a1be23af641442d934f6f7c2688ebcc82838aa692c89d2dac887316789625d5b
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -6503,7 +6547,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:321ab96946f2e4b01febcde8fee5ff441c79a3de7222f9a4942a1e40f65fe81a
+  content_hash: sha256:fcac8e76bf506f2d66563aa37a1cc1975c623cff2e57cc26ebcaeff728c4e111
 - kind: project-relative
   target: claude
   value: .claude/skills/github-renovate-merge/eval.yaml
@@ -6548,7 +6592,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:b3d89c9080f2c4583c5389f253072df0f70c949fe650bbe8ee924a0e349dc82b
+  content_hash: sha256:c653d130cbdccbc61236bb948485bca8df8d0cb6c8e5764210222caf0dd150f6
 - kind: project-relative
   target: claude
   value: .claude/skills/github-renovate-merge/references/common-output-format.md
@@ -6558,6 +6602,105 @@ deployments:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
   content_hash: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/all.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/aws.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/common.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/csv.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:a4baeaf2d5842190c2b32c9fe131c782263766a399fda598fc83e35941e84209
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/github_event.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:46b7da222ed38acb51fd80670dbbeda008277dab92fee3797a680b822c3f1831
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/json.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:8ac56da43160343efd2edc054be0674982555a46462ae9bfefadd9eaa5f097d5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/repo_paths.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/terraform.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/validation.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/lib/yaml_map_order.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
+- kind: project-relative
+  target: claude
+  value: .claude/skills/github-renovate-merge/scripts/merge.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:08bf624f17c852cf7f044f692e7f6b6ea39aadb14dab6c332216229cc5e4bed2
 - kind: project-relative
   target: claude
   value: .claude/skills/go-review
@@ -12749,7 +12892,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:321ab96946f2e4b01febcde8fee5ff441c79a3de7222f9a4942a1e40f65fe81a
+  content_hash: sha256:fcac8e76bf506f2d66563aa37a1cc1975c623cff2e57cc26ebcaeff728c4e111
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-renovate-merge/eval.yaml
@@ -12794,7 +12937,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:b3d89c9080f2c4583c5389f253072df0f70c949fe650bbe8ee924a0e349dc82b
+  content_hash: sha256:c653d130cbdccbc61236bb948485bca8df8d0cb6c8e5764210222caf0dd150f6
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-renovate-merge/references/common-output-format.md
@@ -12804,6 +12947,105 @@ deployments:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
   content_hash: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/all.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/aws.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:255ff94ce1ec3e2c6fab08530e4e2a8fdba4b0365a2bfb8f03ae758b23789b23
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/common.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:0ac46c94e935f7a62cdebd56b68a450f741bc55aae32e8cfde95049b8c8c21c5
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/csv.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:a4baeaf2d5842190c2b32c9fe131c782263766a399fda598fc83e35941e84209
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/github_event.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:46b7da222ed38acb51fd80670dbbeda008277dab92fee3797a680b822c3f1831
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/json.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:8ac56da43160343efd2edc054be0674982555a46462ae9bfefadd9eaa5f097d5
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/repo_paths.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:04302ea9a02b23b58fd687e68b085045d5b3303bc44c5070ecdee1f21d51fb31
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/terraform.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/validation.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/lib/yaml_map_order.py
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
+- kind: project-relative
+  target: cursor
+  value: .agents/skills/github-renovate-merge/scripts/merge.sh
+  runtime: null
+  scope: project
+  owners:
+  - ./.apm/packages/github
+  active_owner: ./.apm/packages/github
+  content_hash: sha256:08bf624f17c852cf7f044f692e7f6b6ea39aadb14dab6c332216229cc5e4bed2
 - kind: project-relative
   target: cursor
   value: .agents/skills/go-review

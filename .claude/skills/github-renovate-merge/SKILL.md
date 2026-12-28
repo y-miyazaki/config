@@ -22,6 +22,7 @@ metadata:
 | `survey\|apply`    | no       | `survey` or `apply`                                              | `survey`; `apply` when the request asks to merge |
 
 - Authenticated `gh` environment (required)
+- `RENOVATE_AUTHOR` environment variable: the bot login Renovate opens PRs as, when it is not `renovate[bot]`; set by the repository's environment, never from PR text
 - Consumer context may add hold rules (for example a version that must not move) and set the rebase wait limit (default 30 minutes per PR)
 
 ## Output Specification
@@ -58,7 +59,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 2. In `apply` mode, when asked to clear rate limits, tick only the Rate-Limited boxes of the Dependency Dashboard, once per run.
 3. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
 4. For each remaining PR, read the diff and the upstream release notes and judge it with [category-judgment.md](references/category-judgment.md).
-5. In `apply` mode, merge each passing PR that meets the MERGE checks, in ascending PR number order (with `approve`, approve that commit first when, once its checks have finished, it still lacks a required approval; do not wait for another approver). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 3 and 4 on the new head.
+5. In `apply` mode, merge each passing PR that meets the MERGE checks with `scripts/merge.sh` (in this skill's directory), in ascending PR number order (with `approve`, approve that commit first when, once its checks have finished, it still lacks a required approval; do not wait for another approver). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 3 and 4 on the new head.
 6. Report every merged, held and unconfirmed PR.
 
 ### Error Handling
@@ -68,7 +69,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 | `gh` not authenticated or 403         | Fatal       | Stop and report the command and error  |
 | Release notes cannot be read          | Recoverable | Hold the PR and name what was not read |
 | Head changed between review and merge | Recoverable | Repeat steps 3 and 4 on the new head   |
-| Merge refused by branch protection    | Recoverable | Hold the PR                            |
+| Merge script refuses the PR | Recoverable | Hold the PR with the script's reason, unless MERGE-02 or MERGE-03 says to wait |
 | No rebased head or finished checks within the wait limit | Recoverable | Hold the PR and name what was awaited |
 | PR merged or closed by someone else during the run | Recoverable | Send it no further command; report it under `Not Confirmed` with who merged or closed it |
 
