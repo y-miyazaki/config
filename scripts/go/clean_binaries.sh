@@ -220,7 +220,8 @@ function is_binary_executable {
 # load_repo_tracked_files: Add the files one repository tracks to TRACKED_FILES
 #
 # Description:
-#   Keys are relative to ROOT_DIR; exits when git cannot list the repository
+#   Keys are relative to ROOT_DIR; exits when git cannot list the repository, or when git
+#   ignores an unreadable .git in the directory and answers for an outer repository instead
 #
 # Globals:
 #   ROOT_DIR - Root directory to scan
@@ -240,6 +241,14 @@ function load_repo_tracked_files {
     local repo_dir="$1"
     local prefix=""
     [[ $repo_dir != "$ROOT_DIR" ]] && prefix="${repo_dir#"${ROOT_DIR}"/}/"
+
+    # --show-cdup is empty only at the top level of a repository
+    local cdup
+    if [[ -e "${repo_dir}/.git" ]]; then
+        if ! cdup="$(git -C "$repo_dir" rev-parse --show-cdup)" || [[ -n $cdup ]]; then
+            error_exit "git cannot read ${repo_dir}/.git; refusing to delete"
+        fi
+    fi
 
     # NUL-separated so that paths containing newlines stay one key; the list goes through a temp
     # file so that a failing git ls-files is noticed instead of being hidden by a pipe
@@ -394,8 +403,8 @@ function remove_binary_files {
 #
 # Description:
 #   Removes well-known build output directories (bin/, dist/, builds/)
-#   relative to ROOT_DIR. A directory holding files tracked by git keeps those
-#   files; only its untracked content is removed.
+#   relative to ROOT_DIR. A directory holding files tracked by git or a nested
+#   repository keeps those files and the .git; only its untracked content is removed.
 #
 # Globals:
 #   ROOT_DIR - Root directory to scan
@@ -423,6 +432,11 @@ function remove_build_dirs {
     for dir in "${BUILD_DIRS[@]}"; do
         local target="${ROOT_DIR}/${dir}"
         if [[ -d $target ]]; then
+            # A nested repository may track nothing yet, so its .git is looked up separately
+            if [[ -n "$(find "$target" -name .git -print -quit)" ]]; then
+                remove_untracked_in_dir "$dir" "$target"
+                continue
+            fi
             local tracked
             for tracked in "${!TRACKED_FILES[@]}"; do
                 if [[ $tracked == "${dir}/"* ]]; then
@@ -473,7 +487,7 @@ function remove_untracked_in_dir {
     local target="$2"
     local filepath
 
-    log "INFO" "Keeping ${rel_dir}/ (contains files tracked by git); removing its untracked content only"
+    log "INFO" "Keeping ${rel_dir}/ (contains files tracked by git or a nested repository); removing its untracked content only"
 
     while IFS= read -r -d '' filepath; do
         if [[ -n ${TRACKED_FILES["${filepath#"${ROOT_DIR}"/}"]+x} ]]; then

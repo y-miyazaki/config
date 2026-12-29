@@ -18,7 +18,8 @@
 # - remove_binary_files keeps a git-tracked binary and removes an untracked one
 # - remove_binary_files keeps binaries tracked by a nested repository, inside a repository or a plain directory
 # - remove_build_dirs keeps the git metadata of a nested repository in a build directory
-# - remove_binary_files refuses to delete when a nested repository cannot be listed
+# - remove_build_dirs keeps the .git of a nested repository that tracks no file yet
+# - remove_binary_files refuses to delete when a nested repository cannot be listed, inside a repository or a plain directory
 # - remove_binary_files removes binaries outside a git work tree
 # - remove_binary_files keeps a tracked binary whose name contains a newline
 # - remove_binary_files keeps a tracked binary with spaces in its path
@@ -239,13 +240,32 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
-@test "remove_binary_files refuses to delete when a nested repository cannot be listed" {
+@test "remove_build_dirs keeps the .git of a nested repository that tracks no file yet" {
     local root="${WORK_DIR}/plain"
-    mkdir -p "${root}/broken/.git"
-    cp /bin/true "${root}/broken/tool"
+    bats_git_fresh_repo "${root}/bin/nested"
+    echo x > "${root}/bin/nested/untracked"
 
     run bash "${CLEAN_SCRIPT}" "${root}"
-    [ "$status" -ne 0 ]
-    [[ $output == *"refusing to delete"* ]]
-    [ -e "${root}/broken/tool" ]
+    [ "$status" -eq 0 ]
+    [ ! -e "${root}/bin/nested/untracked" ]
+    run git -C "${root}/bin/nested" rev-parse --show-cdup
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "remove_binary_files refuses to delete when a nested repository cannot be listed" {
+    local root kind
+    for kind in repo plain; do
+        root="${WORK_DIR}/${kind}"
+        if [[ ${kind} == repo ]]; then
+            bats_git_fresh_repo "${root}"
+        fi
+        mkdir -p "${root}/broken/.git"
+        cp /bin/true "${root}/broken/tool"
+
+        run bash "${CLEAN_SCRIPT}" "${root}"
+        [ "$status" -ne 0 ]
+        [[ $output == *"refusing to delete"* ]]
+        [ -e "${root}/broken/tool" ]
+    done
 }
