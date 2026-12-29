@@ -393,8 +393,8 @@ jobs:
 
               # Ensure max is at least equal to min
               if [[ "$RESTORE_MAX" -lt "$RESTORE_MIN" ]]; then
-                RESTORE_MAX="$RESTORE_MIN"
                 echo "⚠️  Warning: maxCapacity ($RESTORE_MAX) was less than minCapacity ($RESTORE_MIN), setting to $RESTORE_MIN"
+                RESTORE_MAX="$RESTORE_MIN"
               fi
 
               echo "🔧 Starting via AutoScaling: restoring min=$RESTORE_MIN, max=$RESTORE_MAX"

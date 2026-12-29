@@ -9,6 +9,7 @@
 # - build_function passes an absolute directory to go build without a ./ prefix
 # - build_function passes a relative directory to go build with a ./ prefix
 # - go build.sh counts zero main.go files without an arithmetic error
+# - build_lambda_functions rejects two function directories with the same name and builds distinct ones
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -71,4 +72,14 @@ setup() {
     grep -q -- " ${WORK_DIR}/cmd/fn\$" "${BATS_TEST_TMPDIR}/go.log"
     run grep -q -- './/' "${BATS_TEST_TMPDIR}/go.log"
     [ "$status" -ne 0 ]
+}
+
+@test "build_lambda_functions rejects duplicate function directory names" {
+    run bash -c "cd '${WORK_DIR}' && source '${BUILD_SCRIPT}' && build_function() { echo built >&2; } && DIR=cmd BINDIR=dev ARCH=arm64 && build_lambda_functions \$'cmd/a/handler/main.go\\ncmd/b/handler/main.go'"
+    [ "$status" -ne 0 ]
+    [[ $output == *"Duplicate function directory names: handler"* ]]
+    [[ $output != *"built"* ]]
+
+    run bash -c "cd '${WORK_DIR}' && source '${BUILD_SCRIPT}' && build_function() { :; } && DIR=cmd BINDIR=dev ARCH=arm64 && build_lambda_functions \$'cmd/a/one/main.go\\ncmd/b/two/main.go'"
+    [ "$status" -eq 0 ]
 }

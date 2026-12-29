@@ -372,6 +372,8 @@ jobs:
           # Determine overall status
           if [[ "$EC2_RESULT" == "failure" || "$ECS_RESULT" == "failure" || "$BATCH_RESULT" == "failure" || "$ECS_SCHEDULED_TASK_RESULT" == "failure" || "$RDS_RESULT" == "failure" || "$REDSHIFT_RESULT" == "failure" ]]; then
             OVERALL_STATUS="failure"
+          elif [[ "$EC2_RESULT" == "cancelled" || "$ECS_RESULT" == "cancelled" || "$BATCH_RESULT" == "cancelled" || "$ECS_SCHEDULED_TASK_RESULT" == "cancelled" || "$RDS_RESULT" == "cancelled" || "$REDSHIFT_RESULT" == "cancelled" ]]; then
+            OVERALL_STATUS="cancelled"
           elif [[ "$EC2_RESULT" == "success" || "$ECS_RESULT" == "success" || "$BATCH_RESULT" == "success" || "$ECS_SCHEDULED_TASK_RESULT" == "success" || "$RDS_RESULT" == "success" || "$REDSHIFT_RESULT" == "success" ]]; then
             OVERALL_STATUS="success"
           else

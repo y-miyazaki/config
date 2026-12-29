@@ -21,7 +21,7 @@
 #   - docs/explanation/loop-engineering/workflows/loop-caller-inputs-reference.md
 #######################################
 name: loop-resolve-push-token
-description: "Resolve GitHub API token: App bot → github_token input → GITHUB_TOKEN (fail closed if App configured but mint fails)."
+description: "Resolve GitHub API token: App bot → github_token input → GITHUB_TOKEN (when the App is configured but the mint fails, only an explicit github_token is used, never GITHUB_TOKEN)."
 
 inputs:
   bot_app_client_id:

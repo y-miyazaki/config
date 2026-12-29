@@ -10,7 +10,7 @@
 #   None
 #
 # Dependencies:
-#   None
+#   - Secrets: AWS_IAM_ROLE_ARN, AWS_REGION (an IAM role trusted for GitHub OIDC)
 #
 # References:
 #   None

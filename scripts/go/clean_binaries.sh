@@ -243,7 +243,9 @@ function load_tracked_files {
     [[ $TRACKED_LOADED == "true" ]] && return 0
 
     TRACKED_FILES=()
-    if ! git -C "$ROOT_DIR" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    if git -C "$ROOT_DIR" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+        load_repo_tracked_files "$ROOT_DIR"
+    else
         # A repository git cannot read (dubious ownership, missing git) must not be swept blindly
         local ancestor="$ROOT_DIR"
         while true; do
@@ -253,23 +255,55 @@ function load_tracked_files {
             [[ $ancestor == "/" ]] && break
             ancestor="$(dirname "$ancestor")"
         done
-        TRACKED_LOADED=true
-        return 0
     fi
+
+    # The list of an outer repository does not cover repositories (or worktrees) nested below
+    # ROOT_DIR, and ROOT_DIR may be a plain directory holding several of them
+    local git_entry
+    while IFS= read -r -d '' git_entry; do
+        [[ ${git_entry} == "${ROOT_DIR}/.git" ]] && continue
+        load_repo_tracked_files "${git_entry%/.git}"
+    done < <(find "$ROOT_DIR" -name .git -prune -print0)
+    TRACKED_LOADED=true
+}
+
+#######################################
+# load_repo_tracked_files: Add the files one repository tracks to TRACKED_FILES
+#
+# Description:
+#   Keys are relative to ROOT_DIR; exits when git cannot list the repository
+#
+# Globals:
+#   ROOT_DIR - Root directory to scan
+#   TRACKED_FILES - Populated (associative array, key = relative path)
+#
+# Arguments:
+#   $1 - ROOT_DIR itself or a repository directory below it
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   None
+#
+#######################################
+function load_repo_tracked_files {
+    local repo_dir="$1"
+    local prefix=""
+    [[ $repo_dir != "$ROOT_DIR" ]] && prefix="${repo_dir#"${ROOT_DIR}"/}/"
 
     # NUL-separated so that paths containing newlines stay one key; the list goes through a temp
     # file so that a failing git ls-files is noticed instead of being hidden by a pipe
     local tracked list_file
     list_file="$(mktemp)"
-    if ! git -C "$ROOT_DIR" ls-files -z --recurse-submodules > "$list_file"; then
+    if ! git -C "$repo_dir" ls-files -z --recurse-submodules > "$list_file"; then
         rm -f "$list_file"
-        error_exit "git ls-files failed in ${ROOT_DIR}"
+        error_exit "git ls-files failed in ${repo_dir}; refusing to delete"
     fi
     while IFS= read -r -d '' tracked; do
-        TRACKED_FILES["$tracked"]=1
+        TRACKED_FILES["${prefix}${tracked}"]=1
     done < "$list_file"
     rm -f "$list_file"
-    TRACKED_LOADED=true
 }
 
 #######################################
@@ -450,10 +484,11 @@ function remove_untracked_in_dir {
             rm -f "$filepath"
             log "INFO" "Removed untracked file: ${filepath}"
         fi
-    done < <(find "$target" ! -type d -print0)
+    done < <(find "$target" -name .git -prune -o ! -type d -print0)
 
     if [[ $DRY_RUN != "true" ]]; then
-        find "$target" -mindepth 1 -type d -empty -delete
+        # -delete implies -depth, which disables -prune, so git metadata is excluded by path
+        find "$target" -mindepth 1 -type d -empty ! -path '*/.git' ! -path '*/.git/*' -delete
     fi
 }
 
