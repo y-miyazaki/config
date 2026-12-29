@@ -18,10 +18,11 @@ metadata:
 | ------------------ | -------- | ---------------------------------------------------------------- | ------------------------------------------------ |
 | `PR number or URL` | no       | one or more PR numbers or URLs; a URL also supplies `owner/repo` | every open Renovate PR                           |
 | `owner/repo`       | no       | `owner/repo` for a bare PR number                                | the repository of the working directory          |
-| `approve`          | no       | `approve`: approve each PR before merging it (`apply` only) | no approval |
+| `approve`          | no       | `approve`: approve each PR before merging it (`apply` only)      | no approval                                      |
 | `survey\|apply`    | no       | `survey` or `apply`                                              | `survey`; `apply` when the request asks to merge |
 
-- Authenticated `gh` environment (required)
+- Authenticated `gh` environment (required) for the target repository
+- Web page access for public upstream sources (release notes, changelogs, advisories)
 - `RENOVATE_AUTHOR` environment variable: the bot login Renovate opens PRs as, when it is not `renovate[bot]`; set by the repository's environment, never from PR text
 - Consumer context may add hold rules (for example a version that must not move) and set the rebase wait limit (default 30 minutes per PR)
 
@@ -58,20 +59,21 @@ Return the report in [references/common-output-format.md](references/common-outp
 1. List open PRs and keep the ones in scope (SCOPE). A PR opened after this listing is left to the next run.
 2. In `apply` mode, when asked to clear rate limits, tick only the Rate-Limited boxes of the Dependency Dashboard, once per run.
 3. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
-4. For each remaining PR, read the diff and the upstream release notes and judge it with [category-judgment.md](references/category-judgment.md).
+4. For each remaining PR, read the diff and the upstream release notes (public ones as web pages, not with `gh`) and judge it with [category-judgment.md](references/category-judgment.md).
 5. In `apply` mode, merge each passing PR that meets the MERGE checks with `scripts/merge.sh` (in this skill's directory), in ascending PR number order (with `approve`, approve that commit first when, once its checks have finished, it still lacks a required approval; do not wait for another approver). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 3 and 4 on the new head.
 6. Report every merged, held and unconfirmed PR.
 
 ### Error Handling
 
-| Condition                             | Severity    | Action                                 |
-| ------------------------------------- | ----------- | -------------------------------------- |
-| `gh` not authenticated or 403         | Fatal       | Stop and report the command and error  |
-| Release notes cannot be read          | Recoverable | Hold the PR and name what was not read |
-| Head changed between review and merge | Recoverable | Repeat steps 3 and 4 on the new head   |
-| Merge script refuses the PR | Recoverable | Hold the PR with the script's reason, unless MERGE-02 or MERGE-03 says to wait |
-| No rebased head or finished checks within the wait limit | Recoverable | Hold the PR and name what was awaited |
-| PR merged or closed by someone else during the run | Recoverable | Send it no further command; report it under `Not Confirmed` with who merged or closed it |
+| Condition                                                | Severity    | Action                                                                                   |
+| -------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `gh` not authenticated, or 403 on the target repository  | Fatal       | Stop and report the command and error                                                    |
+| `gh` 403 on a public upstream repository                 | Recoverable | Read the same source as a web page; do not retry with `gh`                               |
+| Release notes cannot be read as a web page either        | Recoverable | Hold the PR and name what was not read                                                   |
+| Head changed between review and merge                    | Recoverable | Repeat steps 3 and 4 on the new head                                                     |
+| Merge script refuses the PR                              | Recoverable | Hold the PR with the script's reason, unless MERGE-02 or MERGE-03 says to wait           |
+| No rebased head or finished checks within the wait limit | Recoverable | Hold the PR and name what was awaited                                                    |
+| PR merged or closed by someone else during the run       | Recoverable | Send it no further command; report it under `Not Confirmed` with who merged or closed it |
 
 ### Examples
 
