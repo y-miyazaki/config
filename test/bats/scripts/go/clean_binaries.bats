@@ -16,6 +16,10 @@
 # - remove_binary_files refuses to delete when a .git directory cannot be read by git
 # - remove_binary_files refuses to delete in a subdirectory of a repository git cannot read
 # - remove_binary_files keeps a git-tracked binary and removes an untracked one
+# - remove_binary_files keeps binaries tracked by a nested repository, inside a repository or a plain directory
+# - remove_build_dirs keeps the git metadata of a nested repository in a build directory
+# - remove_build_dirs keeps the .git of a nested repository that tracks no file yet
+# - remove_binary_files refuses to delete when a nested repository cannot be listed, inside a repository or a plain directory
 # - remove_binary_files removes binaries outside a git work tree
 # - remove_binary_files keeps a tracked binary whose name contains a newline
 # - remove_binary_files keeps a tracked binary with spaces in its path
@@ -199,4 +203,69 @@ setup() {
     [ "$status" -ne 0 ]
     [[ $output == *"Cannot determine git-tracked files"* ]]
     [ -e "${WORK_DIR}/sub/real_binary" ]
+}
+
+@test "remove_binary_files keeps binaries tracked by a nested repository" {
+    local root kind
+    for kind in repo plain; do
+        root="${WORK_DIR}/${kind}"
+        mkdir -p "${root}"
+        if [[ ${kind} == repo ]]; then
+            bats_git_fresh_repo "${root}"
+        fi
+        bats_git_fresh_repo "${root}/nested"
+        cp /bin/true "${root}/nested/tracked_tool"
+        bats_git_commit "${root}/nested" init
+        cp /bin/true "${root}/nested/untracked_tool"
+
+        run bash "${CLEAN_SCRIPT}" "${root}"
+        [ "$status" -eq 0 ]
+        [ -e "${root}/nested/tracked_tool" ]
+        [ ! -e "${root}/nested/untracked_tool" ]
+    done
+}
+
+@test "remove_build_dirs keeps the git metadata of a nested repository in a build directory" {
+    local root="${WORK_DIR}/plain"
+    bats_git_fresh_repo "${root}/bin/nested"
+    echo x > "${root}/bin/nested/tracked"
+    bats_git_commit "${root}/bin/nested" init
+    echo x > "${root}/bin/untracked"
+
+    run bash "${CLEAN_SCRIPT}" "${root}"
+    [ "$status" -eq 0 ]
+    [ -e "${root}/bin/nested/tracked" ]
+    [ ! -e "${root}/bin/untracked" ]
+    run git -C "${root}/bin/nested" rev-parse --verify HEAD
+    [ "$status" -eq 0 ]
+}
+
+@test "remove_build_dirs keeps the .git of a nested repository that tracks no file yet" {
+    local root="${WORK_DIR}/plain"
+    bats_git_fresh_repo "${root}/bin/nested"
+    echo x > "${root}/bin/nested/untracked"
+
+    run bash "${CLEAN_SCRIPT}" "${root}"
+    [ "$status" -eq 0 ]
+    [ ! -e "${root}/bin/nested/untracked" ]
+    run git -C "${root}/bin/nested" rev-parse --show-cdup
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "remove_binary_files refuses to delete when a nested repository cannot be listed" {
+    local root kind
+    for kind in repo plain; do
+        root="${WORK_DIR}/${kind}"
+        if [[ ${kind} == repo ]]; then
+            bats_git_fresh_repo "${root}"
+        fi
+        mkdir -p "${root}/broken/.git"
+        cp /bin/true "${root}/broken/tool"
+
+        run bash "${CLEAN_SCRIPT}" "${root}"
+        [ "$status" -ne 0 ]
+        [[ $output == *"refusing to delete"* ]]
+        [ -e "${root}/broken/tool" ]
+    done
 }

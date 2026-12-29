@@ -9,7 +9,7 @@ rules:
   self-repository:
     disable: true
 
-  # copilot-requests is required for Cursor agent loops; valid scope not yet in zizmor's catalog
+  # copilot-requests is required for Copilot agent loops; valid scope not yet in zizmor's catalog
   excessive-permissions:
     ignore:
       - ci-loop-agent.yaml

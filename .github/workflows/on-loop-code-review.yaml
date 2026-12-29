@@ -11,7 +11,7 @@
 #   - The repository label `loop:code-review` is created on the first filed Issue if missing; it is applied to every created Issue. Never remove it: the duplicate check lists Issues by this label.
 #
 # Dependencies:
-#   - Requires repository secret: AGENT_TOKEN (engine API key; see engine input).
+#   - Requires repository secret: AGENT_TOKEN (engine API key; see agent_engine).
 #   - Pass credentials via secrets: (callee BOT_APP_* / AGENT_TOKEN; remap MAINTENANCE_BOT_*). Optional with.environment for env-scoped secrets inside the reusable.
 #
 # References:

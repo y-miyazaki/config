@@ -6,7 +6,7 @@ Install shared AI agent configuration packages (MCP servers, hooks, instructions
 
 - [APM CLI](https://github.com/microsoft/apm) installed
 - A target repository with `git init` completed
-- One of the supported AI agents: Claude Code, GitHub Copilot CLI, Cursor, or OpenAI Codex CLI
+- One of the supported AI agents: Claude Code, GitHub Copilot CLI, or Cursor
 - Node.js (`npx`) and/or Python with [uv](https://docs.astral.sh/uv/) (`uvx`) for MCP runtime resolution
 
 **Note:** [Loop Engineering](../explanation/loop-engineering/loop-engineering-design.md) callers also support `codex` as a runtime engine (`claude` \| `copilot` \| `codex` \| `cursor`). APM `targets` in this repository currently deploy to `claude` and `cursor` only; Codex skills/hooks packages are not distributed yet.
@@ -38,11 +38,13 @@ targets:
 includes: auto
 dependencies:
   apm:
-    - github.com/y-miyazaki/config/.apm/packages/common
-    - github.com/y-miyazaki/config/.apm/packages/common-hooks-copilot
+    - github.com/y-miyazaki/config/.apm/packages/common#<commit SHA> # v1.x.y
+    - github.com/y-miyazaki/config/.apm/packages/common-hooks-copilot#<commit SHA> # v1.x.y
 ```
 
 Replace `copilot` with your agent target (`claude`, `copilot`, or `cursor`). Match the hooks package suffix to your target.
+
+Replace `<commit SHA>` with the commit of the release you want (`# v1.x.y` records it). Do not install the default branch: hook packages run commands on your machine.
 
 ## Step 2: Add Domain-Specific Packages
 
@@ -51,10 +53,10 @@ For Go, Terraform, or shell script projects, add the relevant packages:
 ```yaml
 dependencies:
   apm:
-    - github.com/y-miyazaki/config/.apm/packages/common
-    - github.com/y-miyazaki/config/.apm/packages/common-hooks-copilot
-    - github.com/y-miyazaki/config/.apm/packages/go
-    - github.com/y-miyazaki/config/.apm/packages/go-hooks-copilot
+    - github.com/y-miyazaki/config/.apm/packages/common#<commit SHA> # v1.x.y
+    - github.com/y-miyazaki/config/.apm/packages/common-hooks-copilot#<commit SHA> # v1.x.y
+    - github.com/y-miyazaki/config/.apm/packages/go#<commit SHA> # v1.x.y
+    - github.com/y-miyazaki/config/.apm/packages/go-hooks-copilot#<commit SHA> # v1.x.y
 ```
 
 Available packages beyond `common`: `repo-maintenance`, `github`, `github-actions`, `loop`, `go`, `python`, `terraform`, `terraform-aws`, `shell-script`, `aws`. Install `github` only if the repo uses GitHub Issues/PRs; install `github-actions` only if it has GHA workflows. See [Loop-Capable Skills](../explanation/loop-engineering/loop-capable-skills.md).
@@ -62,7 +64,7 @@ Available packages beyond `common`: `repo-maintenance`, `github`, `github-action
 ## Step 3: Install Packages
 
 ```bash
-apm install --frozen
+apm install
 ```
 
 **Expected Output:**
@@ -75,6 +77,8 @@ Deployed: ...
 ```
 
 The last line lists the deployed MCP servers, hooks, instructions, and skills. The counts depend on the selected packages.
+
+Commit `apm.lock.yaml`. Later installs use `apm install --frozen` to reproduce it.
 
 This creates `apm_modules/` (gitignored) and deploys configuration to agent-specific directories (e.g., `.copilot/`, `.claude/`, `.cursor/`).
 

@@ -34,3 +34,13 @@ TERRAFORM_DIR="$(bats_workspace_root)/scripts/terraform/aws"
     [[ $output == *'TaskDefinitionFamily = "a\nb"'* ]]
     [ "${#lines[@]}" -eq 6 ]
 }
+
+@test "no results produce no phantom empty item" {
+    run bash -c "source '${TERRAFORM_DIR}/get_ecs_container_sights.sh'; readarray -t a < <(extract_unique_families '' 2>/dev/null); echo \"\${#a[@]}\""
+    [ "$status" -eq 0 ]
+    [ "${lines[-1]}" = "0" ]
+
+    run bash -c "source '${TERRAFORM_DIR}/get_sqs_dlq_info.sh'; readarray -t a < <(process_dlq_information '' 2>/dev/null); echo \"\${#a[@]}\""
+    [ "$status" -eq 0 ]
+    [ "${lines[-1]}" = "0" ]
+}

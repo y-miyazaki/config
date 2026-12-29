@@ -39,7 +39,7 @@ on:
         type: string
       exclude_patterns:
         default: "[]"
-        description: 'JSON array of patterns to exclude from auto-discovery (partial match on cluster or task definition) ["pattern1", "pattern2"] (a non-array value fails the run)'
+        description: 'JSON array of patterns to exclude from auto-discovery (partial match on cluster, task definition or rule name) ["pattern1", "pattern2"] (a non-array value fails the run)'
         required: false
         type: string
       include_patterns:

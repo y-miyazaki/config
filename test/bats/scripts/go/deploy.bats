@@ -20,6 +20,7 @@ run_main() {
     # shellcheck disable=SC2016 # expanded by the inner shell
     run bash -c 'source "$1"; shift
         validate_arguments() { :; }
+        require_dependencies() { echo "REQUIRED $*"; }
         install_dependencies() { :; }
         build_project() { :; }
         deploy_to_aws() { echo "DEPLOYED $1"; }
@@ -29,7 +30,7 @@ run_main() {
 @test "main deploys one valid stage" {
     run_main dev
     [ "$status" -eq 0 ]
-    [[ $output == *"DEPLOYED dev"* ]]
+    [[ $output == *"REQUIRED make npm"* && $output == *"DEPLOYED dev"* ]]
 }
 
 @test "main refuses a second argument and an option in place of the stage" {

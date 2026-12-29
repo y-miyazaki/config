@@ -27,7 +27,7 @@ on:
           JSON array of artifact objects to deploy. Each object should contain:
           - name: Artifact name (required)
           - display_name: Display name for index page (required)
-          - path: Subdirectory path in artifact (optional, defaults to artifact name)
+          - path: Subdirectory path in artifact (optional, defaults to the directory of the first index.html found, else the first subdirectory, else the artifact name)
           Example: '[{"name":"schemaspy-pgsql11-aurora_dev-dev.zip","display_name":"Aurora Dev (PostgreSQL)","path":"schemaspy-pgsql11-aurora_dev-dev"}]'
         required: true
         type: string

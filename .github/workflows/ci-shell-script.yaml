@@ -24,7 +24,7 @@ on:
     inputs:
       fail_level:
         default: "warning"
-        description: "Otherwise, exit code 1 for reviewdog if it finds at least 1 issue with severity greater than or equal to the given level. Possible values: [none,any,info,warning,error]"
+        description: "Exit code 1 for reviewdog if it finds at least 1 issue with severity greater than or equal to the given level. Possible values: [none,any,info,warning,error]"
         required: false
         type: string
       fail_on_warnings:

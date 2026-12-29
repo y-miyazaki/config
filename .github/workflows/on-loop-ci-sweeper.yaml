@@ -16,7 +16,7 @@
 #   - Not watched: on-ci-vscode-extensions-update-pins (scheduled update; the next run retries)
 #
 # Dependencies:
-#   - Requires repository secret: AGENT_TOKEN (engine API key; see engine input).
+#   - Requires repository secret: AGENT_TOKEN (engine API key; see agent_engine).
 #   - Pass credentials via secrets: (callee BOT_APP_* / AGENT_TOKEN; remap MAINTENANCE_BOT_*). Optional with.environment for env-scoped secrets inside the reusable.
 #
 # References:
@@ -151,7 +151,6 @@ jobs:
       budget_max_tokens_per_day: 1000000
       delivery: pr_create
       detect_branch_match: main
-      # agent_edit_denylist omitted: the platform default (DEFAULT_EXECUTE_DENYLIST in lib/loop/edit_paths.sh) covers it
       # detect_env_json: LEDGER/REJECT_*; workflow_run event keys (EVENT_/HEAD_*/WORKFLOW_*) when present
       # Keys must stay alphabetically ordered. Values via toJSON() so quotes/backslashes stay valid JSON.
       detect_env_json: |
