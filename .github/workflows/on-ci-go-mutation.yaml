@@ -56,7 +56,7 @@ jobs:
     needs: detect-go-version
     permissions:
       contents: read
-    uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@5d39b54dd1d2ff6fdcad376f1fbef358bc6bc7c9 # v1.12.35
+    uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@bf697a3864dbb3abad6e060b60a351d9709e79a8 # v1.12.35
     with:
       component: "terraform"
       go_project_path: "cmd/terraform"
