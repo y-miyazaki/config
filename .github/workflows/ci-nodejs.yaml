@@ -216,7 +216,7 @@ jobs:
             nodejs-cache-precheck-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
 
       - name: Exec workspace precheck
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           mode: precheck
           package_manager: ${{ env.PACKAGE_MANAGER }}
@@ -264,7 +264,7 @@ jobs:
             nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
 
       - name: Exec workspace tests
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           mode: test
           package_manager: ${{ env.PACKAGE_MANAGER }}
@@ -273,7 +273,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/summary@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           artifacts: |
             (none)
@@ -328,7 +328,7 @@ jobs:
             nodejs-cache-${{ env.COMPONENT }}-${{ runner.os }}-${{ env.NODE_VERSION }}-
 
       - name: Exec workspace dependency audit
-        uses: y-miyazaki/config/.github/actions/nodejs-project-run@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/nodejs-project-run@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           audit_level: ${{ env.AUDIT_LEVEL }}
           mode: audit
@@ -346,7 +346,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/summary@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           artifacts: |
             pkg-audit-${{ env.COMPONENT }}

@@ -80,13 +80,13 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/git-auth@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
 
       - name: Commit changes
-        uses: y-miyazaki/config/.github/actions/git-commit-push@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/git-commit-push@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           branch: ${{ github.head_ref || github.ref_name }}
           message: "chore(ci): update aqua checksums"
@@ -94,14 +94,14 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/git-auth@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@b804ed06cf00c3edec15c4e8e74e35c3d5cdcd99 # v1.12.34
+        uses: y-miyazaki/config/.github/actions/summary@2b8fd876031b41e9de7ff80cb861dfe33eb25a1b # v1.12.34
         with:
           params: |
             aqua_version: ${{ inputs.aqua_version }}
