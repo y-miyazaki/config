@@ -85,7 +85,7 @@ The repository uses a multi-package structure under `.apm/packages/`. Each packa
 ├── github/          # GitHub Issue/PR skills and GitHub MCP
 │   ├── apm.yml      # 1 MCP server
 │   └── .apm/
-│       └── skills/        # 5 skills
+│       └── skills/        # 6 skills
 ├── github-actions/  # GitHub Actions review/validation
 │   └── .apm/
 │       ├── instructions/  # 1 instruction file
@@ -312,22 +312,22 @@ Skills are defined under each package's `.apm/skills/` directory. Each skill con
 
 Instructions are defined under each package's `.apm/instructions/` directory.
 
-| Package        | Instruction             | Scope                                                                                        |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
-| common         | agent-skills            | Agent skill files                                                                            |
-| common         | claude-settings         | `.claude/settings.json`, `.claude/settings.local.json`                                       |
-| common         | cursor-settings         | `.cursor/cli.json`, `.cursor/permissions.json`, `.cursor/hooks.json`                         |
-| github-actions | github-actions-workflow | `.github/workflows/**/*.yaml`, `.github/workflows/**/*.yml`, `.github/actions/**/action.yml` |
-| common         | instructions            | Instruction files                                                                            |
-| common         | markdown                | Markdown files                                                                               |
-| go             | go                      | `**/*.go`                                                                                    |
-| go             | go-test                 | `**/*.go`                                                                                    |
-| python         | python                  | `**/*.py`                                                                                    |
-| python         | pytest                  | `**/*.py`                                                                                    |
-| terraform      | terraform               | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
-| terraform-aws  | terraform-aws           | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                         |
-| shell-script   | shell-script            | `**/*.sh`                                                                                    |
-| shell-script   | bats                    | `**/*.sh`, `**/*.bats`                                                                       |
+| Package        | Instruction             | Scope                                                                                                                          |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| common         | agent-skills            | Agent skill files                                                                                                              |
+| common         | claude-settings         | `.claude/settings.json`, `.claude/settings.local.json`                                                                         |
+| common         | cursor-settings         | `.cursor/cli.json`, `.cursor/permissions.json`, `.cursor/hooks.json`                                                           |
+| github-actions | github-actions-workflow | `.github/workflows/**/*.yaml`, `.github/workflows/**/*.yml`, `.github/actions/**/action.yml`, `.github/actions/**/action.yaml` |
+| common         | instructions            | Instruction files                                                                                                              |
+| common         | markdown                | Markdown files                                                                                                                 |
+| go             | go                      | `**/*.go`                                                                                                                      |
+| go             | go-test                 | `**/*.go`                                                                                                                      |
+| python         | python                  | `**/*.py`                                                                                                                      |
+| python         | pytest                  | `**/*.py`                                                                                                                      |
+| terraform      | terraform               | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                                                           |
+| terraform-aws  | terraform-aws           | `**/*.tf`, `**/*.tfvars`, `**/*.hcl`                                                                                           |
+| shell-script   | shell-script            | `**/*.sh`                                                                                                                      |
+| shell-script   | bats                    | `**/*.sh`, `**/*.bats`                                                                                                         |
 
 ### Scope
 
@@ -342,11 +342,11 @@ This repository provides shared lint configuration files for consumer projects. 
 
 `install.sh --type go|python|terraform` downloads the files from the commit pinned in its `REPO_REF` (rewritten by `scripts/self/ci/pin_config_actions.sh` on each release), not from a branch.
 
-| `--type`    | Target             | Distributed Files                                                                                                                                                                                                                                                     |
-| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`                                                                                                                                       |
-| `python`    | Python projects    | `.pre-commit-config.yaml`, `ruff.toml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml` (no `pytest.ini`: project-specific; `ruff.toml` is skipped when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`) |
-| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `trivy.yaml`                                                                                                                                          |
+| `--type`    | Target             | Distributed Files                                                                                                                                                                                                                                                                                                   |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go`        | Go projects        | `.pre-commit-config.yaml`, `.golangci.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `.editorconfig`, `.markdown-link-check.json`, `trivy.yaml`                                                                                                                                       |
+| `python`    | Python projects    | `.pre-commit-config.yaml`, `ruff.toml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `.editorconfig`, `.markdown-link-check.json`, `trivy.yaml` (no `pytest.ini`: project-specific; `ruff.toml` is skipped when the project has `.ruff.toml` or a `[tool.ruff]` table in `pyproject.toml`) |
+| `terraform` | Terraform projects | `.pre-commit-config.yaml`, `.tflint.hcl`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `.editorconfig`, `.markdown-link-check.json`, `trivy.yaml`                                                                                                                                          |
 
 ### Pre-commit Config Variants
 
@@ -369,7 +369,7 @@ The commitlint hook is commented out in every variant; `.commitlintrc.yaml` take
 
 - `install.sh`: install script at repository root
 - `.pre-commit-config-go.yaml`, `.pre-commit-config-python.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
-- `.golangci.yaml`, `ruff.toml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`: shared lint configs
+- `.golangci.yaml`, `ruff.toml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `.editorconfig`, `.markdown-link-check.json`: shared lint configs
 
 ## GitHub Actions
 
@@ -460,7 +460,7 @@ Loop **entry** skills are domain skills (no `loop-` name prefix) split by forge:
 | `loop-install-cli`        | Install and cache the selected engine CLI; accepts `node_version` / `uv_version` so MCP servers can resolve via `npx` / `uvx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `loop-resolve-push-token` | Resolve the GitHub API token in order: App bot, `github_token` input, `GITHUB_TOKEN`; fail closed when the App is configured but minting the token fails                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `loop-run-log`            | Append one JSONL entry to `.loop/loop-run-log.md` (optional `failure_stage` / `failure_message`; optional `target_key`, then optional `skip_detail` (one-line detect message of a detect-script skip, or the detail of an admission refusal), each appended when non-empty), prune entries older than 30 days (sibling step in `ci-loop-agent` after `loop-finalize`, or `record-skip` in callers)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `loop-state-promote`      | Promote or clear `pending` loop state after a fix PR closes (`pull_request_target` `closed` handler). Prefer direct push; auto-merge state PR when push is blocked (`state_pr_skip` opts out).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `loop-state-promote`      | Promote or clear `pending` loop state after a fix PR closes (`pull_request_target` `closed` handler). Prefer direct push; auto-merge state PR when push is blocked (`state_pr_skip` opts out).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `loop-worktree-setup`     | Isolated worktree at `base_ref` on `base_branch` + agent branch (L2/L3). Branch name `<prefix>/<skill>/<YYYYMMDD-HHMMSS>`, with `-<slug>-<hash8>` appended only when `target_key` is a per-item key (contains `#`); `push_agent_branch.sh` accepts that suffix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ### Loop agent MCP enablement

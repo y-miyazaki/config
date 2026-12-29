@@ -187,7 +187,7 @@ Copy a thin `on-loop-*.yaml` (triggers + `with:` only). See [Loop Caller Reusabl
 1. Copy `on-loop-changelog.yaml`, `on-loop-docs-updater.yaml`, or `on-loop-ci-sweeper.yaml` skeleton.
 2. Add `docs/explanation/loop-engineering/workflows/loop-<name>-workflow-design.md`.
 3. Link from [Multi-Branch workflow index](multi-branch-loops-design.md#workflow-design-documents).
-4. Register in `mkdocs.yml` under **Explanation → Loop Engineering → Loop Workflows**.
+4. Register in `mkdocs.yml` under **Explanation → Loop Engineering → Per-loop workflows**.
 5. Package: `.apm/packages/<pkg>/.apm/skills/<name>/` with `SKILL.md` + `scripts/detect_*.sh` (+ optional ledger script).
 
 ## References

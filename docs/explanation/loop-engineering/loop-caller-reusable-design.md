@@ -265,7 +265,7 @@ Two levels of reusable workflows — well within GitHub Actions nesting limits.
 2. Add `docs/explanation/loop-engineering/workflows/loop-<name>-workflow-design.md`.
 3. Copy thin caller from `on-loop-changelog.yaml`; set `on:`, `with:`, workflow `name:`.
 4. For CI sweeper callers: list only repair-target workflows under `workflow_run.workflows` (omit `on-loop-*` / `ci-loop-*`).
-5. Add mkdocs nav entry under **Loop Workflows**.
+5. Add mkdocs nav entry under **Per-loop workflows**.
 6. **Do not** copy `detect` / `execute` / `record-skip` jobs — only `with:` values change.
 
 New domain env keys go into `detect_env_json` without editing reusable job steps.

@@ -40,14 +40,16 @@ When `agent_edit_allowed: true`:
 
 ## Skills using this pattern
 
-| Skill        | Survey primary   | Apply primary | Skip / defer subsection                  |
-| ------------ | ---------------- | ------------- | ---------------------------------------- |
-| changelog    | `### Candidates` | `### Changes` | `### Skipped`                            |
-| ci-sweeper   | `### Candidates` | `### Changes` | `### Deferred` (+ `### Watch` on survey) |
-| docs-updater | `### Candidates` | `### Changes` | `### Deferred`                           |
-| refactor     | `### Candidates` | `### Changes` | `### Deferred`                           |
-| tech-debt    | `### Candidates` | `### Changes` | `### Deferred`                           |
-| test-gap     | `### Candidates` | `### Changes` | `### Deferred`                           |
+| Skill                | Survey primary   | Apply primary | Skip / defer subsection                  |
+| -------------------- | ---------------- | ------------- | ---------------------------------------- |
+| changelog            | `### Candidates` | `### Changes` | `### Skipped`                            |
+| ci-sweeper           | `### Candidates` | `### Changes` | `### Deferred` (+ `### Watch` on survey) |
+| docs-updater         | `### Candidates` | `### Changes` | `### Deferred`                           |
+| github-issue-autofix | `### Candidates` | `### Changes` | `### Deferred` (+ `### Watch` on survey) |
+| github-pr-revise     | `### Candidates` | `### Changes` | `### Deferred` (+ `### Watch` on survey) |
+| refactor             | `### Candidates` | `### Changes` | `### Deferred`                           |
+| tech-debt            | `### Candidates` | `### Changes` | `### Deferred`                           |
+| test-gap             | `### Candidates` | `### Changes` | `### Deferred`                           |
 
 ## Overview and session metrics
 

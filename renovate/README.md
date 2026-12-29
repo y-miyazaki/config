@@ -48,7 +48,7 @@ This section defines the intended update policy first, independent from implemen
 - Python: `python`
 - Terraform: `terraform`
 - tflint plugins: `tflint`
-- Cross-file grouped tools: `actionlint`, `apm`, `aqua`, `ecspresso`, `ecschedule`, `betterleaks`, `cosmic-ray`, `golangci-lint`, `goreleaser`, `ghalint`, `go-jsonnet`, `govulncheck`, `gremlins`, `markdownlint-cli2`, `mise`, `node`, `pytest`, `ruff`, `semgrep`, `shfmt`, `terraform`, `terraform-docs`, `tflint`, `trivy`, `zizmor`
+- Cross-file grouped tools: `actionlint`, `apm`, `aqua`, `ecspresso`, `ecschedule`, `betterleaks`, `cosmic-ray`, `golangci-lint`, `goreleaser`, `ghalint`, `go-jsonnet`, `govulncheck`, `gremlins`, `markdown-link-check`, `markdownlint-cli2`, `mise`, `node`, `pnpm`, `pytest`, `ruff`, `semgrep`, `shfmt`, `terraform`, `terraform-docs`, `tflint`, `trivy`, `uv`, `zizmor`
 - Automerged updates: `automerge`
 - Baseline for dependency PRs: `dependencies`
 
@@ -210,6 +210,7 @@ Each group rule sets:
 
 - Uses `custom.regex` managers
 - Targets workflow files under `.github/workflows/*.yml` and `.github/workflows/*.yaml`
+- Targets composite action files under `.github/actions/` (node, pnpm, uv)
 - Targets `env/common/Dockerfile` for mise version ARG
 - Targets `mise.toml` for the pinned mkdocs pip packages
 - Detects tool version inputs such as `terraform_version`, `go_version`, `golangci_lint_version`, `mise_version`, `renovate_version`, etc.
@@ -243,6 +244,11 @@ Enabled managers include:
 - `goreleaser/goreleaser`
 - `koalaman/shellcheck`
 - `semgrep`
+- `aquaproj/aqua`
+- `markdown-link-check`
+- `renovate`
+- `aquasecurity/trivy`
+- `astral-sh/uv`
 
 ### Checksum-Coupled Tools
 
@@ -343,20 +349,17 @@ Typical cause:
 
 Recommended approach for this repository:
 
-- Keep reusable workflow calls as local references:
-  - `uses: ./.github/workflows/<workflow>.yaml`
+- Keep remote SHA pins (bumped by `scripts/self/ci/pin_config_actions.sh`) and disable `y-miyazaki/config` for the `github-actions` manager in `.github/renovate.json`.
 - Keep action references as needed by policy (remote SHA pinning is acceptable).
 
 Why this works:
 
-- Local reusable workflow calls remove self-repo remote dependency resolution from Renovate.
+- Renovate no longer looks up the self-repository pins, so the warnings stop.
 - Action update behavior remains available where remote action refs are intentionally managed.
 
 Quick checks:
 
-1. Confirm no remote self-referenced reusable workflow calls remain:
-   - `rg -n "uses:\\s*y-miyazaki/config/\\.github/workflows/" .github/workflows`
-2. Confirm workflow syntax remains valid (if installed):
+1. Confirm workflow syntax remains valid (if installed):
    - `actionlint`
 
 ### Renovate stops updating a branch after CI commits to it

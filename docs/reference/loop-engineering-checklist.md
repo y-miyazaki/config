@@ -81,7 +81,7 @@ See [Multi-Branch Loops Design](../explanation/loop-engineering/multi-branch-loo
 - [ ] Matrix execute/finalize; capped by `detect_max_targets`
 - [ ] `detect_pr_denylist`; bots excluded unless `detect_pr_bot_allowlist` lists them
 - [ ] `level: L2` unless L3 gate passed; L3 = auto-merge on bot fix PR when `delivery: pr_create`
-- [ ] Per-target `concurrency.group` when using matrix fan-out
+- [ ] Workflow-level `concurrency.group` on the caller; no per-target group (matrix cells fan out in parallel)
 
 ### Workflow Structure
 

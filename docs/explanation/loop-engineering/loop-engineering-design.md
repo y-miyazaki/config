@@ -5,7 +5,7 @@ For concrete specifications (Actions/Workflows list, interfaces), see [Specifica
 
 ## Implementation Status
 
-| Loop (`loop_name`)     | Skill (`common`)       | Status                                          | Level         |
+| Loop (`loop_name`)     | Skill                  | Status                                          | Level         |
 | ---------------------- | ---------------------- | ----------------------------------------------- | ------------- |
 | `docs-updater`         | `docs-updater`         | Dogfood L2; multi-branch on `main`              | L2 (Assisted) |
 | `ci-sweeper`           | `ci-sweeper`           | Dogfood L2; integration + PR heads              | L2 (Assisted) |
@@ -54,14 +54,14 @@ Every detect script emits a common envelope (see [Specification — Detect scrip
 
 The `result` body is **observation-trigger-specific** — not one shared schema:
 
-| Trigger family | Loop (`loop_name`) | Skill (`common`) | Example `result` fields                                  |
-| -------------- | ------------------ | ---------------- | -------------------------------------------------------- |
-| CI failure     | `ci-sweeper`       | `ci-sweeper`     | `failures[]`, `failure_type` hint, (future) `stack_hint` |
-| Doc drift      | `docs-updater`     | `docs-updater`   | `changed_files`, `affected_docs`, …                      |
-| Changelog      | `changelog`        | `changelog`      | `commits[]`, …                                           |
-| Refactor hints | `refactor`         | `refactor`       | `hints[]` (`duplication_block`, `oversized_unit`)        |
-| Tech debt      | `tech-debt`        | `tech-debt`      | `signals[]`, `hotspots[]`, `previous_report`             |
-| Test gap       | `test-gap`         | `test-gap`       | `hotspots[]`, `ledger`, `verifier_context`               |
+| Trigger family | Loop (`loop_name`) | Skill          | Example `result` fields                                  |
+| -------------- | ------------------ | -------------- | -------------------------------------------------------- |
+| CI failure     | `ci-sweeper`       | `ci-sweeper`   | `failures[]`, `failure_type` hint, (future) `stack_hint` |
+| Doc drift      | `docs-updater`     | `docs-updater` | `changed_files`, `affected_docs`, …                      |
+| Changelog      | `changelog`        | `changelog`    | `commits[]`, …                                           |
+| Refactor hints | `refactor`         | `refactor`     | `hints[]` (`duplication_block`, `oversized_unit`)        |
+| Tech debt      | `tech-debt`        | `tech-debt`    | `signals[]`, `hotspots[]`, `previous_report`             |
+| Test gap       | `test-gap`         | `test-gap`     | `hotspots[]`, `ledger`, `verifier_context`               |
 
 Semantic arrays such as `findings[]` are **Execute** output only — see [Semantic Findings](CONTEXT.md#language). Detect emits mechanical facts.
 
@@ -220,6 +220,12 @@ graph LR
         CW3[on-loop-ci-sweeper]
         CW4[on-loop-refactor]
         CW5[on-loop-tech-debt]
+        CW6[on-loop-test-gap]
+        CW7[on-loop-code-review]
+        CW8[on-loop-github-issue-autofix]
+        CW9[on-loop-github-issue-triage]
+        CW10[on-loop-github-pr-review]
+        CW11[on-loop-github-pr-revise]
     end
 
     subgraph caller_reusable["Reusable Caller"]
@@ -242,6 +248,12 @@ graph LR
     CW4 --> RC1
     CW5 --> RC1
     CW3 --> RC1
+    CW6 --> RC1
+    CW7 --> RC1
+    CW8 --> RC1
+    CW9 --> RC1
+    CW10 --> RC1
+    CW11 --> RC1
     RC1 --> CA0
     RC1 --> RW1
     RW1 --> CA2
