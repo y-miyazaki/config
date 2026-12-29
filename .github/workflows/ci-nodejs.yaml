@@ -11,6 +11,7 @@
 # Design Rules:
 #   - Works with a Node.js that bundles Corepack (24 and earlier) and one that does not (25 and later)
 #   - Install corepack only when it is missing next to node, at the pinned corepack_version
+#   - NOTE: accepted: corepack is installed with npm pinned by version only, with no checksum in this repository. Why: npm verifies the tarball against the registry's integrity value, and a published npm version cannot be replaced. Revisit: when the selected Node.js bundles a package manager shim again, or npm provenance or a pinned digest can be checked here
 #
 # Dependencies:
 #   None
