@@ -87,11 +87,19 @@ jobs:
           package_json_file: .github/no-package-json
           version: ${{ env.PNPM_VERSION }}
 
+      - name: Cache pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: pnpm-markdown-link-check-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_VERSION }}-${{ env.PNPM_VERSION }}-${{ env.MARKDOWN_LINK_CHECK_VERSION }}
+          path: ~/.local/share/pnpm/store
+          restore-keys: |
+            pnpm-markdown-link-check-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_VERSION }}-${{ env.PNPM_VERSION }}-
+
       - name: Install markdown-link-check
         shell: bash
         # Outside the checkout, so the caller's package manager settings do not apply
         working-directory: ${{ runner.temp }}
-        run: pnpm add -g "markdown-link-check@${MARKDOWN_LINK_CHECK_VERSION}" # zizmor: ignore[adhoc-packages]
+        run: pnpm add -g --store-dir "${HOME}/.local/share/pnpm/store" "markdown-link-check@${MARKDOWN_LINK_CHECK_VERSION}" # zizmor: ignore[adhoc-packages]
 
       - name: Exec markdown-link-check
         shell: bash
