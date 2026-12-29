@@ -9,7 +9,8 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - Works with a Node.js that bundles Corepack (24 and earlier) and one that does not (25 and later)
+#   - Install corepack only when it is missing next to node, at the pinned corepack_version
 #
 # Dependencies:
 #   None
@@ -25,6 +26,11 @@ on:
       audit_level:
         default: "high"
         description: "Minimum severity level for dependency audit failures (none, low, moderate, high, critical)"
+        required: false
+        type: string
+      corepack_version:
+        default: "0.37.0"
+        description: "corepack npm package version, installed only when the selected Node.js ships without Corepack (25 and later)"
         required: false
         type: string
       node_version:
@@ -58,6 +64,7 @@ permissions:
 
 env:
   AUDIT_LEVEL: ${{ inputs.audit_level }}
+  COREPACK_VERSION: ${{ inputs.corepack_version }}
   NODE_VERSION: ${{ inputs.node_version }}
   PACKAGE_MANAGER: ${{ inputs.package_manager }}
   PNPM_VERSION: ${{ inputs.pnpm_version }}
@@ -216,7 +223,15 @@ jobs:
 
       - name: Enable Corepack
         shell: bash
-        run: corepack enable
+        run: |
+          set -euo pipefail
+
+          # Node.js 25 and later ship without Corepack. Look next to node only: another
+          # corepack further down PATH belongs to another Node.js installation.
+          if [[ ! -x "$(dirname "$(command -v node)")/corepack" ]]; then
+            npm install -g "corepack@${COREPACK_VERSION}" # zizmor: ignore[adhoc-packages]
+          fi
+          corepack enable
 
       - name: Exec workspace precheck
         uses: y-miyazaki/config/.github/actions/nodejs-project-run@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
@@ -268,7 +283,15 @@ jobs:
 
       - name: Enable Corepack
         shell: bash
-        run: corepack enable
+        run: |
+          set -euo pipefail
+
+          # Node.js 25 and later ship without Corepack. Look next to node only: another
+          # corepack further down PATH belongs to another Node.js installation.
+          if [[ ! -x "$(dirname "$(command -v node)")/corepack" ]]; then
+            npm install -g "corepack@${COREPACK_VERSION}" # zizmor: ignore[adhoc-packages]
+          fi
+          corepack enable
 
       - name: Exec workspace tests
         uses: y-miyazaki/config/.github/actions/nodejs-project-run@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
@@ -336,7 +359,15 @@ jobs:
 
       - name: Enable Corepack
         shell: bash
-        run: corepack enable
+        run: |
+          set -euo pipefail
+
+          # Node.js 25 and later ship without Corepack. Look next to node only: another
+          # corepack further down PATH belongs to another Node.js installation.
+          if [[ ! -x "$(dirname "$(command -v node)")/corepack" ]]; then
+            npm install -g "corepack@${COREPACK_VERSION}" # zizmor: ignore[adhoc-packages]
+          fi
+          corepack enable
 
       - name: Exec workspace dependency audit
         uses: y-miyazaki/config/.github/actions/nodejs-project-run@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33

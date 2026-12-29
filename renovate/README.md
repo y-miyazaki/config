@@ -235,6 +235,7 @@ Enabled managers include:
 - `golang.org/x/vuln` (`go` datasource)
 - `golang/go`
 - `node` (`node_version` input of workflows and composite actions, `node-version` datasource)
+- `corepack` (`corepack_version` input, npm)
 - `python` (`python_version` input, `python-version` datasource; only `X.Y.Z` defaults, so `3.x` is left alone)
 - `pytest`
 - `ruff` (`ruff_version` input, pypi)
