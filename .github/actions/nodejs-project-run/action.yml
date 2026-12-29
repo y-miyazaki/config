@@ -9,10 +9,12 @@
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
-#   - The caller sets up Node.js and, for pnpm projects, either puts the required pnpm version on PATH or enables Corepack before this action runs
+#   - The caller sets up Node.js before this action runs; the action installs pnpm itself and does not use Corepack (Node.js 25 and later ship without it)
+#   - pnpm version: pnpm_version input, then the packageManager field (pnpm switches to it itself), then 9.15.0
 #
 # Dependencies:
-#   - node and npm on the runner; for pnpm projects, pnpm at the required version or corepack
+#   - node and npm on the runner
+#   - pnpm/action-setup (third-party action), unless package_manager is npm
 #
 # References:
 #   - docs/explanation/github-workflows-design.md
@@ -33,9 +35,13 @@ inputs:
     default: "auto"
     description: "Package manager: auto, npm, or pnpm. auto selects from lockfiles per project"
     required: false
+  pnpm_bootstrap_version:
+    default: "12.30.1"
+    description: "pnpm version to install first; it downloads and runs the version each project needs (11 or later)"
+    required: false
   pnpm_version:
     default: ""
-    description: "pnpm version. Empty uses package.json packageManager or 9.15.0. A pnpm on PATH at another version is replaced through corepack"
+    description: "pnpm version to run every pnpm project with. Empty uses package.json packageManager or 9.15.0"
     required: false
   workspace_path:
     description: "Workspace directory searched recursively for package.json"
@@ -44,6 +50,14 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Setup pnpm
+      if: inputs.package_manager != 'npm'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        # A path that does not exist: the project's packageManager field must not conflict with this version
+        package_json_file: .github/no-package-json
+        version: ${{ inputs.pnpm_bootstrap_version }}
+
     - name: Run project task
       shell: bash
       env:

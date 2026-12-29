@@ -1,0 +1,70 @@
+name: on-ci-tmp-pnpm-verify
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["24.24.0", "26.15.1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: .github/no-package-json
+          version: 12.30.1
+      - name: Make fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          hex=$(npm view pnpm@10.0.0 dist.integrity | sed 's/^sha512-//' | base64 -d | od -An -v -tx1 | tr -d ' \n')
+          mk() {
+            mkdir -p "tmpfix/$1"
+            printf '{"name":"%s","version":"1.0.0","private":true,%s"scripts":{"test":"node --version && pnpm --version"},"dependencies":{"is-odd":"3.0.1"}}\n' "$1" "$2" > "tmpfix/$1/package.json"
+          }
+          mk plain ""
+          mk pin10 "\"packageManager\":\"pnpm@10.0.0+sha512.${hex}\","
+          mk pin12 '"packageManager":"pnpm@12.30.1",'
+          (cd tmpfix/plain && pnpm with 9.15.0 install --lockfile-only)
+          (cd tmpfix/pin10 && pnpm install --lockfile-only)
+          (cd tmpfix/pin12 && pnpm install --lockfile-only)
+          head -n 3 tmpfix/*/pnpm-lock.yaml
+          mkdir -p badhash && sed "s/${hex}/$(printf '0%.0s' {1..128})/" tmpfix/pin10/package.json > badhash/package.json
+          cp tmpfix/pin10/pnpm-lock.yaml badhash/
+          git config user.name t && git config user.email t@example.invalid
+          git add -f tmpfix && git commit -qm fixtures
+      - name: Bad hash
+        shell: bash
+        run: cd badhash && if pnpm --version && pnpm install --frozen-lockfile; then echo "RESULT bad hash ACCEPTED"; else echo "RESULT bad hash REJECTED"; fi
+      - uses: ./.github/actions/nodejs-project-run
+        with:
+          mode: precheck
+          workspace_path: tmpfix
+      - uses: ./.github/actions/nodejs-project-run
+        with:
+          mode: test
+          workspace_path: tmpfix
+      - name: Audit
+        continue-on-error: true
+        uses: ./.github/actions/nodejs-project-run
+        with:
+          mode: audit
+          workspace_path: tmpfix
+      - uses: ./.github/actions/nodejs-project-run
+        with:
+          mode: test
+          pnpm_version: "11.0.0"
+          workspace_path: tmpfix
+      - name: Store location
+        if: always()
+        shell: bash
+        run: ls -d ~/.local/share/pnpm/* ~/.local/share/pnpm/store/* || true; head -c 600 tmpfix/security/* || true

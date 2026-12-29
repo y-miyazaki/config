@@ -9,6 +9,7 @@
 # Design Rules:
 #   - MODE must be precheck, test or audit; anything else exits 1
 #   - Self-contained: the helpers below are the one definition of package manager and pnpm version resolution, install and the three tasks
+#   - pnpm on PATH must be a real pnpm 11 or later, not a Corepack shim (pnpm with does not work under Corepack)
 #
 # Output:
 #   Progress on stdout; audit reports under <WORKSPACE_PATH>/security/
@@ -18,29 +19,16 @@
 set -euo pipefail
 
 #######################################
-# activate_package_manager: Activate the requested pnpm version (nothing to do for npm)
-#
-# A pnpm on PATH that already reports that version is used as it is. Otherwise
-# Corepack prepares it. The probe runs without network so that a Corepack shim
-# does not download another version just to answer.
+# declares_pnpm: Tell whether package.json pins pnpm in its packageManager field
 #
 # Arguments:
-#   $1 - package manager (npm or pnpm)
+#   $1 - project directory
 #
 # Returns:
-#   Exit status of corepack; 0 when nothing had to be prepared
+#   0 when it does; non-zero otherwise
 #######################################
-function activate_package_manager {
-    local version
-
-    [[ $1 == "pnpm" ]] || return 0
-    version=$(resolve_pnpm_version)
-    # A version with an integrity suffix (+sha512...) never equals the reported one, so it
-    # always goes through Corepack, which receives the hash; a version match cannot prove it.
-    if [[ $(COREPACK_ENABLE_NETWORK=0 pnpm --version 2> /dev/null) == "${version}" ]]; then
-        return 0
-    fi
-    corepack prepare "pnpm@${version}" --activate
+function declares_pnpm {
+    grep -q '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "$1/package.json"
 }
 
 #######################################
@@ -54,9 +42,9 @@ function activate_package_manager {
 #######################################
 function install_dependencies {
     if [[ $1 == "pnpm" ]]; then
-        pnpm install --frozen-lockfile
+        run_package_manager pnpm install --frozen-lockfile
     else
-        npm ci
+        run_package_manager npm ci
     fi
 }
 
@@ -97,8 +85,8 @@ function project_audit {
     local txt_rc=0
     local json_rc=0
 
-    "$2" audit "${level_flag}" > "${report}.txt" || txt_rc=$?
-    "$2" audit "${level_flag}" --json > "${report}.json" || json_rc=$?
+    run_package_manager "$2" audit "${level_flag}" > "${report}.txt" || txt_rc=$?
+    run_package_manager "$2" audit "${level_flag}" --json > "${report}.json" || json_rc=$?
     if [[ ${txt_rc} -ne 0 ]]; then
         return "${txt_rc}"
     fi
@@ -130,7 +118,7 @@ function project_precheck {
         echo "${lockfile} not found in $1"
         return 1
     fi
-    "$2" install "${lock_only_flag}"
+    run_package_manager "$2" install "${lock_only_flag}"
     if ! git diff --exit-code -- "${lockfile}"; then
         echo "${lockfile} is out of sync in $1. Run '$2 install' locally and commit the changes."
         return 1
@@ -148,7 +136,7 @@ function project_precheck {
 #   Test command status
 #######################################
 function project_test {
-    "$2" test
+    run_package_manager "$2" test
 }
 
 #######################################
@@ -177,7 +165,7 @@ function resolve_package_manager {
         printf 'pnpm'
     elif [[ -f "${project_dir}/package-lock.json" ]]; then
         printf 'npm'
-    elif grep -q '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "${project_dir}/package.json"; then
+    elif declares_pnpm "${project_dir}"; then
         printf 'pnpm'
     else
         printf 'npm'
@@ -185,30 +173,48 @@ function resolve_package_manager {
 }
 
 #######################################
-# resolve_pnpm_version: Print the pnpm version to activate
+# resolve_pnpm_version: Print the pnpm version to run the project in the current directory with
 #
 # Globals:
 #   PNPM_VERSION - explicit version (optional)
 #
-# Arguments:
-#   None (reads package.json in the current directory)
-#
 # Outputs:
-#   Version on stdout: PNPM_VERSION, then package.json packageManager, then 9.15.0
-#
-# Returns:
-#   0
+#   The version; empty when package.json pins pnpm, because pnpm switches to that version itself
 #######################################
 function resolve_pnpm_version {
-    local from_package
-
     if [[ -n ${PNPM_VERSION:-} ]]; then
         printf '%s' "${PNPM_VERSION}"
-        return 0
+    elif ! declares_pnpm .; then
+        printf '9.15.0'
     fi
-    # The path travels through the environment, not spliced into the JS source
-    from_package=$(PACKAGE_JSON_PATH="${PWD}/package.json" node -e "const pm=JSON.parse(require('fs').readFileSync(process.env.PACKAGE_JSON_PATH,'utf8')).packageManager||''; const m=pm.match(/^pnpm@(.+)\$/); process.stdout.write(m?m[1]:'');")
-    printf '%s' "${from_package:-9.15.0}"
+}
+
+#######################################
+# run_package_manager: Run npm or the pnpm version of the project in the current directory
+#
+# Globals:
+#   PNPM_VERSION - explicit pnpm version (optional)
+#
+# Arguments:
+#   $1 - package manager (npm or pnpm)
+#   $@ - its arguments
+#
+# Returns:
+#   Exit status of the package manager
+#######################################
+function run_package_manager {
+    local pm="$1"
+    local version=""
+    shift
+
+    if [[ ${pm} == "pnpm" ]]; then
+        version=$(resolve_pnpm_version)
+    fi
+    if [[ -n ${version} ]]; then
+        pnpm with "${version}" "$@"
+    else
+        "${pm}" "$@"
+    fi
 }
 
 #######################################
@@ -252,7 +258,6 @@ function run_projects {
         (
             set -e
             cd "${project_dir}"
-            activate_package_manager "${pm}"
             # precheck only compares the lockfile; installing first would hide its own messages behind npm ci's
             if [[ ${MODE} != "precheck" ]]; then
                 install_dependencies "${pm}"
@@ -295,6 +300,9 @@ function main {
             return 1
             ;;
     esac
+    # The setup action points PNPM_HOME at its own directory; without it pnpm uses its
+    # default store, the one the caller caches
+    unset PNPM_HOME
     run_projects
 }
 
