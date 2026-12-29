@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016 # mock bodies expand when the mock runs
 
-# Tests for the inline shell of .github/workflows/cd-aws-ecs.yaml, ci-aws-ecs.yaml, cd-github-pages-multi.yaml, cd-aws-resources.yaml and cd-aws-batch-schedules.yaml
+# Tests for the inline shell of .github/workflows/cd-aws-ecs.yaml, ci-aws-ecs.yaml, cd-github-pages-multi.yaml, cd-aws-resources.yaml, cd-aws-batch-schedules.yaml, cd-aws-service-control.yaml and cd-aws-service-control-ecs-service.yaml
 #
 # Use cases:
 # - ecschedule runs with -prune when the config has a trackingId or is the only scheduled task directory
@@ -9,6 +9,8 @@
 # - a single configured Pages artifact is downloaded by name, several without a name
 # - a configured Pages artifact that is missing from the run fails the merge
 # - the AWS report artifact steps move the output, warn on an empty output directory, and fail when the move fails
+# - the service control summary reports failure before cancelled, and cancelled before success
+# - the maxCapacity warning of the ECS service control shows the value it replaces
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -77,6 +79,16 @@ run_ecschedule() {
     [ ! -s "${GITHUB_OUTPUT}" ]
 }
 
+@test "an ECS maxCapacity below minCapacity is reported with its old value" {
+    workflow_run_block "${WORKFLOW_DIR}/cd-aws-service-control-ecs-service.yaml" "Control ECS Service" \
+        | awk '/# Ensure max is at least equal to min/ { f = 1 } f { print } f && /^ *fi$/ { exit }' > "${BATS_TEST_TMPDIR}/clamp.sh"
+    [ -s "${BATS_TEST_TMPDIR}/clamp.sh" ]
+    run env RESTORE_MIN=3 RESTORE_MAX=1 bash -c 'source "$1"; echo "max=${RESTORE_MAX}"' _ "${BATS_TEST_TMPDIR}/clamp.sh"
+    [ "${status}" -eq 0 ]
+    [[ ${output} == *"maxCapacity (1) was less than minCapacity (3)"* ]]
+    [[ ${output} == *"max=3"* ]]
+}
+
 @test "artifact steps move the output, warn when it is empty and fail when the move fails" {
     local workflow dir step
     for workflow in cd-aws-resources cd-aws-batch-schedules; do
@@ -117,4 +129,20 @@ run_ecschedule() {
     [ "${status}" -eq 0 ]
     [ "$(cat "${CALLS}")" = $'diff -all -u\ndiff -all -u\napply -all' ]
     [[ ${output} == *"::warning::batch: the ecschedule config has no trackingId"* ]]
+}
+
+@test "service control summary ranks failure, then cancelled, then success" {
+    workflow_run_block "${WORKFLOW_DIR}/cd-aws-service-control.yaml" "Prepare summary data" \
+        | awk '/# Determine overall status/ { f = 1 } f { print }' > "${BATS_TEST_TMPDIR}/status.sh"
+    [ -s "${BATS_TEST_TMPDIR}/status.sh" ]
+    local case_
+    for case_ in 'failure cancelled failure' 'success cancelled cancelled' 'success skipped success' 'skipped skipped skipped'; do
+        read -r ec2 ecs expected <<< "${case_}"
+        export GITHUB_OUTPUT="${BATS_TEST_TMPDIR}/out"
+        : > "${GITHUB_OUTPUT}"
+        run env EC2_RESULT="${ec2}" ECS_RESULT="${ecs}" BATCH_RESULT=skipped ECS_SCHEDULED_TASK_RESULT=skipped \
+            RDS_RESULT=skipped REDSHIFT_RESULT=skipped bash "${BATS_TEST_TMPDIR}/status.sh"
+        [ "${status}" -eq 0 ]
+        grep -qx "overall_status=${expected}" "${GITHUB_OUTPUT}"
+    done
 }

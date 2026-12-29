@@ -217,12 +217,52 @@ function is_binary_executable {
 }
 
 #######################################
+# load_repo_tracked_files: Add the files one repository tracks to TRACKED_FILES
+#
+# Description:
+#   Keys are relative to ROOT_DIR; exits when git cannot list the repository
+#
+# Globals:
+#   ROOT_DIR - Root directory to scan
+#   TRACKED_FILES - Populated (associative array, key = relative path)
+#
+# Arguments:
+#   $1 - ROOT_DIR itself or a repository directory below it
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   None
+#
+#######################################
+function load_repo_tracked_files {
+    local repo_dir="$1"
+    local prefix=""
+    [[ $repo_dir != "$ROOT_DIR" ]] && prefix="${repo_dir#"${ROOT_DIR}"/}/"
+
+    # NUL-separated so that paths containing newlines stay one key; the list goes through a temp
+    # file so that a failing git ls-files is noticed instead of being hidden by a pipe
+    local tracked list_file
+    list_file="$(mktemp)"
+    if ! git -C "$repo_dir" ls-files -z --recurse-submodules > "$list_file"; then
+        rm -f "$list_file"
+        error_exit "git ls-files failed in ${repo_dir}; refusing to delete"
+    fi
+    while IFS= read -r -d '' tracked; do
+        TRACKED_FILES["${prefix}${tracked}"]=1
+    done < "$list_file"
+    rm -f "$list_file"
+}
+
+#######################################
 # load_tracked_files: Load git-tracked paths so they are never removed
 #
 # Description:
 #   Fills TRACKED_FILES with the paths git tracks under ROOT_DIR
-#   (relative to ROOT_DIR, submodule contents included) once per run. Does nothing when ROOT_DIR is not in
-#   a git work tree; exits when ROOT_DIR holds a .git that git cannot read.
+#   (relative to ROOT_DIR, submodule contents included) once per run, including those of every
+#   repository or worktree nested below ROOT_DIR, also when ROOT_DIR itself is not in a git work
+#   tree. Exits when git cannot list a repository it finds.
 #
 # Globals:
 #   ROOT_DIR - Root directory to scan
@@ -265,45 +305,6 @@ function load_tracked_files {
         load_repo_tracked_files "${git_entry%/.git}"
     done < <(find "$ROOT_DIR" -name .git -prune -print0)
     TRACKED_LOADED=true
-}
-
-#######################################
-# load_repo_tracked_files: Add the files one repository tracks to TRACKED_FILES
-#
-# Description:
-#   Keys are relative to ROOT_DIR; exits when git cannot list the repository
-#
-# Globals:
-#   ROOT_DIR - Root directory to scan
-#   TRACKED_FILES - Populated (associative array, key = relative path)
-#
-# Arguments:
-#   $1 - ROOT_DIR itself or a repository directory below it
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   None
-#
-#######################################
-function load_repo_tracked_files {
-    local repo_dir="$1"
-    local prefix=""
-    [[ $repo_dir != "$ROOT_DIR" ]] && prefix="${repo_dir#"${ROOT_DIR}"/}/"
-
-    # NUL-separated so that paths containing newlines stay one key; the list goes through a temp
-    # file so that a failing git ls-files is noticed instead of being hidden by a pipe
-    local tracked list_file
-    list_file="$(mktemp)"
-    if ! git -C "$repo_dir" ls-files -z --recurse-submodules > "$list_file"; then
-        rm -f "$list_file"
-        error_exit "git ls-files failed in ${repo_dir}; refusing to delete"
-    fi
-    while IFS= read -r -d '' tracked; do
-        TRACKED_FILES["${prefix}${tracked}"]=1
-    done < "$list_file"
-    rm -f "$list_file"
 }
 
 #######################################
