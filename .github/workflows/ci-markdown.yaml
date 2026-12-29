@@ -9,7 +9,7 @@
 #   Pass inputs via with: and credentials via an explicit secrets: map (never secrets: inherit).
 #
 # Design Rules:
-#   None
+#   - NOTE: accepted: markdown-link-check is installed with pnpm add -g pinned by version only, so its dependencies are resolved at install time. Why: a global CLI has no lockfile here; pnpm blocks unapproved build scripts and waits a minimum release age by default. Revisit: when the CLI can be installed from a committed lockfile
 #
 # Dependencies:
 #   None
@@ -37,6 +37,11 @@ on:
         description: "Node.js version for markdown-link-check install"
         required: false
         type: string
+      pnpm_version:
+        default: "12.30.1"
+        description: "pnpm version used to install markdown-link-check"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -45,6 +50,7 @@ permissions:
 env:
   MARKDOWN_LINK_CHECK_VERSION: ${{ inputs.markdown_link_check_version }}
   NODE_VERSION: ${{ inputs.node_version }}
+  PNPM_VERSION: ${{ inputs.pnpm_version }}
 
 jobs:
   lint:
@@ -74,8 +80,18 @@ jobs:
           # Cache enabled on purpose: speeds up installs (setup-node default).
           package-manager-cache: true
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # A path that does not exist: the caller's packageManager field must not conflict with this version
+          package_json_file: .github/no-package-json
+          version: ${{ env.PNPM_VERSION }}
+
       - name: Install markdown-link-check
-        run: npm install -g "markdown-link-check@${MARKDOWN_LINK_CHECK_VERSION}" # zizmor: ignore[adhoc-packages]
+        shell: bash
+        # Outside the checkout, so the caller's package manager settings do not apply
+        working-directory: ${{ runner.temp }}
+        run: pnpm add -g "markdown-link-check@${MARKDOWN_LINK_CHECK_VERSION}" # zizmor: ignore[adhoc-packages]
 
       - name: Exec markdown-link-check
         shell: bash

@@ -6,10 +6,11 @@
 # Usage:
 #   Call from a workflow job:
 #     uses: y-miyazaki/config/.github/workflows/ci-renovate-validate.yaml@<commit SHA>
-#   Pass inputs via with: (config_files, node_version, renovate_version); no secrets are needed.
+#   Pass inputs via with: (config_files, node_version, pnpm_version, renovate_version); no secrets are needed.
 #
 # Design Rules:
 #   - Empty config_files validates the default Renovate config locations only; pass presets (for example renovate/*.json) explicitly
+#   - NOTE: accepted: renovate is installed with pnpm add -g pinned by version only, so its dependencies are resolved at install time. Why: a global CLI has no lockfile here; pnpm blocks unapproved build scripts and waits a minimum release age by default. Revisit: when the CLI can be installed from a committed lockfile
 #
 # Dependencies:
 #   None
@@ -32,6 +33,11 @@ on:
         description: "Node.js version for the renovate install"
         required: false
         type: string
+      pnpm_version:
+        default: "12.30.1"
+        description: "pnpm version used to install renovate"
+        required: false
+        type: string
       renovate_version:
         default: "45.45.3"
         description: "renovate npm package version"
@@ -44,6 +50,7 @@ permissions:
 env:
   CONFIG_FILES: ${{ inputs.config_files }}
   NODE_VERSION: ${{ inputs.node_version }}
+  PNPM_VERSION: ${{ inputs.pnpm_version }}
   RENOVATE_VERSION: ${{ inputs.renovate_version }}
 
 jobs:
@@ -65,8 +72,19 @@ jobs:
           # Cache enabled on purpose: speeds up installs (setup-node default).
           package-manager-cache: true
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # A path that does not exist: the caller's packageManager field must not conflict with this version
+          package_json_file: .github/no-package-json
+          version: ${{ env.PNPM_VERSION }}
+
       - name: Install renovate
-        run: npm install -g "renovate@${RENOVATE_VERSION}" # zizmor: ignore[adhoc-packages]
+        shell: bash
+        # Outside the checkout, so the caller's package manager settings do not apply
+        working-directory: ${{ runner.temp }}
+        # re2 needs its build script (the validator checks regexes with it); other build scripts stay blocked
+        run: pnpm add -g --allow-build=re2 --config.strictDepBuilds=false "renovate@${RENOVATE_VERSION}" # zizmor: ignore[adhoc-packages]
 
       - name: Exec renovate-config-validator
         shell: bash

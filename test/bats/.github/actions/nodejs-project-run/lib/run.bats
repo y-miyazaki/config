@@ -10,7 +10,9 @@
 # - a workspace without package.json fails
 # - package.json under node_modules, dist, build and .git is ignored
 # - package manager resolution: explicit input, lockfiles, packageManager field, default
-# - pnpm version resolution: explicit input, packageManager field, default
+# - pnpm version: explicit input, then the nearest package.json that declares one (its own is left to pnpm itself), then the default
+# - an unreadable package.json fails instead of using the default version
+# - pnpm runs without the PNPM_HOME of the setup action
 # - precheck fails on a missing or out-of-sync lockfile and passes when in sync
 # - test runs the package manager test command and stops at the first failing project
 # - precheck stops at the first failing project and checks pnpm-lock.yaml for pnpm projects
@@ -25,7 +27,7 @@ source "${_bats_support}/support/common.bash"
 
 RUN_SH="$(bats_workspace_root)/.github/actions/nodejs-project-run/lib/run.sh"
 
-# setup: workspace repository plus stub npm, pnpm, corepack and node that log calls (no real tool is needed)
+# setup: workspace repository plus stub npm and pnpm that log calls (no real tool is needed)
 setup() {
     export GITHUB_WORKSPACE="${BATS_TEST_TMPDIR}/ws"
     export WORKSPACE_PATH="nodejs/app"
@@ -36,7 +38,7 @@ setup() {
     mkdir -p "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}"
     : > "${CALLS}"
     # The stubs fail when FAIL_IN names the project directory and the first argument is FAIL_CMD; the status is RC_<project> (default 3)
-    for tool in npm pnpm corepack; do
+    for tool in npm pnpm; do
         cat > "${BATS_TEST_TMPDIR}/bin/${tool}" << STUB
 #!/bin/bash
 echo "${tool} \$* [\$(basename "\$PWD")]" >> "\${CALLS}"
@@ -45,12 +47,6 @@ exit 0
 STUB
         chmod +x "${BATS_TEST_TMPDIR}/bin/${tool}"
     done
-    # node stub: print the pnpm version of the packageManager field in PACKAGE_JSON_PATH
-    cat > "${BATS_TEST_TMPDIR}/bin/node" << 'STUB'
-#!/bin/bash
-sed -nE 's/.*"packageManager"[[:space:]]*:[[:space:]]*"pnpm@([^"]+)".*/\1/p' "${PACKAGE_JSON_PATH}" | tr -d '\n'
-STUB
-    chmod +x "${BATS_TEST_TMPDIR}/bin/node"
     export PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
 }
 
@@ -139,13 +135,28 @@ run_task() {
     [[ ${output} == *"completed for 1 project(s)"* ]]
 }
 
-@test "pnpm projects prepare pnpm with the resolved version before installing" {
+@test "pnpm projects run every command with the requested version" {
     make_project p pnpm-lock.yaml
+    echo '{"packageManager":"pnpm@10.0.0"}' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/p/package.json"
     run_task MODE=test PNPM_VERSION=9.2.0 PACKAGE_MANAGER=auto
     [ "${status}" -eq 0 ]
-    grep -q '^corepack prepare pnpm@9.2.0 --activate \[p\]$' "${CALLS}"
-    grep -q '^pnpm install --frozen-lockfile \[p\]$' "${CALLS}"
-    grep -q '^pnpm test \[p\]$' "${CALLS}"
+    [ "$(cat "${CALLS}")" = $'pnpm with 9.2.0 install --frozen-lockfile [p]\npnpm with 9.2.0 test [p]' ]
+}
+
+@test "pnpm projects that declare a version leave the switch to pnpm" {
+    make_project p pnpm-lock.yaml
+    echo '{"packageManager":"pnpm@10.0.0+sha512.abc"}' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/p/package.json"
+    run_task MODE=audit AUDIT_LEVEL=high
+    [ "${status}" -eq 0 ]
+    [ "$(cat "${CALLS}")" = $'pnpm install --frozen-lockfile [p]\npnpm audit --audit-level=high [p]\npnpm audit --audit-level=high --json [p]' ]
+}
+
+@test "pnpm runs without the PNPM_HOME of the setup action" {
+    make_project p pnpm-lock.yaml
+    printf '%s\n' '#!/bin/bash' 'echo "home=${PNPM_HOME-unset}" >> "${CALLS}"' > "${BATS_TEST_TMPDIR}/bin/pnpm"
+    run_task MODE=test PNPM_HOME=/setup
+    [ "${status}" -eq 0 ]
+    [ "$(sort -u "${CALLS}")" = "home=unset" ]
 }
 
 @test "precheck fails when the lockfile changes and passes when it is in sync" {
@@ -177,7 +188,7 @@ run_task() {
     [ "${status}" -eq 1 ]
     [[ ${output} == *"pnpm-lock.yaml is out of sync in"* ]]
     [[ ${output} == *"Run 'pnpm install' locally"* ]]
-    [ "$(grep -c '^pnpm install --lockfile-only' "${CALLS}")" -eq 1 ]
+    [ "$(grep -c '^pnpm with 9.15.0 install --lockfile-only' "${CALLS}")" -eq 1 ]
 }
 
 @test "resolve_package_manager honours input, lockfiles, packageManager field and default" {
@@ -195,16 +206,33 @@ run_task() {
     done
 }
 
-@test "resolve_pnpm_version prefers input, then packageManager, then the default" {
+@test "resolve_pnpm_version fails on an invalid package.json" {
     make_project a
-    echo '{"packageManager":"pnpm@8.6.0"}' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a/package.json"
-    run bash -c 'cd "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a" && source "${RUN_SH}" && PNPM_VERSION=10.0.0 resolve_pnpm_version'
-    [ "${output}" = "10.0.0" ]
-    run bash -c 'cd "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a" && source "${RUN_SH}" && PNPM_VERSION="" resolve_pnpm_version'
-    [ "${output}" = "8.6.0" ]
-    echo '{}' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a/package.json"
-    run bash -c 'cd "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a" && source "${RUN_SH}" && PNPM_VERSION="" resolve_pnpm_version'
-    [ "${output}" = "9.15.0" ]
+    echo '{' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a/package.json"
+    run bash -c 'cd "$1" && source "${RUN_SH}" && resolve_pnpm_version 2> /dev/null' _ "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a"
+    [ "${status}" -ne 0 ]
+    [ -z "${output}" ]
+}
+
+@test "resolve_pnpm_version prefers input, then the nearest declaration, then the default" {
+    make_project a
+    local dir="${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a" requested own root expected
+    while IFS='|' read -r requested own root expected; do
+        echo "${own}" > "${dir}/package.json"
+        echo "${root}" > "${GITHUB_WORKSPACE}/package.json"
+        run bash -c 'cd "$1" && source "${RUN_SH}" && PNPM_VERSION="$2" resolve_pnpm_version' _ "${dir}" "${requested}"
+        echo "own ${own} root ${root}: ${output}"
+        [ "${status}" -eq 0 ]
+        [ "${output}" = "${expected}" ]
+    done << 'CASES'
+10.0.0|{"packageManager":"pnpm@8.6.0"}|{}|10.0.0
+|{"packageManager":"pnpm@8.6.0"}|{"packageManager":"pnpm@10.1.0"}|
+|{"devEngines":{"packageManager":{"name":"pnpm","version":"^12.0.0"}}}|{}|
+|{}|{"packageManager":"pnpm@10.1.0+sha512.abc"}|10.1.0
+|{}|{"devEngines":{"packageManager":[{"name":"npm"},{"name":"pnpm","version":"^12.0.0"}]}}|^12.0.0
+|{}|{"packageManager":"npm@11.0.0"}|9.15.0
+|{}|{}|9.15.0
+CASES
 }
 
 @test "test mode stops at the first failing project" {
@@ -215,11 +243,9 @@ run_task() {
     [ "$(grep -c '^npm test' "${CALLS}")" -eq 1 ]
 }
 
-@test "precheck activates the requested pnpm version without installing" {
+@test "precheck runs the default pnpm version without installing" {
     make_project a pnpm-lock.yaml
-    run_task MODE=precheck PNPM_VERSION=9.15.0
+    run_task MODE=precheck
     [ "${status}" -eq 0 ]
-    grep -q '^corepack prepare pnpm@9.15.0 --activate \[a\]$' "${CALLS}"
-    run grep -q 'frozen-lockfile' "${CALLS}"
-    [ "${status}" -ne 0 ]
+    [ "$(cat "${CALLS}")" = "pnpm with 9.15.0 install --lockfile-only [a]" ]
 }

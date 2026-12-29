@@ -207,6 +207,16 @@
       "datasourceTemplate": "github-releases"
     },
     {
+      "description": "CustomManager: Update pnpm version in workflow and composite action inputs",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.github/(actions|workflows)/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "pnpm_(?:bootstrap_)?version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
+      ],
+      "depNameTemplate": "pnpm",
+      "datasourceTemplate": "npm"
+    },
+    {
       "description": "CustomManager: Update semgrep version in workflow inputs",
       "customType": "regex",
       "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
@@ -225,16 +235,6 @@
       ],
       "depNameTemplate": "aquasecurity/trivy",
       "datasourceTemplate": "github-releases"
-    },
-    {
-      "description": "CustomManager: Update corepack version in workflow inputs",
-      "customType": "regex",
-      "managerFilePatterns": ["/\\.github/workflows/.*\\.ya?ml$/"],
-      "matchStrings": [
-        "corepack_version:\\s*\\n\\s*default:\\s*[\"']?(?<currentValue>[\\d.]+)[\"']?"
-      ],
-      "depNameTemplate": "corepack",
-      "datasourceTemplate": "npm"
     },
     {
       "description": "CustomManager: Update node version in workflow and composite action inputs",
