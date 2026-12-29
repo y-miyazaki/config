@@ -35,8 +35,9 @@ function activate_package_manager {
 
     [[ $1 == "pnpm" ]] || return 0
     version=$(resolve_pnpm_version)
-    # A packageManager value may carry an integrity suffix (+sha512...)
-    if [[ $(COREPACK_ENABLE_NETWORK=0 pnpm --version 2> /dev/null) == "${version%%+*}" ]]; then
+    # A version with an integrity suffix (+sha512...) never equals the reported one, so it
+    # always goes through Corepack, which receives the hash; a version match cannot prove it.
+    if [[ $(COREPACK_ENABLE_NETWORK=0 pnpm --version 2> /dev/null) == "${version}" ]]; then
         return 0
     fi
     corepack prepare "pnpm@${version}" --activate
