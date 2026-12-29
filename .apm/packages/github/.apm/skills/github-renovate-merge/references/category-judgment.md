@@ -13,7 +13,7 @@ CI shows that what it runs still passes. It does not show how behavior changes f
 
 - Read public upstream sources as ordinary web pages with the web fetch or browser tool, for example `https://github.com/<owner>/<repo>/releases/tag/<tag>`, the changelog file page, `https://github.com/<owner>/<repo>/security/advisories` or the project's documentation site
 - Never read them with `gh` (`gh release view`, `gh api repos/<upstream>/...`) or `api.github.com`: in a scheduled or sandboxed run the token often covers only the target repository, so a public upstream returns 403
-- Use `gh` for the target repository (PRs, diffs, checks, Dependency Dashboard, merges) and for an upstream that is not public
+- Use `gh` for the target repository (PRs, diffs, checks, merges) and for an upstream that is not public
 
 ## Hold When
 
