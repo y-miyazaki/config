@@ -11,6 +11,7 @@
 # - package.json under node_modules, dist, build and .git is ignored
 # - package manager resolution: explicit input, lockfiles, packageManager field, default
 # - pnpm version resolution: explicit input, packageManager field, default
+# - a pnpm on PATH at the required version is used without Corepack; another version goes through Corepack
 # - precheck fails on a missing or out-of-sync lockfile and passes when in sync
 # - test runs the package manager test command and stops at the first failing project
 # - precheck stops at the first failing project and checks pnpm-lock.yaml for pnpm projects
@@ -137,6 +138,25 @@ run_task() {
     run_task MODE=test
     [ "${status}" -eq 0 ]
     [[ ${output} == *"completed for 1 project(s)"* ]]
+}
+
+@test "a pnpm on PATH at another version is prepared through corepack" {
+    make_project p pnpm-lock.yaml
+    printf '%s\n' '#!/bin/bash' '[[ $1 == --version ]] && echo 9.1.0' 'exit 0' > "${BATS_TEST_TMPDIR}/bin/pnpm"
+    run_task MODE=test PNPM_VERSION=9.2.0
+    [ "${status}" -eq 0 ]
+    grep -q '^corepack prepare pnpm@9.2.0 --activate \[p\]$' "${CALLS}"
+}
+
+@test "a pnpm on PATH at the required version needs no corepack" {
+    make_project p pnpm-lock.yaml
+    echo '{"packageManager":"pnpm@9.2.0+sha512.abc"}' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/p/package.json"
+    printf '%s\n' '#!/bin/bash' 'echo "pnpm $* [$(basename "$PWD")]" >> "${CALLS}"' '[[ $1 == --version ]] && echo 9.2.0' 'exit 0' > "${BATS_TEST_TMPDIR}/bin/pnpm"
+    run_task MODE=test
+    [ "${status}" -eq 0 ]
+    run grep -q '^corepack ' "${CALLS}"
+    [ "${status}" -ne 0 ]
+    grep -q '^pnpm test \[p\]$' "${CALLS}"
 }
 
 @test "pnpm projects prepare pnpm with the resolved version before installing" {

@@ -20,16 +20,26 @@ set -euo pipefail
 #######################################
 # activate_package_manager: Activate the requested pnpm version (nothing to do for npm)
 #
+# A pnpm on PATH that already reports that version is used as it is. Otherwise
+# Corepack prepares it. The probe runs without network so that a Corepack shim
+# does not download another version just to answer.
+#
 # Arguments:
 #   $1 - package manager (npm or pnpm)
 #
 # Returns:
-#   Exit status of corepack
+#   Exit status of corepack; 0 when nothing had to be prepared
 #######################################
 function activate_package_manager {
-    if [[ $1 == "pnpm" ]]; then
-        corepack prepare "pnpm@$(resolve_pnpm_version)" --activate
+    local version
+
+    [[ $1 == "pnpm" ]] || return 0
+    version=$(resolve_pnpm_version)
+    # A packageManager value may carry an integrity suffix (+sha512...)
+    if [[ $(COREPACK_ENABLE_NETWORK=0 pnpm --version 2> /dev/null) == "${version%%+*}" ]]; then
+        return 0
     fi
+    corepack prepare "pnpm@${version}" --activate
 }
 
 #######################################

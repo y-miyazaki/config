@@ -358,6 +358,13 @@
       "addLabels": ["node"]
     },
     {
+      "description": "Rules: Group pnpm updates across GitHub Actions workflow inputs and mise",
+      "groupName": "pnpm",
+      "matchPackageNames": ["pnpm"],
+      "commitMessagePrefix": "renovate(pnpm):",
+      "addLabels": ["pnpm"]
+    },
+    {
       "description": "Rules: Group ruff updates across GitHub Actions workflow inputs and mise",
       "groupName": "ruff",
       "matchPackageNames": ["ruff", "astral-sh/ruff", "aqua:astral-sh/ruff"],

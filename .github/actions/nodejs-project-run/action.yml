@@ -9,10 +9,10 @@
 #
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
-#   - The caller sets up Node.js and enables Corepack before this action runs
+#   - The caller sets up Node.js and, for pnpm projects, either puts the required pnpm version on PATH or enables Corepack before this action runs
 #
 # Dependencies:
-#   - node, npm and corepack on the runner
+#   - node and npm on the runner; for pnpm projects, pnpm at the required version or corepack
 #
 # References:
 #   - docs/explanation/github-workflows-design.md
@@ -35,7 +35,7 @@ inputs:
     required: false
   pnpm_version:
     default: ""
-    description: "pnpm version for corepack. Empty uses package.json packageManager or 9.15.0"
+    description: "pnpm version. Empty uses package.json packageManager or 9.15.0. A pnpm on PATH at another version is replaced through corepack"
     required: false
   workspace_path:
     description: "Workspace directory searched recursively for package.json"
