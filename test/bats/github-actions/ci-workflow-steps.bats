@@ -5,6 +5,7 @@
 #
 # Use cases:
 # - ci-aws-terraform decides in the same way in every job whether the cached providers can be reused
+# - ci-aws-terraform ships the builds directory a module writes at plan with the saved plan and restores it before apply; a caller without one still succeeds
 # - ci-go fails when govulncheck itself fails and only warns when it finds vulnerabilities
 # - ci-security runs the dependency review when the compare API answers, skips it on 403/404, and fails otherwise
 # - ci-shell-script lists tracked scripts one per line, dot directories included, and honours ! exclusions
@@ -37,6 +38,42 @@ mock_command() {
 run_step() {
     workflow_run_block "${WORKFLOWS}/$1" "$2" > "${BATS_TEST_TMPDIR}/step.sh"
     run bash -c "cd '${BATS_TEST_TMPDIR}/work' && bash -e '${BATS_TEST_TMPDIR}/step.sh'"
+}
+
+@test "ci-aws-terraform carries builds from plan to apply and works without it" {
+    # plan creates builds/h.plan.json when MOCK_BUILDS is set; apply needs the saved plan and, with MOCK_BUILDS, that file
+    mock_command terraform '
+        dir="${1#-chdir=}"
+        if [[ $2 == plan ]]; then
+            if [[ -n ${MOCK_BUILDS} ]]; then mkdir -p "${dir}/builds" && echo "{}" > "${dir}/builds/h.plan.json"; fi
+            for arg in "$@"; do
+                if [[ ${arg} == -out=* ]]; then : > "${arg#-out=}" || exit 1; fi
+            done
+            exit 0
+        fi
+        [[ -f $3 ]] || exit 1
+        [[ -z ${MOCK_BUILDS} || -f ${dir}/builds/h.plan.json ]]'
+    local builds work="${BATS_TEST_TMPDIR}/work"
+    export TERRAFORM_PATH=tf TFVARS_FILE=x.tfvars
+    for builds in 1 ""; do
+        export MOCK_BUILDS="${builds}" RUNNER_TEMP="${BATS_TEST_TMPDIR}/plan${builds}"
+        rm -rf "${work}/tf"
+        mkdir -p "${work}/tf" "${RUNNER_TEMP}"
+        run_step ci-aws-terraform.yaml "Exec Terraform plan (Push) (deploy=true)"
+        [ "$status" -eq 0 ]
+        [ -f "${RUNNER_TEMP}/tfplan-artifact/tfplan" ]
+
+        # The apply job starts from a fresh checkout: only the artifact directory survives
+        rm -rf "${work}/tf/builds"
+        run_step ci-aws-terraform.yaml "Exec Terraform apply (Push) (deploy=true)"
+        [ "$status" -eq 0 ]
+        if [[ -n ${builds} ]]; then
+            [ -f "${work}/tf/builds/h.plan.json" ]
+        else
+            [ ! -e "${RUNNER_TEMP}/tfplan-artifact/builds" ]
+            [ ! -e "${work}/tf/builds" ]
+        fi
+    done
 }
 
 @test "ci-aws-terraform uses one provider cache check in every job" {

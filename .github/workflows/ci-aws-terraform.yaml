@@ -11,6 +11,7 @@
 # Design Rules:
 #   - terraform init runs with -lockfile=readonly; commit ${terraform_path}/.terraform.lock.hcl covering every required provider
 #   - plan does not wait for lint; apply needs lint and plan, and applies the saved plan artifact (retention 1 day, may contain secrets)
+#   - The plan artifact also carries ${terraform_path}/builds when plan creates it (terraform-aws-modules/lambda writes builds/<hash>.plan.json at plan and reads it at apply); apply restores it before terraform apply
 #   - The plan artifact may contain secrets and is readable by anyone who can read the repository's workflow runs; do not use deploy=true from a public repository
 #   - NOTE: accepted: the plan artifact is not encrypted and tfcmt posts the full plan to the PR comment. Why: Terraform deploys from a public repository are out of scope; mark secret variables and outputs sensitive = true. Revisit: when public-repository use is supported
 #   - NOTE: accepted: pull_request jobs use the same AWS_IAM_ROLE_ARN as apply. Why: limit them with the IAM trust policy sub condition (pull_request and environment); a separate read-only plan role is not a common setup. Revisit: when consumers ask for a plan-only role
@@ -449,16 +450,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -out="${RUNNER_TEMP}/tfplan" -var-file="${TFVARS_FILE}"
+          mkdir -p "${RUNNER_TEMP}/tfplan-artifact"
+          terraform -chdir="${TERRAFORM_PATH}" plan -lock=false -out="${RUNNER_TEMP}/tfplan-artifact/tfplan" -var-file="${TFVARS_FILE}"
+          # Files a module writes at plan and reads at apply (builds/<hash>.plan.json) are not in the saved plan: ship them with it
+          if [ -d "${TERRAFORM_PATH}/builds" ]; then
+            cp -R "${TERRAFORM_PATH}/builds" "${RUNNER_TEMP}/tfplan-artifact/builds"
+          fi
 
-      # The saved plan can contain secrets: keep it for one day only; the apply job consumes it after lint passes.
+      # The saved plan and builds/ can contain secrets: keep them for one day only; the apply job consumes them after lint passes.
       - name: Upload Terraform plan
         if: ${{ github.event_name != 'pull_request' && env.DEPLOY == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found: error
           name: ${{ env.PLAN_ARTIFACT }}
-          path: ${{ runner.temp }}/tfplan
+          path: ${{ runner.temp }}/tfplan-artifact
           retention-days: 1
 
       - name: Summary
@@ -549,14 +555,18 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ env.PLAN_ARTIFACT }}
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/tfplan-artifact
 
       - name: Exec Terraform apply (Push) (deploy=true)
         id: apply
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir="${TERRAFORM_PATH}" apply "${RUNNER_TEMP}/tfplan"
+          if [ -d "${RUNNER_TEMP}/tfplan-artifact/builds" ]; then
+            mkdir -p "${TERRAFORM_PATH}/builds"
+            cp -R "${RUNNER_TEMP}/tfplan-artifact/builds/." "${TERRAFORM_PATH}/builds/"
+          fi
+          terraform -chdir="${TERRAFORM_PATH}" apply "${RUNNER_TEMP}/tfplan-artifact/tfplan"
 
       - name: Summary
         if: always()
