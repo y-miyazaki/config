@@ -19,19 +19,6 @@
 set -euo pipefail
 
 #######################################
-# declares_pnpm: Tell whether package.json pins pnpm in its packageManager field
-#
-# Arguments:
-#   $1 - project directory
-#
-# Returns:
-#   0 when it does; non-zero otherwise
-#######################################
-function declares_pnpm {
-    grep -q '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "$1/package.json"
-}
-
-#######################################
 # install_dependencies: Install project dependencies from the lockfile
 #
 # Arguments:
@@ -165,7 +152,7 @@ function resolve_package_manager {
         printf 'pnpm'
     elif [[ -f "${project_dir}/package-lock.json" ]]; then
         printf 'npm'
-    elif declares_pnpm "${project_dir}"; then
+    elif grep -q '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "${project_dir}/package.json"; then
         printf 'pnpm'
     else
         printf 'npm'
@@ -173,20 +160,64 @@ function resolve_package_manager {
 }
 
 #######################################
+# read_package_manager_pin: Print the package manager a package.json declares
+#
+# Arguments:
+#   $1 - package.json path
+#
+# Outputs:
+#   The packageManager field, else pnpm@<version or range> from devEngines.packageManager; empty when it declares neither
+#
+# Returns:
+#   Exit status of jq (non-zero for invalid JSON)
+#######################################
+function read_package_manager_pin {
+    jq -r '
+        if (.packageManager | type) == "string" then .packageManager
+        else [.devEngines.packageManager?] | flatten | map(select(.name? == "pnpm")) | first
+            | if . then "pnpm@\(.version // "")" else empty end
+        end' "$1"
+}
+
+#######################################
 # resolve_pnpm_version: Print the pnpm version to run the project in the current directory with
 #
+# The nearest package.json that declares a package manager decides, from the
+# project up to the repository root, so that a pin at the root covers its projects.
+#
 # Globals:
+#   GITHUB_WORKSPACE - repository root, where the search stops
 #   PNPM_VERSION - explicit version (optional)
 #
 # Outputs:
-#   The version; empty when package.json pins pnpm, because pnpm switches to that version itself
+#   The version or range; empty when the project's own package.json pins pnpm, because pnpm switches to that version itself
+#
+# Returns:
+#   0; non-zero when a package.json cannot be read
 #######################################
 function resolve_pnpm_version {
+    local dir="${PWD}"
+    local pin=""
+
     if [[ -n ${PNPM_VERSION:-} ]]; then
         printf '%s' "${PNPM_VERSION}"
-    elif ! declares_pnpm .; then
-        printf '9.15.0'
+        return 0
     fi
+    while true; do
+        if [[ -f "${dir}/package.json" ]]; then
+            pin=$(read_package_manager_pin "${dir}/package.json") || return 1
+        fi
+        if [[ -n ${pin} || ${dir} == "${GITHUB_WORKSPACE:-/}" || ${dir} == "/" ]]; then
+            break
+        fi
+        dir=$(dirname "${dir}")
+    done
+    if [[ ${pin} == pnpm@* && ${dir} == "${PWD}" ]]; then
+        return 0
+    fi
+    [[ ${pin} == pnpm@?* ]] || pin="pnpm@9.15.0"
+    pin="${pin#pnpm@}"
+    printf '%s' "${pin%%+*}"
 }
 
 #######################################
@@ -208,7 +239,7 @@ function run_package_manager {
     shift
 
     if [[ ${pm} == "pnpm" ]]; then
-        version=$(resolve_pnpm_version)
+        version=$(resolve_pnpm_version) || return 1
     fi
     if [[ -n ${version} ]]; then
         pnpm with "${version}" "$@"

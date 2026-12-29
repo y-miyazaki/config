@@ -10,11 +10,11 @@
 # Design Rules:
 #   - Leaf composite: MUST NOT call another config composite via uses: (third-party actions are allowed; pin by full SHA)
 #   - The caller sets up Node.js before this action runs; the action installs pnpm itself and does not use Corepack (Node.js 25 and later ship without it)
-#   - pnpm version: pnpm_version input, then the packageManager field (pnpm switches to it itself), then 9.15.0
+#   - pnpm version: pnpm_version input, then the nearest package.json from the project up to the repository root that sets packageManager or devEngines.packageManager, then 9.15.0
 #   - NOTE: accepted: a +sha512 hash in the packageManager field is not checked. Why: pnpm ignores it when it switches versions and verifies the identity of the pnpm release it downloads instead; Corepack, which checked it, is not shipped with Node.js 25 and later. Revisit: when pnpm checks the hash
 #
 # Dependencies:
-#   - node and npm on the runner
+#   - node, npm and jq on the runner
 #   - pnpm/action-setup (third-party action), unless package_manager is npm
 #
 # References:
@@ -42,7 +42,7 @@ inputs:
     required: false
   pnpm_version:
     default: ""
-    description: "pnpm version to run every pnpm project with. Empty uses package.json packageManager or 9.15.0"
+    description: "pnpm version to run every pnpm project with. Empty uses the version package.json declares (the project, then its parent directories) or 9.15.0"
     required: false
   workspace_path:
     description: "Workspace directory searched recursively for package.json"

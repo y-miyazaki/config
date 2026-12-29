@@ -10,7 +10,8 @@
 # - a workspace without package.json fails
 # - package.json under node_modules, dist, build and .git is ignored
 # - package manager resolution: explicit input, lockfiles, packageManager field, default
-# - pnpm version: explicit input, then the packageManager field (left to pnpm itself), then the default
+# - pnpm version: explicit input, then the nearest package.json that declares one (its own is left to pnpm itself), then the default
+# - an unreadable package.json fails instead of using the default version
 # - pnpm runs without the PNPM_HOME of the setup action
 # - precheck fails on a missing or out-of-sync lockfile and passes when in sync
 # - test runs the package manager test command and stops at the first failing project
@@ -205,18 +206,33 @@ run_task() {
     done
 }
 
-@test "resolve_pnpm_version prefers input, then packageManager, then the default" {
+@test "resolve_pnpm_version fails on an invalid package.json" {
     make_project a
-    local dir="${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a"
-    echo '{"packageManager":"pnpm@8.6.0"}' > "${dir}/package.json"
-    run bash -c 'cd "$1" && source "${RUN_SH}" && PNPM_VERSION=10.0.0 resolve_pnpm_version' _ "${dir}"
-    [ "${output}" = "10.0.0" ]
-    run bash -c 'cd "$1" && source "${RUN_SH}" && PNPM_VERSION="" resolve_pnpm_version' _ "${dir}"
-    [ "${status}" -eq 0 ]
+    echo '{' > "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a/package.json"
+    run bash -c 'cd "$1" && source "${RUN_SH}" && resolve_pnpm_version 2> /dev/null' _ "${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a"
+    [ "${status}" -ne 0 ]
     [ -z "${output}" ]
-    echo '{}' > "${dir}/package.json"
-    run bash -c 'cd "$1" && source "${RUN_SH}" && PNPM_VERSION="" resolve_pnpm_version' _ "${dir}"
-    [ "${output}" = "9.15.0" ]
+}
+
+@test "resolve_pnpm_version prefers input, then the nearest declaration, then the default" {
+    make_project a
+    local dir="${GITHUB_WORKSPACE}/${WORKSPACE_PATH}/a" requested own root expected
+    while IFS='|' read -r requested own root expected; do
+        echo "${own}" > "${dir}/package.json"
+        echo "${root}" > "${GITHUB_WORKSPACE}/package.json"
+        run bash -c 'cd "$1" && source "${RUN_SH}" && PNPM_VERSION="$2" resolve_pnpm_version' _ "${dir}" "${requested}"
+        echo "own ${own} root ${root}: ${output}"
+        [ "${status}" -eq 0 ]
+        [ "${output}" = "${expected}" ]
+    done << 'CASES'
+10.0.0|{"packageManager":"pnpm@8.6.0"}|{}|10.0.0
+|{"packageManager":"pnpm@8.6.0"}|{"packageManager":"pnpm@10.1.0"}|
+|{"devEngines":{"packageManager":{"name":"pnpm","version":"^12.0.0"}}}|{}|
+|{}|{"packageManager":"pnpm@10.1.0+sha512.abc"}|10.1.0
+|{}|{"devEngines":{"packageManager":[{"name":"npm"},{"name":"pnpm","version":"^12.0.0"}]}}|^12.0.0
+|{}|{"packageManager":"npm@11.0.0"}|9.15.0
+|{}|{}|9.15.0
+CASES
 }
 
 @test "test mode stops at the first failing project" {
