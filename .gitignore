@@ -47,6 +47,12 @@ __pycache__
 # === Secrets / Credentials ===
 .env
 env/common/tmp/**
+# SOPS: keep plaintext out of Git; only encrypted files, the SOPS config and the example template are tracked
+**/sops/**/*.yaml
+**/sops/**/*.yml
+!**/sops/**/*.enc.yaml
+!**/sops/**/.sops.yaml
+!**/sops/**/example.yaml
 
 # === Terraform ===
 *.tfbackend
