@@ -97,7 +97,7 @@ jobs:
           contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.comment.author_association)
         )
       )
-    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@0ce18d67dc2cf592a7fd1494762c5411415b5207 # v1.12.33
+    uses: y-miyazaki/config/.github/workflows/ci-loop-caller.yaml@69c66a739a29547be5644b26643a8df056e4989f # v1.12.34
     with:
       agent_checker_effort: medium
       agent_checker_instructions: |
