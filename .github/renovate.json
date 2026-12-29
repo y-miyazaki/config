@@ -11,6 +11,9 @@
   "gitIgnoredAuthors": [
     "41898282+github-actions[bot]@users.noreply.github.com"
   ],
+  "branchConcurrentLimit": 20,
+  "prConcurrentLimit": 20,
+  "prHourlyLimit": 20,
   "customManagers": [
     {
       "description": "CustomManager: Track the pinned Claude Code CLI version of every on-loop caller (repo-local: the CLI runs with the loop credentials and ships the built-in code-review skill, so every update needs a human review)",
