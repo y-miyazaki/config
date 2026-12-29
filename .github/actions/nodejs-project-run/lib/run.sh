@@ -127,6 +127,26 @@ function project_test {
 }
 
 #######################################
+# read_package_manager_pin: Print the package manager a package.json declares
+#
+# Arguments:
+#   $1 - package.json path
+#
+# Outputs:
+#   The packageManager field, else pnpm@<version or range> from devEngines.packageManager; empty when it declares neither
+#
+# Returns:
+#   Exit status of jq (non-zero for invalid JSON)
+#######################################
+function read_package_manager_pin {
+    jq -r '
+        if (.packageManager | type) == "string" then .packageManager
+        else [.devEngines.packageManager?] | flatten | map(select(.name? == "pnpm")) | first
+            | if . then "pnpm@\(.version // "")" else empty end
+        end' "$1"
+}
+
+#######################################
 # resolve_package_manager: Print npm or pnpm for a project
 #
 # Globals:
@@ -157,26 +177,6 @@ function resolve_package_manager {
     else
         printf 'npm'
     fi
-}
-
-#######################################
-# read_package_manager_pin: Print the package manager a package.json declares
-#
-# Arguments:
-#   $1 - package.json path
-#
-# Outputs:
-#   The packageManager field, else pnpm@<version or range> from devEngines.packageManager; empty when it declares neither
-#
-# Returns:
-#   Exit status of jq (non-zero for invalid JSON)
-#######################################
-function read_package_manager_pin {
-    jq -r '
-        if (.packageManager | type) == "string" then .packageManager
-        else [.devEngines.packageManager?] | flatten | map(select(.name? == "pnpm")) | first
-            | if . then "pnpm@\(.version // "")" else empty end
-        end' "$1"
 }
 
 #######################################
