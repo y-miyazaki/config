@@ -24,7 +24,7 @@
 AWS_SDK_CORE_VERSION="1.12.797"
 JDBC_VERSION_MYSQL="9.7.0"
 JDBC_VERSION_POSTGRESQL="42.7.5"
-JDBC_VERSION_REDSHIFT="2.2.2"
+JDBC_VERSION_REDSHIFT="2.3.1"
 # Release tag: Renovate looks the digest up by tag
 # shellcheck disable=SC2034 # read by the scripts that source this library
 SCHEMASPY_DEFAULT_TAG="v7.0.2"
