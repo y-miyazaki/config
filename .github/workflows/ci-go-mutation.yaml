@@ -47,7 +47,7 @@ on:
         type: string
       gremlins_version:
         default: "v0.10.1"
-        description: "gremlins version to use"
+        description: "gremlins version to use (v0.10.0 or later: older versions do not know --threshold-mutant-coverage)"
         required: false
         type: string
       mutation_mcover_threshold:
@@ -128,7 +128,7 @@ jobs:
           fi
           mkdir -p mutation
           set +e
-          gremlins unleash --threshold-efficacy "${MUTATION_THRESHOLD}" --threshold-mcover "${MUTATION_MCOVER_THRESHOLD}" 2>&1 \
+          gremlins unleash --threshold-efficacy "${MUTATION_THRESHOLD}" --threshold-mutant-coverage "${MUTATION_MCOVER_THRESHOLD}" 2>&1 \
             | tee "mutation/gremlins-${COMPONENT}.txt"
           rc="${PIPESTATUS[0]}"
           set -e
