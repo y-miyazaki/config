@@ -24,7 +24,7 @@
 AWS_SDK_CORE_VERSION="1.12.797"
 JDBC_VERSION_MYSQL="26.10.0"
 JDBC_VERSION_POSTGRESQL="42.7.5"
-JDBC_VERSION_REDSHIFT="2.2.2"
+JDBC_VERSION_REDSHIFT="2.3.1"
 # Release tag: Renovate looks the digest up by tag
 # shellcheck disable=SC2034 # read by the scripts that source this library
 SCHEMASPY_DEFAULT_TAG="v7.0.2"
@@ -152,8 +152,8 @@ function pinned_sha256 {
         "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar")
             echo "cef70caf532833c9ab8f41f74773ce22c08bf503fad215c9c2ee1e9db87e759e" # pragma: allowlist secret
             ;;
-        "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.2.2/redshift-jdbc42-2.2.2.jar")
-            echo "2d96cb524f7e649500a91d5e5a531e997017c014ea336d38ebbafc4b644f3ff9" # pragma: allowlist secret
+        "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar")
+            echo "ca66f3656ff1960a6fb6dc58cddaa92822c857d5ad499f541b8d42049342d85b" # pragma: allowlist secret
             ;;
         *)
             return 1
