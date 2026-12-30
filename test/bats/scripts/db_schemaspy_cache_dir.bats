@@ -80,7 +80,7 @@ done
 echo jar > "$out"
 EOF
     chmod +x "${BATS_TEST_TMPDIR}/bin/curl"
-    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH; source '${INSTALL_SCHEMASPY}'; sha256_of() { echo 69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab; }; INSTALL_DIR='${BATS_TEST_TMPDIR}/cache'; FORCE_INSTALL=true; DRY_RUN=false; download_postgresql_jdbc && download_postgresql_jdbc"
+    run bash -c "export PATH='${BATS_TEST_TMPDIR}/bin':\$PATH; source '${INSTALL_SCHEMASPY}'; sha256_of() { pinned_sha256 \"\$(artifact_url pgsql)\"; }; INSTALL_DIR='${BATS_TEST_TMPDIR}/cache'; FORCE_INSTALL=true; DRY_RUN=false; download_postgresql_jdbc && download_postgresql_jdbc"
     [ "$status" -eq 0 ]
     [ -L "${BATS_TEST_TMPDIR}/cache/postgresql-jdbc.jar" ]
     [ -L "${BATS_TEST_TMPDIR}/cache/pgsql11-jdbc.jar" ]

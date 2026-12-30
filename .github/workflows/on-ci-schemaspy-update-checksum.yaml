@@ -5,11 +5,11 @@
 #   Repository-only: it runs a script of this repository, so there is no reusable workflow and no example.
 #
 # Usage:
-#   Runs on: push to renovate/*schemaspy-jars (paths: scripts/db/lib/pinned_download.sh)
+#   Runs on: push to renovate/** (paths: scripts/db/lib/pinned_download.sh)
 #   This workflow requires a GitHub App with "Contents: Read & Write" and "Workflows: Read & Write" (the digests are input defaults of a workflow file).
 #
 # Design Rules:
-#   - The push trigger MUST stay limited to the branches of the Renovate group schemaspy-jars: the job runs the script of the pushed tree and then uses the App secrets
+#   - The push trigger MUST stay limited to Renovate branches that change pinned_download.sh. Not only the group branches: a security update gets its own branch (renovate/maven-<package>-vulnerability). The job runs the script of the pushed tree and then uses the App secrets
 #   - The App token is created after the script ran, so it is not in the environment of the script
 #   - NOTE: accepted: a changed script on the pushed branch can still reach the token of the later steps (a git hook, GITHUB_ENV). Why: only a person with write access can push such a branch, the same exposure as on-ci-mise-update-lock. Revisit: when an agent or an outside contributor can push renovate/** branches
 #   - No workflow_dispatch: the job writes to a branch it did not create
@@ -29,7 +29,7 @@ run-name: "${{ github.workflow }} (${{ github.event_name }})"
 on:
   push:
     branches:
-      - "renovate/*schemaspy-jars"
+      - "renovate/**"
     paths:
       - "scripts/db/lib/pinned_download.sh"
 

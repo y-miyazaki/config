@@ -20,11 +20,13 @@ done
 # shellcheck disable=SC1091
 source "${_bats_support}/support/common.bash"
 
-PINNED_URL="https://jdbc.postgresql.org/download/postgresql-42.7.5.jar"
-PINNED_SUM="69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab" # pragma: allowlist secret
-
 setup() {
     REPO_ROOT="$(bats_workspace_root)"
+    # Read from the library, so a version bump by Renovate does not need a change here
+    # shellcheck disable=SC1091
+    PINNED_URL="$(source "${REPO_ROOT}/scripts/db/lib/pinned_download.sh" && artifact_url pgsql)"
+    # shellcheck disable=SC1091
+    PINNED_SUM="$(source "${REPO_ROOT}/scripts/db/lib/pinned_download.sh" && pinned_sha256 "${PINNED_URL}")"
     MOCK_BIN="${BATS_TEST_TMPDIR}/bin"
     CURL_LOG="${BATS_TEST_TMPDIR}/curl.log"
     DEST="${BATS_TEST_TMPDIR}/out.jar"
@@ -100,16 +102,15 @@ run_lib() {
 }
 
 @test "pinned_sha256 prints a digest for every pinned artifact" {
-    for url in \
-        "https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-core/1.12.529/aws-java-sdk-core-1.12.529.jar" \
-        "https://github.com/schemaspy/schemaspy/releases/download/v7.0.2/schemaspy-app.jar" \
-        "${PINNED_URL}" \
-        "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/9.1.0/mysql-connector-j-9.1.0.jar" \
-        "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.32/redshift-jdbc42-2.1.0.32.jar"; do
-        run_lib "pinned_sha256 '${url}'"
+    for artifact in aws-sdk-core mysql pgsql redshift; do
+        run_lib "pinned_sha256 \"\$(artifact_url ${artifact})\""
         [ "${status}" -eq 0 ]
         [[ ${output} =~ ^[0-9a-f]{64}$ ]]
     done
+    # shellcheck disable=SC2016 # expanded inside run_lib
+    run_lib 'pinned_sha256 "https://github.com/schemaspy/schemaspy/releases/download/${SCHEMASPY_DEFAULT_TAG}/schemaspy-app.jar"'
+    [ "${status}" -eq 0 ]
+    [[ ${output} =~ ^[0-9a-f]{64}$ ]]
 }
 
 @test "sha256_of prints the SHA-256 of a file" {

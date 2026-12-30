@@ -4,7 +4,7 @@
 #
 # Use cases:
 # - the App token does not exist yet when the script of the pushed tree runs
-# - the only trigger is a push to the branches of the Renovate group schemaspy-jars
+# - the only trigger is a push to a Renovate branch that changes the JAR pins
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -28,13 +28,14 @@ setup() {
     ! head -n "${script_line}" "${WORKFLOW}" | grep -F 'secrets.' || return 1
 }
 
-@test "the only trigger is a push to the schemaspy-jars branches of Renovate" {
+@test "the only trigger is a push to a Renovate branch that changes pinned_download.sh" {
     local triggers
     triggers=$(sed -n '/^on:$/,/^concurrency:$/p' "${WORKFLOW}")
     [ "$(grep -cE '^  [a-z_]+:' <<< "${triggers}")" -eq 1 ]
     grep -qx '  push:' <<< "${triggers}"
     [ "$(sed -n '/^    branches:$/,/^    paths:$/p' <<< "${triggers}" | grep -c '^      - ')" -eq 1 ]
-    grep -qxF '      - "renovate/*schemaspy-jars"' <<< "${triggers}"
-    # Renovate names the branches after the group (major updates: renovate/major-<group>)
-    grep -qF '"groupName": "schemaspy-jars"' "${ROOT}/.github/renovate.json"
+    # Covers the group branches and the branches of security updates (renovate/maven-<package>-vulnerability)
+    grep -qxF '      - "renovate/**"' <<< "${triggers}"
+    [ "$(sed -n '/^    paths:$/,/^concurrency:$/p' <<< "${triggers}" | grep -c '^      - ')" -eq 1 ]
+    grep -qxF '      - "scripts/db/lib/pinned_download.sh"' <<< "${triggers}"
 }
