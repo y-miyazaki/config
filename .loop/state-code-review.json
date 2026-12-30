@@ -1,12 +1,12 @@
 {
   "targets": {
     "integration:main": {
-      "last_run": "2026-12-23T09:11:21Z",
-      "outcome": "unchanged",
+      "last_run": "2026-12-30T09:17:18Z",
+      "outcome": "issue_created",
       "consecutive_failures": 0,
       "open_rejections": [],
-      "last_reject_reason": "findings.json is a valid empty array and is the only file changed; no findings to verify",
-      "last_sha": "922e645c2eb5c58047123f40173fe5ae1113cb67"
+      "last_reject_reason": "Prior rejection fixed: speculative finding 2 removed, finding 1 unchanged; its evidence lines are in the range diff and its failure path holds in the code; only findings.json changed; low risk",
+      "last_sha": "2497c604ea4acc02b78290ca44173eafbe7b37fd"
     }
   }
 }
