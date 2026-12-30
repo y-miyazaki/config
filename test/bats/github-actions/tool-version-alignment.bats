@@ -21,19 +21,19 @@ setup() {
 @test "the JARs of scripts/db and cd-aws-schemaspy have the same version and digest, and every version is pinned" {
     # shellcheck source=/dev/null
     source "${ROOT}/scripts/db/lib/pinned_download.sh"
-    local workflow="${ROOT}/.github/workflows/cd-aws-schemaspy.yaml" name version checksum digest
-    while read -r name version checksum; do
+    local workflow="${ROOT}/.github/workflows/cd-aws-schemaspy.yaml" name version input digest
+    while read -r name version input; do
         digest=$(pinned_sha256 "$(artifact_url "${name}")") || {
             echo "${name}: no digest for ${!version}; run scripts/self/ci/update_jar_checksums.sh"
             false
         }
-        grep -qF "  ${version}: \"${!version}\"" "${workflow}"
-        grep -qF "  ${checksum}: \"${digest}\"" "${workflow}"
+        grep -A1 -E "^      ${input}_version:$" "${workflow}" | grep -qF "default: \"${!version}\""
+        grep -A1 -E "^      ${input}_checksum:$" "${workflow}" | grep -qF "default: \"${digest}\""
     done << 'EOF'
-aws-sdk-core AWS_SDK_CORE_VERSION AWS_SDK_CORE_CHECKSUM
-mysql JDBC_VERSION_MYSQL JDBC_CHECKSUM_MYSQL
-pgsql JDBC_VERSION_POSTGRESQL JDBC_CHECKSUM_POSTGRESQL
-redshift JDBC_VERSION_REDSHIFT JDBC_CHECKSUM_REDSHIFT
+aws-sdk-core AWS_SDK_CORE_VERSION aws_sdk_core
+mysql JDBC_VERSION_MYSQL jdbc_mysql
+pgsql JDBC_VERSION_POSTGRESQL jdbc_postgresql
+redshift JDBC_VERSION_REDSHIFT jdbc_redshift
 EOF
     digest=$(pinned_sha256 "https://github.com/schemaspy/schemaspy/releases/download/${SCHEMASPY_DEFAULT_TAG}/schemaspy-app.jar")
     grep -qF "default: \"${SCHEMASPY_DEFAULT_TAG}\"" "${workflow}"

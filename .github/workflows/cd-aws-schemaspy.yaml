@@ -10,9 +10,10 @@
 #
 # Design Rules:
 #   - NOTE: accepted: the DB schema artifact (retention 30 days) is readable by anyone who can read the repository's workflow runs. Why: running this from a public repository is out of scope. Revisit: when public-repository use is supported
-#   - Every downloaded JAR is verified with a fixed SHA-256 before it is cached or run
-#   - Change schemaspy_version together with schemaspy_checksum; change a JDBC or SDK version together with
-#     scripts/db/lib/pinned_download.sh, then run scripts/self/ci/update_jar_checksums.sh for the *_CHECKSUM env
+#   - Every downloaded JAR is verified with the SHA-256 of its *_checksum input before it runs
+#   - A caller that overrides a *_version input passes the matching *_checksum too; a mismatch stops the run
+#   - Maintainers change the default of a JDBC or SDK version together with scripts/db/lib/pinned_download.sh,
+#     then run scripts/self/ci/update_jar_checksums.sh for the default of the *_checksum inputs
 #
 # Dependencies:
 #   - Secret AWS_IAM_ROLE_ARN
@@ -38,6 +39,16 @@ on:
       # Secrets Manager Configuration
       # Systems Manager Parameter Store Configuration
       # Use Flags (Boolean Controls)
+      aws_sdk_core_checksum:
+        default: "db001a0f679d073c78e88189496aa171b9d0673daace17f591068b255d87f707" # pragma: allowlist secret
+        description: "SHA256 checksum of the AWS SDK for Java core JAR of aws_sdk_core_version (must be updated together with aws_sdk_core_version)"
+        required: false
+        type: string
+      aws_sdk_core_version:
+        default: "1.12.529"
+        description: "Version of the AWS SDK for Java core JAR (must be updated together with aws_sdk_core_checksum)"
+        required: false
+        type: string
       bastion_instance_id:
         default: ""
         description: "EC2 Bastion instance ID (auto-detected if not specified and use_bastion=true)"
@@ -75,6 +86,36 @@ on:
       environment:
         description: "Target environment (dev, stg, prd, etc)"
         required: true
+        type: string
+      jdbc_mysql_checksum:
+        default: "8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62" # pragma: allowlist secret
+        description: "SHA256 checksum of the MySQL Connector/J JAR of jdbc_mysql_version (must be updated together with jdbc_mysql_version)"
+        required: false
+        type: string
+      jdbc_mysql_version:
+        default: "9.1.0"
+        description: "Version of the MySQL Connector/J JAR (must be updated together with jdbc_mysql_checksum)"
+        required: false
+        type: string
+      jdbc_postgresql_checksum:
+        default: "69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab" # pragma: allowlist secret
+        description: "SHA256 checksum of the PostgreSQL JDBC driver JAR of jdbc_postgresql_version (must be updated together with jdbc_postgresql_version)"
+        required: false
+        type: string
+      jdbc_postgresql_version:
+        default: "42.7.5"
+        description: "Version of the PostgreSQL JDBC driver JAR (must be updated together with jdbc_postgresql_checksum)"
+        required: false
+        type: string
+      jdbc_redshift_checksum:
+        default: "9394ccfc25ef34176677749d2817eacd0a56acf0e2339cb04a292da265a78364" # pragma: allowlist secret
+        description: "SHA256 checksum of the Redshift JDBC driver JAR of jdbc_redshift_version (must be updated together with jdbc_redshift_version)"
+        required: false
+        type: string
+      jdbc_redshift_version:
+        default: "2.1.0.32"
+        description: "Version of the Redshift JDBC driver JAR (must be updated together with jdbc_redshift_checksum)"
+        required: false
         type: string
       json_key_database_name:
         default: "dbname"
@@ -174,8 +215,8 @@ permissions:
   id-token: write
 
 env:
-  AWS_SDK_CORE_CHECKSUM: "db001a0f679d073c78e88189496aa171b9d0673daace17f591068b255d87f707" # pragma: allowlist secret
-  AWS_SDK_CORE_VERSION: "1.12.529"
+  AWS_SDK_CORE_CHECKSUM: ${{ inputs.aws_sdk_core_checksum }}
+  AWS_SDK_CORE_VERSION: ${{ inputs.aws_sdk_core_version }}
   BASTION_INSTANCE_ID: ${{ inputs.bastion_instance_id }}
   BASTION_LOCAL_PORT: ${{ inputs.bastion_local_port }}
   BASTION_TAG_NAME: ${{ inputs.bastion_tag_name }}
@@ -184,12 +225,12 @@ env:
   DB_THREADS: ${{ inputs.db_threads }}
   DB_TYPE: ${{ inputs.db_type }}
   ENVIRONMENT: ${{ inputs.environment }}
-  JDBC_CHECKSUM_MYSQL: "8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62" # pragma: allowlist secret
-  JDBC_CHECKSUM_POSTGRESQL: "69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab" # pragma: allowlist secret
-  JDBC_CHECKSUM_REDSHIFT: "9394ccfc25ef34176677749d2817eacd0a56acf0e2339cb04a292da265a78364" # pragma: allowlist secret
-  JDBC_VERSION_MYSQL: "9.1.0"
-  JDBC_VERSION_POSTGRESQL: "42.7.5"
-  JDBC_VERSION_REDSHIFT: "2.1.0.32"
+  JDBC_CHECKSUM_MYSQL: ${{ inputs.jdbc_mysql_checksum }}
+  JDBC_CHECKSUM_POSTGRESQL: ${{ inputs.jdbc_postgresql_checksum }}
+  JDBC_CHECKSUM_REDSHIFT: ${{ inputs.jdbc_redshift_checksum }}
+  JDBC_VERSION_MYSQL: ${{ inputs.jdbc_mysql_version }}
+  JDBC_VERSION_POSTGRESQL: ${{ inputs.jdbc_postgresql_version }}
+  JDBC_VERSION_REDSHIFT: ${{ inputs.jdbc_redshift_version }}
   JSON_KEY_DATABASE_NAME: ${{ inputs.json_key_database_name }}
   JSON_KEY_HOST: ${{ inputs.json_key_host }}
   JSON_KEY_PASSWORD: ${{ inputs.json_key_password }}

@@ -2,9 +2,9 @@
 #######################################
 # Description:
 #   Refresh the SHA-256 of the JDBC and AWS SDK JARs after their version changed.
-#   Renovate bumps the versions but cannot compute these digests (Maven artifacts), so run this on its branch.
+#   Renovate bumps the versions but cannot compute these digests (Maven artifacts), so on-ci-schemaspy-update-checksum.yaml runs this on its branch.
 #   For every JAR whose URL has no pinned digest, download it and rewrite the pinned URL and digest of the
-#   library and the *_CHECKSUM env of the workflow together.
+#   library and the default of the *_checksum input of the workflow together.
 #
 # Usage:
 #   bash scripts/self/ci/update_jar_checksums.sh [LIBRARY WORKFLOW]
@@ -37,7 +37,7 @@ readonly SCRIPT_DIR
 # Arguments:
 #   $1 - Library file
 #   $2 - Workflow file
-#   $3 - Workflow checksum env name
+#   $3 - Workflow checksum input name
 #   $4 - New URL
 #   $5 - New digest
 #
@@ -48,15 +48,15 @@ readonly SCRIPT_DIR
 #   0 on success, 1 when a file does not hold exactly one pin of the JAR
 #######################################
 function replace_pins {
-    local library="$1" workflow="$2" env_name="$3" url="$4" digest="$5"
+    local library="$1" workflow="$2" input_name="$3" url="$4" digest="$5"
     # File name up to the version: the same JAR at any version
     local stem="/${url##*/}"
     stem="${stem%-*}-"
 
     [[ $(grep -cF -- "${stem}" <(grep -E '^        "https://' "${library}")) -eq 1 ]] || return 1
-    [[ $(grep -cE "^  ${env_name}: \"[0-9a-f]{64}\"" "${workflow}") -eq 1 ]] || return 1
+    [[ $(grep -A1 -E "^      ${input_name}:$" "${workflow}" | grep -cE '^        default: "[0-9a-f]{64}"') -eq 1 ]] || return 1
     sed -i -E "\\|^        \"https://.*${stem}|{s|\"[^\"]*\"|\"${url}\"|;n;s|\"[0-9a-f]{64}\"|\"${digest}\"|}" "${library}"
-    sed -i -E "s|^(  ${env_name}: )\"[0-9a-f]{64}\"|\\1\"${digest}\"|" "${workflow}"
+    sed -i -E "/^      ${input_name}:$/{n;s|\"[0-9a-f]{64}\"|\"${digest}\"|}" "${workflow}"
 }
 
 #######################################
@@ -79,11 +79,11 @@ function main {
     local root="${SCRIPT_DIR}/../../.."
     local library="${1:-${root}/scripts/db/lib/pinned_download.sh}"
     local workflow="${2:-${root}/.github/workflows/cd-aws-schemaspy.yaml}"
-    local -A env_names=(
-        ["aws-sdk-core"]=AWS_SDK_CORE_CHECKSUM
-        [mysql]=JDBC_CHECKSUM_MYSQL
-        [pgsql]=JDBC_CHECKSUM_POSTGRESQL
-        [redshift]=JDBC_CHECKSUM_REDSHIFT
+    local -A input_names=(
+        ["aws-sdk-core"]=aws_sdk_core_checksum
+        [mysql]=jdbc_mysql_checksum
+        [pgsql]=jdbc_postgresql_checksum
+        [redshift]=jdbc_redshift_checksum
     )
     local -A digests=()
     local name url tmp
@@ -108,8 +108,8 @@ function main {
     done
     for name in "${!digests[@]}"; do
         url="$(artifact_url "${name}")"
-        replace_pins "${library}" "${workflow}" "${env_names[${name}]}" "${url}" "${digests[${name}]}" || {
-            echo "failed ${name}: expected one pin in ${library} and one ${env_names[${name}]} in ${workflow}" >&2
+        replace_pins "${library}" "${workflow}" "${input_names[${name}]}" "${url}" "${digests[${name}]}" || {
+            echo "failed ${name}: expected one pin in ${library} and one ${input_names[${name}]} in ${workflow}" >&2
             return 1
         }
         echo "updated ${name}: ${url}"

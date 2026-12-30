@@ -1,0 +1,87 @@
+#######################################
+# Description:
+#   CI workflow: SchemaSpy JAR checksum update on Renovate branches
+#   Renovate bumps the JDBC and AWS SDK versions but cannot compute the SHA-256 of these JARs; this workflow commits the digests onto its branch.
+#   Repository-only: it runs a script of this repository, so there is no reusable workflow and no example.
+#
+# Usage:
+#   Runs on: push to renovate/*schemaspy-jars (paths: scripts/db/lib/pinned_download.sh)
+#   This workflow requires a GitHub App with "Contents: Read & Write" and "Workflows: Read & Write" (the digests are input defaults of a workflow file).
+#
+# Design Rules:
+#   - The push trigger MUST stay limited to the branches of the Renovate group schemaspy-jars: the job runs the script of the pushed tree and then uses the App secrets
+#   - The App token is created after the script ran, so it is not in the environment of the script
+#   - NOTE: accepted: a changed script on the pushed branch can still reach the token of the later steps (a git hook, GITHUB_ENV). Why: only a person with write access can push such a branch, the same exposure as on-ci-mise-update-lock. Revisit: when an agent or an outside contributor can push renovate/** branches
+#   - No workflow_dispatch: the job writes to a branch it did not create
+#   - NOTE: accepted: the digest is computed from the JAR downloaded now (trust on first use), so CI passes on a JAR that was already tampered with at the source. Why: this workflow has no independent digest to compare with, and the group is never automerged, so a person reviews the release. Revisit: when Renovate can update the digest of a Maven artifact
+#
+# Dependencies:
+#   - Secrets MAINTENANCE_BOT_APP_CLIENT_ID and MAINTENANCE_BOT_APP_PRIVATE_KEY
+#
+# References:
+#   - docs/explanation/loop-engineering/loop-engineering-design.md (Agent Credential Isolation)
+#   - renovate/README.md (SchemaSpy JARs)
+#######################################
+name: on-ci-schemaspy-update-checksum
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  push:
+    branches:
+      - "renovate/*schemaspy-jars"
+    paths:
+      - "scripts/db/lib/pinned_download.sh"
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  update-checksum:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: default
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref_name }}
+
+      - name: Update JAR checksums
+        shell: bash
+        run: bash scripts/self/ci/update_jar_checksums.sh
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-workflows: write
+          private-key: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
+
+      - name: Configure git auth
+        uses: y-miyazaki/config/.github/actions/git-auth@bf697a3864dbb3abad6e060b60a351d9709e79a8 # v1.12.35
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: configure
+
+      - name: Commit changes
+        uses: y-miyazaki/config/.github/actions/git-commit-push@bf697a3864dbb3abad6e060b60a351d9709e79a8 # v1.12.35
+        with:
+          branch: ${{ github.ref_name }}
+          message: "chore(ci): update SchemaSpy JAR checksums"
+
+      - name: Clear git auth
+        if: always()
+        uses: y-miyazaki/config/.github/actions/git-auth@bf697a3864dbb3abad6e060b60a351d9709e79a8 # v1.12.35
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          operation: clear

@@ -252,7 +252,7 @@ Enabled managers include:
 
 ### Checksum-Coupled Tools
 
-One manager covers every `<tool>_checksum` workflow input. It uses the `github-release-attachments` datasource, which finds the asset by its current checksum, downloads the same asset of the new release, and updates `<tool>_version`, `<tool>_checksum` and the comment URL in one pull request. These updates are never automerged: the checksum is computed from the new asset, so it does not prove that the release is trustworthy.
+One manager covers every `<tool>_checksum` workflow input except the JARs in [SchemaSpy JARs](#schemaspy-jars). It uses the `github-release-attachments` datasource, which finds the asset by its current checksum, downloads the same asset of the new release, and updates `<tool>_version`, `<tool>_checksum` and the comment URL in one pull request. These updates are never automerged: the checksum is computed from the new asset, so it does not prove that the release is trustworthy.
 
 A new tool needs no Renovate change when its input follows this form (checked by `test/bats/github-actions/workflow-tool-checksum.bats`):
 
@@ -264,7 +264,7 @@ To update the same pins by hand, run `bash scripts/self/ci/update_tool_checksums
 
 ### SchemaSpy JARs
 
-The versions of the JDBC drivers and the AWS SDK are in `cd-aws-schemaspy.yaml` and `scripts/db/lib/pinned_download.sh`. The repo-local managers in `.github/renovate.json` update both in one pull request (group `schemaspy-jars`), but Renovate cannot compute the SHA-256 of a Maven artifact. The pull request therefore fails `test/bats/github-actions/tool-version-alignment.bats` until you run `bash scripts/self/ci/update_jar_checksums.sh` on its branch and push the result.
+The versions of the JDBC drivers and the AWS SDK are in the `*_version` input defaults of `cd-aws-schemaspy.yaml` and in `scripts/db/lib/pinned_download.sh`. The repo-local managers in `.github/renovate.json` update both in one pull request (group `schemaspy-jars`), but Renovate cannot compute the SHA-256 of a Maven artifact. The pull request therefore fails `test/bats/github-actions/tool-version-alignment.bats` until the digests are updated. `on-ci-schemaspy-update-checksum` does this on the Renovate branch: it runs `scripts/self/ci/update_jar_checksums.sh` and commits the result. If that workflow fails, run the script on the branch and push the result yourself. Review the release before merging: the digest is computed from the downloaded JAR and does not prove that the release is genuine.
 
 The group reads versions from Google's mirror of Maven Central (`registryUrls`), because Maven Central answers 429 to the hosted Renovate app. If any lookup in the repository fails, Renovate skips every grouped branch and lists it under `Errored` in the Dependency Dashboard, so fix the failed lookup first when unrelated groups are listed there.
 

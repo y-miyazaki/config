@@ -5,7 +5,7 @@
 # Use cases:
 # - a tool pinned with a v installs from an asset name without the v (strip_v_prefix)
 # - no Renovate rule disables or automerges the checksum-coupled updates
-# - the Renovate manager matches every checksum input and rewrites version, checksum and comment together
+# - the Renovate manager matches every checksum input except the JARs without a GitHub release asset, and rewrites version, checksum and comment together
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -67,6 +67,11 @@ checked = 0
 for path in sorted((root / ".github/workflows").glob("*.yaml")):
     text = path.read_text()
     tools = re.findall(r"(?m)^      (\w+)_checksum:$", text)
+    if path.name == "cd-aws-schemaspy.yaml":
+        # Renovate cannot compute these digests: update_jar_checksums.sh refreshes them, tool-version-alignment.bats checks them
+        jars = {"aws_sdk_core", "jdbc_mysql", "jdbc_postgresql", "jdbc_redshift"}
+        assert jars <= set(tools), path.name
+        tools = [tool for tool in tools if tool not in jars]
     matches = {re.match(r"(\w+)_checksum:", m[0])[1]: m for m in regex.finditer(text)}
     assert sorted(matches) == sorted(tools), f"{path.name}: {tools} != {sorted(matches)}"
     for tool, m in matches.items():

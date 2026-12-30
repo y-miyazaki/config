@@ -13,6 +13,7 @@
 #   - Not watched: on-ci-claude-plugins-update-pins (scheduled update; the next run retries)
 #   - Not watched: on-ci-go-mutation (weekly report, a low score is no failure to fix)
 #   - Not watched: on-ci-python-mutation (manual report)
+#   - Not watched: on-ci-schemaspy-update-checksum (a failed download or missing App permission, no code to fix; Bats stays red on the PR)
 #   - Not watched: on-ci-vscode-extensions-update-pins (scheduled update; the next run retries)
 #
 # Dependencies:

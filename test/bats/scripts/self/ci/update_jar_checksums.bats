@@ -5,7 +5,7 @@
 # Use cases:
 # - a failed download exits non-zero and leaves both files untouched
 # - a JAR whose URL is already pinned is not downloaded
-# - a workflow without the checksum env fails
+# - a workflow without the checksum input fails
 # - a bumped version rewrites the pinned URL, its digest and the workflow checksum of that JAR only
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
@@ -56,18 +56,18 @@ teardown() {
     cmp "${LIBRARY}" "${ROOT}/scripts/db/lib/pinned_download.sh"
 }
 
-@test "a workflow without the checksum env fails" {
+@test "a workflow without the checksum input fails" {
     sed -i 's/^JDBC_VERSION_MYSQL=.*/JDBC_VERSION_MYSQL="99.1.2"/' "${LIBRARY}"
-    sed -i '/JDBC_CHECKSUM_MYSQL:/d' "${WORKFLOW}"
+    sed -i '/^      jdbc_mysql_checksum:/d' "${WORKFLOW}"
     run bash "${SCRIPT}" "${LIBRARY}" "${WORKFLOW}"
     [ "${status}" -eq 1 ]
-    [[ ${output} == *"JDBC_CHECKSUM_MYSQL"* ]]
+    [[ ${output} == *"jdbc_mysql_checksum"* ]]
 }
 
 @test "a bumped version rewrites the pinned URL, its digest and the workflow checksum of that JAR only" {
-    local hash var name changed
+    local hash var name input changed
     hash=$(printf 'jar-bytes' | sha256sum | cut -d' ' -f1)
-    while read -r var name; do
+    while read -r var name input; do
         cp "${ROOT}/scripts/db/lib/pinned_download.sh" "${LIBRARY}"
         cp "${ROOT}/.github/workflows/cd-aws-schemaspy.yaml" "${WORKFLOW}"
         sed -i "s/^${var}=.*/${var}=\"99.1.2\"/" "${LIBRARY}"
@@ -79,13 +79,15 @@ teardown() {
         [ "${output}" = "${hash}" ]
         changed=$(diff "${ROOT}/.github/workflows/cd-aws-schemaspy.yaml" "${WORKFLOW}" | grep '^>' || true)
         [ "$(grep -c . <<< "${changed}")" -eq 1 ]
-        [[ ${changed} == *"CHECKSUM"*"${hash}"*"pragma: allowlist secret" ]]
+        [[ ${changed} == *"default: \"${hash}\" # pragma: allowlist secret" ]]
+        # The changed default belongs to the checksum input of this JAR
+        grep -A1 -E "^      ${input}:$" "${WORKFLOW}" | grep -qF "${hash}"
         # version, URL and digest: three changed lines in the library
         [ "$(diff "${ROOT}/scripts/db/lib/pinned_download.sh" "${LIBRARY}" | grep -c '^>')" -eq 3 ]
     done << 'EOF'
-AWS_SDK_CORE_VERSION aws-sdk-core
-JDBC_VERSION_MYSQL mysql
-JDBC_VERSION_POSTGRESQL pgsql
-JDBC_VERSION_REDSHIFT redshift
+AWS_SDK_CORE_VERSION aws-sdk-core aws_sdk_core_checksum
+JDBC_VERSION_MYSQL mysql jdbc_mysql_checksum
+JDBC_VERSION_POSTGRESQL pgsql jdbc_postgresql_checksum
+JDBC_VERSION_REDSHIFT redshift jdbc_redshift_checksum
 EOF
 }
