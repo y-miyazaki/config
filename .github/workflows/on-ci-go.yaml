@@ -77,7 +77,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@a8a1c32be23333becb36b812e774325d0caee892 # v1.12.36
+    uses: y-miyazaki/config/.github/workflows/ci-go.yaml@2adf40e618adf15f58f5b8596a2b5126dccdf699 # v1.12.36
     with:
       codecov_upload: true
       component: "terraform"
