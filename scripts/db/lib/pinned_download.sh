@@ -22,7 +22,7 @@
 
 # Keep equal to the input defaults of .github/workflows/cd-aws-schemaspy.yaml (checked by tool-version-alignment.bats)
 AWS_SDK_CORE_VERSION="1.12.797"
-JDBC_VERSION_MYSQL="9.7.0"
+JDBC_VERSION_MYSQL="26.10.0"
 JDBC_VERSION_POSTGRESQL="42.7.5"
 JDBC_VERSION_REDSHIFT="2.2.2"
 # Release tag: Renovate looks the digest up by tag
@@ -149,8 +149,8 @@ function pinned_sha256 {
         "https://jdbc.postgresql.org/download/postgresql-42.7.5.jar")
             echo "69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab" # pragma: allowlist secret
             ;;
-        "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar")
-            echo "0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44" # pragma: allowlist secret
+        "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar")
+            echo "cef70caf532833c9ab8f41f74773ce22c08bf503fad215c9c2ee1e9db87e759e" # pragma: allowlist secret
             ;;
         "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.2.2/redshift-jdbc42-2.2.2.jar")
             echo "2d96cb524f7e649500a91d5e5a531e997017c014ea336d38ebbafc4b644f3ff9" # pragma: allowlist secret
