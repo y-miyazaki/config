@@ -113,7 +113,7 @@ on:
         required: false
         type: string
       jdbc_redshift_version:
-        default: "2.1.0.32"
+        default: "2.2.2"
         description: "Version of the Redshift JDBC driver JAR (must be updated together with jdbc_redshift_checksum)"
         required: false
         type: string
