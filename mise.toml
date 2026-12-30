@@ -78,7 +78,7 @@ claude = { version = "2.1.357", lazy = true, lazy_bins = ["claude"] }           
 "go:github.com/go-delve/delve/cmd/dlv" = { version = "v1.28.0", lazy = true, lazy_bins = ["dlv"] }                 # debugger
 "aqua:mvdan/gofumpt" = { version = "0.12.0", lazy = true, lazy_bins = ["gofumpt"] }                                # code formatter
 "aqua:golangci/golangci-lint" = { version = "2.16.0", lazy = true, lazy_bins = ["golangci-lint"] }                 # linter
-"aqua:goreleaser/goreleaser" = { version = "2.20.6", lazy = true, lazy_bins = ["goreleaser"] }                     # release automation
+"aqua:goreleaser/goreleaser" = { version = "2.20.7", lazy = true, lazy_bins = ["goreleaser"] }                     # release automation
 "go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server" = { version = "v1.4.1", lazy = true, lazy_bins = ["terraform-mcp-server"] } # Terraform MCP server (built from the pinned tag)
 "go:golang.org/x/tools/gopls" = { version = "v0.25.0", lazy = true, lazy_bins = ["gopls"] }                        # Go language server
 "go:golang.org/x/vuln/cmd/govulncheck" = { version = "1.11.0", lazy = true, lazy_bins = ["govulncheck"] }          # vulnerability scanner
