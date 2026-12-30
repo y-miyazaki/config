@@ -108,7 +108,7 @@ on:
         required: false
         type: string
       jdbc_redshift_checksum:
-        default: "2d96cb524f7e649500a91d5e5a531e997017c014ea336d38ebbafc4b644f3ff9" # pragma: allowlist secret
+        default: "ca66f3656ff1960a6fb6dc58cddaa92822c857d5ad499f541b8d42049342d85b" # pragma: allowlist secret
         description: "SHA256 checksum of the Redshift JDBC driver JAR of jdbc_redshift_version (must be updated together with jdbc_redshift_version)"
         required: false
         type: string

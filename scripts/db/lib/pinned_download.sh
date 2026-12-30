@@ -152,8 +152,8 @@ function pinned_sha256 {
         "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar")
             echo "0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44" # pragma: allowlist secret
             ;;
-        "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.2.2/redshift-jdbc42-2.2.2.jar")
-            echo "2d96cb524f7e649500a91d5e5a531e997017c014ea336d38ebbafc4b644f3ff9" # pragma: allowlist secret
+        "https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar")
+            echo "ca66f3656ff1960a6fb6dc58cddaa92822c857d5ad499f541b8d42049342d85b" # pragma: allowlist secret
             ;;
         *)
             return 1
