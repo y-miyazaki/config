@@ -1928,7 +1928,7 @@ version = "1.28.0"
 backend = "go:github.com/go-delve/delve/cmd/dlv"
 
 [[tools."go:github.com/go-gremlins/gremlins/cmd/gremlins"]]
-version = "0.9.2"
+version = "0.10.1"
 backend = "go:github.com/go-gremlins/gremlins/cmd/gremlins"
 
 [[tools."go:github.com/hashicorp/terraform-mcp-server/cmd/terraform-mcp-server"]]
