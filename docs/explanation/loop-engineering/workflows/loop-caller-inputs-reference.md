@@ -434,7 +434,7 @@ Validation (`.github/actions/loop-detect/lib/internal/detect_env.sh`): keys matc
 
 Each detect script normalizes these keys at startup via `configure_detect_environment` (defaults, `./` stripping). Detect CLI stays `--scope` / `--since` for `loop-detect`, so it can invoke every domain script uniformly. The `test-gap`, `tech-debt`, `docs-updater`, and `refactor` detect scripts also accept `--paths <comma-separated paths or globs>` (matching rules: `repo_path_in_scope` in `scripts/lib/repo_paths.sh`); interactive runs use it to limit the output to a user-named scope, and `loop-detect` does not pass it.
 
-`GH_TOKEN` is **not** passed via `detect_env_json` — pass optional `secrets.GH_TOKEN` on the reusable; each job resolves App → `GH_TOKEN` → job `GITHUB_TOKEN` via `loop-resolve-push-token`.
+`GH_TOKEN` is **not** passed via `detect_env_json` — pass optional `secrets.GH_TOKEN` on the reusable; each job resolves App → `GH_TOKEN` → job `GITHUB_TOKEN` via `loop-resolve-push-token` (no `GITHUB_TOKEN` fallback when the App mint fails).
 
 **Per-loop keys and dogfood values** are documented under `### Domain detect environment` in each workflow design doc (not duplicated here).
 

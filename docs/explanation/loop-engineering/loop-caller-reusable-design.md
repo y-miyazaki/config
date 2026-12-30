@@ -216,6 +216,8 @@ Each job that needs more than the read-only job token (detect, ack-trigger, reco
 2. Optional `secrets.GH_TOKEN`
 3. Job automatic `GITHUB_TOKEN` / `github.token`
 
+When `BOT_APP_*` are set but the mint fails, only `secrets.GH_TOKEN` is used; without it the step fails (no fallback to `GITHUB_TOKEN`).
+
 **Why not a shared `prepare` job that fans out a resolved token**
 
 | Constraint                                                     | Implication                                                                                     |
