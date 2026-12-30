@@ -40,12 +40,12 @@ on:
       # Systems Manager Parameter Store Configuration
       # Use Flags (Boolean Controls)
       aws_sdk_core_checksum:
-        default: "db001a0f679d073c78e88189496aa171b9d0673daace17f591068b255d87f707" # pragma: allowlist secret
+        default: "75c70d4a7a5b6f3ee3f1fc86b1c7f91106acba4769744791fa4159c4c35bfebc" # pragma: allowlist secret
         description: "SHA256 checksum of the AWS SDK for Java core JAR of aws_sdk_core_version (must be updated together with aws_sdk_core_version)"
         required: false
         type: string
       aws_sdk_core_version:
-        default: "1.12.529"
+        default: "1.12.797"
         description: "Version of the AWS SDK for Java core JAR (must be updated together with aws_sdk_core_checksum)"
         required: false
         type: string
@@ -88,12 +88,12 @@ on:
         required: true
         type: string
       jdbc_mysql_checksum:
-        default: "8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62" # pragma: allowlist secret
+        default: "0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44" # pragma: allowlist secret
         description: "SHA256 checksum of the MySQL Connector/J JAR of jdbc_mysql_version (must be updated together with jdbc_mysql_version)"
         required: false
         type: string
       jdbc_mysql_version:
-        default: "9.1.0"
+        default: "9.7.0"
         description: "Version of the MySQL Connector/J JAR (must be updated together with jdbc_mysql_checksum)"
         required: false
         type: string
