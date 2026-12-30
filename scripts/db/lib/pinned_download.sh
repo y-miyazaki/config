@@ -22,7 +22,7 @@
 
 # Keep equal to the input defaults of .github/workflows/cd-aws-schemaspy.yaml (checked by tool-version-alignment.bats)
 AWS_SDK_CORE_VERSION="1.12.797"
-JDBC_VERSION_MYSQL="9.7.0"
+JDBC_VERSION_MYSQL="26.10.0"
 JDBC_VERSION_POSTGRESQL="42.7.5"
 JDBC_VERSION_REDSHIFT="2.2.2"
 # Release tag: Renovate looks the digest up by tag
