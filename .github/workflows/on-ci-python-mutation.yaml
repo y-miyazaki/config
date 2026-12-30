@@ -33,7 +33,7 @@ jobs:
   python-mutation:
     permissions:
       contents: read
-    uses: y-miyazaki/config/.github/workflows/ci-python-mutation.yaml@40577e2c423872cfeae6a163935636d450ed7622 # v1.12.36
+    uses: y-miyazaki/config/.github/workflows/ci-python-mutation.yaml@58c8c0b063d6877b8f174f7bbaf0cae91676ab3d # v1.12.36
     with:
       component: "scripts"
       mutation_mode: "warn"
