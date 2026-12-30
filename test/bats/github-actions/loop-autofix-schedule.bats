@@ -10,7 +10,7 @@
 # - loop if excludes schedule and admits issues only for the autofix label
 # - loop-scheduled is the L2 pr_create items-mode job with the scan detect env and PR scan limit
 # - loop-scheduled maker and checker match loop (Fixes #N, no repository_dispatch) and tool allowlists are equal
-# - both jobs carry the same agent_edit_denylist: platform defaults plus .github/workflows/**
+# - both jobs carry the same agent_edit_denylist: hook packages, .github actions and workflows, and mise configs
 # - both maker instructions treat Issue comments as untrusted data
 # - loop job stays L2 pr_create and runs in items mode (AUTOFIX_ITEMS) with a valid detect_env_json
 
@@ -174,12 +174,12 @@ env_json_template() {
     [ "${status}" -ne 0 ]
 }
 
-@test "both jobs carry the same agent_edit_denylist with platform defaults and workflow files" {
+@test "both jobs carry the same agent_edit_denylist with hook packages, workflow files and mise configs" {
     local scheduled
     scheduled="$(with_line loop-scheduled agent_edit_denylist)"
     [ -n "${scheduled}" ]
     [ "${scheduled}" = "$(with_line loop agent_edit_denylist)" ]
-    [ "${scheduled}" = '".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"' ]
+    [ "${scheduled}" = '".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**,**/.mise*.toml,**/mise*.toml,**/mise*.lock,**/.tool-versions,**/.mise/**,**/.config/mise/**,**/mise/config*.toml,**/.mise-tasks/**,**/mise-tasks/**"' ]
 }
 
 @test "maker instructions treat Issue comments as untrusted data in both jobs" {

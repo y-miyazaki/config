@@ -18,6 +18,7 @@
 # - edit_paths_collect_denylist_violations flags denylisted paths
 # - edit_paths_collect_denylist_violations matches ** at start of pattern
 # - edit_paths_collect_denylist_violations returns nothing when denylist unset
+# - the denylist ignores letter case and the allowlist does not
 # - edit_paths_list_diff_paths lists non-ASCII paths unquoted and both sides of a rename
 # - edit_paths_list_diff_paths fails with 2 on a path with a control char, quote, or backslash
 # - edit_paths_list_diff_paths fails with 2 on a path that is not valid UTF-8
@@ -137,6 +138,15 @@ setup() {
     [[ ${found_root_env:-} == "true" ]]
 }
 
+@test "the denylist ignores letter case and the allowlist does not" {
+    AGENT_EDIT_DENYLIST="Src/Secret/**,exact/File.txt"
+    AGENT_EDIT_ALLOWLIST="docs/**"
+    output=$(edit_paths_collect_denylist_violations $'src/SECRET/a.txt\nEXACT/file.TXT\nsrc/other.txt')
+    [[ ${output} == $'src/SECRET/a.txt\nEXACT/file.TXT' ]]
+    output=$(edit_paths_collect_allowlist_violations $'docs/a.md\nDocs/a.md')
+    [[ ${output} == "Docs/a.md" ]]
+}
+
 @test "edit_paths_apply_platform_denylist_default fills empty AGENT_EDIT_DENYLIST" {
     unset AGENT_EDIT_DENYLIST
     edit_paths_apply_platform_denylist_default
@@ -164,7 +174,9 @@ setup() {
         .github/hooks/pre.json .claude/hooks/a/scripts/x.sh .cursor/hooks/x.sh .github/copilot/settings.json .cursor/hooks.json .cursor/cli.json \
         .cursor/mcp.json .codex/config.toml .codex/hooks.json .claude .cursor .github .github/copilot \
         .husky .kiro/hooks .kiro/settings .husky/pre-commit .kiro/hooks/a.json .kiro/settings/mcp.json .pre-commit-config.yaml \
-        pkg/.pre-commit-config-go.yaml .vscode/settings.json .vscode/tasks.json; do
+        pkg/.pre-commit-config-go.yaml .vscode/settings.json .vscode/tasks.json \
+        .devcontainer .devcontainer.json .devcontainer/devcontainer.json .devcontainer/go/Dockerfile env/example/.devcontainer/cursor/devcontainer.json \
+        .Claude/settings.json .VSCode/tasks.json .MCP.json certs/SERVER.PEM; do
         run edit_paths_collect_denylist_violations "${path}"
         [[ ${output} == *"${path}"* ]] || {
             echo "not blocked: ${path}"; return 1
@@ -177,7 +189,7 @@ setup() {
     edit_paths_apply_platform_denylist_default
     for path in README.md src/main.go docs/environment.md CLAUDE.md AGENTS.md .claude/skills/x/SKILL.md \
         .claude/rules/a.md .github/workflows/ci.yaml .claude/hooks-notes.md .github/mcp-notes.md .cursor/rules/a.mdc keys.txt monkey.txt \
-        .kiro/steering/a.md .vscode/extensions.json .pre-commit-config-notes.md; do
+        .kiro/steering/a.md .vscode/extensions.json .pre-commit-config-notes.md docs/devcontainer.md; do
         run edit_paths_collect_denylist_violations "${path}"
         [[ -z ${output} ]] || {
             echo "blocked: ${path}"; return 1

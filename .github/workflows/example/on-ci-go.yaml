@@ -29,8 +29,10 @@ on:
       - "develop"
       - "feature/**"
     paths:
+      # Adjust to the directories that hold Go code
       - "cmd/**"
       - "internal/**"
+      - "pkg/**"
       - "go.mod"
       - "go.sum"
       - ".golangci.yaml"
@@ -43,8 +45,10 @@ on:
       - "develop"
       - "feature/**"
     paths:
+      # Adjust to the directories that hold Go code
       - "cmd/**"
       - "internal/**"
+      - "pkg/**"
       - "go.mod"
       - "go.sum"
       - ".golangci.yaml"

@@ -33,7 +33,8 @@
 # - every on-loop caller that allows a skill validate.sh denies the maker Edit on .claude/skills
 # - callers that read untrusted text allow no repository script
 # - every on-loop caller of ci-loop-caller grants at least the permissions the reusable jobs declare
-# - every on-loop fix caller with a ** allowlist denies .github actions and workflows
+# - every on-loop fix caller with a ** allowlist denies .github actions, workflows and mise configs
+# - the mise entries of the ** allowlist callers match every mise config location and no ordinary file
 # - every on-loop fix job whose allowlist reaches a hook package denies it (boundary violation)
 
 bats_require_minimum_version 1.5.0
@@ -1594,14 +1595,35 @@ PY
     done
 }
 
-@test "every on-loop fix caller with a ** allowlist denies .github actions and workflows" {
+@test "every on-loop fix caller with a ** allowlist denies .github actions, workflows and mise configs" {
     local file jobs denied
     for file in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
         # report-target callers never push edits
         [[ $(grep -c 'agent_edit_target: fix' "${file}") -gt 0 ]] || continue
         jobs=$(grep -cF 'agent_edit_allowlist: "**"' "${file}" || true)
-        denied=$(grep -cF 'agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**"' "${file}" || true)
+        denied=$(grep -cF 'agent_edit_denylist: ".apm/packages/*-hooks-*/**,.github/actions/**,.github/workflows/**,**/.mise*.toml,**/mise*.toml,**/mise*.lock,**/.tool-versions,**/.mise/**,**/.config/mise/**,**/mise/config*.toml,**/.mise-tasks/**,**/mise-tasks/**"' "${file}" || true)
         [ "${jobs}" -eq "${denied}" ]
+    done
+}
+
+@test "the mise entries of the ** allowlist callers match every mise config location and no ordinary file" {
+    # shellcheck source=/dev/null
+    source "${ROOT}/.github/actions/lib/loop/_all.sh"
+    local path
+    AGENT_EDIT_DENYLIST="$(sed -nE 's/^ +agent_edit_denylist: "(.*)"$/\1/p' "${ROOT}/.github/workflows/on-loop-github-pr-revise.yaml")"
+    [ -n "${AGENT_EDIT_DENYLIST}" ]
+    for path in mise.toml .mise.toml mise.local.toml app/mise.toml mise.lock .tool-versions .mise/config.toml .mise/tasks/a.sh \
+        mise/config.toml mise/config.local.toml .config/mise.toml .config/mise/config.toml .config/mise/conf.d/a.toml mise-tasks/a.sh .mise-tasks/a.sh; do
+        [ "$(edit_paths_collect_denylist_violations "${path}" | sort -u)" = "${path}" ] || {
+            echo "not blocked: ${path}"
+            false
+        }
+    done
+    for path in docs/mise.md scripts/mise/run.sh src/main.go; do
+        [ -z "$(edit_paths_collect_denylist_violations "${path}")" ] || {
+            echo "blocked: ${path}"
+            false
+        }
     done
 }
 

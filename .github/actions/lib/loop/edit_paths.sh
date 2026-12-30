@@ -16,6 +16,8 @@
 #   change what the checker loads. The denylist is checked before the checker starts
 # - Changed paths come from edit_paths_list_diff_paths (-z, core.quotePath=false): git's
 #   default quoting of non-ASCII names would let them slip past the globs
+# - The denylist ignores letter case: on a case-insensitive file system (macOS, Windows)
+#   .Claude/settings.json is checked out as .claude/settings.json. The allowlist stays case-sensitive
 # - Pattern lists are split by text_split_csv (lib/loop/text.sh)
 #######################################
 
@@ -33,12 +35,14 @@ fi
 # (.claude/settings*.json, .claude/hooks/, .mcp.json), copilot (.github/hooks, .github/mcp.json,
 # .github/copilot/settings.json), cursor (.cursor/hooks.json, .cursor/hooks/, cli.json, mcp.json),
 # codex (.codex/), kiro (.kiro/hooks/, .kiro/settings/), then files a developer machine runs on its
-# own: git hooks (.husky/, .pre-commit-config*.yaml) and VS Code auto tasks (.vscode/tasks.json,
-# .vscode/settings.json). Instruction content (CLAUDE.md, AGENTS.md, skills) stays editable.
-# Judgement: `credentials*` / `secrets*` match any file name starting so, such as
-# docs/secrets-policy.md; that over-block is accepted (fail closed).
+# own: git hooks (.husky/, .pre-commit-config*.yaml), dev containers (.devcontainer/, .devcontainer.json:
+# initializeCommand runs on the host) and VS Code auto tasks (.vscode/tasks.json, .vscode/settings.json).
+# Instruction content (CLAUDE.md, AGENTS.md, skills) stays editable.
+# Judgement: `credentials*` / `secrets*` match any file name starting so in any letter case, such as
+# docs/secrets-policy.md or SecretsManagerClient.ts; that over-block is accepted (fail closed).
 DEFAULT_EXECUTE_DENYLIST='**/.env*,**/credentials*,**/credentials/**,**/secrets*,**/secrets/**,'
 DEFAULT_EXECUTE_DENYLIST+='**/*.key,**/*.p12,**/*.pem,**/*.pfx,**/id_dsa*,**/id_ecdsa*,**/id_ed25519*,**/id_rsa*,'
+DEFAULT_EXECUTE_DENYLIST+='**/.devcontainer,**/.devcontainer.json,**/.devcontainer/**,'
 DEFAULT_EXECUTE_DENYLIST+='**/.claude,**/.claude/hooks/**,**/.claude/settings*.json,**/.codex/**,**/.cursor,**/.cursor/cli.json,**/.cursor/hooks.json,**/.cursor/hooks/**,**/.cursor/mcp.json,'
 DEFAULT_EXECUTE_DENYLIST+='**/.github,**/.github/copilot,**/.github/copilot/settings.json,**/.github/hooks/**,**/.github/mcp.json,**/.mcp.json,'
 DEFAULT_EXECUTE_DENYLIST+='**/.husky/**,**/.kiro,**/.kiro/hooks/**,**/.kiro/settings/**,**/.pre-commit-config*.yaml,**/.vscode,**/.vscode/settings.json,**/.vscode/tasks.json'
@@ -108,6 +112,10 @@ function edit_paths_collect_allowlist_violations {
 #######################################
 # edit_paths_collect_denylist_violations: Find changed files matching the denylist
 #
+# Description:
+#   Compares lowercased copies of the path and the pattern (see Design Rules);
+#   the violating path is printed as it was given.
+#
 # Globals:
 #   AGENT_EDIT_DENYLIST - Comma-separated glob denylist
 #
@@ -132,7 +140,7 @@ function edit_paths_collect_denylist_violations {
     for pattern in "${patterns[@]}"; do
         while IFS= read -r file; do
             [[ -z ${file} ]] && continue
-            if edit_paths_path_matches_glob "${file}" "${pattern}"; then
+            if edit_paths_path_matches_glob "${file,,}" "${pattern,,}"; then
                 violations="${violations}${file}\n"
             fi
         done <<< "${changed_files}"
