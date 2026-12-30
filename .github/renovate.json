@@ -177,7 +177,7 @@
       ]
     },
     {
-      "description": "Rules: Group the JARs SchemaSpy loads. Never automerged: Renovate cannot compute their SHA-256, so Bats fails until scripts/self/ci/update_jar_checksums.sh is run on the branch",
+      "description": "Rules: Group the JARs SchemaSpy loads. Never automerged: Renovate cannot compute their SHA-256, so Bats fails until scripts/self/ci/update_jar_checksums.sh is run on the branch. registryUrls: Maven Central answers 429 to the hosted Renovate app, and one failed lookup makes Renovate skip every grouped branch of the repository, so versions are read from Google's mirror of Maven Central",
       "groupName": "schemaspy-jars",
       "automerge": false,
       "minimumReleaseAge": "7 days",
@@ -186,6 +186,9 @@
         "com.amazonaws:aws-java-sdk-core",
         "com.mysql:mysql-connector-j",
         "org.postgresql:postgresql"
+      ],
+      "registryUrls": [
+        "https://maven-central.storage-download.googleapis.com/maven2/"
       ]
     }
   ]

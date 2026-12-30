@@ -266,6 +266,8 @@ To update the same pins by hand, run `bash scripts/self/ci/update_tool_checksums
 
 The versions of the JDBC drivers and the AWS SDK are in `cd-aws-schemaspy.yaml` and `scripts/db/lib/pinned_download.sh`. The repo-local managers in `.github/renovate.json` update both in one pull request (group `schemaspy-jars`), but Renovate cannot compute the SHA-256 of a Maven artifact. The pull request therefore fails `test/bats/github-actions/tool-version-alignment.bats` until you run `bash scripts/self/ci/update_jar_checksums.sh` on its branch and push the result.
 
+The group reads versions from Google's mirror of Maven Central (`registryUrls`), because Maven Central answers 429 to the hosted Renovate app. If any lookup in the repository fails, Renovate skips every grouped branch and lists it under `Errored` in the Dependency Dashboard, so fix the failed lookup first when unrelated groups are listed there.
+
 ## APM MCP Version Rules (`apm-mcp-version.json`)
 
 ### Scope
