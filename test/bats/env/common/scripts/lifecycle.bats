@@ -30,7 +30,7 @@ run_steps() {
     local script="$1"
     run bash -c "
         source '${SCRIPT_DIR}/${script}'
-        for fn in adjust_ownership configure_claude_statusline configure_cursor_statusline \
+        for fn in adjust_ownership configure_claude_permission_mode configure_claude_statusline configure_cursor_statusline \
             configure_github_credentials index_codebase_memory install_apm \
             install_aqua install_claude_plugins install_extension install_mise install_mise_global_tools \
             install_pre_commit prepare_terraform; do
@@ -120,10 +120,10 @@ run_install_apm() {
     [ "$output" = "adjust_ownership" ]
 }
 
-@test "post_create configures statuslines and credentials, then installs the Claude plugins" {
+@test "post_create configures the permission mode, statuslines and credentials, then installs the Claude plugins" {
     run_steps post_create.sh
     [ "$status" -eq 0 ]
-    [ "$output" = "$(printf '%s\n' configure_claude_statusline configure_cursor_statusline configure_github_credentials install_claude_plugins)" ]
+    [ "$output" = "$(printf '%s\n' configure_claude_permission_mode configure_claude_statusline configure_cursor_statusline configure_github_credentials install_claude_plugins)" ]
 }
 
 @test "post_start reinstalls the git hooks, then indexes the codebase" {

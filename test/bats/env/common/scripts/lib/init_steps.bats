@@ -12,6 +12,8 @@ bats_require_minimum_version 1.5.0
 # - any other indexing failure warns on stderr and does not fall back
 # - index_codebase_memory is skipped silently when codebase-memory-mcp is missing
 # - auto-index settings are applied after indexing
+# - configure_claude_permission_mode writes the mode to the Claude user settings and keeps every other key
+# - configure_claude_permission_mode changes nothing when the variable is unset or empty, and warns without writing on a mode it does not accept, broken settings JSON, settings it cannot read or replace, or a missing jq
 # - install_mise writes profile.d with the real node directory ahead of the mise shims, skips it without the shims directory, and is silent without mise
 # - install_mise_global_tools sets the node and uv pinned by mise.toml as mise globals without the lock
 # - install_mise_global_tools warns and skips a tool mise.toml does not pin, and is silent without mise or mise.toml
@@ -441,4 +443,87 @@ EOF
     [ "$status" -ne 99 ] || skip "prek is on the system PATH"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
+}
+
+# run_permission_mode: Run configure_claude_permission_mode with $1 as the mode and claude-config as the settings directory
+run_permission_mode() {
+    run env CLAUDE_CONFIG_DIR="${BATS_TEST_TMPDIR}/claude-config" CLAUDE_DEFAULT_PERMISSION_MODE="$1" \
+        bash -c "set -euo pipefail; source '${SCRIPT}'; configure_claude_permission_mode"
+}
+
+@test "configure_claude_permission_mode creates the user settings with the mode" {
+    run_permission_mode auto
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ "$(jq -c . "${BATS_TEST_TMPDIR}/claude-config/settings.json")" = '{"permissions":{"defaultMode":"auto"}}' ]
+}
+
+@test "configure_claude_permission_mode replaces the mode and keeps the other settings" {
+    mkdir -p "${BATS_TEST_TMPDIR}/claude-config"
+    echo '{"theme":"dark","permissions":{"allow":["Bash(ls)"],"defaultMode":"plan"}}' > "${BATS_TEST_TMPDIR}/claude-config/settings.json"
+    run_permission_mode default
+    [ "$status" -eq 0 ]
+    [ "$(jq -c . "${BATS_TEST_TMPDIR}/claude-config/settings.json")" = '{"theme":"dark","permissions":{"allow":["Bash(ls)"],"defaultMode":"default"}}' ]
+}
+
+@test "configure_claude_permission_mode changes nothing when the variable is empty or unset" {
+    run_permission_mode ""
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    run env -u CLAUDE_DEFAULT_PERMISSION_MODE CLAUDE_CONFIG_DIR="${BATS_TEST_TMPDIR}/claude-config" \
+        bash -c "set -euo pipefail; source '${SCRIPT}'; configure_claude_permission_mode"
+    [ "$status" -eq 0 ]
+    [ ! -e "${BATS_TEST_TMPDIR}/claude-config" ]
+}
+
+@test "configure_claude_permission_mode refuses bypassPermissions and unknown modes" {
+    local mode
+    for mode in bypassPermissions Auto bogus; do
+        run_permission_mode "${mode}"
+        [ "$status" -eq 0 ]
+        [[ $output == *"[warn]"*"'${mode}' is not accepted"* ]]
+        [ ! -e "${BATS_TEST_TMPDIR}/claude-config" ]
+    done
+}
+
+@test "configure_claude_permission_mode leaves broken settings JSON untouched" {
+    mkdir -p "${BATS_TEST_TMPDIR}/claude-config"
+    echo '{"theme":' > "${BATS_TEST_TMPDIR}/claude-config/settings.json"
+    run_permission_mode auto
+    [ "$status" -eq 0 ]
+    [[ $output == *"[warn]"*"not valid settings JSON"* ]]
+    [ "$(cat "${BATS_TEST_TMPDIR}/claude-config/settings.json")" = '{"theme":' ]
+}
+
+@test "configure_claude_permission_mode warns and writes nothing without jq" {
+    local bash_bin
+    bash_bin="$(command -v bash)"
+    run env PATH="${BATS_TEST_TMPDIR}/empty" CLAUDE_CONFIG_DIR="${BATS_TEST_TMPDIR}/claude-config" CLAUDE_DEFAULT_PERMISSION_MODE=auto \
+        "${bash_bin}" -c "source '${SCRIPT}'; configure_claude_permission_mode"
+    [ "$status" -eq 0 ]
+    [[ $output == *"[warn] jq is required"* ]]
+    [ ! -e "${BATS_TEST_TMPDIR}/claude-config" ]
+}
+
+@test "configure_claude_permission_mode warns and keeps the settings when they cannot be read" {
+    mkdir -p "${BATS_TEST_TMPDIR}/claude-config" "${BATS_TEST_TMPDIR}/mock"
+    echo '{"theme":"dark"}' > "${BATS_TEST_TMPDIR}/claude-config/settings.json"
+    printf '#!/bin/bash\nexit 1\n' > "${BATS_TEST_TMPDIR}/mock/cat"
+    chmod +x "${BATS_TEST_TMPDIR}/mock/cat"
+    PATH="${BATS_TEST_TMPDIR}/mock:${PATH}" run_permission_mode auto
+    [ "$status" -eq 0 ]
+    [[ $output == *"[warn] could not read"* ]]
+    [ "$(jq -c . "${BATS_TEST_TMPDIR}/claude-config/settings.json")" = '{"theme":"dark"}' ]
+}
+
+@test "configure_claude_permission_mode warns and keeps the settings when they cannot be replaced" {
+    mkdir -p "${BATS_TEST_TMPDIR}/claude-config" "${BATS_TEST_TMPDIR}/mock"
+    echo '{"theme":"dark"}' > "${BATS_TEST_TMPDIR}/claude-config/settings.json"
+    printf '#!/bin/bash\nexit 1\n' > "${BATS_TEST_TMPDIR}/mock/mv"
+    chmod +x "${BATS_TEST_TMPDIR}/mock/mv"
+    PATH="${BATS_TEST_TMPDIR}/mock:${PATH}" run_permission_mode auto
+    [ "$status" -eq 0 ]
+    [[ $output == *"[warn] could not write"* ]]
+    [ "$(jq -c . "${BATS_TEST_TMPDIR}/claude-config/settings.json")" = '{"theme":"dark"}' ]
+    [ ! -e "${BATS_TEST_TMPDIR}/claude-config/settings.json.tmp" ]
 }
