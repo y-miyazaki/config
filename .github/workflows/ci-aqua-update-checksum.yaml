@@ -23,7 +23,7 @@ on:
   workflow_call:
     inputs:
       aqua_version:
-        default: "v2.66.6"
+        default: "v2.66.7"
         description: "aqua version to use"
         required: false
         type: string
