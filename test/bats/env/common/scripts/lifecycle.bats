@@ -111,7 +111,7 @@ run_install_apm() {
     run_install_apm 1 with-yml
     [ "$status" -eq 0 ]
     [[ $output == *"[warn] apm install --frozen failed"* ]]
-    [[ $output == *"apm install"*"apm.lock.yaml"* ]]
+    [[ $output == *"apm install --no-frozen"*"apm.lock.yaml"* ]]
 }
 
 @test "on_create runs only the ownership step" {
