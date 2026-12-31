@@ -156,10 +156,13 @@
       "datasourceTemplate": "npm"
     },
     {
-      "description": "CustomManager: Update mise version in Dockerfile ARG",
+      "description": "CustomManager: Update mise version in Dockerfile ARG and the cloud setup script",
       "customType": "regex",
-      "managerFilePatterns": ["/env/common/Dockerfile$/"],
-      "matchStrings": ["ARG MISE_VERSION=(?<currentValue>v[\\d.]+)"],
+      "managerFilePatterns": [
+        "/env/common/Dockerfile$/",
+        "/env/example/claude/setup\\.sh$/"
+      ],
+      "matchStrings": ["MISE_VERSION=(?<currentValue>v[\\d.]+)"],
       "depNameTemplate": "jdx/mise",
       "datasourceTemplate": "github-releases"
     },
@@ -291,7 +294,10 @@
     {
       "description": "Rules: Automerge custom regex manager dependencies (Dockerfile)",
       "matchManagers": ["custom.regex"],
-      "matchFileNames": ["env/common/Dockerfile"],
+      "matchFileNames": [
+        "env/common/Dockerfile",
+        "env/example/claude/setup.sh"
+      ],
       "matchUpdateTypes": ["patch"],
       "addLabels": ["automerge"],
       "automerge": true

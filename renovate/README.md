@@ -170,6 +170,8 @@ Status: **suspended** (since 2026-12-09).
 
 Tools that appear in GitHub Actions workflow inputs (`github-actions-tool-version.json`), mise (`mise.toml`), and/or pre-commit (`pre-commit-config-tool-version.json`) are grouped into a single PR per tool using `groupName`. This avoids version drift between CI, local development, and pre-commit hooks.
 
+The mise version of `env/common/Dockerfile` and of `env/example/claude/setup.sh` (the copy of the cloud environment setup script) is updated in the same `mise` group. Merging the PR does not change the claude.ai environment: paste the updated `setup.sh` there.
+
 | Group         | GitHub Actions input package                 | mise package                    | pre-commit package             |
 | ------------- | -------------------------------------------- | ------------------------------- | ------------------------------ |
 | apm           | `microsoft/apm` (`apm_version`)              | `github:microsoft/apm`          | —                              |

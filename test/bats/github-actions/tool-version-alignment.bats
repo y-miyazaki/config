@@ -6,6 +6,7 @@
 # - the JARs of scripts/db and cd-aws-schemaspy have the same version and digest, and every version is pinned
 # - the Node.js inputs of workflows and actions equal the node version of mise.toml
 # - the repo-local Renovate managers match every place of their dependency
+# - the cloud setup script pins the same mise version as the Dockerfile
 
 _bats_support="$(dirname "${BATS_TEST_FILENAME}")"
 while [[ ! -f "${_bats_support}/support/common.bash" ]]; do
@@ -80,4 +81,13 @@ assert found == expected, found
 PY
     echo "${output}"
     [ "${status}" -eq 0 ]
+}
+
+@test "the cloud setup script pins the same mise version as the Dockerfile" {
+    local docker cloud
+    docker=$(sed -nE 's/^ARG MISE_VERSION=(v[0-9.]+)$/\1/p' "${ROOT}/env/common/Dockerfile")
+    cloud=$(sed -nE 's/^MISE_VERSION=(v[0-9.]+)$/\1/p' "${ROOT}/env/example/claude/setup.sh")
+    echo "Dockerfile ${docker}, setup.sh ${cloud}"
+    [ -n "${docker}" ]
+    [ "${docker}" = "${cloud}" ]
 }
