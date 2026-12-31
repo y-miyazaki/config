@@ -1,0 +1,12 @@
+{
+  "targets": {
+    "integration:main": {
+      "last_run": "2026-12-28T10:23:07Z",
+      "outcome": "pr_merged",
+      "consecutive_failures": 0,
+      "last_sha": "fa97642f35a210af28e6ff5ebe8874e82e38a26a",
+      "open_rejections": [],
+      "last_reject_reason": "Docs-only change (10 files); hunks match the repository sources and trace to files in the detected range; no secrets or structural changes. Low risk. Notes: the prompt's Task section was empty, so the target was taken from the criteria and change detection; some table padding is uneven (cosmetic)."
+    }
+  }
+}

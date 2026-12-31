@@ -1,0 +1,12 @@
+{
+  "targets": {
+    "integration:main": {
+      "last_run": "2026-12-27T10:09:29Z",
+      "outcome": "rejected",
+      "consecutive_failures": 1,
+      "open_rejections": [],
+      "last_reject_reason": "No file changes produced; 8 tool call(s) denied by permission settings",
+      "last_sha": "7afb0ec30ecad184d18aa21aa68418e1ebf0d7c7"
+    }
+  }
+}

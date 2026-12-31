@@ -1,0 +1,12 @@
+{
+  "targets": {
+    "integration:main": {
+      "last_run": "2026-12-28T10:36:15Z",
+      "outcome": "pr_merged",
+      "consecutive_failures": 0,
+      "last_sha": "1dcf63db475246cb54a74e19d0529ba75b29cabc",
+      "open_rejections": [],
+      "last_reject_reason": "Prior rejection fixed: recounting all 18 workflow files by commit subject gives a maximum of 38 (ci-loop-agent.yaml), matching the corrected text; the delta is that one figure, scope is one allowlisted report, low risk (docs only). Upstream 404s were not re-checked."
+    }
+  }
+}
