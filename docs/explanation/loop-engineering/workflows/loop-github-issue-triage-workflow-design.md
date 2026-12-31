@@ -148,7 +148,7 @@ Keys are passed in `on-loop-github-issue-triage.yaml` via `with:` on `ci-loop-ca
 | `handoff_artifact_suffix`     | Suffix that keeps handoff artifact names unique per matrix Issue                                                                                | `-issue-<N>`                                                                                                        |
 | `level`                       | Autonomy (`L1` — no PR)                                                                                                                         | `L1`                                                                                                                |
 | `loop_name`                   | Loop identifier                                                                                                                                 | `github-issue-triage`                                                                                               |
-| `state_branch`                | `.loop/*` persistence branch                                                                                                                    | `main`                                                                                                              |
+| `state_branch`                | `.loop/*` persistence branch                                                                                                                    | `loop-state`                                                                                                        |
 
 ### Domain detect environment (`detect_env_json`)
 

@@ -140,7 +140,7 @@ jobs:
       finalize_script: .agents/skills/github-pr-review/scripts/render_review.sh
       level: L2
       loop_name: github-pr-review
-      state_branch: main
+      state_branch: loop-state
       target_scope: entity
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}

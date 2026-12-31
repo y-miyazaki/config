@@ -114,7 +114,7 @@ jobs:
       level: L2
       loop_name: github-issue-autofix
       pr_draft: ${{ inputs.pr_draft || false }}
-      state_branch: main
+      state_branch: loop-state
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
       BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
@@ -179,7 +179,7 @@ jobs:
       level: L2
       loop_name: github-issue-autofix
       pr_draft: ${{ inputs.pr_draft || false }}
-      state_branch: main
+      state_branch: loop-state
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
       BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}

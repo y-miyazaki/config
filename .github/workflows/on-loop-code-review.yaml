@@ -104,7 +104,7 @@ jobs:
       finalize_script: scripts/self/loop/render_code_review_issues.sh
       level: L2
       loop_name: code-review
-      state_branch: main
+      state_branch: loop-state
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
       BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}

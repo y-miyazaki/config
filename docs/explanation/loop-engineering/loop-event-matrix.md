@@ -251,7 +251,7 @@ Loops write with the App token, and that token does raise events. Each row shows
 | PR revise: push to the PR head                | CI on that PR; CI sweeper when it fails on a PR of a person                        | PR revise needs a new `@loop` from a person; CI sweeper handles a failed run once                       |
 | CI sweeper: fix PR into `main` or the PR head | `on-loop-state-promote` when it closes                                             | CI sweeper leaves its own PR out; the circuit breaker stops after three failures in a row               |
 | `on-loop-pr-close-idle`: closed PR            | `on-loop-state-promote` (`pr_closed`)                                              | The loop may open a new PR; three closes in a row stop it                                               |
-| State and run-log commits on `main`           | Nothing                                                                            | The commits carry `[skip ci]`                                                                           |
+| State and run-log commits on `loop-state`     | Nothing                                                                            | The commits carry `[skip ci]`                                                                           |
 
 ## Labels
 

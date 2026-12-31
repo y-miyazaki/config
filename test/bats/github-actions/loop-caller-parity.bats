@@ -20,14 +20,14 @@
 # - finalize-l2 always runs loop-finalize; loop-run-log receives state_branch with no fallback expression; run-log and notify read loop-finalize outputs with empty-value defaults only
 # - Every with: key on a pinned loop action or ci-loop-agent call is a declared input of the local definition, and every required input is passed
 # - No pre-rename input or env name remains in the three reusable workflows
-# - Committed .loop state files match the on-loop callers
+# - Every on-loop workflow keeps its state on the branch loop-state, and the default branch holds no state file
 # - Every dogfood on-loop caller passes only declared inputs and every required input of the local reusable it calls
 # - Every example loop caller (example/on-ci-loop-caller*.yaml) passes only declared inputs and every required input of the reusable it calls
 # - every job of a dogfood caller passes the same daily caps
 # - The daily caps have a default in ci-loop-caller only; loop-detect declares none
 # - Dogfood callers declare delivery and level per the migration table, pass the level-dependent inputs only on L2+, and repeat no default
 # - github-pr-revise watches only its scoped PR head and offers delivery pr_push or pr_create on manual dispatch
-# - on-loop-state-promote passes state_branch main and only declared loop-state-promote inputs
+# - on-loop-state-promote passes state_branch loop-state and only declared loop-state-promote inputs
 # - Dogfood callers declare every command rule their skill needs; host .claude/settings.json allow rules are never active in CI
 # - reusable agent_tool_allowlist descriptions state host allow rules are not applied
 # - detect_items is an optional branch-caller boolean (default false) that reaches loop-detect as DETECT_ITEMS
@@ -206,20 +206,6 @@ dogfood_value() {
     dogfood_with "$1" | awk -v key="$2" 'index($0, key ": ") == 1 {print substr($0, length(key) + 3); exit}'
 }
 
-@test ".loop JSON files are state-* only" {
-    local f base
-    for f in "${ROOT}"/.loop/*.json; do
-        base="$(basename "${f}")"
-        case "${base}" in
-            state-*.json) continue ;;
-            *)
-                echo "unexpected ${f}" >&2
-                return 1
-                ;;
-        esac
-    done
-}
-
 @test "a caller with several jobs passes the same daily caps in each job" {
     local wf jobs cap lines
     for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
@@ -233,6 +219,18 @@ dogfood_value() {
             fi
         done
     done
+}
+
+@test "every on-loop workflow keeps its state on loop-state and the default branch holds none" {
+    local branches
+    branches="$(grep -hE '^ +state_branch: ' "${ROOT}"/.github/workflows/on-loop-*.yaml | sed 's/^ *//')"
+    # 11 caller jobs with one state each, a second job of issue-autofix, and the promote step
+    [ "$(wc -l <<< "${branches}")" -eq 13 ]
+    [ "$(sort -u <<< "${branches}")" = "state_branch: loop-state" ]
+    # Other suites create .loop/ for their own fixtures, so look for the state files only
+    run compgen -G "${ROOT}/.loop/state-*.json"
+    [ "$status" -ne 0 ]
+    [ ! -e "${ROOT}/.loop/loop-run-log.md" ]
 }
 
 @test "agent jobs hold no write credentials" {
@@ -646,26 +644,6 @@ dogfood_value() {
     ' "${BRANCH_CALLER}")
     mapfile -t sorted < <(printf '%s\n' "${keys[@]}" | LC_ALL=C sort)
     [[ ${keys[*]} == "${sorted[*]}" ]]
-}
-
-@test "committed loop state JSON matches loop_name or allowlisted sidecars" {
-    local f base name expected
-    local -a extras=('state-ci-sweeper-run-ledger.json' 'state-test-gap-ledger.json')
-    for f in "${ROOT}"/.loop/state-*.json; do
-        base="$(basename "${f}")"
-        printf '%s\n' "${extras[@]}" | grep -qx "${base}" && continue
-        name="${base#state-}"
-        name="${name%.json}"
-        expected="${ROOT}/.github/workflows/on-loop-${name}.yaml"
-        if [[ ! -f ${expected} ]]; then
-            echo "orphan ${f} (no ${expected})" >&2
-            return 1
-        fi
-        if ! awk '/^      loop_name:/{print $2; exit}' "${expected}" | grep -qx "${name}"; then
-            echo "orphan ${f} (loop_name mismatch in ${expected})" >&2
-            return 1
-        fi
-    done
 }
 
 @test "dogfood callers declare delivery and level per the migration table" {
@@ -1124,20 +1102,7 @@ dogfood_value() {
     [ "${count}" -eq 3 ]
 }
 
-@test "on-loop callers have committed .loop/state-<loop_name>.json" {
-    local wf name path
-    for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
-        name="$(awk '/^      loop_name:/{print $2; exit}' "${wf}")"
-        [[ -n ${name} ]] || continue
-        path="${ROOT}/.loop/state-${name}.json"
-        if [[ ! -f ${path} ]]; then
-            echo "missing ${path} for ${wf}" >&2
-            return 1
-        fi
-    done
-}
-
-@test "on-loop-state-promote passes declared loop-state-promote inputs and state_branch main" {
+@test "on-loop-state-promote passes declared loop-state-promote inputs and state_branch loop-state" {
     local wf="${ROOT}/.github/workflows/on-loop-state-promote.yaml" key
     local -a declared required passed
     mapfile -t declared < <(action_inputs loop-state-promote)
@@ -1155,7 +1120,7 @@ dogfood_value() {
     for key in "${required[@]}"; do
         printf '%s\n' "${passed[@]}" | grep -qx "${key}"
     done
-    grep -qxF '          state_branch: main' "${wf}"
+    grep -qxF '          state_branch: loop-state' "${wf}"
 }
 
 @test "reusable workflows use no pre-rename input or env names" {

@@ -1,6 +1,6 @@
 # Loop State Branch Design
 
-Status: draft, waiting for approval. Nothing in this document is implemented.
+Status: implemented.
 
 ## Intent
 

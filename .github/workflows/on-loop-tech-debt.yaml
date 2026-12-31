@@ -94,7 +94,7 @@ jobs:
       level: L2
       loop_name: tech-debt
       pr_title: "docs(tech-debt): technical debt report (loop-tech-debt)"
-      state_branch: main
+      state_branch: loop-state
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
       BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}

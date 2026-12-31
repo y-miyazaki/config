@@ -50,7 +50,7 @@ Defined here only. Other docs link to this section.
 | `DETECT_MAX_TARGETS`       | `detect_max_targets`       | Max targets per cron tick (fan-out cap).                                                                                                                                                                                      | `3`                        |
 | `STATE_BRANCH`             | `state_branch`             | Branch for `.loop/*` persistence commits and state migration fallback. Required; never watched unless matched by `detect_branch_match`.                                                                                       | (none)                     |
 
-`.loop/*` metadata is **always centralized** on `state_branch` (typically `main`), aligned with [cobusgreyling loop-engineering](https://github.com/cobusgreyling/loop-engineering). Fix PRs may target other branches; state does not follow `target.to.branch`.
+`.loop/*` metadata is **always centralized** on `state_branch`, aligned with [cobusgreyling loop-engineering](https://github.com/cobusgreyling/loop-engineering). Fix PRs may target other branches; state does not follow `target.to.branch`. This repository uses `loop-state`, a branch that shares no history with `main` and holds only `.loop/`. Nobody merges it, and a ruleset blocks its deletion and force pushes.
 
 ### Env validation
 
@@ -253,7 +253,7 @@ On first Phase 1+ read, if legacy flat `last_sha` exists and `targets` is absent
 
 ## Cross-Loop Coordination (workflow concurrency)
 
-Scheduled and `workflow_run` loop callers (`on-loop-*.yaml`) and `on-loop-state-promote.yaml` share a workflow-level concurrency group keyed by state branch (e.g. `loop-state-main` when `state_branch: main`). Runs queue with `cancel-in-progress: false` and `queue: max` so detect always sees fresh repository state before execute.
+Scheduled and `workflow_run` loop callers (`on-loop-*.yaml`) and `on-loop-state-promote.yaml` share a workflow-level concurrency group (`loop-state-main`; the name is a fixed label, not the state branch). Runs queue with `cancel-in-progress: false` and `queue: max` so detect always sees fresh repository state before execute.
 
 Entity-event callers (Issue / PR comment driven) instead key the group by the entity they act on. Serializing them on `loop-state-main` would queue a reviewer's `@loop` comment behind a 90-minute scheduled agent run, and an event burst would exceed the 100-run `queue: max` limit (excess runs are canceled). Per-entity groups serialize repeat events on the same Issue / PR while leaving different entities parallel. Concurrent `.loop/*` writes from these loops are absorbed by push retries: `loop-run-log` drops its entry with a warning after 3 attempts, and only `loop-finalize` state writes fall back to a PR.
 

@@ -64,7 +64,7 @@ jobs:
         with:
           path: loop-state
           persist-credentials: false
-          ref: main
+          ref: loop-state
       - name: List triage Issues
         id: list
         env:
@@ -215,7 +215,7 @@ jobs:
       handoff_artifact_suffix: -issue-${{ matrix.issue }}
       level: L1
       loop_name: github-issue-triage
-      state_branch: main
+      state_branch: loop-state
       target_scope: entity
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}

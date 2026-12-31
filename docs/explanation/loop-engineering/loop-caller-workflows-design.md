@@ -140,7 +140,7 @@ on:
 
 ### Shared state branch (callers)
 
-Scheduled and `workflow_run` `on-loop-*.yaml` callers and `on-loop-state-promote.yaml` use the same group for a given `state_branch` (currently `loop-state-main`):
+Scheduled and `workflow_run` `on-loop-*.yaml` callers and `on-loop-state-promote.yaml` use the same group, `loop-state-main`:
 
 ```yaml
 concurrency:

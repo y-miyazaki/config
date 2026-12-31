@@ -263,7 +263,7 @@ graph LR
 
 ## STATE Files
 
-State and observability files under `.loop/` (multi-loop coordination principle). Per-loop state is `.loop/state-<loop_name>.json`. Domain sidecars (for example `state-ci-sweeper-run-ledger.json`) are extra files, not aliases. The shared run log is JSONL in a markdown file.
+State and observability files under `.loop/` of the state branch (multi-loop coordination principle). Per-loop state is `.loop/state-<loop_name>.json`. Domain sidecars (for example `state-ci-sweeper-run-ledger.json`) are extra files, not aliases. The shared run log is JSONL in a markdown file.
 
 ```text
 .loop/
@@ -476,7 +476,7 @@ Per-tier permissions:
 
 5 principles when multiple loops operate on the same repository:
 
-1. **Shared workflow concurrency**: Scheduled and `workflow_run` `on-loop-*.yaml` callers and `on-loop-state-promote.yaml` share `loop-state-<state_branch>` so detect sees fresh state before execute; entity-event callers key the group per Issue / PR for responsiveness. The `schedule` runs of `on-loop-github-issue-autofix` and `on-loop-github-issue-triage` also use `loop-state-main`, so scheduled autofix and triage serialize with each other. Autofix runs from the schedule and from the Webhook use different concurrency groups but the same per-Issue state key, so the pending state blocks the second run only after the first run has written it (not yet confirmed on GitHub)
+1. **Shared workflow concurrency**: Scheduled and `workflow_run` `on-loop-*.yaml` callers and `on-loop-state-promote.yaml` share the group `loop-state-main` so detect sees fresh state before execute; entity-event callers key the group per Issue / PR for responsiveness. The `schedule` runs of `on-loop-github-issue-autofix` and `on-loop-github-issue-triage` also use `loop-state-main`, so scheduled autofix and triage serialize with each other. Autofix runs from the schedule and from the Webhook use different concurrency groups but the same per-Issue state key, so the pending state blocks the second run only after the first run has written it (not yet confirmed on GitHub)
 2. **State file separation**: Each loop has its own JSON state file (`.loop/state-<loop_name>.json`); metadata commits land on `state_branch`, not fix-PR heads
 3. **Role separation**: Loops share platform actions but use distinct `loop_name`, budgets, and detect scripts — autonomy level (`L1`–`L3`) is per caller, not per loop category
 4. **Unified denylist**: All loops share the one platform default denylist, merged with each caller's own entries

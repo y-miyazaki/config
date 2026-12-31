@@ -100,12 +100,12 @@ When `detect_branch_match` is **empty**, detect watches **no integration branch*
 
 ### State: `state_branch` + `state_file`
 
-| Input          | Role                                                                                                                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state_branch` | Branch for **all** `.loop/*` persistence commits — `state-<loop_name>.json`, run-log. Required. It stores state only and is not a watch target. Stays on `main` even when fixing `develop` or a PR head. |
-| `state_file`   | Optional override for the state JSON path (default `.loop/state-<loop_name>.json`). Does not change which branch receives commits — only the file path.                                                  |
+| Input          | Role                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state_branch` | Branch for **all** `.loop/*` persistence commits — `state-<loop_name>.json`, run-log. Required. It stores state only and is not a watch target. Stays the same even when fixing `develop` or a PR head. It may hold nothing but `.loop/`, and it must exist before the first run: a missing branch counts as a first run. |
+| `state_file`   | Optional override for the state JSON path (default `.loop/state-<loop_name>.json`). Does not change which branch receives commits — only the file path.                                                                                                                                                                   |
 
-Dogfood sets `detect_branch_match: main` and `state_branch: main` (pr-revise sets `detect_pr_enabled: true` and `state_branch: main`). That matches the usual model: **watch `main` (and optionally other integration branches / PR heads); keep loop metadata on `main`.**
+Dogfood sets `detect_branch_match: main` and `state_branch: loop-state` (pr-revise sets `detect_pr_enabled: true` and `state_branch: loop-state`). That matches the usual model: **watch `main` (and optionally other integration branches / PR heads); keep loop metadata on a branch of its own.**
 
 ### Level × finalize matrix
 
@@ -165,7 +165,7 @@ integration mode (changelog, docs-updater, ci-sweeper on main)
   finalize: pr_create → bot fix PR to to.branch
   L2: human merges fix PR
   L3: auto-merge on fix PR
-  state: state_branch (main) — separate from fix target
+  state: state_branch (loop-state) — separate from fix target
 
 pull_request mode (ci-sweeper, detect_pr_enabled: true)
   watch:  open PR head branch (e.g. hotfix/0001)
@@ -176,7 +176,7 @@ pull_request mode (ci-sweeper, detect_pr_enabled: true)
   L2: human merges bot fix PR into head branch; then merges human PR
   L3: auto-merge bot fix PR into head branch
   checker diff baseline: base.branch (PR base, e.g. main)
-  state: state_branch (main) — separate from fix target
+  state: state_branch (loop-state) — separate from fix target
 ```
 
 | Mode           | Watched branch            | Bot fix PR targets | Human PR notify |

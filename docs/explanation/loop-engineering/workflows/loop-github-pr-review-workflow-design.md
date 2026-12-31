@@ -155,7 +155,7 @@ Keys are passed in `on-loop-github-pr-review.yaml` via `with:` on `ci-loop-calle
 | `finalize_script`             | Trusted render step run once in finalize; writes `review.json`                                                                                  | `.agents/skills/github-pr-review/scripts/render_review.sh`                  |
 | `level`                       | Autonomy                                                                                                                                        | `L2`                                                                        |
 | `loop_name`                   | Loop identifier                                                                                                                                 | `github-pr-review`                                                          |
-| `state_branch`                | `.loop/*` persistence branch                                                                                                                    | `main`                                                                      |
+| `state_branch`                | `.loop/*` persistence branch                                                                                                                    | `loop-state`                                                                |
 
 ### Domain detect environment (`detect_env_json`)
 

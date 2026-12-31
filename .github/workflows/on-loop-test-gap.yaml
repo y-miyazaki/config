@@ -101,7 +101,7 @@ jobs:
       level: L2
       loop_name: test-gap
       pr_title: "test: add missing tests (loop-test-gap)"
-      state_branch: main
+      state_branch: loop-state
     secrets:
       AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
       BOT_APP_CLIENT_ID: ${{ secrets.MAINTENANCE_BOT_APP_CLIENT_ID }}
