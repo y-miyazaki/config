@@ -45,7 +45,7 @@ pnpm = { version = "12.30.1", depends = ["node"] }
 python = "3.14.11" # pinned: onnxruntime (pipx:headroom-ai dependency) has no cp315 wheels yet
 
 # AI agent tools
-"github:microsoft/apm" = { version = "v1.0.0", lazy = true, lazy_bins = ["apm"] }                                 # agent package manager
+"github:microsoft/apm" = { version = "v1.0.1", lazy = true, lazy_bins = ["apm"] }                                 # agent package manager
 claude = { version = "2.1.358", lazy = true, lazy_bins = ["claude"] }                                              # Claude Code CLI
 "github:DeusData/codebase-memory-mcp" = { version = "v0.13.0", lazy = true, lazy_bins = ["codebase-memory-mcp"] } # codebase memory MCP server
 "aqua:betterleaks/betterleaks" = { version = "2.0.3", lazy = true, lazy_bins = ["betterleaks"] }                  # secret scanner

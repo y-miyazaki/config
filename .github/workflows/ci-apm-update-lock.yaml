@@ -25,13 +25,13 @@ on:
   workflow_call:
     inputs:
       apm_checksum:
-        default: "19e4091189cbd644d55b9371a9b5f6b55a627b974d7ca3c59d1176e979e7a50d" # pragma: allowlist secret
-        # To get checksum: curl -sL "https://github.com/microsoft/apm/releases/download/v1.0.0/apm-linux-x86_64.tar.gz" | sha256sum | awk '{print $1}'
+        default: "5e69afbfd676ea8787c77ba43714049f19a3c1d1d45f2b8be0c07a1e10f24cab" # pragma: allowlist secret
+        # To get checksum: curl -sL "https://github.com/microsoft/apm/releases/download/v1.0.1/apm-linux-x86_64.tar.gz" | sha256sum | awk '{print $1}'
         description: "SHA256 checksum for apm-linux-x86_64.tar.gz of apm_version; change it together with apm_version"
         required: false
         type: string
       apm_version:
-        default: "v1.0.0"
+        default: "v1.0.1"
         description: "APM CLI release tag to use (exact vX.Y.Z; change it together with apm_checksum, which the download is verified against)"
         required: false
         type: string
