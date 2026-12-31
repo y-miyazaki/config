@@ -98,12 +98,12 @@ on:
         required: false
         type: string
       jdbc_postgresql_checksum:
-        default: "69020b3bd20984543e817393f2e6c01a890ef2e37a77dd11d6d8508181d079ab" # pragma: allowlist secret
+        default: "31fbf6f06b2217fb51d5100cee51b22625cc81640da0679b47914e54c1e6377c" # pragma: allowlist secret
         description: "SHA256 checksum of the PostgreSQL JDBC driver JAR of jdbc_postgresql_version (must be updated together with jdbc_postgresql_version)"
         required: false
         type: string
       jdbc_postgresql_version:
-        default: "42.7.5"
+        default: "42.7.12"
         description: "Version of the PostgreSQL JDBC driver JAR (must be updated together with jdbc_postgresql_checksum)"
         required: false
         type: string
