@@ -220,7 +220,7 @@ Every line of the rubric blocks at every attempt, so write only what must stop a
 - A value that two jobs must agree on (artifact name, target key) is computed once and passed as a job output (`needs.<job>.outputs.*`). Do not recompute it in the second job: `GITHUB_RUN_ATTEMPT` changes when only failed jobs are re-run.
 - A commit that lands on a PR head (`pr_push` merge commit) **MUST NOT** carry `[skip ci]`. Only state, ledger, and run-log commits on `state_branch` do.
 - A step that is not critical (for example Enable Auto-Merge) and runs before `Write State` **MUST** handle its own failure (warn and continue). A failure there would skip `Write State` and lose the pending PR cursor.
-- A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) **MUST** check out `inputs.state_branch` on `pull_request*` events (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`), so PR-controlled code never runs with that token. The read-only agent jobs keep the event ref. `test/bats/github-actions/loop-caller-parity.bats` pins the list.
+- A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) **MUST** check out the default branch on `pull_request*` events (`ref: ${{ startsWith(github.event_name, 'pull_request') && github.event.repository.default_branch || '' }}`), so PR-controlled code never runs with that token. The read-only agent jobs keep the event ref. `test/bats/github-actions/loop-caller-parity.bats` pins the list.
 
 ## Verification
 

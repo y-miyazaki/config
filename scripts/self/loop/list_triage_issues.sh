@@ -23,7 +23,8 @@
 #     last TRIAGE_FAIL_WINDOW_DAYS days with outcome error, rejected or unchanged (skipped is not counted); >= TRIAGE_FAIL_MAX excludes
 #   - Order after all exclusions: last attempt (max run_id with outcome != skipped) ascending, Issues
 #     with no attempt first, ties keep the API order (oldest created first); then TRIAGE_LIST_LIMIT
-#   - A missing or unreadable run-log, non-JSON lines and rows without target_key never stop the run
+#   - A missing or unreadable run-log exits 1: without it the failure limit cannot be applied. Non-JSON lines and
+#     rows without target_key never stop the run
 #   - Issue titles and bodies are only passed to jq with --arg / --argjson
 #   - Any failing gh api call exits 1; an empty result is never produced by a failure
 #
@@ -139,23 +140,25 @@ function last_attempt {
 #   None
 #
 # Outputs:
-#   JSON array; [] when the file is missing, unreadable or has no JSON rows
+#   JSON array; [] when the file has no JSON rows. STDERR: ::error:: when the file cannot be read
 #
 # Returns:
-#   0
+#   0; 1 when the file is missing or unreadable
 #
 #######################################
 function load_run_log_rows {
     local line row rows="[]"
 
-    if [[ -r ${RUN_LOG_FILE} ]]; then
-        while IFS= read -r line || [[ -n ${line} ]]; do
-            [[ ${line} != \{* ]] && continue
-            row="$(jq -c 'select(type == "object")' <<< "${line}" 2> /dev/null)" || continue
-            [[ -z ${row} ]] && continue
-            rows="$(jq -c --argjson r "${row}" '. + [$r]' <<< "${rows}")"
-        done < "${RUN_LOG_FILE}" 2> /dev/null || true
+    if [[ ! -f ${RUN_LOG_FILE} || ! -r ${RUN_LOG_FILE} ]]; then
+        echo "::error::list_triage_issues: cannot read the run-log ${RUN_LOG_FILE}" >&2
+        return 1
     fi
+    while IFS= read -r line || [[ -n ${line} ]]; do
+        [[ ${line} != \{* ]] && continue
+        row="$(jq -c 'select(type == "object")' <<< "${line}" 2> /dev/null)" || continue
+        [[ -z ${row} ]] && continue
+        rows="$(jq -c --argjson r "${row}" '. + [$r]' <<< "${rows}")"
+    done < "${RUN_LOG_FILE}"
     printf '%s' "${rows}"
 }
 
@@ -198,7 +201,7 @@ function recent_failure_count {
 #   issues and count in GITHUB_OUTPUT; log lines on stdout
 #
 # Returns:
-#   0 on success (including no match); 1 when a gh api call or a required input fails
+#   0 on success (including no match); 1 when a gh api call, a required input or the run-log read fails
 #
 #######################################
 function main {
@@ -230,7 +233,7 @@ function main {
         ) | {number}]
     ' <<< "${issues}")"
 
-    rows="$(load_run_log_rows)"
+    rows="$(load_run_log_rows)" || return 1
     now="${TRIAGE_NOW:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
     cutoff="$(date -u -d "${now} - ${TRIAGE_FAIL_WINDOW_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
 

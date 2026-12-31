@@ -47,7 +47,7 @@ Behaviors to know:
 Two paths start this workflow, and each handles a different set of Issues. [Loop Event Matrix](../loop-event-matrix.md#issue-events) lists the condition of each event, and [Intake Gating](../loop-engineering-design.md#intake-gating-self-retrigger-prevention) holds the direction behind them.
 
 - **Webhook path** (`issues`, `issue_comment`, `workflow_dispatch`): handles Issues that humans create or comment on. The [Loop Event Matrix](../loop-event-matrix.md#issue-events) lists the conditions, including the rejection of `loop:code-review` Issues on the `issues` branch.
-- **Schedule path** (`schedule`, daily at 07:00 UTC): handles Issues that the code-review loop filed. The `list` job runs `scripts/self/loop/list_triage_issues.sh` and outputs `issues` (a JSON array of Issue numbers) and `count`. The `loop` job is a matrix over those numbers (`fail-fast: false`, `max-parallel: 3`) and passes `handoff_artifact_suffix: -issue-<N>`. Schedule runs share the `loop-state-main` concurrency group; other events keep one group per Issue.
+- **Schedule path** (`schedule`, daily at 07:00 UTC): handles Issues that the code-review loop filed. The `list` job runs `scripts/self/loop/list_triage_issues.sh` with the run log of the state branch (a log that cannot be read stops the job) and outputs `issues` (a JSON array of Issue numbers) and `count`. The `loop` job is a matrix over those numbers (`fail-fast: false`, `max-parallel: 3`) and passes `handoff_artifact_suffix: -issue-<N>`. Schedule runs share the `loop-state-main` concurrency group; other events keep one group per Issue.
 
 The lister selects an Issue when all of these hold:
 

@@ -58,10 +58,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The run log lives on the state branch, not in the default checkout
+      - name: Checkout Loop State
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: loop-state
+          persist-credentials: false
+          ref: main
       - name: List triage Issues
         id: list
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_LOG_FILE: loop-state/.loop/loop-run-log.md
         run: bash scripts/self/loop/list_triage_issues.sh
   loop:
     # Intake gate mirrors detect_issue.sh should_skip_issue so loop-authored

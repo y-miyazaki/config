@@ -6,6 +6,7 @@
 # Use cases:
 # - on keeps issues, issue_comment and workflow_dispatch and adds one schedule entry
 # - list job runs only on schedule with read-only contents and issues permissions
+# - list job reads the run log from the branch that the loop job names as state_branch
 # - loop job needs list, uses !cancelled() with the list result, and has a schedule branch
 # - loop job fans out over a matrix (fail-fast false, max-parallel 3) read from list outputs
 # - handoff_artifact_suffix is per Issue; concurrency group is loop-state-main on schedule
@@ -89,6 +90,16 @@ if_branch() {
 @test "list job does not pass GITHUB_REPOSITORY explicitly" {
     run grep -q 'GITHUB_REPOSITORY' <<< "$(job_block list)"
     [ "$status" -ne 0 ]
+}
+
+@test "list job reads the run log from the state branch of the loop job" {
+    local block state
+    block="$(job_block list)"
+    state="$(job_block loop | sed -n 's/^      state_branch: //p')"
+    [ -n "${state}" ]
+    grep -qx "          ref: ${state}" <<< "${block}"
+    grep -qx '          path: loop-state' <<< "${block}"
+    grep -qx '          RUN_LOG_FILE: loop-state/.loop/loop-run-log.md' <<< "${block}"
 }
 
 @test "loop job needs list and gates with !cancelled(), list result and a schedule branch" {

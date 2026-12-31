@@ -15,7 +15,7 @@ bats_require_minimum_version 1.5.0
 # - three error, rejected or unchanged run-log rows inside the window leave an Issue out; two rows,
 #   rows older than the window and skipped rows do not
 # - exclusions are applied before the limit, and Issues are ordered by oldest last attempt first
-# - a missing run-log, non-JSON lines and rows without target_key do not stop the run
+# - non-JSON lines and rows without target_key do not stop the run; a missing run-log exits 1
 # - nothing selected writes issues=[] and a notice; a failing gh api exits 1
 # - the scan is capped at TRIAGE_SCAN_LIMIT and the comments API is called at most once per Issue
 # - every selected Issue passes detect_issue.sh on a schedule event; excluded triage:* Issues skip
@@ -149,15 +149,6 @@ ok_count() {
     [ "$(selected)" = "1" ]
 }
 
-@test "continues when the run-log is missing" {
-    set_issues "$(issue 1)"
-    rm -f "${RUN_LOG}"
-    run_list
-    [ "$status" -eq 0 ]
-    ok_count 1
-    [ "$(selected)" = "1" ]
-}
-
 @test "detect does not skip any issue the lister selects on a schedule event" {
     set_issues "$(issue 5)" "$(issue 6)"
     run_list
@@ -282,6 +273,15 @@ ok_count() {
     [[ $output == *"::notice"* ]]
     grep -qx 'issues=\[\]' "${OUT}"
     grep -qx 'count=0' "${OUT}"
+}
+
+@test "exits 1 and selects nothing when the run-log is missing" {
+    set_issues "$(issue 1)"
+    rm -f "${RUN_LOG}"
+    run_list
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"::error::list_triage_issues: cannot read the run-log"* ]]
+    [ ! -s "${OUT}" ]
 }
 
 @test "exits 1 when gh api fails" {

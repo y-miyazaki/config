@@ -105,7 +105,7 @@ Detect scripts scan **only the current context**: their working directory is the
 
 ### Trusted ref
 
-A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) must not run code that a PR author controls. On a `pull_request*` event the default checkout is the PR merge ref, so these jobs check out `inputs.state_branch` instead (`ref: ${{ startsWith(github.event_name, 'pull_request') && inputs.state_branch || '' }}`). Other events keep their default ref, which is already the default branch or a ref a maintainer chose. The read-only agent jobs keep the event ref because the maker edits it.
+A job that holds a write token (`detect`, `record-skip`, `finalize-l1`, `finalize-l2`) must not run code that a PR author controls. On a `pull_request*` event the default checkout is the PR merge ref, so these jobs check out the default branch instead (`ref: ${{ startsWith(github.event_name, 'pull_request') && github.event.repository.default_branch || '' }}`). Other events keep their default ref, which is already the default branch or a ref a maintainer chose. The read-only agent jobs keep the event ref because the maker edits it. `state_branch` is never a source of code, so it may be a branch that holds only `.loop/`.
 
 Each kind of data has one source and one owner:
 
