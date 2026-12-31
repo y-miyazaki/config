@@ -146,8 +146,8 @@ function pinned_sha256 {
         "https://github.com/schemaspy/schemaspy/releases/download/v7.0.2/schemaspy-app.jar")
             echo "4c7daf1c821071822abdfeb0b72f36f500938d9d4016c3369f5582885f108717" # pragma: allowlist secret
             ;;
-        "https://jdbc.postgresql.org/download/postgresql-42.7.12.jar")
-            echo "31fbf6f06b2217fb51d5100cee51b22625cc81640da0679b47914e54c1e6377c" # pragma: allowlist secret
+        "https://jdbc.postgresql.org/download/postgresql-42.7.15.jar")
+            echo "9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881" # pragma: allowlist secret
             ;;
         "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar")
             echo "cef70caf532833c9ab8f41f74773ce22c08bf503fad215c9c2ee1e9db87e759e" # pragma: allowlist secret

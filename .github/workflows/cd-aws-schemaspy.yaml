@@ -98,7 +98,7 @@ on:
         required: false
         type: string
       jdbc_postgresql_checksum:
-        default: "31fbf6f06b2217fb51d5100cee51b22625cc81640da0679b47914e54c1e6377c" # pragma: allowlist secret
+        default: "9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881" # pragma: allowlist secret
         description: "SHA256 checksum of the PostgreSQL JDBC driver JAR of jdbc_postgresql_version (must be updated together with jdbc_postgresql_version)"
         required: false
         type: string
