@@ -245,7 +245,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
+        uses: y-miyazaki/config/.github/actions/summary@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
         with:
           artifacts: |
             coverage-${{ env.COMPONENT }}
@@ -310,7 +310,7 @@ jobs:
 
       - name: Configure git auth
         if: github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
         with:
           github_token: ${{ github.token }}
           operation: configure
@@ -340,7 +340,7 @@ jobs:
 
       - name: Clear git auth
         if: always() && github.event_name == 'pull_request'
-        uses: y-miyazaki/config/.github/actions/git-auth@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
         with:
           github_token: ${{ github.token }}
           operation: clear
@@ -369,7 +369,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
+        uses: y-miyazaki/config/.github/actions/summary@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
         with:
           artifacts: |
             (none)
@@ -463,7 +463,7 @@ jobs:
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
+        uses: y-miyazaki/config/.github/actions/summary@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
         with:
           artifacts: |
             govulncheck-${{ env.COMPONENT }}
