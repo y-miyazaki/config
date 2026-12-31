@@ -85,13 +85,13 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@9beeb5b894350dffd4d445300974241767d7a440 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
 
       - name: Commit changes
-        uses: y-miyazaki/config/.github/actions/git-commit-push@9beeb5b894350dffd4d445300974241767d7a440 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-commit-push@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
         with:
           branch: ${{ github.head_ref || github.ref_name }}
           message: "chore(ci): update mise lockfile"
@@ -99,14 +99,14 @@ jobs:
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@9beeb5b894350dffd4d445300974241767d7a440 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
 
       - name: Summary
         if: always()
-        uses: y-miyazaki/config/.github/actions/summary@9beeb5b894350dffd4d445300974241767d7a440 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/summary@3b7303f384b7fe6ff383a4aafad19915abc0d63a # v1.12.38
         with:
           params: |
             environment: ${{ inputs.environment }}
