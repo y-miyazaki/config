@@ -137,7 +137,7 @@ Schedule: **`0 9 * * 3`** (Wednesday 09:00 UTC, weekly) and `workflow_dispatch`.
 | `finalize_label_allowlist`                                | `loop:code-review`                                                          |
 | `finalize_issue_limit`                                    | `3`                                                                         |
 | `agent_loop_max_attempts`                                 | `3`                                                                         |
-| `budget_max_runs_per_day` / `budget_max_cost_usd_per_day` | `2` / default (`10`)                                                        |
+| `budget_max_runs_per_day` / `budget_max_cost_usd_per_day` | `2` / `15`                                                                  |
 
 `agent_maker_instructions` and `agent_checker_instructions` are defined inline in the caller workflow. The checker rubric requires, for every finding, `title`, `body`, `fingerprint`, and `evidence` (`path`, `start_line`, `end_line`) with the cited lines present in the `<since>..<head>` diff.
 
@@ -211,7 +211,7 @@ Issues created before a Deliver Message failure remain; the next run skips them 
 
 ### Budget
 
-Caller inputs: `budget_max_runs_per_day: 2`; `budget_max_cost_usd_per_day` uses the default (`10`).
+Caller inputs: `budget_max_runs_per_day: 2`; `budget_max_cost_usd_per_day: 15`.
 
 ### Stop conditions
 

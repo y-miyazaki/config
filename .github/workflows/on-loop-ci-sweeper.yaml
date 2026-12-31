@@ -148,6 +148,7 @@ jobs:
         Bash(gh run view:*)
         Bash(git remote get-url:*)
       agent_unchanged_verdict: REJECT
+      budget_max_cost_usd_per_day: 50
       budget_max_runs_per_day: 50
       delivery: pr_create
       detect_branch_match: main

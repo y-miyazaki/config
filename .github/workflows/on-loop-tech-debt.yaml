@@ -85,6 +85,7 @@ jobs:
       agent_tool_allowlist: |
         Bash(git remote get-url:*)
       agent_unchanged_verdict: REJECT
+      budget_max_cost_usd_per_day: 15
       budget_max_runs_per_day: 2
       delivery: pr_create
       detect_branch_match: main

@@ -190,6 +190,7 @@ jobs:
         Bash(gh issue view:*)
         Bash(gh label list:*)
         Bash(gh repo view:*)
+      budget_max_cost_usd_per_day: 20
       budget_max_runs_per_day: 20
       delivery: issue_comment
       detect_env_json: ${{ github.event_name == 'schedule' && format('{{"ISSUE_EVENT_NAME":"schedule","ISSUE_NUMBER":{0}}}', toJSON(matrix.issue)) || github.event_name == 'workflow_dispatch' && format('{{"ISSUE_NUMBER":{0}}}', toJSON(matrix.issue)) || '{}' }}

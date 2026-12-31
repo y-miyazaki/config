@@ -131,6 +131,7 @@ jobs:
         Bash(gh pr view:*)
         Bash(git show:*)
       agent_unchanged_verdict: REJECT
+      budget_max_cost_usd_per_day: 30
       budget_max_runs_per_day: 20
       delivery: pr_review
       detect_env_json: ${{ github.event_name == 'workflow_dispatch' && format('{{"PR_FORCE":{0},"PR_NUMBER":{1}}}', toJSON(format('{0}', inputs.force)), toJSON(format('{0}', inputs.pr_number))) || '{}' }}

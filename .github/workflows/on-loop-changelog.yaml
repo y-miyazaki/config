@@ -97,6 +97,7 @@ jobs:
       agent_tool_allowlist: |
         Bash(jq:*)
       agent_unchanged_verdict: REJECT
+      budget_max_cost_usd_per_day: 25
       budget_max_runs_per_day: 5
       delivery: pr_create
       detect_branch_match: main

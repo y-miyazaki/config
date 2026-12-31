@@ -280,7 +280,6 @@ State and observability files under `.loop/` (multi-loop coordination principle)
   state-github-pr-review.json       ← owned by github-pr-review
   state-github-pr-revise.json       ← owned by github-pr-revise
   state-code-review.json            ← owned by code-review
-  loop-budget.json                  ← read only by older releases (see Token Budget Management)
   loop-run-log.md                   ← shared JSONL run history (append via loop-run-log; 30-day prune)
   .gitkeep
 ```
@@ -409,7 +408,7 @@ with:
   budget_max_cost_usd_per_day: 25
 ```
 
-The current `loop-detect` does not read `.loop/loop-budget.json`; only a `loop-detect` without the `budget_max_cost_usd_per_day` input does. Keep the file until the pinned `ci-loop-caller` itself pins a `loop-detect` with the `budget_max_cost_usd_per_day` input: until then the cost input has no effect, and only this file caps cost. Then delete it; see [Loop Daily Budget Inputs Design](../../superpowers/specs/2026-12-31-loop-daily-budget-inputs-design.md).
+`loop-detect` of v1.12.37 or later does not read `.loop/loop-budget.json`. A consumer deletes the file when it moves its `ci-loop-caller` pin to v1.12.37 or later, and sets the caps on the callers; see [Loop Daily Budget Inputs Design](../../superpowers/specs/2026-12-31-loop-daily-budget-inputs-design.md).
 
 Cost compression patterns:
 

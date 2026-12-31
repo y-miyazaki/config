@@ -55,9 +55,9 @@ The daily caps of a loop live in two places: the caller inputs (`budget_max_*`) 
 | `tech-debt`            | 2            | 15                   |
 | `test-gap`             | 2            | 15                   |
 
-The first release after step 1 still pins the old `loop-detect`, so the cost input has no effect until the pin inside `ci-loop-caller` moves. Until then only the JSON caps cost. Step 1 therefore adds the missing JSON entries for `test-gap` and `github-pr-review` with the values in the table. After the pin moves and before step 2, the default of 10 USD applies to every loop. That is above the highest daily spend measured.
+v1.12.37 is the first release with step 1. `pin_config_actions.sh` pins the `loop-detect` of the same release inside `ci-loop-caller`, so the cost cap applies as soon as a caller pins v1.12.37. Between that pin and step 2 the default of 10 USD applied to every loop of this repository, which is above the highest daily spend measured.
 
-This is a breaking change for consumers that pass a removed input or rely on the JSON. The release notes must say so, and must tell consumers to keep the JSON until the release whose `ci-loop-caller` pins the new `loop-detect`.
+This is a breaking change for consumers that pass a removed input or rely on the JSON. A consumer that moves its `ci-loop-caller` pin to v1.12.37 or later removes the input, sets the caps on the callers and deletes the JSON in the same change.
 
 ## Left to the builder
 

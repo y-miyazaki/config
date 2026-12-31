@@ -111,14 +111,14 @@ Schedule/Automation
 
 本リポジトリは Loop Engineering の構成要素を、外部カタログの `STATE.md` / `.claude/agents/` ではなく **GHA ループ基盤** で実装している。
 
-| Loop 要素            | 本リポジトリの現状                                                                                                       | 充足度     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Automations          | `on-loop-*.yaml` callers、`ci-loop-caller`（`target_scope` branch / entity）、Renovate、既存 `ci-*.yaml`                 | ◎ 実現済み |
-| Worktrees            | `loop-worktree-setup` + `loop-execute`（L2/L3）                                                                          | ◎ 実現済み |
-| Skills               | APM パッケージ経由の entry / review / validation / `loop-verifier`（`.claude/skills/` は同期成果物）                     | ◎ 充実     |
-| Plugins / Connectors | APM パッケージの MCP（GitHub / AWS / Terraform など）。ルート `apm.yml` の空配列ではない                                 | ◎ 導入済み |
-| Sub-agents           | Maker / Checker は `loop-execute` の 2 セッション（`agent_maker_*` / `agent_checker_*`）。`.claude/agents/` は使わない   | ◎ 実現済み |
-| Memory / State       | `.loop/state-<loop_name>.json`、sidecar ledger、`loop-run-log.md`、`loop-budget.json`。静的知識は `AGENTS.md` / steering | ◎ 実現済み |
+| Loop 要素            | 本リポジトリの現状                                                                                                     | 充足度     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Automations          | `on-loop-*.yaml` callers、`ci-loop-caller`（`target_scope` branch / entity）、Renovate、既存 `ci-*.yaml`               | ◎ 実現済み |
+| Worktrees            | `loop-worktree-setup` + `loop-execute`（L2/L3）                                                                        | ◎ 実現済み |
+| Skills               | APM パッケージ経由の entry / review / validation / `loop-verifier`（`.claude/skills/` は同期成果物）                   | ◎ 充実     |
+| Plugins / Connectors | APM パッケージの MCP（GitHub / AWS / Terraform など）。ルート `apm.yml` の空配列ではない                               | ◎ 導入済み |
+| Sub-agents           | Maker / Checker は `loop-execute` の 2 セッション（`agent_maker_*` / `agent_checker_*`）。`.claude/agents/` は使わない | ◎ 実現済み |
+| Memory / State       | `.loop/state-<loop_name>.json`、sidecar ledger、`loop-run-log.md`。静的知識は `AGENTS.md` / steering                   | ◎ 実現済み |
 
 ### 実装済みループ（`loop_name` = 状態ファイル）
 

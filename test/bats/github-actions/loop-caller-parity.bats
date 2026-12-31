@@ -23,7 +23,7 @@
 # - Committed .loop state files match the on-loop callers
 # - Every dogfood on-loop caller passes only declared inputs and every required input of the local reusable it calls
 # - Every example loop caller (example/on-ci-loop-caller*.yaml) passes only declared inputs and every required input of the reusable it calls
-# - loop-budget.json caps every dogfood loop until the pinned loop-detect takes the cost cap from the caller
+# - every job of a dogfood caller passes the same daily caps
 # - The daily caps have a default in ci-loop-caller only; loop-detect declares none
 # - Dogfood callers declare delivery and level per the migration table, pass the level-dependent inputs only on L2+, and repeat no default
 # - github-pr-revise watches only its scoped PR head and offers delivery pr_push or pr_create on manual dispatch
@@ -206,12 +206,12 @@ dogfood_value() {
     dogfood_with "$1" | awk -v key="$2" 'index($0, key ": ") == 1 {print substr($0, length(key) + 3); exit}'
 }
 
-@test ".loop JSON files are state-*, loop-budget, or allowlisted sidecars" {
+@test ".loop JSON files are state-* only" {
     local f base
     for f in "${ROOT}"/.loop/*.json; do
         base="$(basename "${f}")"
         case "${base}" in
-            state-*.json | loop-budget.json) continue ;;
+            state-*.json) continue ;;
             *)
                 echo "unexpected ${f}" >&2
                 return 1
@@ -220,18 +220,18 @@ dogfood_value() {
     done
 }
 
-# Remove this test together with the file: the pinned loop-detect still takes the cost cap only from it.
-@test ".loop/loop-budget.json caps runs and cost for every dogfood loop" {
-    local wf name
+@test "a caller with several jobs passes the same daily caps in each job" {
+    local wf jobs cap lines
     for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
-        [[ -n "$(dogfood_reusable "${wf}")" ]] || continue
-        name="$(dogfood_value "${wf}" loop_name)"
-        [[ -n ${name} ]]
-        if ! jq -e --arg loop "${name}" '.loops[$loop] | (.max_runs_per_day > 0) and (.max_cost_usd_per_day > 0)' \
-            "${ROOT}/.loop/loop-budget.json" > /dev/null; then
-            echo "${name}: no run and cost cap in loop-budget.json" >&2
-            return 1
-        fi
+        jobs="$(grep -cE '^      loop_name: ' "${wf}" || true)"
+        for cap in budget_max_cost_usd_per_day budget_max_runs_per_day; do
+            lines="$(grep -E "^      ${cap}: " "${wf}" || true)"
+            [[ -n ${lines} ]] || continue
+            if [[ $(wc -l <<< "${lines}") -ne ${jobs} || $(sort -u <<< "${lines}" | wc -l) -ne 1 ]]; then
+                echo "${wf##*/}: ${cap} differs between the ${jobs} jobs" >&2
+                return 1
+            fi
+        done
     done
 }
 

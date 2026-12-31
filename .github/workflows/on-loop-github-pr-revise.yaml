@@ -141,6 +141,7 @@ jobs:
         Bash(gh pr view:*)
         Bash(gh pr diff:*)
       agent_unchanged_verdict: REJECT
+      budget_max_cost_usd_per_day: 35
       delivery: ${{ inputs.delivery || 'pr_push' }}
       detect_env_json: ${{ format('{{"PR_NUMBER":{0},"PR_MENTION":"@loop"}}', toJSON(format('{0}', github.event.pull_request.number || github.event.issue.number || github.event.client_payload.pr_number || inputs.pr_number || ''))) }}
       detect_pr_denylist: label:no-loop
