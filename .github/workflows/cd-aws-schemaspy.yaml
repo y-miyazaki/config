@@ -103,7 +103,7 @@ on:
         required: false
         type: string
       jdbc_postgresql_version:
-        default: "42.7.5"
+        default: "42.7.12"
         description: "Version of the PostgreSQL JDBC driver JAR (must be updated together with jdbc_postgresql_checksum)"
         required: false
         type: string
