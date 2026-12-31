@@ -159,7 +159,7 @@ Queued runs wait for the active run to finish (detect → execute → finalize) 
 
 ## Matrix Fan-Out
 
-Each matrix cell = one `max_runs_per_day` consumption. Cap enumeration in `loop-detect`.
+Each matrix cell = one `budget_max_runs_per_day` consumption. Cap enumeration in `loop-detect`.
 
 ## Permissions (least privilege pattern)
 

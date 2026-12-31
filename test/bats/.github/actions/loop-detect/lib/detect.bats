@@ -26,6 +26,7 @@ bats_require_minimum_version 1.5.0
 # - main exits 1 without skip outputs when input validation fails
 # - main skips pr_push without a PR number (empty or 0) with pr_number_missing and exit 0
 # - main yields no integration targets when detect_branch_match is empty (no state_branch fallback)
+# - main skips when a daily cap is missing
 # - an empty DETECT_SCRIPT uses the built-in range detect instead of a config_error
 # - the built-in range detect replaces an unreachable last_sha in the prompt Last SHA line
 # - a custom detect_script keeps the stored last_sha without a reachability check
@@ -103,7 +104,8 @@ EOF
     : > "${GITHUB_OUTPUT}"
     export DETECT_SCRIPT="${DETECT_TMP}/detect-main.sh"
     export STATE_FILE="${DETECT_TMP}/work/.loop/state-github-pr-revise.json"
-    export BUDGET_FILE="${DETECT_TMP}/work/.loop/loop-budget.json"
+    export BUDGET_MAX_COST_USD_PER_DAY="100"
+    export BUDGET_MAX_RUNS_PER_DAY="100"
     export RUN_LOG_FILE="${DETECT_TMP}/work/.loop/loop-run-log.md"
     export LOOP_NAME="github-pr-revise"
     export AGENT_MAKER_SKILL_NAME="github-pr-revise"
@@ -980,6 +982,15 @@ make_range_repo() {
     grep -qx 'skip_reason=pr_number_missing' "${GITHUB_OUTPUT}"
 }
 
+@test "main skips when a daily cap is missing" {
+    make_items_repo '{"status":"ok","skip":true}'
+    export BUDGET_MAX_COST_USD_PER_DAY=""
+    run_items_main
+    [ "$status" -eq 0 ]
+    grep -qx 'should_run=false' "${GITHUB_OUTPUT}"
+    grep -qx 'skip_reason=budget' "${GITHUB_OUTPUT}"
+}
+
 # items_detect_json N...: detect JSON whose result.items holds one issue item per number
 items_detect_json() {
     printf '%s\n' "$@" | jq -sc '{status: "ok", skip: false, result: {items: map({
@@ -1019,7 +1030,8 @@ make_items_repo() {
     export AGENT_MAKER_INSTRUCTIONS=""
     export AGENT_MAKER_SKILL_NAME="github-issue-autofix"
     export AGENT_UNCHANGED_VERDICT="REJECT"
-    export BUDGET_FILE="${ITEMS_REPO}/.loop/loop-budget.json"
+    export BUDGET_MAX_COST_USD_PER_DAY="100"
+    export BUDGET_MAX_RUNS_PER_DAY="100"
     export DELIVERY="pr_create"
     export DETECT_BRANCH_MATCH="main"
     export DETECT_BRANCH_MATCH_MODE="list"

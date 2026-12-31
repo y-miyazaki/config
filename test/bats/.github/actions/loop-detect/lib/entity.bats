@@ -14,7 +14,7 @@ bats_require_minimum_version 1.5.0
 # - main fails without outputs on empty level/delivery, a write-contract error or an agent_tool_denylist that cannot be enforced
 # - main fails when skip is false and result.entity.kind is missing or invalid
 # - main fails when the entity target kind is not allowed by delivery
-# - main skips when daily budget is exceeded
+# - main skips when daily budget is exceeded or a daily cap is missing
 # - main reads the circuit breaker from origin state branch, not from the checked-out tree
 # - main fails when STATE_BRANCH is missing
 # - main publishes skip_reason domain:<slug> and a one-line redacted skip_detail when the detect script skips
@@ -93,7 +93,8 @@ run_main() {
         DETECT_SCRIPT="${BATS_TEST_TMPDIR}/detect.sh" \
         LOOP_NAME="github-issue-triage" \
         AGENT_MAKER_SKILL_NAME="github-issue-triage" \
-        BUDGET_FILE="${BATS_TEST_TMPDIR}/budget.json" \
+        BUDGET_MAX_COST_USD_PER_DAY="100" \
+        BUDGET_MAX_RUNS_PER_DAY="100" \
         RUN_LOG_FILE=".loop/loop-run-log.md" \
         STATE_BRANCH="main" \
         LEVEL="L1" \
@@ -112,7 +113,6 @@ setup() {
     export GITHUB_OUTPUT
     export RUNNER_TEMP="${BATS_TEST_TMPDIR}/runner"
     mkdir -p "${RUNNER_TEMP}"
-    printf '%s\n' '{}' > "${BATS_TEST_TMPDIR}/budget.json"
     entity_sandbox
 }
 
@@ -124,9 +124,8 @@ agent_edit_target
 agent_maker_instructions
 agent_maker_skill_name
 agent_unchanged_verdict
-budget_file
+budget_max_cost_usd_per_day
 budget_max_runs_per_day
-budget_max_tokens_per_day
 delivery
 detect_env_json
 detect_pr_denylist
@@ -377,6 +376,14 @@ target_scope"
     [ "$status" -eq 0 ]
     run jq -r '.[0].prompt' <<< "$(github_output_matrix)"
     [[ ${output} == *$'\nAllowed paths: src/**.\n'* ]]
+}
+
+@test "main skips when a daily cap is missing" {
+    entity_detect_write_mock_script "${BATS_TEST_TMPDIR}/detect.sh" '{"status":"ok","skip":false,"result":{"handoff_key":"entity:issue:1","entity":{"kind":"issue"}}}'
+    run_main BUDGET_MAX_COST_USD_PER_DAY=""
+    [ "$status" -eq 0 ]
+    grep -Fx 'should_run=false' "${GITHUB_OUTPUT}"
+    grep -Fx 'skip_reason=budget' "${GITHUB_OUTPUT}"
 }
 
 @test "main skips when daily run budget is exceeded" {

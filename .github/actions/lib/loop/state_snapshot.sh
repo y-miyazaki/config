@@ -16,7 +16,6 @@
 #   - The branch is fetched once per call, however many files are copied
 #   - A file missing on the branch leaves its destination absent, so a first run starts from the default
 #   - Without an origin remote (a local-only checkout) the local copies are used; with one, a failed fetch fails closed (return 1) unless the branch does not exist on the remote yet; the checked-out tree is never read
-#   - Policy configuration (the budget file) is not state: read it from the trusted checkout, never from here
 #   - The branch name goes through check_names_branch and every state path through check_names_state_path
 #     (lib/loop/check_names.sh, sourced by the caller)
 #   - state_snapshot_materialize is the one way a tree gets state data: it writes the state branch copies over

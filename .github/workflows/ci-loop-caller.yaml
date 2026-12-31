@@ -145,17 +145,14 @@ on:
         description: "Checker verdict when the maker produces no diff: APPROVE | REJECT (required at L2/L3; must be empty at L1)"
         required: false
         type: string
-      budget_file:
-        default: .loop/loop-budget.json
-        description: "Path to loop budget JSON"
-        required: false
-        type: string
-      budget_max_runs_per_day:
-        description: "Daily run cap keyed by loop_name"
+      budget_max_cost_usd_per_day:
+        default: 10
+        description: "Daily cost cap of the loop in USD (0 pauses the loop). Not enforced for an engine that reports no cost"
         required: false
         type: number
-      budget_max_tokens_per_day:
-        description: "Daily aggregated token cap"
+      budget_max_runs_per_day:
+        default: 10
+        description: "Daily run cap keyed by loop_name (0 pauses the loop)"
         required: false
         type: number
       delivery:
@@ -374,9 +371,8 @@ jobs:
           agent_maker_skill_name: ${{ inputs.agent_maker_skill_name }}
           agent_tool_denylist: ${{ inputs.agent_tool_denylist }}
           agent_unchanged_verdict: ${{ inputs.agent_unchanged_verdict }}
-          budget_file: ${{ inputs.budget_file }}
-          budget_max_runs_per_day: ${{ inputs.budget_max_runs_per_day != null && format('{0}', inputs.budget_max_runs_per_day) || '' }}
-          budget_max_tokens_per_day: ${{ inputs.budget_max_tokens_per_day != null && format('{0}', inputs.budget_max_tokens_per_day) || '' }}
+          budget_max_cost_usd_per_day: ${{ inputs.budget_max_cost_usd_per_day }}
+          budget_max_runs_per_day: ${{ inputs.budget_max_runs_per_day }}
           delivery: ${{ inputs.delivery }}
           detect_branch_match: ${{ inputs.detect_branch_match }}
           detect_branch_match_mode: ${{ inputs.detect_branch_match_mode }}

@@ -6,16 +6,10 @@
 # Use cases:
 # - admission_circuit_breaker_open trips at three consecutive failures
 # - admission_circuit_breaker_open closes after 30 days and stays open without a valid last_run
-# - admission_read_budget_limits prefers budget file over defaults
-# - admission_budget_exceeded trips when the budget file is not a valid budget object (fail closed)
-# - admission_budget_exceeded trips when daily run count reaches max
-# - admission_budget_exceeded allows runs under the daily cap
-# - admission_budget_exceeded trips when daily token count reaches max
-# - admission_budget_exceeded fails closed under a cost cap when usage or cost is unreadable
-# - admission_budget_exceeded counts legacy pattern and tokens_estimate log entries
-# - admission_budget_exceeded applies a token-only limit when no run limit is configured
-# - admission_budget_exceeded excludes skipped entries from run and token aggregation
-# - admission_budget_exceeded still counts entries that carry target_key
+# - admission_budget_exceeded trips when today's runs or summed cost reach the cap, and a zero cap pauses the loop
+# - admission_budget_exceeded refuses a missing or invalid cap and unreadable usage (fail closed)
+# - admission_budget_exceeded counts legacy pattern and target_key entries, and a run without a cost as zero USD
+# - admission_budget_exceeded ignores skipped, other-loop and earlier entries
 # - admission_actor_is_bot is the one bot definition (type Bot, login bot, suffix -bot or [bot], app/ prefix; humans such as abbot are not bots)
 # - admission_actor_trusted accepts MEMBER, OWNER and COLLABORATOR, or the repository owner, on every repository and refuses the rest
 # - admission_evaluate admits a result without a gate, fails closed on an unknown entity state and skips the check when no state is reported
@@ -81,205 +75,103 @@ teardown() {
     [ "$status" -eq 0 ]
 }
 
-@test "admission_read_budget_limits prefers budget file over defaults" {
-    local budget_file
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:2,max_tokens_per_day:100}}}' > "${budget_file}"
-
-    run admission_read_budget_limits "ci-sweeper" "${budget_file}" "5" "1000000"
-    [ "$status" -eq 0 ]
-    [ "$output" = "2 100" ]
-}
-
-@test "admission_budget_exceeded trips when the budget file is not a valid budget object" {
-    local content budget_file="${GUARDS_TMP}/loop-budget.json"
-    for content in '{"loops":{"ci-sweeper":{"max_cost_usd_per_day":1,}}}' '[]' '{"loops":[]}'; do
-        printf '%s\n' "${content}" > "${budget_file}"
-        run admission_budget_exceeded "ci-sweeper" "${budget_file}" "/nonexistent" "" ""
-        [ "$status" -eq 0 ]
-        [[ ${output} == *"caps are unknown"* ]]
+# budget_log writes one run log entry per argument, each merged over a readable entry of today.
+budget_log() {
+    local entry
+    BUDGET_LOG="${GUARDS_TMP}/log.md"
+    : > "${BUDGET_LOG}"
+    for entry in "$@"; do
+        jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson entry "${entry}" \
+            '{run_id: $id, loop_name: "ci-sweeper", outcome: "unchanged", tokens_total: 10} + $entry' >> "${BUDGET_LOG}"
     done
 }
 
-@test "admission_budget_exceeded trips when daily run count reaches max" {
-    local budget_file run_log today
+@test "admission_budget_exceeded allows a run under both caps" {
+    budget_log '{"cost_usd":1}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 2 5
+    [ "$status" -eq 1 ]
+}
 
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:1,max_tokens_per_day:1000000}}}' > "${budget_file}"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"tokens_total\":10}" \
-        > "${run_log}"
+@test "admission_budget_exceeded allows a run when the log file is missing" {
+    run admission_budget_exceeded "ci-sweeper" "${GUARDS_TMP}/none" 1 1
+    [ "$status" -eq 1 ]
+}
 
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "5" "1000000"
+@test "admission_budget_exceeded counts a run without a cost as zero USD" {
+    budget_log '{}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 2 1
+    [ "$status" -eq 1 ]
+}
+
+@test "admission_budget_exceeded counts legacy pattern and target_key entries" {
+    budget_log '{"loop_name":null,"pattern":"ci-sweeper"}' '{"target_key":"entity:issue:7"}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 2 5
     [ "$status" -eq 0 ]
     [[ $output == *"Daily run budget exceeded"* ]]
 }
 
-@test "admission_budget_exceeded allows runs under the daily cap" {
-    local budget_file run_log
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:5,max_tokens_per_day:1000000}}}' > "${budget_file}"
-    : > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "5" "1000000"
-    [ "$status" -ne 0 ]
+@test "admission_budget_exceeded fails closed when usage or cost is unreadable" {
+    local entry
+    for entry in '{"tokens_total":"unknown"}' '{"cost_usd":"x"}' '{"usage":"x"}' \
+        "{\"cost_usd\":\"a[\$(touch ${GUARDS_TMP}/ran)]\"}"; do
+        budget_log "${entry}"
+        run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 10 5
+        [ "$status" -eq 0 ]
+        [[ $output == *"usage is unknown"* ]]
+    done
+    [ ! -e "${GUARDS_TMP}/ran" ]
 }
 
-@test "admission_budget_exceeded trips when daily token count reaches max" {
-    local budget_file run_log today
+@test "admission_budget_exceeded ignores skipped, other-loop and earlier entries" {
+    budget_log '{"outcome":"skipped","cost_usd":9}' '{"loop_name":"x","cost_usd":9}' \
+        '{"run_id":"2020-01-01T00:00:00Z","cost_usd":9}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 1 1
+    [ "$status" -eq 1 ]
+}
 
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:100,max_tokens_per_day:100}}}' > "${budget_file}"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"tokens_total\":100}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "5" "1000000"
+@test "admission_budget_exceeded pauses the loop on a zero cap" {
+    run admission_budget_exceeded "ci-sweeper" "${GUARDS_TMP}/none" 0 5
     [ "$status" -eq 0 ]
-    [[ $output == *"Daily token budget exceeded"* ]]
-}
-
-@test "admission_budget_exceeded counts legacy pattern and tokens_estimate log entries" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:100,max_tokens_per_day:100}}}' > "${budget_file}"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"pattern\":\"ci-sweeper\",\"tokens_estimate\":100}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "5" "1000000"
+    [[ $output == *"budget exceeded"* ]]
+    run admission_budget_exceeded "ci-sweeper" "${GUARDS_TMP}/none" 5 0
     [ "$status" -eq 0 ]
-    [[ $output == *"Daily token budget exceeded"* ]]
+    [[ $output == *"budget exceeded"* ]]
 }
 
-@test "admission_budget_exceeded applies a token-only limit when no run limit is configured" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/missing-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"tokens_total\":100}" \
-        > "${run_log}"
-
-    # Empty default_runs must not shift default_tokens into the run limit.
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "" "100"
-    [ "$status" -eq 0 ]
-    [[ $output == *"Daily token budget exceeded"* ]]
+@test "admission_budget_exceeded reads a cost in exponent notation" {
+    budget_log
+    printf '{"run_id":"%s","loop_name":"ci-sweeper","outcome":"unchanged","tokens_total":10,"cost_usd":1e-7}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${BUDGET_LOG}"
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 10 1
+    [ "$status" -eq 1 ]
 }
 
-@test "admission_budget_exceeded excludes skipped entries from run aggregation" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/missing-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    {
-        printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"outcome\":\"skipped\"}"
-        printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"outcome\":\"skipped\"}"
-        printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"outcome\":\"pr-created\"}"
-    } > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "2" "1000000"
-    [ "$status" -ne 0 ]
+@test "admission_budget_exceeded refuses a missing or invalid cap" {
+    local value
+    for value in "" -1 1.5 08 x; do
+        run admission_budget_exceeded "ci-sweeper" "${GUARDS_TMP}/none" "${value}" 5
+        [ "$status" -eq 0 ]
+        [[ $output == *"::error::"*"budget_max_runs_per_day"* ]]
+    done
+    for value in "" -1 x; do
+        run admission_budget_exceeded "ci-sweeper" "${GUARDS_TMP}/none" 5 "${value}"
+        [ "$status" -eq 0 ]
+        [[ $output == *"::error::"*"budget_max_cost_usd_per_day"* ]]
+    done
 }
 
-@test "admission_budget_exceeded excludes skipped entries from token aggregation" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/missing-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"outcome\":\"skipped\",\"tokens_total\":100}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "100" "100"
-    [ "$status" -ne 0 ]
-}
-
-@test "admission_budget_exceeded trips when daily cost reaches max" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:100,max_tokens_per_day:999999999,max_cost_usd_per_day:5}}}' > "${budget_file}"
-    printf '%s\n' \
-        "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"docs-updater\",\"tokens_total\":10,\"cost_usd\":3.2}" \
-        "{\"run_id\":\"${today}T01:00:00Z\",\"loop_name\":\"docs-updater\",\"tokens_total\":10,\"cost_usd\":2.1}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${run_log}" "100" "999999999"
-    [ "$status" -eq 0 ]
-    [[ $output == *"Daily cost budget exceeded"* ]]
-}
-
-@test "admission_budget_exceeded allows runs under the daily cost cap" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:100,max_tokens_per_day:999999999,max_cost_usd_per_day:5}}}' > "${budget_file}"
-    printf '%s\n' \
-        "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"docs-updater\",\"tokens_total\":10,\"cost_usd\":1.5}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${run_log}" "100" "999999999"
-    [ "$status" -ne 0 ]
-}
-
-@test "admission_budget_exceeded falls back to tokens when the engine reports no cost" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:100,max_tokens_per_day:100,max_cost_usd_per_day:5}}}' > "${budget_file}"
-    printf '%s\n' \
-        "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"docs-updater\",\"tokens_total\":150}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${run_log}" "100" "100"
-    [ "$status" -eq 0 ]
-    [[ $output == *"Daily token budget exceeded"* ]]
-}
-
-@test "admission_budget_exceeded reads cost from the nested usage object" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:100,max_tokens_per_day:999999999,max_cost_usd_per_day:2}}}' > "${budget_file}"
-    printf '%s\n' \
-        "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"docs-updater\",\"usage\":{\"cost_usd\":2.5}}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${run_log}" "100" "999999999"
-    [ "$status" -eq 0 ]
-    [[ $output == *"Daily cost budget exceeded"* ]]
-}
-
-@test "admission_budget_exceeded still counts entries that carry target_key" {
-    local budget_file run_log today
-
-    budget_file="${GUARDS_TMP}/loop-budget.json"
-    run_log="${GUARDS_TMP}/loop-run-log.md"
-    today="$(date -u +%Y-%m-%d)"
-    jq -nc '{loops:{"ci-sweeper":{max_runs_per_day:1,max_tokens_per_day:1000000}}}' > "${budget_file}"
-    printf '%s\n' "{\"run_id\":\"${today}T00:00:00Z\",\"loop_name\":\"ci-sweeper\",\"tokens_total\":10,\"target_key\":\"entity:issue:7\"}" \
-        > "${run_log}"
-
-    run admission_budget_exceeded "ci-sweeper" "${budget_file}" "${run_log}" "5" "1000000"
+@test "admission_budget_exceeded trips when the run count reaches the cap" {
+    budget_log '{}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 1 5
     [ "$status" -eq 0 ]
     [[ $output == *"Daily run budget exceeded"* ]]
+}
+
+@test "admission_budget_exceeded trips when the summed cost reaches the cap" {
+    budget_log '{"cost_usd":3}' '{"usage":{"cost_usd":2}}'
+    run admission_budget_exceeded "ci-sweeper" "${BUDGET_LOG}" 10 5
+    [ "$status" -eq 0 ]
+    [[ $output == *"Daily cost budget exceeded"* ]]
 }
 
 gate_json() {
@@ -574,70 +466,4 @@ gate_json() {
     gate="$(gate_json | jq -c '.dedupe.open_pr = 7 | .dedupe.reviewed = true')"
     run admission_evaluate "${gate}" '{}'
     [ "$(jq -r '.skip_reason' <<< "${output}")" = "pending_pr" ]
-}
-
-@test "admission_budget_exceeded fails closed on an unreadable logged token count without evaluating it" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
-
-    jq -nc '{loops:{"docs-updater":{max_tokens_per_day:100}}}' > "${budget_file}"
-    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg bad "a[\$(touch ${GUARDS_TMP}/ran)]" \
-        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",tokens_total:$bad}' > "${log_file}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
-    [ "$status" -eq 0 ]
-    [ ! -e "${GUARDS_TMP}/ran" ]
-}
-
-@test "admission_budget_exceeded fails closed on a cap that is not a non-negative number" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json"
-
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:0.5}}}' > "${budget_file}"
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${GUARDS_TMP}/none" "" ""
-    [ "$status" -eq 0 ]
-    [[ $output == *"no readable caps"* ]]
-}
-
-@test "admission_budget_exceeded ignores an unreadable token count when no token cap is set" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
-
-    jq -nc '{loops:{"docs-updater":{max_runs_per_day:10}}}' > "${budget_file}"
-    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",tokens_total:"unknown"}' > "${log_file}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
-    [ "$status" -ne 0 ]
-}
-
-@test "admission_budget_exceeded fails closed when the usage field cannot be parsed" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
-
-    jq -nc '{loops:{"docs-updater":{max_tokens_per_day:100}}}' > "${budget_file}"
-    jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-        '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged",usage:"x",tokens_total:5000}' > "${log_file}"
-
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
-    [ "$status" -eq 0 ]
-}
-
-@test "admission_budget_exceeded fails closed under a cost cap when usage or cost is unreadable" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md" fields
-
-    jq -nc '{loops:{"docs-updater":{max_cost_usd_per_day:1}}}' > "${budget_file}"
-    for fields in '{"tokens_total":"unknown"}' '{"tokens_total":10,"cost_usd":"x"}'; do
-        jq -nc --arg id "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson fields "${fields}" \
-            '{run_id:$id,loop_name:"docs-updater",outcome:"unchanged"} + $fields' > "${log_file}"
-        run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
-        [ "$status" -eq 0 ]
-        [[ $output == *"usage is unknown"* ]]
-    done
-}
-
-@test "admission_budget_exceeded reads a cost in exponent notation under a cost cap" {
-    local budget_file="${GUARDS_TMP}/loop-budget.json" log_file="${GUARDS_TMP}/run-log.md"
-
-    jq -nc '{loops:{"docs-updater":{max_cost_usd_per_day:1}}}' > "${budget_file}"
-    printf '{"run_id":"%s","loop_name":"docs-updater","outcome":"unchanged","tokens_total":10,"cost_usd":1e-7}\n' \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${log_file}"
-    run admission_budget_exceeded "docs-updater" "${budget_file}" "${log_file}" "" ""
-    [ "$status" -eq 1 ]
 }

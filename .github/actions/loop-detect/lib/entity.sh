@@ -21,7 +21,7 @@
 # Optional environment:
 #   DETECT_SCRIPT, LOOP_NAME, AGENT_MAKER_SKILL_NAME, AGENT_MAKER_INSTRUCTIONS, LEVEL, DELIVERY
 #   AGENT_EDIT_TARGET, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_DENYLIST, AGENT_UNCHANGED_VERDICT
-#   BUDGET_FILE, BUDGET_MAX_RUNS_PER_DAY, BUDGET_MAX_TOKENS_PER_DAY, RUN_LOG_FILE, STATE_FILE
+#   BUDGET_MAX_COST_USD_PER_DAY, BUDGET_MAX_RUNS_PER_DAY, RUN_LOG_FILE, STATE_FILE
 #   GITHUB_TOKEN (detect token)
 #######################################
 
@@ -149,7 +149,7 @@ function write_entity_skip_outputs {
 #   DETECT_SCRIPT, LOOP_NAME, AGENT_MAKER_SKILL_NAME, AGENT_MAKER_INSTRUCTIONS, LEVEL, DELIVERY
 #   AGENT_EDIT_TARGET, AGENT_EDIT_ALLOWLIST, AGENT_EDIT_DENYLIST, AGENT_UNCHANGED_VERDICT
 #   GITHUB_TOKEN
-#   BUDGET_FILE, BUDGET_MAX_RUNS_PER_DAY, BUDGET_MAX_TOKENS_PER_DAY, RUN_LOG_FILE
+#   BUDGET_MAX_COST_USD_PER_DAY, BUDGET_MAX_RUNS_PER_DAY, RUN_LOG_FILE
 #   STATE_BRANCH, STATE_FILE - The state file and run log are read from origin/<STATE_BRANCH>
 #   HANDOFF_DIR, DETECT_OUT
 #
@@ -191,7 +191,7 @@ function main {
         exit 1
     fi
 
-    # Snapshot the state and the run log from the state branch; the budget file is policy and stays on the trusted checkout.
+    # Snapshot the state and the run log from the state branch.
     local state_read_file run_log_read_file
     local -a snapshot_pairs=("${RUN_LOG_FILE:-.loop/loop-run-log.md}" "")
     state_read_file="$(mktemp)"
@@ -204,9 +204,8 @@ function main {
         exit 1
     fi
 
-    if admission_budget_exceeded "${LOOP_NAME}" "${BUDGET_FILE:-.loop/loop-budget.json}" \
-        "${run_log_read_file}" \
-        "${BUDGET_MAX_RUNS_PER_DAY:-}" "${BUDGET_MAX_TOKENS_PER_DAY:-}"; then
+    if admission_budget_exceeded "${LOOP_NAME}" "${run_log_read_file}" \
+        "${BUDGET_MAX_RUNS_PER_DAY:-}" "${BUDGET_MAX_COST_USD_PER_DAY:-}"; then
         write_entity_skip_outputs "budget"
     fi
 

@@ -141,7 +141,7 @@ When loop composite steps record failure metadata for run logs or action outputs
 
 ### jq Parse Errors
 
-State files and budget files fail closed: a file that is not valid JSON is refused, because its counters or caps are unknown. Fall back on a `jq` error only when an empty value is safe, such as an optional display field:
+State files fail closed: a file that is not valid JSON is refused, because its counters are unknown. Fall back on a `jq` error only when an empty value is safe, such as an optional display field:
 
 ```bash
 VALUE=$(jq -r '.key // empty' file.json 2>/dev/null || true)

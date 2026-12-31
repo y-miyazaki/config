@@ -36,6 +36,10 @@
       "max_runs_per_day": 20,
       "max_tokens_per_day": 20000000
     },
+    "github-pr-review": {
+      "max_cost_usd_per_day": 30,
+      "max_runs_per_day": 20
+    },
     "github-pr-revise": {
       "max_attempts_per_run": 2,
       "max_cost_usd_per_day": 35,
@@ -53,6 +57,10 @@
       "max_cost_usd_per_day": 15,
       "max_runs_per_day": 2,
       "max_tokens_per_day": 8000000
+    },
+    "test-gap": {
+      "max_cost_usd_per_day": 15,
+      "max_runs_per_day": 2
     }
   }
 }

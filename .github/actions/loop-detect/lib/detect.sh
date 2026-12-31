@@ -10,8 +10,8 @@
 # Design Rules:
 # - Enumerates integration branches and optional PR heads
 # - Pins DETECT_SCRIPT to an absolute path before any target checkout; targets are checked out in a
-#   separate worktree (TARGET_TREE_DIR), so the trusted checkout that holds the pinned script, its
-#   libraries and the budget file never switches to a target (a PR head cannot replace them)
+#   separate worktree (TARGET_TREE_DIR), so the trusted checkout that holds the pinned script and its
+#   libraries never switches to a target (a PR head cannot replace them)
 # - Writes the state paths (state file, run log, finalize_commit_paths ledgers) from origin/<state_branch>
 #   into the target tree before the detect script runs (materialize_target_state); a PR head copy is never read
 # - A pull request's scope, including its head origin (forks are refused), is decided once while listing PRs
@@ -42,7 +42,7 @@
 #   DETECT_BRANCH_MATCH (empty = no integration targets), DETECT_BRANCH_MATCH_MODE, DETECT_PRIORITY
 #   DETECT_MAX_TARGETS, DETECT_PR_ENABLED, DETECT_PR_DENYLIST, DETECT_PR_BOT_ALLOWLIST, DETECT_PR_NUMBER
 #   DETECT_ITEMS - true: one integration:<branch>#<key> candidate per result.items element (single branch, no PR scan)
-#   BUDGET_FILE, RUN_LOG_FILE
+#   RUN_LOG_FILE
 #   LOOP_SCOPED_HEAD_BRANCH - when set, only scan this integration branch / PR head
 #   CI_SWEEPER_WORKFLOW_RUN_ID + CI_SWEEPER_EVENT_HEAD_BRANCH - workflow_run scope fallback
 #   GITHUB_TOKEN
@@ -1577,9 +1577,8 @@ function main {
         return 0
     fi
 
-    # The budget file is policy configuration: it is read from the trusted checkout, not the state snapshot.
-    if admission_budget_exceeded "${LOOP_NAME}" "${BUDGET_FILE:-.loop/loop-budget.json}" "${run_log_read_file}" \
-        "${BUDGET_MAX_RUNS_PER_DAY:-}" "${BUDGET_MAX_TOKENS_PER_DAY:-}"; then
+    if admission_budget_exceeded "${LOOP_NAME}" "${run_log_read_file}" \
+        "${BUDGET_MAX_RUNS_PER_DAY:-}" "${BUDGET_MAX_COST_USD_PER_DAY:-}"; then
         matrix_write_detect_outputs "false" "budget" "[]"
         write_legacy_outputs "[]"
         return 0

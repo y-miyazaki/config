@@ -109,8 +109,7 @@ jobs:
       agent_edit_allowlist: CHANGELOG.md
       detect_branch_match: main
       state_branch: main
-      budget_max_runs_per_day: 1
-      budget_max_tokens_per_day: 1000000
+      budget_max_runs_per_day: 5
       detect_env_json: >-
         {"CHANGELOG_FILE":"CHANGELOG.md","CHANGELOG_MERGE_COMMITS":"false"}
       detect_script: .agents/skills/changelog/scripts/detect_changelog_commits.sh

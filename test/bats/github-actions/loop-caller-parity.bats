@@ -23,6 +23,8 @@
 # - Committed .loop state files match the on-loop callers
 # - Every dogfood on-loop caller passes only declared inputs and every required input of the local reusable it calls
 # - Every example loop caller (example/on-ci-loop-caller*.yaml) passes only declared inputs and every required input of the reusable it calls
+# - loop-budget.json caps every dogfood loop until the pinned loop-detect takes the cost cap from the caller
+# - The daily caps have a default in ci-loop-caller only; loop-detect declares none
 # - Dogfood callers declare delivery and level per the migration table, pass the level-dependent inputs only on L2+, and repeat no default
 # - github-pr-revise watches only its scoped PR head and offers delivery pr_push or pr_create on manual dispatch
 # - on-loop-state-promote passes state_branch main and only declared loop-state-promote inputs
@@ -215,6 +217,21 @@ dogfood_value() {
                 return 1
                 ;;
         esac
+    done
+}
+
+# Remove this test together with the file: the pinned loop-detect still takes the cost cap only from it.
+@test ".loop/loop-budget.json caps runs and cost for every dogfood loop" {
+    local wf name
+    for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
+        [[ -n "$(dogfood_reusable "${wf}")" ]] || continue
+        name="$(dogfood_value "${wf}" loop_name)"
+        [[ -n ${name} ]]
+        if ! jq -e --arg loop "${name}" '.loops[$loop] | (.max_runs_per_day > 0) and (.max_cost_usd_per_day > 0)' \
+            "${ROOT}/.loop/loop-budget.json" > /dev/null; then
+            echo "${name}: no run and cost cap in loop-budget.json" >&2
+            return 1
+        fi
     done
 }
 
@@ -711,6 +728,14 @@ dogfood_value() {
     [ "${count}" -eq 11 ]
 }
 
+@test "ci-loop-caller is the only place that defaults the daily caps" {
+    local key action="${ROOT}/.github/actions/loop-detect/action.yml"
+    for key in budget_max_cost_usd_per_day budget_max_runs_per_day; do
+        input_block "${ROOT}/.github/workflows/ci-loop-caller.yaml" "${key}" | grep -qxF '        default: 10'
+        grep -A1 "^  ${key}:" "${action}" | grep -qxF '    default: ""'
+    done
+}
+
 @test "dogfood callers pass the level-dependent inputs only on L2 and above" {
     local wf name level key count=0
     for wf in "${ROOT}"/.github/workflows/on-loop-*.yaml; do
@@ -744,12 +769,13 @@ dogfood_value() {
         while IFS= read -r line; do
             case "${line}" in
                 'agent_checker_skill_name: loop-verifier' | 'agent_edit_denylist: ""' | 'detect_env_json: "{}"' | \
+                    'budget_max_cost_usd_per_day: 10' | 'budget_max_runs_per_day: 10' | \
                     'detect_max_targets: 3' | 'detect_pr_bot_allowlist: ""' | 'detect_pr_denylist: draft,label:no-loop' | \
                     'detect_pr_enabled: false' | 'environment: default' | 'pr_body: ""')
                     echo "${name}: repeats a default: ${line}" >&2
                     return 1
                     ;;
-                may_edit:* | git_landing_*:* | dispatch_hook_token:*)
+                may_edit:* | git_landing_*:* | dispatch_hook_token:* | budget_file:* | budget_max_tokens_per_day:*)
                     echo "${name}: removed input: ${line}" >&2
                     return 1
                     ;;
@@ -1492,11 +1518,6 @@ LOOP_AGENT_CALLERS=(changelog code-review docs-updater refactor tech-debt test-g
     [[ $output =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
     grep -qx '  group: loop-state-main' "${wf}"
     grep -q 'cron:' "${wf}"
-}
-
-@test "loop-budget has a code-review entry with every cap" {
-    run jq -e '.loops["code-review"] | (.max_runs_per_day > 0) and (.max_tokens_per_day > 0) and (.max_cost_usd_per_day > 0) and (.max_attempts_per_run > 0)' "${ROOT}/.loop/loop-budget.json"
-    [ "$status" -eq 0 ]
 }
 
 @test "every claude loop caller pins the exact CLI version of mise.toml" {

@@ -10,7 +10,7 @@
 # Design Rules:
 # - Prune entries older than 30 days on each append
 # - tokens_total is measured usage sum or 0 when execute did not run
-# - Budget aggregation reads tokens_total from run log entries
+# - Budget aggregation reads cost_usd; a tokens_total that is not a number marks the usage as unreadable
 # - Push races are resolved by re-appending onto the refreshed base branch, never by
 #   opening a pull request: the log file is rewritten whole, so two open log PRs
 #   always conflict, and a bot cannot satisfy the review the base branch requires
@@ -356,8 +356,8 @@ function append_normalize_usage {
 #
 # Description:
 #   Only engines that report their own cost produce this field. Cursor reports
-#   token counts with no cost, so its entries carry none and the budget guard
-#   falls back to tokens for that engine.
+#   token counts with no cost, so its entries carry none and only the
+#   daily run cap limits that engine.
 #
 # Globals:
 #   None

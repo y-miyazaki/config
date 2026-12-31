@@ -60,17 +60,13 @@ inputs:
     default: ""
     description: "Checker verdict when the maker produces no diff: APPROVE | REJECT (required at L2/L3; must be empty at L1)"
     required: false
-  budget_file:
-    default: ".loop/loop-budget.json"
-    description: "Path to loop budget JSON policy file (per-loop keys override budget_max_* inputs)"
+  budget_max_cost_usd_per_day:
+    default: ""
+    description: "Daily cost cap of the loop in USD. A missing or invalid value skips the run (skip_reason=budget); 0 pauses the loop"
     required: false
   budget_max_runs_per_day:
     default: ""
-    description: "Default daily run limit when budget file is absent or omits max_runs_per_day"
-    required: false
-  budget_max_tokens_per_day:
-    default: ""
-    description: "Default daily token limit when budget file is absent or omits max_tokens_per_day"
+    description: "Daily run cap of the loop, a whole number. A missing or invalid value skips the run (skip_reason=budget); 0 pauses the loop"
     required: false
   delivery:
     description: "Where the agent output is delivered: issue_comment | issue_create | none | pr_create | pr_push | pr_review (no default; empty or other values fail)"
@@ -229,9 +225,8 @@ runs:
         AGENT_MAKER_SKILL_NAME: ${{ inputs.agent_maker_skill_name }}
         AGENT_TOOL_DENYLIST: ${{ inputs.agent_tool_denylist }}
         AGENT_UNCHANGED_VERDICT: ${{ inputs.agent_unchanged_verdict }}
-        BUDGET_FILE: ${{ inputs.budget_file }}
+        BUDGET_MAX_COST_USD_PER_DAY: ${{ inputs.budget_max_cost_usd_per_day }}
         BUDGET_MAX_RUNS_PER_DAY: ${{ inputs.budget_max_runs_per_day }}
-        BUDGET_MAX_TOKENS_PER_DAY: ${{ inputs.budget_max_tokens_per_day }}
         DELIVERY: ${{ inputs.delivery }}
         DETECT_BRANCH_MATCH: ${{ inputs.detect_branch_match }}
         DETECT_BRANCH_MATCH_MODE: ${{ inputs.detect_branch_match_mode }}

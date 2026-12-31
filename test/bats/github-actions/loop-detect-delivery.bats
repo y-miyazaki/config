@@ -59,9 +59,8 @@ agent_maker_instructions
 agent_maker_skill_name
 agent_tool_denylist
 agent_unchanged_verdict
-budget_file
+budget_max_cost_usd_per_day
 budget_max_runs_per_day
-budget_max_tokens_per_day
 delivery
 detect_branch_match
 detect_branch_match_mode

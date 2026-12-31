@@ -106,7 +106,7 @@ See [Multi-Branch Loops Design](../explanation/loop-engineering/multi-branch-loo
 - [ ] SKILL.md includes build/test commands (or GitHub-entity deliverable rules for non-file loops)
 - [ ] Maker and checker separate sessions
 - [ ] Denylist includes auth, payments, secrets, infrastructure
-- [ ] Daily token cap configured
+- [ ] Daily run and cost caps configured
 - [ ] `.loop/loop-run-log.md` in use
 - [ ] Run-log JSONL may include redacted `failure_stage` / `failure_message` from execute/finalize
 

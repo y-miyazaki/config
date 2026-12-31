@@ -280,14 +280,14 @@ State and observability files under `.loop/` (multi-loop coordination principle)
   state-github-pr-review.json       ← owned by github-pr-review
   state-github-pr-revise.json       ← owned by github-pr-revise
   state-code-review.json            ← owned by code-review
-  loop-budget.json                  ← per-loop daily run/token caps (read by loop-detect)
+  loop-budget.json                  ← read only by older releases (see Token Budget Management)
   loop-run-log.md                   ← shared JSONL run history (append via loop-run-log; 30-day prune)
   .gitkeep
 ```
 
 - State read is performed inline by `loop-detect` (`lib/internal/state.sh`); writes are performed inline by `loop-finalize` (`lib/write_state.sh`)
 - `loop-run-log` is invoked as a sibling step in `ci-loop-agent` after `loop-finalize` (or `record-skip` in callers) to append outcome, attempts, verdict, and token usage
-- `loop-detect` aggregates today's entries from `loop-run-log.md` against `loop-budget.json` (or `budget_max_*` inputs) and may set `skip_reason=budget`
+- `loop-detect` aggregates today's entries from `loop-run-log.md` against the `budget_max_*` caller inputs and may set `skip_reason=budget`
 - With `detect_items`, state targets are keyed `integration:<branch>#<key>`, one per item. Both autofix jobs use `integration:main#issue:<N>`: the scheduled job (L2) for each Issue it picks up, and the Webhook job for the Issue a human named. They share the pending state and the circuit breaker of an Issue. `loop-finalize` removes a `#` key when it has no `pending` and `last_run` is older than 30 days, whatever the outcome. `write_state` retries the state push up to 3 times on `fetch first` / `non-fast-forward`, or when the ref moved while the server applied the push (`cannot lock ref ... is at X but expected Y`); it carries `finalize_commit_paths` files and merges keyed JSON a rival changed. If the state cannot be read again during a retry, the step fails and nothing is pushed. A `[remote rejected]` ruleset rejection is not retried
 - `.gitattributes` is configured with `merge=ours` to prevent merge conflicts
 - On first run (no stored `last_sha`), `loop-detect` runs a custom detect script with `--scope all` (`state_target_detect_scope` in `lib/internal/state.sh`): a `HEAD~10` window holds only loop bookkeeping commits on a quiet branch. The built-in range detect and the recorded `from.since` still use the `HEAD~10` default (`state_target_last_sha`). A stored `last_sha` that is no longer a commit in the repository (history was rewritten) is an error in the custom detect scripts of `changelog`, `docs-updater` and `refactor`: they return error JSON instead of reporting nothing to do
@@ -296,7 +296,7 @@ State and observability files under `.loop/` (multi-loop coordination principle)
 
 | Requirement              | Approach                                                                                                                                                                                | Status         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Daily budget enforcement | `.loop/loop-budget.json` + `loop-detect` guards; usage from `loop-execute` → `loop-run-log`                                                                                             | ✅ Implemented |
+| Daily budget enforcement | `budget_max_*` caller inputs + `loop-detect` guards; usage from `loop-execute` → `loop-run-log`                                                                                         | ✅ Implemented |
 | loop-verifier skill      | Caller `agent_checker_skill_name` (default `loop-verifier`); execute slash-loads skill; domain rubric in `agent_checker_instructions`                                                   | ✅ Implemented |
 | Maker-Checker separation | Implemented in `loop-execute` (bounded Agent→Verify in `ci-loop-agent` L2/L3)                                                                                                           | ✅ Implemented |
 | Worktree isolation       | `loop-worktree-setup` + bundle/cleanup inside `loop-execute` via `ci-loop-agent` L2/L3; `loop-finalize` pushes the branch                                                               | ✅ Implemented |
@@ -361,7 +361,7 @@ Design how a loop stops before creating the loop itself. Never launch L3 without
 
 | Level                  | Example Trigger                                                               |
 | ---------------------- | ----------------------------------------------------------------------------- |
-| Slow Down (decelerate) | Token budget exceeds 80% / false positive rate exceeds 30%                    |
+| Slow Down (decelerate) | Daily cost exceeds 80% of the cap / false positive rate exceeds 30%           |
 | Pause (temporary halt) | Production incident in progress / schema migration                            |
 | Kill (complete stop)   | 2 consecutive S2+ incidents / cost-to-value inversion for 2 consecutive weeks |
 
@@ -382,7 +382,7 @@ L1 → L2 migration checklist:
 - Maker and checker are separate sessions
 - Denylist explicitly includes auth, payments, secrets, and infrastructure
 - Auto-merge eligible paths are restricted via allowlist
-- Daily token cap and maximum sub-agent count are configured
+- Daily cost cap and maximum sub-agent count are configured
 
 ### Token Budget Management
 
@@ -392,28 +392,24 @@ Token costs tend to increase quadratically as conversation accumulates.
 
 | Mechanism         | Location                                                                                                  | Behavior                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Per-loop policy   | `.loop/loop-budget.json` (`max_runs_per_day`, `max_tokens_per_day`, `max_cost_usd_per_day`)               | Overrides `budget_max_*` inputs on `loop-detect` when present                                                                                                                                                                                                                                                                                                                                        |
-| Attempt cap       | Caller `agent_loop_max_attempts` → `AGENT_LOOP_MAX_ATTEMPTS`                                              | Bounds Agent→Verify retries in `loop-execute`; not read from `loop-budget.json`. The checker prompt states the mode, the attempt, and the cap; REGRESSION mode starts only after a checker has judged the branch. The checker skill owns what each mode rejects                                                                                                                                      |
+| Per-loop policy   | Caller `budget_max_runs_per_day`, `budget_max_cost_usd_per_day` (default 10 each in `ci-loop-caller`)     | Daily caps of the loop, checked by `loop-detect` before each run                                                                                                                                                                                                                                                                                                                                     |
+| Attempt cap       | Caller `agent_loop_max_attempts` → `AGENT_LOOP_MAX_ATTEMPTS`                                              | Bounds Agent→Verify retries in `loop-execute`. The checker prompt states the mode, the attempt, and the cap; REGRESSION mode starts only after a checker has judged the branch. The checker skill owns what each mode rejects                                                                                                                                                                        |
 | Session caps      | `agent_maker_max_budget_usd` (default 5), `agent_checker_max_budget_usd` (default 3), `agent_*_max_turns` | Spend is the main limit of one agent session (`claude --max-budget-usd`); the turn cap is only a runaway stop. A capped maker is rejected without a checker session, after the path guards, and the next attempt continues from its partial work. A capped checker never approves and ends the run (fail closed)                                                                                     |
-| Daily aggregation | `loop-detect` reads `.loop/loop-run-log.md`                                                               | Skips execute when today's runs or tokens exceed the cap, or a cap or a logged token count cannot be read (`skip_reason=budget`)                                                                                                                                                                                                                                                                     |
+| Daily aggregation | `loop-detect` reads `.loop/loop-run-log.md`                                                               | Skips execute when today's runs or cost reach the cap, or a cap or a logged usage or cost cannot be read (`skip_reason=budget`)                                                                                                                                                                                                                                                                      |
 | Measured usage    | `loop-execute` output `usage_json`                                                                        | Passed through finalize into `loop-run-log` for the next detect cycle                                                                                                                                                                                                                                                                                                                                |
 | Usage breakdown   | `usage_json.sessions` / `usage_json.by_model`                                                             | One record per agent session (`role`, `attempt`, `model`, tokens, cost, `end_reason`) so a maker/checker run mixing models reports cost per model; flat totals stay the budget guard's input. `end_reason` is why the claude CLI ended the session (for example `completed`, `max_turns`, `api_error`); it is absent when none was reported, and an early end is also a `::warning::` in the job log |
 | Retention         | `loop-run-log`                                                                                            | Prunes JSONL entries older than 30 days                                                                                                                                                                                                                                                                                                                                                              |
 
-Example policy entry (live values: `.loop/loop-budget.json`). `loop-detect` consumes only `max_runs_per_day`, `max_tokens_per_day` and `max_cost_usd_per_day`; under a token or cost cap, a run of today whose usage cannot be read stops the next run (fail closed). `max_attempts_per_run` in the file is unused — set attempt limits via `agent_loop_max_attempts` on the caller:
+Set the daily caps on the caller. An omitted cap uses the default of `ci-loop-caller` (10 runs, 10 USD), which is declared nowhere else. `loop-detect` skips the run when a cap is missing or invalid, or when the usage or cost of a run of today cannot be read (fail closed). An engine that reports no cost is limited per day only by the run cap:
 
-```json
-{
-  "loops": {
-    "changelog": {
-      "max_attempts_per_run": 3,
-      "max_cost_usd_per_day": 25,
-      "max_runs_per_day": 5,
-      "max_tokens_per_day": 20000000
-    }
-  }
-}
+```yaml
+with:
+  loop_name: changelog
+  budget_max_runs_per_day: 5
+  budget_max_cost_usd_per_day: 25
 ```
+
+The current `loop-detect` does not read `.loop/loop-budget.json`; only a `loop-detect` without the `budget_max_cost_usd_per_day` input does. Keep the file until the pinned `ci-loop-caller` itself pins a `loop-detect` with the `budget_max_cost_usd_per_day` input: until then the cost input has no effect, and only this file caps cost. Then delete it; see [Loop Daily Budget Inputs Design](../../superpowers/specs/2026-12-31-loop-daily-budget-inputs-design.md).
 
 Cost compression patterns:
 
@@ -429,7 +425,7 @@ Design countermeasures:
 - Execute triage path with an inexpensive model, invoke a powerful model only when actionable items exist
 - Early exit when detect finds no actionable items or budget is exhausted (cobusgreyling ci-sweeper: ~5k tokens green no-op reference)
 - Context reset at phase boundaries (triage → fix → verify)
-- Enforce daily run/token caps in `loop-detect`; treat Slow Down stop conditions as operational policy on top of those caps
+- Enforce daily run and cost caps in `loop-detect`; treat Slow Down stop conditions as operational policy on top of those caps
 
 ### Worktree Isolation
 
@@ -485,7 +481,7 @@ Per-tier permissions:
 2. **State file separation**: Each loop has its own JSON state file (`.loop/state-<loop_name>.json`); metadata commits land on `state_branch`, not fix-PR heads
 3. **Role separation**: Loops share platform actions but use distinct `loop_name`, budgets, and detect scripts — autonomy level (`L1`–`L3`) is per caller, not per loop category
 4. **Unified denylist**: All loops share the one platform default denylist, merged with each caller's own entries
-5. **Aggregated budget management**: Token consumption across loops is aggregated in `.loop/loop-run-log.md` against `.loop/loop-budget.json`
+5. **Aggregated budget management**: Runs and cost are aggregated per loop in `.loop/loop-run-log.md` against the `budget_max_*` caller inputs
 
 **Evolution:** Loops act on integration branches and PR heads via `target_matrix` and caller `with:` inputs (`detect_branch_match`, `detect_pr_enabled`, `level`). See [Multi-Branch Loops Design](multi-branch-loops-design.md) and [Loop Caller Workflows Design](loop-caller-workflows-design.md).
 
@@ -556,7 +552,7 @@ Absolute rules that must never be violated regardless of loop type, level, or en
 8. **Every decision is traceable** — Each phase must produce structured output sufficient to reconstruct why a decision was made (skip reason, reject reason, outcome)
 9. **Admission is judged in one place** — Whether a run may proceed (entity state, head origin (fork), actor trust, mention, pending, circuit breaker, budget) is decided by one gate, not by each layer. A detect script reports facts about its entity and does not re-implement a shared judgement. An event-driven caller's job `if` holds only static, cheap filters that stop self-retrigger or abuse (bot sender, event type, label name, and an author association or mention check that is a strict subset of what the gate refuses); it never bypasses a gate check, and never turns one off by repository visibility. A new skip condition is added to the gate with a test, never to a second layer. The gate lives in `.github/actions/loop-detect/lib/internal/admission.sh` (see the gate design spec); detect scripts hand it their facts as `result.gate`. See [Intake Gating](#intake-gating-self-retrigger-prevention)
 10. **`issue_create` never creates a Webhook intake** — A caller with `delivery: issue_create` never puts a Webhook intake label (`autofix`, `needs-triage`, `triage:needs-info`) in `finalize_label_allowlist`, because the label would raise an event that starts another loop on the created Issue. A bats test checks every caller. See [Intake Gating](#intake-gating-self-retrigger-prevention)
-11. **Each kind of data has one source** — Code that runs with a write token and the budget file come from the trusted checkout, state from `origin/<state_branch>` (`lib/loop/state_snapshot.sh`), and target content from a separate worktree (`lib/loop/target_tree.sh`); the trusted checkout never switches to a target, and a fork pull request head is never admitted. See [Trusted ref](multi-branch-loops-design.md#trusted-ref)
+11. **Each kind of data has one source** — Code that runs with a write token comes from the trusted checkout, state from `origin/<state_branch>` (`lib/loop/state_snapshot.sh`), and target content from a separate worktree (`lib/loop/target_tree.sh`); the trusted checkout never switches to a target, and a fork pull request head is never admitted. See [Trusted ref](multi-branch-loops-design.md#trusted-ref)
 12. **Security decisions follow three classes** — A boundary violation (denylisted path, tampered tree, unsafe path name, untrusted text reaching an execution path) stops the run with no retry and nothing reaches a remote. A fact, checksum, signature, token or value that cannot be read or checked fails closed, with no silent fallback to a weaker path. A risk that cannot be fixed is kept only with a `NOTE: accepted: <risk>. Why: <reason>. Revisit: <condition>` in the file header. Ordinary quality or scope failures (checker REJECT, allowlist miss) keep their retry. The rule table lives in [CLAUDE.md § Security decisions](https://github.com/y-miyazaki/config/blob/main/CLAUDE.md#security-decisions-must)
 13. **A loop that edits files and reads untrusted text runs no repository code** — A loop that lets its agent edit files and whose input includes text a non-maintainer can write (Issue body, PR comment, CI log) allows its agent no repository script or test (`validate.sh`, Bats, a linter with a repository config), because running one executes code that text's author can influence. Its Bash allowlist holds read-only commands, validation is left to CI, and the maker instructions and checker criteria say so. A loop with trusted input only (`refactor`) may allow validation scripts and denies `Edit(.claude/skills/**)`. Permission minimization is the layer this repository enforces; environment scrubbing and egress limits need a runner-level tool and are recorded in [Loop Engineering Risks](loop-engineering-risks.md)
 
@@ -578,15 +574,15 @@ Residual risks that this design does not remove:
 
 Key indicators for evaluating loop health. Measurement infrastructure is not required at L2, but these definitions guide L3 promotion decisions.
 
-| Metric                    | Definition                                                                        | Target (L2)                                           |
-| ------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Approval Rate             | APPROVE / (APPROVE + REJECT) per period                                           | > 70%                                                 |
-| Skip Rate                 | skip=true / total executions                                                      | Context-dependent (high is fine for stable repos)     |
-| Average Runtime           | Wall-clock time from trigger to finalize                                          | < 15 min                                              |
-| Token Usage               | Total tokens consumed per execution (agent + checker), recorded in `loop-run-log` | Daily hard cap via `loop-detect` + `loop-budget.json` |
-| PR Merge Rate             | Merged PRs / Created PRs                                                          | > 80%                                                 |
-| Human Override Rate       | PRs closed or edited by humans / Created PRs                                      | < 30%                                                 |
-| Consecutive Failure Count | Sequential rejected or errored runs                                               | Alert at 3+                                           |
+| Metric                    | Definition                                                                        | Target (L2)                                       |
+| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Approval Rate             | APPROVE / (APPROVE + REJECT) per period                                           | > 70%                                             |
+| Skip Rate                 | skip=true / total executions                                                      | Context-dependent (high is fine for stable repos) |
+| Average Runtime           | Wall-clock time from trigger to finalize                                          | < 15 min                                          |
+| Token Usage               | Total tokens consumed per execution (agent + checker), recorded in `loop-run-log` | None. The daily caps are runs and USD             |
+| PR Merge Rate             | Merged PRs / Created PRs                                                          | > 80%                                             |
+| Human Override Rate       | PRs closed or edited by humans / Created PRs                                      | < 30%                                             |
+| Consecutive Failure Count | Sequential rejected or errored runs                                               | Alert at 3+                                       |
 
 **L3 promotion gate**: A loop may be promoted to L3 only when Approval Rate > 80%, PR Merge Rate > 90%, and Human Override Rate < 10% over a 2-week window.
 

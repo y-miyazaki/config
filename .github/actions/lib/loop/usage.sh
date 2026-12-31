@@ -231,7 +231,7 @@ function usage_accumulate_cursor_line {
         USAGE_CACHE_WRITE_TOTAL=$((USAGE_CACHE_WRITE_TOTAL + cache_write))
     fi
     # Cursor reports no cost field at all, so USAGE_COST_USD stays empty and
-    # the budget guard falls back to tokens for this engine.
+    # only the daily run cap limits this engine.
     if [[ -n ${model} ]]; then
         USAGE_MODEL="${model}"
     fi
