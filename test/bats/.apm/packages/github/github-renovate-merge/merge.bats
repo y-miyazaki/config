@@ -8,6 +8,8 @@
 # - --dry-run passes the checks without sending the merge
 # - refuses, without merging, a PR that is not Renovate's, not at the reviewed commit,
 #   a draft, not clean, behind its base, or whose checks failed, are unfinished, absent or unreadable
+# - refuses, without merging, when a workflow run of the commit is unfinished, did not pass or is unreadable,
+#   even though every check run passed; a commit without workflow runs is judged by its checks alone
 # - refuses when the forge cannot be read, and rejects malformed arguments
 # - RENOVATE_AUTHOR names another Renovate bot account, never a person
 
@@ -30,6 +32,7 @@ install_merge_gh_mock() {
 printf '%s\n' "$*" >> "${MOCK_DIR}/gh.log"
 case "$*" in
     *"--method PUT"*) cat "${MOCK_DIR}/merge.json" ;;
+    *"/actions/runs?head_sha="*) cat "${MOCK_DIR}/workflow_runs.json" ;;
     *"/check-runs"*) cat "${MOCK_DIR}/runs.json" ;;
     *"/status"*) cat "${MOCK_DIR}/status.json" ;;
     *"/compare/"*) cat "${MOCK_DIR}/compare.json" ;;
@@ -63,6 +66,7 @@ setup() {
     unset RENOVATE_AUTHOR
     write_pull
     echo '{"check_runs":[{"name":"test","status":"completed","conclusion":"success"},{"name":"docs","status":"completed","conclusion":"skipped"}]}' > "${MOCK_DIR}/runs.json"
+    echo '{"workflow_runs":[{"name":"ci","status":"completed","conclusion":"success"},{"name":"docs","status":"completed","conclusion":"skipped"},{"name":"info","status":"completed","conclusion":"neutral"}]}' > "${MOCK_DIR}/workflow_runs.json"
     echo '{"statuses":[]}' > "${MOCK_DIR}/status.json"
     echo '{"behind_by":0}' > "${MOCK_DIR}/compare.json"
     echo '{"merged":true,"sha":"feedfacefeedfacefeedfacefeedfacefeedface"}' > "${MOCK_DIR}/merge.json"
@@ -99,6 +103,14 @@ assert_refused() {
     run jq -e '.merged == true and .number == 81 and .sha == "feedfacefeedfacefeedfacefeedfacefeedface"' <<< "${output}"
     [ "$status" -eq 0 ]
     run grep -F -- "--method PUT repos/octocat/Hello-World/pulls/81/merge -f sha=${SHA} -f merge_method=squash" "${MOCK_DIR}/gh.log"
+    [ "$status" -eq 0 ]
+}
+
+@test "passes a commit without workflow runs when its checks succeeded" {
+    echo '{"workflow_runs":[]}' > "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash --dry-run
+    [ "$status" -eq 0 ]
+    run grep -F -- "/actions/runs?head_sha=${SHA}" "${MOCK_DIR}/gh.log"
     [ "$status" -eq 0 ]
 }
 
@@ -175,6 +187,18 @@ assert_refused() {
     [ ! -e "${MOCK_DIR}/gh.log" ]
 }
 
+@test "refuses a workflow run on a later page that has not finished" {
+    echo '{"workflow_runs":[{"name":"late","status":"queued","conclusion":null}]}' >> "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "workflow late is queued"
+}
+
+@test "refuses a workflow run that failed without a check run" {
+    echo '{"workflow_runs":[{"name":"ci","status":"completed","conclusion":"success"},{"name":"broken","status":"completed","conclusion":"startup_failure"}]}' > "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "workflow broken is startup_failure"
+}
+
 @test "refuses an unknown merge method" {
     run bash "${MERGE_SCRIPT}" 81 "${SHA}" fast-forward
     [ "$status" -eq 1 ]
@@ -198,6 +222,13 @@ assert_refused() {
 }
 
 @test "refuses when no check exists" {
+    echo '{"workflow_runs":[]}' > "${MOCK_DIR}/workflow_runs.json"
+    echo '{"check_runs":[]}' > "${MOCK_DIR}/runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "no check has succeeded"
+}
+
+@test "refuses when only a workflow run succeeded" {
     echo '{"check_runs":[]}' > "${MOCK_DIR}/runs.json"
     run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
     assert_refused "no check has succeeded"
@@ -207,4 +238,19 @@ assert_refused() {
     rm "${MOCK_DIR}/pull.json"
     run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
     assert_refused "cannot read PR #81"
+}
+
+@test "refuses when workflow runs cannot be parsed" {
+    echo '{"message":"oops"}' > "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "cannot parse the workflow runs"
+    : > "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "cannot parse the workflow runs"
+}
+
+@test "refuses when workflow runs cannot be read" {
+    rm "${MOCK_DIR}/workflow_runs.json"
+    run bash "${MERGE_SCRIPT}" 81 "${SHA}" squash
+    assert_refused "cannot read the workflow runs"
 }
