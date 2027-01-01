@@ -17,6 +17,18 @@ apm audit --ci
 
 If the error persists, verify package paths in root `apm.yml` and each package `apm.yml`.
 
+### Symptom: `apm install --frozen` fails
+
+**Cause**: `apm.lock.yaml` is out of date with `apm.yml`, or incomplete (APM 1.0.1 can reject such a lock file in a frozen install). The Dev Container setup reports this as a `[warn]` line.
+
+**Resolution**:
+
+```sh
+apm install --no-frozen
+```
+
+Review and commit the updated `apm.lock.yaml`.
+
 ## Markdown and Instruction Validation
 
 ### Symptom: markdownlint-cli2 failures in docs or instructions

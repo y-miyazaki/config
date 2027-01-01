@@ -196,7 +196,7 @@ Field sets differ by loop — see each workflow design doc.
 
 L2 `pr_create` loops use **merge-gated `pending`**: fix PRs carry domain files only; `loop-finalize` writes `targets[key].pending` to `state_branch` without advancing `last_sha`; `on-loop-state-promote` promotes `pending.sha` → `last_sha` when the fix PR merges.
 
-**Always on `state_branch` (not in fix PRs):** run log, budget, and per-target cursor state — operational metadata, not reviewer-facing.
+**Always on `state_branch` (not in fix PRs):** run log and per-target cursor state — operational metadata, not reviewer-facing.
 
 **On `REJECT`:** finalize still writes target state to `state_branch` (failure accounting without a fix PR).
 
@@ -234,7 +234,7 @@ So “state should be pushed, not PR’d” is right for **delivery mechanism**.
 2. **L2 + `to.branch != state_branch`:** Same merge hook; state always lands on `state_branch`, not on the fix branch.
 3. **`pr_push`:** single atomic push to the existing PR head; no **new fix PR**, no `pending` state cursor.
 
-**Pending cursor:** On `pr_created`, finalize writes `targets[key].pending = { sha, pr, … }` to `state_branch` via direct push **without** advancing `last_sha` (state PR fallback when push is blocked). `on-loop-state-promote` (`pull_request_target` `closed`) promotes `pending.sha` → `last_sha` on merge or clears `pending` when closed without merge (same push / PR-fallback pattern). Promote updates **only** `state_branch` / the repository default branch (or the `state_branch` input) — never open fix-PR heads — so `[skip ci]` state commits cannot pollute a PR HEAD and suppress Actions. Detect blocks on `pending.pr` only while that PR is `OPEN`; `CLOSED` / `MERGED` pending is treated as stale (warn and continue) until promote clears it. Re-open detect therefore still sees the same commits if the fix PR is closed without merge (after stale pending is ignored or cleared).
+**Pending cursor:** On `pr_created`, finalize writes `targets[key].pending = { sha, pr, … }` to `state_branch` via direct push **without** advancing `last_sha` (state PR fallback when push is blocked). `on-loop-state-promote` (`pull_request_target` `closed`) promotes `pending.sha` → `last_sha` on merge or clears `pending` when closed without merge (same push / PR-fallback pattern). Promote updates **only** `state_branch` — never open fix-PR heads — so `[skip ci]` state commits cannot pollute a PR HEAD and suppress Actions. Detect blocks on `pending.pr` only while that PR is `OPEN`; `CLOSED` / `MERGED` pending is treated as stale (warn and continue) until promote clears it. Re-open detect therefore still sees the same commits if the fix PR is closed without merge (after stale pending is ignored or cleared).
 
 ### Migration
 

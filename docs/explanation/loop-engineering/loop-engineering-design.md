@@ -501,7 +501,7 @@ Layer drift is the one that hurts. Detect refusals are correct but late: workflo
 
 The events of each caller, with the condition that its `if` gate holds, are listed once in the [Loop Event Matrix](loop-event-matrix.md). This section holds only the direction that every row there follows.
 
-**Schedule path and Webhook path.** A caller that adds a `schedule` intake keeps the two paths on disjoint Issues: the `if` gate of triage rejects `loop:code-review` Issues on the Webhook `issues` branch, so only the schedule path handles them. The `issue_comment` branch intentionally does not reject them, so a human answer on a `triage:needs-info` Issue still re-triages it. Schedule runs use the `loop-state-main` concurrency group because the run-log is pushed to `main`.
+**Schedule path and Webhook path.** A caller that adds a `schedule` intake keeps the two paths on disjoint Issues: the `if` gate of triage rejects `loop:code-review` Issues on the Webhook `issues` branch, so only the schedule path handles them. The `issue_comment` branch intentionally does not reject them, so a human answer on a `triage:needs-info` Issue still re-triages it. Schedule runs use the `loop-state-main` concurrency group so that they serialize with the other scheduled writers of the state branch.
 
 For autofix, the `autofix` label separates the paths: the scan mode of the autofix detect script excludes Issues that carry `autofix`, so the Webhook path handles them, and the `loop-scheduled` job (L2) handles the rest. The scan lists a set of Issues and decides nothing about a fix; each item is still checked by detect and by the platform (state, circuit breaker). See [Issue Autofix Workflow Design](workflows/loop-github-issue-autofix-workflow-design.md#intake-paths).
 

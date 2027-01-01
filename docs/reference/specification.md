@@ -59,6 +59,9 @@ The repository structure is function-oriented.
 - `scripts/`: execution helpers for validation, build, and deployment support
 - `test/`: test assets and fixtures
 - `env/`: container and environment helpers
+  - `env/common/`: Dev Container image (`Dockerfile`) and lifecycle scripts
+  - `env/example/.devcontainer/`: example `devcontainer.json` variants for VS Code and Cursor
+  - `env/example/claude/`: copy of the claude.ai cloud environment settings of this repository (`setup.sh` is the setup script, `environment.env.example` the environment variables). Nothing applies them automatically: paste changes into the environment settings, and update these files when `env/common/Dockerfile`, `mise.toml`, or `.devcontainer/` changes
 
 ## APM
 

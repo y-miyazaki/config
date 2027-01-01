@@ -72,11 +72,11 @@ jobs:
 
 Branch-related caller inputs fall into **three roles**. Mixing them up is the most common configuration mistake.
 
-| Role         | Question it answers                                       | `ci-loop-caller` inputs                                                                    | Dogfood (typical)                                                                |
-| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| **Watch**    | Which branches / PR heads does detect scan?               | `detect_branch_match`, `detect_branch_match_mode`, `detect_pr_enabled`, `detect_pr_number` | `main`, `glob`, `false` (ci-sweeper: `true`; pr-revise: `true` plus a PR number) |
-| **State**    | Where do `.loop/*` commits (state, budget, run-log) land? | `state_branch`, `state_file`                                                               | `main`, (default path)                                                           |
-| **Autonomy** | Human review vs GitHub auto-merge on the **bot fix PR**   | `level`                                                                                    | `L2`                                                                             |
+| Role         | Question it answers                                     | `ci-loop-caller` inputs                                                                    | Dogfood (typical)                                                                |
+| ------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| **Watch**    | Which branches / PR heads does detect scan?             | `detect_branch_match`, `detect_branch_match_mode`, `detect_pr_enabled`, `detect_pr_number` | `main`, `glob`, `false` (ci-sweeper: `true`; pr-revise: `true` plus a PR number) |
+| **State**    | Where do `.loop/*` commits (state, run-log) land?       | `state_branch`, `state_file`                                                               | `loop-state`, (default path)                                                     |
+| **Autonomy** | Human review vs GitHub auto-merge on the **bot fix PR** | `level`                                                                                    | `L2`                                                                             |
 
 Platform semantics (target model, checker baseline): [Multi-Branch Loops Design](../multi-branch-loops-design.md#branch-roles-and-fix-direction).
 
@@ -106,6 +106,19 @@ When `detect_branch_match` is **empty**, detect watches **no integration branch*
 | `state_file`   | Optional override for the state JSON path (default `.loop/state-<loop_name>.json`). Does not change which branch receives commits — only the file path.                                                                                                                                                                   |
 
 Dogfood sets `detect_branch_match: main` and `state_branch: loop-state` (pr-revise sets `detect_pr_enabled: true` and `state_branch: loop-state`). That matches the usual model: **watch `main` (and optionally other integration branches / PR heads); keep loop metadata on a branch of its own.**
+
+Create the state branch once, before the first run, as a branch that shares no history with the default branch:
+
+```sh
+git switch --orphan loop-state
+mkdir -p .loop
+touch .loop/.gitkeep
+git add .loop/.gitkeep
+git commit -m "chore(loop): create the loop state branch"
+git push -u origin loop-state
+```
+
+Then protect it with a ruleset that blocks deletion and force pushes, and keep direct pushes allowed for the loop token. To move state that already lives on another branch, follow the [rollout steps](../../../superpowers/specs/2026-12-31-loop-state-branch-design.md#rollout).
 
 ### Level × finalize matrix
 
