@@ -18,7 +18,7 @@ dependencies:
       command: uvx
       args:
         [
-          "mcp-proxy==0.15.3",
+          "mcp-proxy==0.15.4",
           "--transport",
           "streamablehttp",
           "https://knowledge-mcp.global.api.aws",
