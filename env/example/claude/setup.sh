@@ -25,7 +25,7 @@ fi
 
 # mise, pinned to the version in env/common/Dockerfile and checked against SHASUMS256.txt
 # Renovate (renovate/github-actions-tool-version.json) updates this in the same group as the Dockerfile
-MISE_VERSION=v2026.12.17
+MISE_VERSION=v2026.12.18
 A="mise-${MISE_VERSION}-linux-x64"
 U="https://github.com/jdx/mise/releases/download/${MISE_VERSION}"
 tmp="$(mktemp -d)"
