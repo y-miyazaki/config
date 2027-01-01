@@ -141,7 +141,7 @@ function main {
     check_repository
 
     local current
-    current=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p)
+    current=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p || true)
     [[ -n $current ]] || error_exit "No vX.Y.Z tag to start from"
     [[ -n $VERSION ]] || VERSION="${current%.*}.$((${current##*.} + 1))"
     [[ $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || error_exit "Version must be vX.Y.Z: ${VERSION}"

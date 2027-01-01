@@ -88,3 +88,12 @@ setup() {
     [ "$(git rev-parse HEAD~1)" = "${head}" ]
     [ ! -s "${CALLS}" ]
 }
+
+@test "a repository without a release tag says why it stops" {
+    git tag -d v1.0.9 > /dev/null
+    git push -q origin :refs/tags/v1.0.9
+    run bash "${RELEASE_SCRIPT}"
+    [ "${status}" -ne 0 ]
+    [[ ${output} == *"No vX.Y.Z tag"* ]]
+    [ ! -s "${CALLS}" ]
+}
