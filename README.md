@@ -200,7 +200,7 @@ Files named `on-*.yaml` are this repository's own triggers (push, schedule, and 
 
 | Workflow                                    | Description                                                              |
 | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `cd-aws-terraform`                          | Terraform init, plan, and apply                                          |
+| `cd-aws-terraform`                          | Terraform init, plan, and apply; optional guard and Slack failure notice |
 | `cd-aws-ecs`                                | Validate jsonnet and run ecspresso verify/deploy for ECS services        |
 | `cd-aws-go-registry`                        | Build Go application Docker images and push them to Amazon ECR           |
 | `cd-aws-resources`                          | Generate AWS resource outputs and upload them as a zip artifact          |

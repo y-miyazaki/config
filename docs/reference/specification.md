@@ -411,6 +411,19 @@ Language CI workflows (`ci-go`, `ci-nodejs`, `ci-aws-terraform`, `ci-terraform`)
 | `on-ci-schemaspy-update-checksum.yaml`     | CI       | Commit the SHA-256 of the SchemaSpy JARs onto the Renovate branches of the group `schemaspy-jars` (repository-only, no reusable)                                                                                                                                                                                                                                                                                                                                          |
 | `on-ci-vscode-extensions-update-pins.yaml` | Caller   | Weekly schedule and manual run (dogfood: Marketplace for `env/example/.devcontainer/vscode/devcontainer.{default,minimal,minimal-go,minimal-terraform}.json`, Open VSX for `env/example/.devcontainer/cursor/devcontainer.{default,minimal,minimal-go,minimal-terraform}.json`)                                                                                                                                                                                           |
 
+### Terraform CD guards and notification
+
+The reusable workflow `cd-aws-terraform.yaml` accepts the following optional inputs. All of them default to empty, which disables the feature.
+
+| Input                      | Description                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `protected_resource_types` | Whitespace-separated Terraform resource types (exact match, for example `aws_s3_bucket aws_kms_key`) whose deletion or replacement stops the run before `apply` |
+| `slack_channel_id`         | Slack channel ID that receives a message when the run fails or is cancelled (including a job timeout)                                                           |
+| `slack_secret_id`          | AWS Secrets Manager secret ID whose JSON key `oauth_access_token` holds the Slack bot token. If you set `slack_channel_id`, you must also set `slack_secret_id` |
+
+- `protected_resource_types` requires `plan: true` (the default of `plan` is `false`). The job fails if `plan` is `false`, if the value holds no resource type, or if the saved plan cannot be read. When a protected resource would be deleted or replaced, the job prints the resource addresses and fails; review the plan and apply it by hand.
+- For the Slack notification, the AWS role in `AWS_IAM_ROLE_ARN` needs `secretsmanager:GetSecretValue` on the secret (and `kms:Decrypt` for the key that encrypts it). The workflow reads the token with that role, so a failure before AWS authentication is not posted.
+
 ### Scope
 
 - `.github/workflows/`: reusable workflows and caller workflows
