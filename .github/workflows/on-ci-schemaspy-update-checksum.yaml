@@ -68,20 +68,20 @@ jobs:
           private-key: ${{ secrets.MAINTENANCE_BOT_APP_PRIVATE_KEY }}
 
       - name: Configure git auth
-        uses: y-miyazaki/config/.github/actions/git-auth@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@6490fe9660a90307d5936aa29353720139bdfea5 # v1.12.39
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: configure
 
       - name: Commit changes
-        uses: y-miyazaki/config/.github/actions/git-commit-push@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-commit-push@6490fe9660a90307d5936aa29353720139bdfea5 # v1.12.39
         with:
           branch: ${{ github.ref_name }}
           message: "chore(ci): update SchemaSpy JAR checksums"
 
       - name: Clear git auth
         if: always()
-        uses: y-miyazaki/config/.github/actions/git-auth@914aa2d19c9514891d705d28ce38da74db1a1f58 # v1.12.38
+        uses: y-miyazaki/config/.github/actions/git-auth@6490fe9660a90307d5936aa29353720139bdfea5 # v1.12.39
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           operation: clear
