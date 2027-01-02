@@ -156,6 +156,13 @@
       "consecutive_failures": 0,
       "open_rejections": [],
       "last_reject_reason": "Only the report file changed; all 3 findings have verbatim base-commit rule quotes, correct in_diff flags and are caused by the PR; premises match the PR body. Risk: low (report only)."
+    },
+    "entity:pr:1775": {
+      "last_run": "2027-01-02T02:54:01Z",
+      "outcome": "pr_reviewed",
+      "consecutive_failures": 0,
+      "open_rejections": [],
+      "last_reject_reason": "Only the report file changed; its single finding quotes a MUST rule verbatim from the base commit, cites lines inside the PR diff, and is not excluded; premises match the PR body. Low risk (report only)."
     }
   }
 }
