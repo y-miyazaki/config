@@ -398,11 +398,11 @@ This section covers behavior of the deploy and release scripts that changes the 
 Prerequisites:
 
 - `git`, and an authenticated `gh`
-- `.github/workflows/on-cd-wd-go-releaser.yaml` in the repository
+- `.github/workflows/on-cd-go-releaser.yaml` in the repository
 - at least one `vX.Y.Z` tag
 - a clean working tree on the default branch, at the same commit as `origin`
 
-The script replaces the latest tag's version with the new version in tracked `*.md` and `*.go` files (`CHANGELOG.md` is excluded). If any file changes, it commits `chore(release): vX.Y.Z` and pushes to the default branch. It then starts `on-cd-wd-go-releaser.yaml` with the `version` input. The script does not create the tag; the release workflow does. With `--dry-run`, the script lists the versions and files and changes no file.
+The script replaces the latest tag's version with the new version in tracked `*.md` and `*.go` files (`CHANGELOG.md` is excluded). If any file changes, it commits `chore(release): vX.Y.Z` and pushes to the default branch. It then starts `on-cd-go-releaser.yaml` with the `version` input. The script does not create the tag; the release workflow does. With `--dry-run`, the script lists the versions and files and changes no file.
 
 ## GitHub Actions
 

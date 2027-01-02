@@ -36,7 +36,7 @@ setup() {
     echo 'use v1.0.9, not v1.0.90 or v11.0.9' > README.md
     echo 'require example.com/x v1.0.9' > go.mod
     echo '## v1.0.9' > CHANGELOG.md
-    touch .github/workflows/on-cd-wd-go-releaser.yaml
+    touch .github/workflows/on-cd-go-releaser.yaml
     git add -A
     git commit -q -m init
     git tag v1.0.9
@@ -51,7 +51,7 @@ setup() {
     [ "$(cat go.mod)" = 'require example.com/x v1.0.9' ]
     [ "$(cat CHANGELOG.md)" = '## v1.0.9' ]
     [ "$(git rev-parse HEAD)" = "$(git -C "${BATS_TEST_TMPDIR}/origin.git" rev-parse main)" ]
-    [ "$(cat "${CALLS}")" = 'api -X POST repos/{owner}/{repo}/actions/workflows/on-cd-wd-go-releaser.yaml/dispatches -f ref=main -f inputs[version]=v1.0.10' ]
+    [ "$(cat "${CALLS}")" = 'api -X POST repos/{owner}/{repo}/actions/workflows/on-cd-go-releaser.yaml/dispatches -f ref=main -f inputs[version]=v1.0.10' ]
 }
 
 @test "dry run changes nothing" {
@@ -95,5 +95,15 @@ setup() {
     run bash "${RELEASE_SCRIPT}"
     [ "${status}" -ne 0 ]
     [[ ${output} == *"No vX.Y.Z tag"* ]]
+    [ ! -s "${CALLS}" ]
+}
+
+@test "a repository with only the old workflow name stops before any change" {
+    git mv .github/workflows/on-cd-go-releaser.yaml .github/workflows/on-cd-wd-go-releaser.yaml
+    git commit -q -m rename
+    git push -q origin main
+    run bash "${RELEASE_SCRIPT}"
+    [ "${status}" -ne 0 ]
+    [[ ${output} == *"No .github/workflows/on-cd-go-releaser.yaml"* ]]
     [ ! -s "${CALLS}" ]
 }
