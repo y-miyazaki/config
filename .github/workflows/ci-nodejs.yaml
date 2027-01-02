@@ -28,7 +28,7 @@ on:
         required: false
         type: string
       node_version:
-        default: "24.24.0"
+        default: "26.15.1"
         description: "Node.js version to use for setup-node"
         required: false
         type: string
