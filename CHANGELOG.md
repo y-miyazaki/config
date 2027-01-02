@@ -11,10 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- (scripts) add Go release script and ECS log retention ([9215474](https://github.com/y-miyazaki/config/commit/921547453773e7ae5358d9a75fdf267888f365ac))
 - (loop) keep the loop state on the loop-state branch ([7cee9c3](https://github.com/y-miyazaki/config/commit/7cee9c3852e9ce0711e065f9b556ac3ce90c6791))
+
+### Fixed
+
+- (scripts) report a missing release tag ([2b9c6ab](https://github.com/y-miyazaki/config/commit/2b9c6ab3ea0441dce117df570647fe1b6260ab0b))
 
 ### Changed
 
+- (scripts) state that config-only paths are not in distributed copies ([bf847f4](https://github.com/y-miyazaki/config/commit/bf847f457fd9a6a4d7022aa10e7e144bbc921bf3))
+- add Terraform CD guard and Slack notification inputs ([1b7ba55](https://github.com/y-miyazaki/config/commit/1b7ba55204bb076e5f2baeb7ef0958385b392409))
+- update shared settings ([2e90af7](https://github.com/y-miyazaki/config/commit/2e90af7fae77c3e080d438982e25a6d83a480c84))
+- fix drift in loop state branch descriptions, add setup and layout notes ([fff007e](https://github.com/y-miyazaki/config/commit/fff007e89f45fa75a8230e3544deda1945cedbfb))
+- loop-automated update (attempt 1) (#1761) ([6ba972f](https://github.com/y-miyazaki/config/commit/6ba972fe8c2424c068e35842f9471e54041a925c))
 - (renovate) remove platformAutomerge configuration ([59565f0](https://github.com/y-miyazaki/config/commit/59565f0c285dc7803921f3864bb797b8c18ddc68))
 - update AI agent configuration permissions for additional commands ([d5e1870](https://github.com/y-miyazaki/config/commit/d5e1870e6564802d15a11cc26b90d963108bc007))
 - (ci) update apm version and lockfile ([d088218](https://github.com/y-miyazaki/config/commit/d088218832338902046bbd48f2b0db9d4562af66))
@@ -24,6 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Dependencies
 
+- (github-actions-tool-version) Update dependency pnpm to v12.31.0 (#1767) ([25bb700](https://github.com/y-miyazaki/config/commit/25bb70043f8c6cdf9123cf5248083e3b7d14bff1))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.51.3 (#1766) ([0913e88](https://github.com/y-miyazaki/config/commit/0913e88c548c912868cd6e26b21a40eb5bc601c5))
+- (github-actions-tool-version) Update dependency renovate to v45.51.3 (#1765) ([53fa59c](https://github.com/y-miyazaki/config/commit/53fa59ce40ecb7141f42fe7f1c912eef6335497a))
+- (github-actions-tool-version) Update mise to v2026.12.17 (#1763) ([359ca81](https://github.com/y-miyazaki/config/commit/359ca81a352f2c26306b04baa7747358c6267660))
+- (go) Update module github.com/urfave/cli/v3 to v3.16.3 (#1764) ([9209c9c](https://github.com/y-miyazaki/config/commit/9209c9c044081102ba8e31485aafef6382a93e1e))
+- (github-actions-tool-version) Update gremlins to v0.10.2 (#1760) ([7b74773](https://github.com/y-miyazaki/config/commit/7b74773da046b68fc51913e1b924afe6fc4dd216))
+- (apm-mcp) Update dependency mcp-proxy to v0.15.4 (#1762) ([93788e0](https://github.com/y-miyazaki/config/commit/93788e0eaef7a76ba54648fa3535adc1a1a752b0))
+- (pre-commit-config-tool-version) Update dependency renovatebot/pre-commit-hooks to v45.51.1 (#1759) ([3099eee](https://github.com/y-miyazaki/config/commit/3099eeea0c07174369e6af2fd9c438e03efed2c3))
+- (github-actions-tool-version) Update dependency renovate to v45.51.1 (#1758) ([dcae422](https://github.com/y-miyazaki/config/commit/dcae4226dcf90df510710f987d8c4c950707ed9b))
 - (mise) Update dependency aqua:aws/aws-cli to v2.44.3 (#1669) ([b649738](https://github.com/y-miyazaki/config/commit/b6497380180b881c924503dc15dacad3591c08d2))
 - (github-actions-tool-version) Update mise to v2026.12.11 (#1668) ([34e4561](https://github.com/y-miyazaki/config/commit/34e456102b01e46cc9e954cf349f058a888fca52))
 - (ruff) Update ruff to v0.17.8 (#1666) ([4bc100f](https://github.com/y-miyazaki/config/commit/4bc100f4019ebc196cfe9f9795b0fecfcb6fa0c1))
