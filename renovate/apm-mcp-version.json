@@ -2,6 +2,18 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "customManagers": [
     {
+      "description": "CustomManager: Update @playwright/mcp in apm.yml and native MCP configs",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.apm/packages/.*/apm\\.yml$/",
+        "/^\\.mcp\\.json$/",
+        "/^\\.cursor/mcp\\.json$/"
+      ],
+      "matchStrings": ["@playwright/mcp@(?<currentValue>[\\d.]+)"],
+      "depNameTemplate": "@playwright/mcp",
+      "datasourceTemplate": "npm"
+    },
+    {
       "description": "CustomManager: Update @upstash/context7-mcp in apm.yml and native MCP configs",
       "customType": "regex",
       "managerFilePatterns": [

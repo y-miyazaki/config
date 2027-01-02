@@ -289,6 +289,7 @@ The group reads versions from Google's mirror of Maven Central (`registryUrls`),
 
 npm (`datasource: npm`):
 
+- `@playwright/mcp`
 - `@upstash/context7-mcp`
 
 PyPI (`datasource: pypi`):

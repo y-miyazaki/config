@@ -212,7 +212,10 @@ MCP servers are declared in each package's `apm.yml` under `dependencies.mcp`.
 | aws       | aws-mcp                        | streamable-http | url (OAuth)                           |
 | aws       | aws-knowledge-mcp-server       | stdio           | uvx                                   |
 | aws       | aws-pricing-mcp-server         | stdio           | uvx                                   |
+| html      | playwright                     | stdio           | npx (browser: consumer install)       |
 | terraform | hashicorp-terraform-mcp-server | stdio           | binary (mise `go:`; consumer install) |
+
+The `html` package does not ship a browser. Install Chromium and set the `PLAYWRIGHT_MCP_*` environment variables; `env/common/Dockerfile` does both for the devcontainer. The server blocks `file://` URLs by default, so serve a local HTML file over HTTP (for example `python3 -m http.server --bind 127.0.0.1`) and open the `localhost` URL.
 
 ### Hooks
 

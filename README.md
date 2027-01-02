@@ -70,6 +70,7 @@ APM distributes AI agent-related configuration files as packages. Each package b
 | terraform             | Terraform development (cloud-agnostic)                                       |
 | terraform-aws         | Terraform AWS-specific rules (use with terraform)                            |
 | go                    | Go development                                                               |
+| html                  | Generated HTML checks in a browser (Playwright MCP)                          |
 | python                | Python development (ruff, pytest)                                            |
 | shell-script          | Shell script development                                                     |
 | common-hooks-\*       | Common hooks (markdown, GitHub Actions, secrets, format)                     |
@@ -114,6 +115,7 @@ apm install y-miyazaki/config/.apm/packages/aws#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/terraform#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/terraform-aws#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/go#<commit SHA>
+apm install y-miyazaki/config/.apm/packages/html#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/python#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/shell-script#<commit SHA>
 apm install y-miyazaki/config/.apm/packages/common-hooks-claude#<commit SHA>

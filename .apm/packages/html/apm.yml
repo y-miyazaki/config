@@ -1,0 +1,16 @@
+name: config-html
+version: 1.0.0
+description: Browser MCP server to check how generated HTML renders and behaves
+author: y-miyazaki
+license: Apache-2.0
+includes: auto
+
+dependencies:
+  apm: []
+  mcp:
+    # The browser is not bundled: the consumer environment provides it and points to it with PLAYWRIGHT_MCP_* variables.
+    - name: playwright
+      registry: false
+      transport: stdio
+      command: npx
+      args: ["-y", "@playwright/mcp@0.0.88", "--headless", "--isolated"]
