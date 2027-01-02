@@ -374,6 +374,36 @@ The commitlint hook is commented out in every variant; `.commitlintrc.yaml` take
 - `.pre-commit-config-go.yaml`, `.pre-commit-config-python.yaml`, `.pre-commit-config-terraform.yaml`: pre-commit config variants
 - `.golangci.yaml`, `ruff.toml`, `.tflint.hcl`, `trivy.yaml`, `.markdownlint-cli2.yaml`, `.betterleaks.toml`, `.commitlintrc.yaml`, `.editorconfig`, `.markdown-link-check.json`: shared lint configs
 
+## Scripts
+
+This section covers behavior of the deploy and release scripts that changes the target repository or AWS account.
+
+### ECS log retention
+
+`scripts/terraform/aws/deploy_ecs_service.sh` (`deploy` action) and `scripts/terraform/aws/deploy_ecs_scheduled_task.sh` (`apply` action) can set the retention period of the task's CloudWatch Logs log group. The scripts set the period when the rendered task config has both of these keys:
+
+| Key                                                              | Description              |
+| ---------------------------------------------------------------- | ------------------------ |
+| `log_retention_days`                                             | Retention period in days |
+| `task.container_definitions.log_configuration.options.log_group` | Log group name           |
+
+- If either key is missing, the scripts leave CloudWatch Logs unchanged.
+- The AWS credentials need `logs:CreateLogGroup` and `logs:PutRetentionPolicy`. The scripts create the log group if it does not exist, then set the retention before they check for diffs. A CloudWatch Logs error stops the run.
+- The service script reads the config from `../../templates/service-config.entry.jsonnet`, relative to the service directory. The scheduled task script reads `../../templates/scheduled-task-config.entry.jsonnet` and skips the retention step when that file does not exist.
+
+### Go release
+
+`scripts/go/release.sh [--dry-run] [vX.Y.Z]` releases the Go repository of the current directory. Without a version, it raises the patch number of the latest `vX.Y.Z` tag by one.
+
+Prerequisites:
+
+- `git`, and an authenticated `gh`
+- `.github/workflows/on-cd-wd-go-releaser.yaml` in the repository
+- at least one `vX.Y.Z` tag
+- a clean working tree on the default branch, at the same commit as `origin`
+
+The script replaces the latest tag's version with the new version in tracked `*.md` and `*.go` files (`CHANGELOG.md` is excluded). If any file changes, it commits `chore(release): vX.Y.Z` and pushes to the default branch. It then starts `on-cd-wd-go-releaser.yaml` with the `version` input. The script does not create the tag; the release workflow does. With `--dry-run`, the script lists the versions and files and changes no file.
+
 ## GitHub Actions
 
 This repository shares reusable GitHub Actions workflow definitions.
