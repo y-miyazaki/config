@@ -54,9 +54,23 @@ if [ -f config/mise.toml ]; then
     NPM_CONFIG_IGNORE_SCRIPTS=true mise install --yes
     mise reshim
 
-    # Expose mise tools to shells without the shims on PATH (commands already on PATH are left alone)
+    # Expose mise tools to shells without the shims on PATH. ~/.local/bin comes before the
+    # image's own tools, so the mise.toml version wins; outside a mise project a shim falls
+    # back to the next command on PATH. Real files already in ~/.local/bin are kept.
+    mkdir -p "$HOME/.local/bin"
     for s in "$HOME"/.local/share/mise/shims/*; do
+        [ -e "$s" ] || continue # no shims: the glob stays as it is
         n="${s##*/}"
-        command -v "$n" > /dev/null 2>&1 || ln -s "$s" "/usr/local/bin/$n"
+        link="$HOME/.local/bin/$n"
+        if [ -e "$link" ] && [ ! -L "$link" ]; then
+            continue
+        fi
+        ln -sfn "$s" "$link"
     done
+
+    # Run the prek hooks on every commit. Repositories are cloned fresh per session, so
+    # .git/hooks would be lost: use a system-wide hooks path, which the environment cache
+    # keeps. Repositories without .pre-commit-config.yaml are skipped by the hook.
+    prek util init-template-dir -t pre-commit /usr/local/share/prek-git
+    git config --system core.hooksPath /usr/local/share/prek-git/hooks
 fi
