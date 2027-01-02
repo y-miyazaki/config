@@ -886,12 +886,12 @@ dependencies:
     .agents/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
     .agents/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .agents/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
-    .agents/skills/github-renovate-merge/SKILL.md: sha256:ecb0480c1a4f09c716c8ce9ffec88c2c39d7800d80137ae09c06b5070e03d670
+    .agents/skills/github-renovate-merge/SKILL.md: sha256:664ff0494aef6df5323979cef798015c9fbeae230204eeb8d5de8f9d0ce9e77a
     .agents/skills/github-renovate-merge/eval.yaml: sha256:8bf8004a012474018885322aa39809919bcd21d96da350760ad7d0f97cb66037
     .agents/skills/github-renovate-merge/evals/tasks/github-renovate-merge-basic.yaml: sha256:16f4dc426d463683272bb289cad9b91be8b4d76bc9619a90f50a2c061b28b19c
     .agents/skills/github-renovate-merge/evals/tasks/github-renovate-merge-trigger-negative.yaml: sha256:8293ad816413c6fa6f5c6f9b8016f985feb7481e79f77fb9553e623ec0b2269b
     .agents/skills/github-renovate-merge/references/category-judgment.md: sha256:9078192397e13df3944879ad22ab1db012eabf8bd282b5e7c2baa28f6ad5a104
-    .agents/skills/github-renovate-merge/references/common-checklist.md: sha256:dd88d9d49ac9e96aa34bb412e3774f9c7eb9f8d3963c91b435efac0d39430989
+    .agents/skills/github-renovate-merge/references/common-checklist.md: sha256:9927ff809944904f94482becf0430c0d4fa0f35cd0875a39e89adb5d1640dcf4
     .agents/skills/github-renovate-merge/references/common-output-format.md: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
     .agents/skills/github-renovate-merge/scripts/lib/all.sh: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
     .agents/skills/github-renovate-merge/scripts/lib/aws.sh: sha256:8985ca195a4a1bf58087796ef4687e46cfddf651657a979eb57898fefb70a8d2
@@ -1042,12 +1042,12 @@ dependencies:
     .claude/skills/github-pr-revise/scripts/lib/terraform.sh: sha256:0208941cfdfb9eb99ab33004e9b4cff8922aa5144b7b721153d5e1587dccebb9
     .claude/skills/github-pr-revise/scripts/lib/validation.sh: sha256:90d4a03121954f13303571b84e4590976040d42d47015fbc0b591d0315d8a502
     .claude/skills/github-pr-revise/scripts/lib/yaml_map_order.py: sha256:5918c130a91e0c29ee52e6631c86e47e5a7ecddb96d54ab0c425c620ce08b074
-    .claude/skills/github-renovate-merge/SKILL.md: sha256:ecb0480c1a4f09c716c8ce9ffec88c2c39d7800d80137ae09c06b5070e03d670
+    .claude/skills/github-renovate-merge/SKILL.md: sha256:664ff0494aef6df5323979cef798015c9fbeae230204eeb8d5de8f9d0ce9e77a
     .claude/skills/github-renovate-merge/eval.yaml: sha256:8bf8004a012474018885322aa39809919bcd21d96da350760ad7d0f97cb66037
     .claude/skills/github-renovate-merge/evals/tasks/github-renovate-merge-basic.yaml: sha256:16f4dc426d463683272bb289cad9b91be8b4d76bc9619a90f50a2c061b28b19c
     .claude/skills/github-renovate-merge/evals/tasks/github-renovate-merge-trigger-negative.yaml: sha256:8293ad816413c6fa6f5c6f9b8016f985feb7481e79f77fb9553e623ec0b2269b
     .claude/skills/github-renovate-merge/references/category-judgment.md: sha256:9078192397e13df3944879ad22ab1db012eabf8bd282b5e7c2baa28f6ad5a104
-    .claude/skills/github-renovate-merge/references/common-checklist.md: sha256:dd88d9d49ac9e96aa34bb412e3774f9c7eb9f8d3963c91b435efac0d39430989
+    .claude/skills/github-renovate-merge/references/common-checklist.md: sha256:9927ff809944904f94482becf0430c0d4fa0f35cd0875a39e89adb5d1640dcf4
     .claude/skills/github-renovate-merge/references/common-output-format.md: sha256:02685581539d7030bcc6b8512fcc8ba5a3a62f32f3413958da66e3b224203001
     .claude/skills/github-renovate-merge/scripts/lib/all.sh: sha256:503ddd0e9866443e7f628bc4f08ee53a99227ffb451b1c0cfcd4fa398b724a4b
     .claude/skills/github-renovate-merge/scripts/lib/aws.sh: sha256:8985ca195a4a1bf58087796ef4687e46cfddf651657a979eb57898fefb70a8d2
@@ -1062,7 +1062,7 @@ dependencies:
     .claude/skills/github-renovate-merge/scripts/merge.sh: sha256:6ab4fccf96f686876afc6868e27970391e5e246e7ce62be93861be4ef63074cf
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:4fce984e9471922b9e51aa131b7efb1c1f0a04e49649c581b2c6181b81b89be7
+  content_hash: sha256:5995dff6e441e529f33cf550b90c40632c5d10d81c123e0bbc9cd2c5898a25e2
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -6547,7 +6547,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:ecb0480c1a4f09c716c8ce9ffec88c2c39d7800d80137ae09c06b5070e03d670
+  content_hash: sha256:664ff0494aef6df5323979cef798015c9fbeae230204eeb8d5de8f9d0ce9e77a
 - kind: project-relative
   target: claude
   value: .claude/skills/github-renovate-merge/eval.yaml
@@ -6592,7 +6592,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:dd88d9d49ac9e96aa34bb412e3774f9c7eb9f8d3963c91b435efac0d39430989
+  content_hash: sha256:9927ff809944904f94482becf0430c0d4fa0f35cd0875a39e89adb5d1640dcf4
 - kind: project-relative
   target: claude
   value: .claude/skills/github-renovate-merge/references/common-output-format.md
@@ -12892,7 +12892,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:ecb0480c1a4f09c716c8ce9ffec88c2c39d7800d80137ae09c06b5070e03d670
+  content_hash: sha256:664ff0494aef6df5323979cef798015c9fbeae230204eeb8d5de8f9d0ce9e77a
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-renovate-merge/eval.yaml
@@ -12937,7 +12937,7 @@ deployments:
   owners:
   - ./.apm/packages/github
   active_owner: ./.apm/packages/github
-  content_hash: sha256:dd88d9d49ac9e96aa34bb412e3774f9c7eb9f8d3963c91b435efac0d39430989
+  content_hash: sha256:9927ff809944904f94482becf0430c0d4fa0f35cd0875a39e89adb5d1640dcf4
 - kind: project-relative
   target: cursor
   value: .agents/skills/github-renovate-merge/references/common-output-format.md
@@ -16288,6 +16288,15 @@ deployments:
   content_hash: sha256:b73a4a1c425d4205e354ddcd80f541e6ffbf4a2f51acb448cf8d64fb0615aac3
 - kind: uri
   target: mcp
+  value: context7
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4e5b6495eb5ecd53b4ce10ac3683d986492a56dcf0afa559459cb7fa904f5eb7
+- kind: uri
+  target: mcp
   value: fetch
   runtime: claude
   scope: project
@@ -16347,6 +16356,7 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - codebase-memory-mcp
+  - context7
   - fetch
   - github
 mcp_config_provenance:
