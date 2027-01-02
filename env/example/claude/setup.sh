@@ -59,6 +59,7 @@ if [ -f config/mise.toml ]; then
     # back to the next command on PATH. Real files already in ~/.local/bin are kept.
     mkdir -p "$HOME/.local/bin"
     for s in "$HOME"/.local/share/mise/shims/*; do
+        [ -e "$s" ] || continue # no shims: the glob stays as it is
         n="${s##*/}"
         link="$HOME/.local/bin/$n"
         if [ -e "$link" ] && [ ! -L "$link" ]; then
