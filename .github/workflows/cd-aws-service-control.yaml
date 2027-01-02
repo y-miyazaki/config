@@ -216,7 +216,7 @@ jobs:
   # reusable-workflow reference per job (no dynamic uses: or shared job templates).
   control-ec2-instances:
     if: ${{ inputs.control_ec2 }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ec2.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ec2.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_ec2 }}
@@ -234,7 +234,7 @@ jobs:
 
   control-ecs-services:
     if: ${{ inputs.control_ecs_service }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-service.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-service.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_ecs }}
@@ -255,7 +255,7 @@ jobs:
 
   control-batch-job-queues:
     if: ${{ inputs.control_batch }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-batch.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-batch.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_batch }}
@@ -273,7 +273,7 @@ jobs:
 
   control-ecs-scheduled-tasks:
     if: ${{ inputs.control_ecs_scheduled_task }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-scheduled-task.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-ecs-scheduled-task.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_ecs_scheduled_task }}
@@ -290,7 +290,7 @@ jobs:
 
   control-rds-clusters:
     if: ${{ inputs.control_rds }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-rds-cluster.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-rds-cluster.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_rds }}
@@ -308,7 +308,7 @@ jobs:
 
   control-redshift-clusters:
     if: ${{ inputs.control_redshift }}
-    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-redshift.yaml@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+    uses: y-miyazaki/config/.github/workflows/cd-aws-service-control-redshift.yaml@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
     with:
       action: ${{ inputs.action }}
       auto_discover: ${{ inputs.auto_discover_redshift }}
@@ -382,7 +382,7 @@ jobs:
           echo "overall_status=$OVERALL_STATUS" >> "$GITHUB_OUTPUT"
 
       - name: Summary
-        uses: y-miyazaki/config/.github/actions/summary@3398e13aef48782b7982632f3a5e40bcf9c5f778 # v1.12.39
+        uses: y-miyazaki/config/.github/actions/summary@ba84134b4aeb0df2dd9362b78a6c21f260e12c27 # v1.12.39
         with:
           outputs: |
             action: ${{ inputs.action }}
