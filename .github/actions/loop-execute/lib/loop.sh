@@ -372,6 +372,8 @@ function run_bounded_loop {
     if [[ ${VERDICT} == "APPROVE" ]]; then
         OPEN_REJECTIONS_JSON='[]'
     fi
+    # The note points at this run's branch, which finalize deletes on REJECT
+    rejections_resolve_open "${REJECTIONS_ISSUE_MAKER_CAPPED}"
 }
 
 #######################################

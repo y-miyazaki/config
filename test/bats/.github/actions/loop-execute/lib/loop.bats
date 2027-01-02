@@ -23,6 +23,7 @@
 #   non-zero without spending tokens, with no diff and no watch outcome (a zero exit, a
 #   diff, spent tokens, or a watch outcome keeps the override empty)
 # - run_bounded_loop rejects without running the checker when the maker commit fails, and retries
+# - run_bounded_loop does not carry the capped note past the run, and keeps other rejections
 # - run_bounded_loop rejects a capped maker without a diff even when AGENT_UNCHANGED_VERDICT is APPROVE
 # - run_bounded_loop stops after a capped checker, and tells the checker step when the maker was capped
 # - usage_tokens_total sums the four usage counters and treats unset counters as 0
@@ -364,6 +365,21 @@ prepare_no_change_loop() {
     run_bounded_loop > /dev/null
     [ "${CAPPED_LOG}" = "true false " ]
     [ "${VERDICT}" = "REJECT" ]
+}
+
+@test "run_bounded_loop drops the capped note at the end of the run and keeps other rejections" {
+    prepare_no_change_loop 1
+    OPEN_REJECTIONS_JSON="$(jq -nc --arg capped "${REJECTIONS_ISSUE_MAKER_CAPPED}" '[{issue: $capped}, {issue: "other"}]')"
+    function agent_run_capture { : > "$1"; }
+    function maker_commit_worktree_if_needed { return 0; }
+    function promote_has_changes_after_attempt { :; }
+    function verifier_run {
+        printf 'REJECT\n' > "$1/verdict"
+        printf 'r\n' > "$1/reason"
+    }
+
+    run_bounded_loop > /dev/null
+    [ "$(jq -c 'map(.issue)' <<< "${OPEN_REJECTIONS_JSON}")" = '["other"]' ]
 }
 
 @test "run_bounded_loop keeps the override empty for an engine whose usage is not measured" {
