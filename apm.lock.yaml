@@ -356,7 +356,7 @@ dependencies:
     .cursor/rules/markdown.mdc: sha256:e12bc88827ea2fba350dbfff27cd3159b91848f527beb92b13f9f163a8fdcf9c
   source: local
   local_path: ./.apm/packages/common
-  content_hash: sha256:8a2f2989076192298794ddc5c2289d4457b5f73e67958014187babe7b2962516
+  content_hash: sha256:17b832631a4c4ef8300326fb76e3b0f0f1a5430212253cd0fd5cbfd317052a32
   declared_license: Apache-2.0
 - repo_url: _local/common-hooks-claude
   name: common-hooks-claude
@@ -1062,7 +1062,7 @@ dependencies:
     .claude/skills/github-renovate-merge/scripts/merge.sh: sha256:6ab4fccf96f686876afc6868e27970391e5e246e7ce62be93861be4ef63074cf
   source: local
   local_path: ./.apm/packages/github
-  content_hash: sha256:5995dff6e441e529f33cf550b90c40632c5d10d81c123e0bbc9cd2c5898a25e2
+  content_hash: sha256:8880397ba30326fa3fef42d24821197b1ada19cdedb41b20c0633cd64e3d0fd8
   declared_license: Apache-2.0
 - repo_url: _local/github-actions
   name: config-github-actions
@@ -16279,15 +16279,6 @@ deployments:
   content_hash: sha256:a079e1a47c53603203447f90f08a1581009220abab4ab56486fc1081214f4470
 - kind: uri
   target: mcp
-  value: codebase-memory-mcp
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:b73a4a1c425d4205e354ddcd80f541e6ffbf4a2f51acb448cf8d64fb0615aac3
-- kind: uri
-  target: mcp
   value: context7
   runtime: claude
   scope: project
@@ -16304,15 +16295,6 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:74dd766588d6d9de2c34ee0657d3dbbdbbd54fd791a417f838f89bac48fb52a2
-- kind: uri
-  target: mcp
-  value: github
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:0e4946c03e6590356a0b027fbc6bef54b967a8faa8a3bce31934ba2085214f45
 mcp_servers:
 - codebase-memory-mcp
 - context7
@@ -16323,7 +16305,7 @@ mcp_configs:
     name: codebase-memory-mcp
     transport: stdio
     args:
-    - mcp-compressor==0.40.4
+    - mcp-compressor==0.40.5
     - --exclude-tools=delete_project
     - --
     - codebase-memory-mcp
@@ -16349,16 +16331,14 @@ mcp_configs:
     transport: stdio
     args:
     - -lc
-    - TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"; exec uvx mcp-compressor==0.40.4 -- https://api.githubcopilot.com/mcp/
+    - TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"; exec uvx mcp-compressor==0.40.5 -- https://api.githubcopilot.com/mcp/
       -H "Authorization=Bearer ${TOKEN}" -H "X-MCP-Readonly=true" --auth explicit-headers
     registry: false
     command: bash
 mcp_target_servers:
   claude:
-  - codebase-memory-mcp
   - context7
   - fetch
-  - github
 mcp_config_provenance:
   codebase-memory-mcp: config-common
   context7: config-common
