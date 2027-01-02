@@ -17,5 +17,5 @@ dependencies:
       args:
         [
           "-lc",
-          'TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"; exec uvx mcp-compressor==0.40.4 -- https://api.githubcopilot.com/mcp/ -H "Authorization=Bearer ${TOKEN}" -H "X-MCP-Readonly=true" --auth explicit-headers',
+          'TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"; exec uvx mcp-compressor==0.40.5 -- https://api.githubcopilot.com/mcp/ -H "Authorization=Bearer ${TOKEN}" -H "X-MCP-Readonly=true" --auth explicit-headers',
         ]
